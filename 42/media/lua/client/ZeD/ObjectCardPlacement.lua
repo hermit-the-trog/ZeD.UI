@@ -195,7 +195,8 @@ local function axisRow(card, x, y, w, t, section, ax)
         help = ZeD.tr("UI_ZeD_Place_HelpSlider"),
         drag = function(c, mx, my)
             local fr = math.max(0, math.min(1, (mx - sx0) / math.max(1, sw)))
-            setAxis(t, section, ax, isMove and fr or math.floor(fr * 360 + 0.5))
+            -- (the right end is 359: 360 is 0, and the block jumped to the left end. QA's hunt c15-B4, Dec 22 2026)
+            setAxis(t, section, ax, isMove and fr or math.min(359, math.floor(fr * 360 + 0.5)))
         end,
         dpad = function(dir)
             local step = isMove and MOVE_STEP or TURN_STEP

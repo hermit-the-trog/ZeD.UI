@@ -1429,7 +1429,7 @@ do
     check("ZONES the hen's zone name is the pen's (getDZone still empty)", AP.getZoneNameOf(hen) == "QA Pen", AP.getZoneNameOf(hen))
     local ADsrc = readFile(Z .. "AnimalsData.lua")
     check("ZONES AnimalsData.getZoneName asks the poller first, getDZone after",
-        ADsrc:find("AP.getZoneNameOf(animal)", 1, true) ~= nil and ADsrc:find("if kept then return kept end", 1, true) ~= nil)
+        ADsrc:find("AP.getZoneNameOf(animal, pn)", 1, true) ~= nil and ADsrc:find("if kept then return kept end", 1, true) ~= nil)
     -- the zone rows add up to the animals in zones; no animal in two zones
     local inZones, twice = 0, false
     local seenZ = {}

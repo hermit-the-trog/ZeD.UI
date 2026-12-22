@@ -22,6 +22,7 @@
 -- ============================================================================
 
 require "ZeD/Stations"
+require "ZeD/ZeD_Refresh"
 
 ZeD = ZeD or {}
 ZeD.StationGeneral = ZeD.StationGeneral or {}
@@ -29,7 +30,7 @@ local SG = ZeD.StationGeneral
 local ST = ZeD.Stations
 local call = ST.call
 
-local PAD, ROW_H, REFRESH = 10, 24, 20   -- body padding and row height (design px); frames between snapshots
+local PAD, ROW_H, REFRESH_MS = 10, 24, 330   -- body padding and row height (design px); ms between snapshots
 
 local function texOf(item) return call(item, "getTex") or call(item, "getNormalTexture") end
 local function nameOf(item) return call(item, "getDisplayName") or call(item, "getName") or "?" end
@@ -94,9 +95,9 @@ local function gather(st, player)
         local groups = {}
         for i = 0, conts:size() - 1 do
             for _, it in ipairs(listOf(call(conts:get(i), "getItems"))) do
-                if not player:isEquipped(it) then
-                    local ft = it:getFullType()
-                    local g = groups[ft]
+                local ft = it:getFullType()
+                local g = groups[ft]
+                if g ~= false and not player:isEquipped(it) then   -- (false: no input takes that kind)
                     if g == nil then
                         g = false
                         for _, res in ipairs(inputs) do
@@ -115,17 +116,17 @@ local function gather(st, player)
 end
 SG.gather = gather
 
--- The snapshot, gathered again every REFRESH frames; dirty() makes the next
--- frame gather again, so an action shows at once.
+-- The snapshot, gathered again every REFRESH_MS on the shared clock (twenty frames was twice and more as often at
+-- 120 FPS, and performance mode could not slow it; QA's hunt c19-S3, Dec 22 2026); dirty() makes the next frame
+-- gather again, so an action shows at once.
 local function data(st, player)
-    st._gdT = (st._gdT or REFRESH) + 1
-    if st._gdT >= REFRESH or not st._gd then
-        st._gdT = 0
+    if ZeD.Refresh.due(st, "_gdAt", REFRESH_MS, st._gdDirty or not st._gd) then
+        st._gdDirty = nil
         st._gd = gather(st, player)
     end
     return st._gd
 end
-local function dirty(st) st._gdT = REFRESH end
+local function dirty(st) st._gdDirty = true end
 
 -- ----------------------------------------------------------------------------
 -- ACTIONS (the game's own: each walks to the station first)
@@ -229,11 +230,13 @@ function SG.render(panel, win, x, y, w, h, state, st)
 
     local headH = ST.renderViewHeader(panel, win, x, y, w, state, st)
     local d = data(st, player)
-    local list = rows(d)
+    d.rows = d.rows or rows(d)   -- (as old as the snapshot, and only read)
+    local list = d.rows
     local pad, rowH = T.px(PAD), T.px(ROW_H)
     local totalH = pad * 2 + #list * rowH
 
     local viewY, viewH = y + headH, h - headH
+    state._viewY, state._viewH = viewY, viewH   -- (ST.inView)
     local scroll = state.scroll
     local needsScroll = totalH > viewH
     scroll.visible = needsScroll
@@ -355,6 +358,7 @@ SG.activate = activate
 function SG.onClick(win, state, st, x, y)
     local player = win._playerObj
     if ST.viewHeaderClick(state, player, x, y) then return true end
+    if not ST.inView(state, y) then return true end   -- (a row scrolled out of sight takes no press)
     for _, z in ipairs(state.zones or {}) do
         if z.type ~= "stationDropdown" and hit(z, x, y) then
             activate(player, st, z)

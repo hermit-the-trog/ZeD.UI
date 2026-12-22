@@ -148,6 +148,7 @@ AT = {}   -- (highlightZone registers the window on AnimalsTab: AT._litWins, bea
 -- the new code, cut from the file
 local NEW = assert(loadstring(constLine("SORT_CACHE_MS") .. constLine("HOOK_SCAN_R") .. constLine("HOOK_SCAN_ROWS")
     .. constLine("HOOK_SWEEP_STALE_MS")
+    .. "local function WPN() return 0 end\n"
     .. cut("local function getZoneByName(") .. cut("local function animalRowModel(") .. cut("local function drawAnimalRow(")
     .. cut("local function zoneLit(") .. cut("local function lightZone(") .. cut("local function highlightZone(")
     .. cut("local function hookSweepRows(") .. cut("local function hooksNear(")
@@ -510,10 +511,17 @@ local wOld, wNew = {}, {}
 resetCalls()
 local lo = oldHooksNear(wOld, player)
 local oldCost = { grid = calls.getGridSquare or 0, sortReads = (calls.getSquare or 0) + (calls.sqXY or 0) + (calls.playerXY or 0) }
-resetCalls()
-local ln = NEW.hooksNear(wNew, player)
+-- (the first walk is spread too since Dec 22 2026: nothing until it is whole; the sort is on its last frame)
+local ln, firstFrames, firstMax = nil, 0, 0
+repeat
+    resetCalls()
+    ln = NEW.hooksNear(wNew, player)
+    firstFrames = firstFrames + 1
+    if (calls.getGridSquare or 0) > firstMax then firstMax = calls.getGridSquare end
+until wNew._animalsHookScan or firstFrames > 20
+check("HOOKS first scan: 7 frames, 246 squares a frame at most", firstFrames == 7 and firstMax == 6 * 41, firstFrames .. ", " .. firstMax)
 local newCost = { grid = calls.getGridSquare or 0, sortReads = (calls.getSquare or 0) + (calls.sqXY or 0) + (calls.playerXY or 0) }
-check("HOOKS first scan: the same hooks, the same order, at once", ids(lo) == ids(ln) and #ln == 9, ids(ln) .. " | " .. ids(lo))
+check("HOOKS first scan: the same hooks, the same order", ids(lo) == ids(ln) and #ln == 9, ids(ln) .. " | " .. ids(lo))
 print(string.format("HOOKS first scan (9 hooks): squares %d before, %d after; sort reads %d before, %d after",
     oldCost.grid, newCost.grid, oldCost.sortReads, newCost.sortReads))
 check("HOOKS the sort reads each hook once", newCost.sortReads == 9 * 3 + 2, newCost.sortReads)

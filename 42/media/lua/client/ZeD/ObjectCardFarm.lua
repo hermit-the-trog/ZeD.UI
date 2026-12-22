@@ -174,21 +174,28 @@ end
 -- shares, worked out once per language. (QA FA11, Nov 26 2026: three letters made Bro of Broccoli and
 -- Broadleaf Plantain, Com of Comfrey and Common Mallow, Ros of Rosemary and Roses.)
 local labelCache = { lang = nil, map = nil }
-local function gardenLabel(typeOfSeed)
-    local lang = "?"
-    pcall(function() lang = tostring(Translator.getLanguage()) end)
+local function langName() return tostring(Translator.getLanguage()) end
+-- lang: langName's answer, asked once for the whole garden (a frame drew each plot's label with a guarded call of its
+-- own; QA's hunt c15-S6, Dec 22 2026)
+local function gardenLabel(typeOfSeed, lang)
     if labelCache.lang ~= lang or not labelCache.map then
         local names = {}
         for k, _ in pairs(farming_vegetableconf.props) do names[k] = txt("Farming_" .. tostring(k), tostring(k)) end
+        -- (each start of each name, and whose it is; false: two names share it. Every name against every other was
+        -- thousands of cut strings in the first frame of a garden, Dec 22 2026)
+        local starts = {}
+        for _, n in pairs(names) do
+            for L = 3, #n do
+                local pre = string.sub(n, 1, L)
+                if starts[pre] == nil then starts[pre] = n elseif starts[pre] ~= n then starts[pre] = false end
+            end
+        end
         local map = {}
         for k, n in pairs(names) do
             local L = 3
             while L < #n do
                 local pre = string.sub(n, 1, L)
-                local clash = false
-                for k2, n2 in pairs(names) do
-                    if k2 ~= k and n2 ~= n and string.sub(n2, 1, L) == pre then clash = true; break end
-                end
+                local clash = starts[pre] == false
                 -- (never end on a space or a dash: "Chou " reads as "Chou")
                 local last = string.sub(pre, L, L)
                 if not clash and last ~= " " and last ~= "-" then break end
@@ -263,6 +270,7 @@ function def.valid(t)
     return plant:getIsoObject() ~= nil
 end
 
+def.browseLater = true   -- (OC.browseStart: one list, one walk of the squares)
 function def.nearby(player)
     local list = {}
     local sys = farmSys()
@@ -317,6 +325,22 @@ local function seedRows(player, skill)
     return rows
 end
 
+-- The seeds, counted once a second and not with every refresh (four a second): each count walks all he carries once
+-- for every seed there is, about a hundred of them. At once when the bags' own list, his skill, the month or the
+-- player is another, or Sow was pressed (t._seeds = nil). (QA's hunt c15-S2, Dec 22 2026)
+local SEEDS_MS = 1000
+local function keptSeeds(t, player, skill)
+    local k, now = t._seeds, getTimestampMs()
+    local n, month = player:getInventory():getItems():size(), getGameTime():getMonth()
+    local every = ZeD.Refresh and ZeD.Refresh.ms(SEEDS_MS) or SEEDS_MS
+    if k and k.player == player and k.skill == skill and k.n == n and k.month == month and now >= k.at and now - k.at < every then
+        return k.rows
+    end
+    local rows = seedRows(player, skill)
+    t._seeds = { at = now, player = player, skill = skill, n = n, month = month, rows = rows }
+    return rows
+end
+
 function def.refresh(t, player)
     local plant = t.obj
     local sys = farmSys()
@@ -346,7 +370,8 @@ function def.refresh(t, player)
         d.pests[#d.pests + 1] = { def = p, lvl = plant[p.key] or 0, spray = findSpray(player, p.spray) }
     end
     d.month = txt("Farming_Month_" .. tostring(getGameTime():getMonth() + 1), "")
-    d.seeds = d.plowed and seedRows(player, d.skill) or {}
+    if not d.plowed then t._seeds = nil end
+    d.seeds = d.plowed and keptSeeds(t, player, d.skill) or {}
     d.shovel = ISFarmingMenu.getShovel(player)
     d.water_src = (d.alive and plant.state == "seeded" and d.water < 100) and waterSources(player) or {}
     local inv = player:getInventory()
@@ -591,6 +616,8 @@ local function drawGarden(card, x, y, w, t, e)
     local cw = math.floor((w - gap * (cols - 1)) / cols)
     local ch = T.px(28)
     local f5 = T.fontF5
+    local okL, lang = pcall(langName)
+    if not okL then lang = "?" end
     for i, o in ipairs(list) do
         local c = (i - 1) % cols
         local r = math.floor((i - 1) / cols)
@@ -617,7 +644,7 @@ local function drawGarden(card, x, y, w, t, e)
         if plant then
             if plowed then label = A.textCase(ZeD.tr("UI_ZeD_Farm_GardenPlowed"))
             else
-                label = gardenLabel(plant.typeOfSeed)
+                label = gardenLabel(plant.typeOfSeed, lang)
                 dotC = urgency(plant, t.pestsVisible, t.d and t.d.skill)
             end
         end
@@ -688,6 +715,7 @@ function def.body(card, x, y, w, t, player)
                     help = ZeD.tr("UI_ZeD_Farm_HelpSowSeed", r.name),
                     button = getText("ContextMenu_Sow_Seed"), fid = "farm:sow:" .. i,
                     run = function(c, p)
+                        t._seeds = nil
                         local seed = p:getInventory():getFirstTypeEvalRecurse(rr.seedName, goodSeed)
                         if not seed or not ISFarmingMenu.walkToPlant(p, t.sq) then return end
                         ISInventoryPaneContextMenu.transferIfNeeded(p, seed)

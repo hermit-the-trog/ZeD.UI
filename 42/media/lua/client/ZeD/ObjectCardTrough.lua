@@ -50,6 +50,7 @@ function def.valid(t)
     return o ~= nil and o:getSquare() ~= nil and (call(o, "getObjectIndex") or 0) >= 0
 end
 
+def.browseLater = true   -- (OC.browseStart: one list, one walk of the squares)
 function def.nearby(player)
     local seen, out = {}, {}
     OC.eachSquare(player, OC.LEASH, function(sq)
@@ -104,18 +105,40 @@ end
 -- ---------------------------------------------------------------------------
 -- ACTIONS
 -- ---------------------------------------------------------------------------
-local function moveItems(p, t, items, toTrough)
-    if not luautils.walkAdj(p, t.obj:getSquare()) then return end
+-- Items on their way in his queue, and whether any of them goes to or from this trough. (QA's hunt c16-B4, Dec 22 2026)
+local function underway(p, cont)
+    local going, here = {}, false
+    local q = ISTimedActionQueue.getTimedActionQueue(p)
+    for _, a in ipairs(q and q.queue or {}) do
+        if a.Type == "ISInventoryTransferAction" then
+            if a.srcContainer == cont or a.destContainer == cont then here = true end
+            if a.item then going[a.item] = true end
+            for _, e in ipairs(a.queueList or {}) do
+                for _, qi in ipairs(e.items or {}) do going[qi] = true end
+            end
+        end
+    end
+    return going, here
+end
+
+-- Moves the items, or the first `most` of them. A press while others are on their way to or from the trough adds to
+-- them (the game's walkAdj empties his queue first without its third argument), and what is on its way, or already on
+-- the other side while the rows are a moment old, is passed over.
+local function moveItems(p, t, items, toTrough, most)
     local cont = t.obj:getContainer()
     if not cont then return end
-    for _, it in ipairs(items) do
+    local going, here = underway(p, cont)
+    local list = {}
+    for _, it in ipairs(items or {}) do
         local src = it:getContainer()
-        if src then
-            if toTrough then
-                ISTimedActionQueue.add(ISInventoryTransferAction:new(p, it, src, cont))
-            else
-                ISTimedActionQueue.add(ISInventoryTransferAction:new(p, it, cont, p:getInventory()))
-            end
+        if src and not going[it] and (src == cont) ~= toTrough and #list < (most or #items) then list[#list + 1] = it end
+    end
+    if #list == 0 or not luautils.walkAdj(p, t.obj:getSquare(), here) then return end
+    for _, it in ipairs(list) do
+        if toTrough then
+            ISTimedActionQueue.add(ISInventoryTransferAction:new(p, it, it:getContainer(), cont))
+        else
+            ISTimedActionQueue.add(ISInventoryTransferAction:new(p, it, cont, p:getInventory()))
         end
     end
 end
@@ -136,10 +159,9 @@ end
 -- One press moves one item; the All button beside it moves the kind, as the loot window's one / all. A press used to
 -- move every item of the kind, so Add with ten carrots carried put all ten in. (QA TG5; the director's call TG5,
 -- Nov 26 2026)
-local function moveOne(p, t, items, toTrough)
-    local it = items and items[1]
-    if it then moveItems(p, t, { it }, toTrough) end
-end
+-- (Pressed again before the first is in, it takes the next one and leaves the first going: each press stopped the
+-- last one's and queued the same item over, so three quick presses moved one. QA's hunt c16-B4, Dec 22 2026)
+local function moveOne(p, t, items, toTrough) moveItems(p, t, items, toTrough, 1) end
 
 -- A pick row with the All button beside its own (a kind of several): the row gives up the button's room and the
 -- All button sits in it, its own zone, so the mouse and the pad reach both. Returns the row's height.
@@ -196,33 +218,34 @@ function def.refresh(t, player)
     d.linked = linked and linked:size() or 0
 
     -- feed you carry that the trough takes
-    local feed = {}
-    if cont then
-        local all = player:getInventory():getAllEvalRecurse(function(it)
-            if it:isEquipped() then return false end
-            local ok, v = pcall(function() return o:isItemAllowedInContainer(cont, it) end)
-            return ok and v == true
+    -- and the water you carry that can pour into it: both found in one walk of the bags, with no new function for each
+    -- thing in them (it was two walks and one each, four times a second; QA's hunt c16-S5, Dec 22 2026)
+    local feed, pour = {}, {}
+    local wantPour = fc ~= nil and not d.hasFood
+    if cont or wantPour then
+        player:getInventory():getAllEvalRecurse(function(it)
+            if cont and not it:isEquipped() then
+                local ok, v = pcall(o.isItemAllowedInContainer, o, cont, it)
+                if ok and v == true then feed[#feed + 1] = it end
+            end
+            if wantPour then
+                local ifc = it:getFluidContainer()
+                if ifc and not ifc:isEmpty() then
+                    local ok, v = pcall(FluidContainer.CanTransfer, ifc, fc)
+                    if ok and v == true then pour[#pour + 1] = it end
+                end
+            end
+            return false   -- (the two lists above are the answer)
         end)
-        for i = 0, all:size() - 1 do feed[#feed + 1] = all:get(i) end
     end
     d.feedRows = group(feed)
     for _, g in ipairs(d.feedRows) do g.where = OC.whereOf(g.item, player) end
 
-    -- water you carry that can pour into it
     d.pourRows = {}
-    if fc and not d.hasFood then
-        local all = player:getInventory():getAllEvalRecurse(function(it)
-            local ifc = it:getFluidContainer()
-            if not (ifc and not ifc:isEmpty()) then return false end
-            local ok, v = pcall(FluidContainer.CanTransfer, ifc, fc)
-            return ok and v == true
-        end)
-        for i = 0, all:size() - 1 do
-            local it = all:get(i)
-            local ifc = it:getFluidContainer()
-            d.pourRows[#d.pourRows + 1] = { item = it, fc = ifc, tex = call(it, "getTex"), name = it:getDisplayName(),
-                where = OC.whereOf(it, player) .. " " .. DOT .. " " .. L(ifc:getAmount()) }
-        end
+    for _, it in ipairs(pour) do
+        local ifc = it:getFluidContainer()
+        d.pourRows[#d.pourRows + 1] = { item = it, fc = ifc, tex = call(it, "getTex"), name = it:getDisplayName(),
+            where = OC.whereOf(it, player) .. " " .. DOT .. " " .. L(ifc:getAmount()) }
     end
     t.d = d
 

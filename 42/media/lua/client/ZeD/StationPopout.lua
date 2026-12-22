@@ -26,11 +26,6 @@ SP.windows = SP.windows or {}
 
 local MAX_W_SHARE, MAX_H_SHARE = 0.45, 0.8  -- of the screen: the plate's zoom stops where it would pass these (a third or so of a 4K screen at 3x)
 
--- SA.render expects a scrollbar on its state; this window never scrolls, so it
--- gets a stand-in that does nothing.
-local function stubScroll()
-    return { visible = false, scrollPos = 0, setScrollPos = function() end, setBarSize = function() end, draw = function() end }
-end
 local function inRect(r, x, y) return r and x >= r.x and x < r.x + r.w and y >= r.y and y < r.y + r.h end
 
 ZeD_StationPopout = ZeD_Window:derive("ZeD_StationPopout")
@@ -42,7 +37,7 @@ function ZeD_StationPopout:new(playerNum)
     o.anchorLeft, o.anchorRight, o.anchorTop, o.anchorBottom = true, false, true, false
     o.moveWithMouse = false
     o.playerNum = playerNum or 0
-    o.state = { zones = {}, scroll = stubScroll() }
+    o.state = { zones = {}, scroll = ZeD_ScrollbarState:new() }
     o.fi = 1             -- controller: the focused control, in reading order
     o._grab = false      -- the focused knob is grabbed (A): the D-pad turns it
     o._down = nil
@@ -116,6 +111,15 @@ function ZeD_StationPopout:prerender()
         w = (des and des.w * k or T.px(400)) + 2 * margin
         bodyH = self._bodyH or (des and des.h * k + T.px(160)) or T.px(300)
     end
+    -- (never past the screen: 15 things in an oven put the title bar above its top. What does not fit scrolls, by the
+    -- bar, the wheel or the D-pad. QA's hunt c19-B3, Dec 22 2026)
+    local most = getCore():getScreenHeight() - tbH - self:footerHeight() - T.px(16)
+    local fits = bodyH <= most
+    if not fits then bodyH = most end
+    local sc = self.state.scroll
+    if sc.dragging or sc.upPressed or sc.downPressed then
+        if isMouseButtonDown(0) then sc:handleMouseMove(self:getMouseY() - sc.y) else sc:handleMouseUp() end
+    end
     local h = tbH + bodyH + self:footerHeight()   -- the help line under the body
     if self.width ~= w or self.height ~= h then
         self:setWidth(w); self:setHeight(h)
@@ -130,7 +134,7 @@ function ZeD_StationPopout:prerender()
     -- a draw that fails logs once and closes the window, instead of failing every frame
     local ok, total = pcall(SA.render, self, { _playerObj = p }, margin, tbH, w - 2 * margin, bodyH, self.state, cur,
         { noHeader = true, k = k, fid = self:focusId(), markOpts = self._markOpts,
-          grabId = self:knobGrabbed() and self:focusId() or nil })
+          grabId = self:knobGrabbed() and self:focusId() or nil, fits = fits })
     if not ok then ZeD.logOnce("station pop-out", total); self:close(); return end
     -- the view returns the height its content needs; the next frame sizes the window to it
     if total and total ~= self._bodyH then self._bodyH = total end
@@ -168,6 +172,7 @@ end
 -- MOUSE
 -- ---------------------------------------------------------------------------
 function ZeD_StationPopout:hitAt(x, y)
+    if not ZeD.Stations.inView(self.state, y) then return nil end
     for _, z in ipairs(self.state.zones or {}) do if z.type == "plate" and inRect(z, x, y) then return z end end
     return nil
 end
@@ -176,6 +181,8 @@ function ZeD_StationPopout:onMouseDown(x, y)
     if not self:getIsVisible() then return true end
     local cb = self:closeRect()
     if cb and inRect(cb, x, y) then self._down = "close"; return true end
+    local sy = self.state.scroll:hitY(x, y)
+    if sy then self.state.scroll:handleMouseDown(sy); return true end
     local z = self:hitAt(x, y)
     if z then
         local p = getSpecificPlayer(self.playerNum)
@@ -198,7 +205,8 @@ function ZeD_StationPopout:onMouseUpOutside(x, y) self._down = nil end
 
 function ZeD_StationPopout:onMouseWheel(del)
     local z = self:hitAt(self:getMouseX(), self:getMouseY())
-    if z and z.kind == "turn" then SA.act(getSpecificPlayer(self.playerNum), self.st, z, del > 0 and -1 or 1) end
+    if z and z.kind == "turn" then SA.act(getSpecificPlayer(self.playerNum), self.st, z, del > 0 and -1 or 1)
+    elseif self.state.scroll.visible then self.state.scroll:handleMouseWheel(del) end
     return true
 end
 
@@ -236,7 +244,12 @@ function ZeD_StationPopout:moveDir(dir)
             if t and (bt == nil or t < bt or (t == bt and cost < bc)) then best, bt, bc = i, t, cost end
         end
     end
-    if best then self.fi = best; self._grab = false; pcall(function() ZeD.uiSound("UISelectListItem") end) end
+    if best then self.fi = best; self._grab = false; pcall(function() ZeD.uiSound("UISelectListItem") end); return end
+    -- (no control that way: the list of what is inside scrolls, or the pad could not see its end. c19-B3)
+    local sc = self.state.scroll
+    if sc.visible and (dir == "up" or dir == "down") then
+        sc:setScrollPos(sc.scrollPos + (dir == "down" and 2 or -2) * sc:lineStep())
+    end
 end
 
 -- the focused control (a zone), or nil
@@ -294,6 +307,8 @@ function SP.open(player, st)
         SP.windows[pn] = win
     end
     win.st, win.fi, win._bodyH, win._grab = st, 1, nil, false
+    win.state._followId = nil
+    win.state.scroll:setScrollPos(0)
     SA.popped[pn] = st
     if not win:isReallyVisible() then
         win:setVisible(true)

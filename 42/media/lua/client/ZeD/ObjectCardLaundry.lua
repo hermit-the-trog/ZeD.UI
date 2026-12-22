@@ -125,6 +125,7 @@ function def.valid(t)
     return t.obj ~= nil and t.obj:getSquare() ~= nil and t.obj:getObjectIndex() ~= -1
 end
 
+def.browseLater = true   -- (OC.browseStart: one list, one walk of the squares)
 function def.nearby(player)
     local list = {}
     OC.eachSquare(player, OC.LEASH, function(sq)
@@ -553,6 +554,7 @@ local function wallSliver(card, sx, sw, y, k, H)
 end
 --- The wall across the card behind a face drawn at screen x px0 (art 0) and zoom k, filling x .. x + w (it shows
 --- either side of the machine and round its edges), as the dishwasher's tileWall.
+local KEPT = {}   -- (OC.keptArt: the wall's specks and the floor, worked out once for each size)
 local function drawWall(card, x, y, w, px0, des, k)
     local H = des.h
     local cv = P.canvas(card, px0, y, k)
@@ -562,8 +564,8 @@ local function drawWall(card, x, y, w, px0, des, k)
     local rg = x + w - rx
     local ra = math.floor(rg / k)
     wallField(cv, -la, la + des.w + ra, H)
-    wallSpecks(cv, -la, la, H, 7)
-    wallSpecks(cv, des.w, ra, H, 13)
+    OC.drawArt(card, OC.keptArt(KEPT, wallSpecks, -la, la, H, 7), px0, y, k)
+    OC.drawArt(card, OC.keptArt(KEPT, wallSpecks, des.w, ra, H, 13), px0, y, k)
     wallSliver(card, x, lg - la * k, y, k, H)
     wallSliver(card, rx + ra * k, rg - ra * k, y, k, H)
 end
@@ -624,15 +626,14 @@ end
 --- The floor either side of a face drawn at screen x px0 (art 0) and zoom k, filling x .. x + w.
 local function drawFloor(card, x, y, w, px0, des, k)
     local H = des.h
-    local cv = P.canvas(card, px0, y, k)
     local lg = px0 - x
     local la = math.floor(lg / k)
     local rx = px0 + des.w * k
     local rg = x + w - rx
     local ra = math.floor(rg / k)
     local s = tileFt(des.w)
-    floorSide(cv, -la, la, H, 0, -1, s, 7)
-    floorSide(cv, des.w, ra, H, des.w, 1, s, 13)
+    OC.drawArt(card, OC.keptArt(KEPT, floorSide, -la, la, H, 0, -1, s, 7), px0, y, k)
+    OC.drawArt(card, OC.keptArt(KEPT, floorSide, des.w, ra, H, des.w, 1, s, 13), px0, y, k)
     floorSliver(card, x, lg - la * k, y, k, H)
     floorSliver(card, rx + ra * k, rg - ra * k, y, k, H)
 end
@@ -662,8 +663,10 @@ local function drawRoom(card, x, y, w, px0, des, k, faceId)
     end
     if x1 <= x0 or y1 <= y0 then return end   -- (the face is scrolled out of view: no room to draw)
     ROOM_CLIP.card, ROOM_CLIP.x0, ROOM_CLIP.x1, ROOM_CLIP.y0, ROOM_CLIP.y1 = card, x0, x1, y0, y1
-    if P.baseId(faceId) == "washer" then drawFloor(ROOM_CLIP, x, y, w, px0, des, k)
-    else drawWall(ROOM_CLIP, x, y, w, px0, des, k) end
+    -- (nothing to cut off when the whole face area is in view: the hundreds of specks go straight to the card. Dec 22 2026)
+    local el = (x0 <= x and x1 >= x + w and y0 <= y and y1 >= y + des.h * k) and card or ROOM_CLIP
+    if P.baseId(faceId) == "washer" then drawFloor(el, x, y, w, px0, des, k)
+    else drawWall(el, x, y, w, px0, des, k) end
     ROOM_CLIP.card = nil   -- (the card is not held on to between frames)
 end
 LD._drawRoom = drawRoom  -- (for gc_qa_cleanup_sim.lua; the card draws it through drawFace) (QA cleanup run, Nov 22 2026)

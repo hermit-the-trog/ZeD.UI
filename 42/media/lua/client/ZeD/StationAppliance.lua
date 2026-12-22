@@ -46,6 +46,7 @@ require "ZeD/ZeD_PixelParts"
 require "ZeD/ZeD_Plate"
 require "ZeD/PhysPx"
 require "ZeD/CookClock"
+require "ZeD/ZeD_Refresh"
 
 ZeD = ZeD or {}
 ZeD.StationAppliance = ZeD.StationAppliance or {}
@@ -215,6 +216,7 @@ end
 
 -- on / off: vanilla's command, carrying the heat and the timer (time left while it runs, as vanilla's knob reads it)
 function SA.toggle(player, st, timerSec)
+    st._rows = nil
     local obj = st.obj
     local c = call(obj, "getContainer")
     if not (c and call(c, "isPowered")) then return end
@@ -356,6 +358,7 @@ end
 
 -- one press on a plate's control (A, a click)
 function SA.press(player, st, pid, id, dir)
+    st._rows = nil
     local r = read(st)
     if not r.powered then return end
     local p = padOf(st)
@@ -374,6 +377,7 @@ end
 
 -- a knob turned a stop (the wheel, the D-pad, a click on one half)
 function SA.turn(player, st, pid, id, dir)
+    st._rows = nil
     if not read(st).powered then return end
     touch(padOf(st), nil)
     if id == "heat" or id == "power" then SA.stepHeat(st, dir) elseif id == "timer" then SA.stepTimer(st, dir) end
@@ -491,6 +495,26 @@ local function contents(st)
         end
     end
     return out
+end
+
+-- The rows above, read four times a second and not on every frame (up to a dozen guarded calls for each food in it).
+-- At once when the game minute turns (ZeD.CookClock takes its samples through them, and at fast forward a minute is
+-- shorter than that), when it goes on or off or loses its power, when a thing goes in or out, and after a press on the
+-- plate (st._rows = nil). r: this frame's read(st). (QA's hunt c19-S2, Dec 22 2026)
+local ROWS_MS = 250
+local function keptContents(st, r)
+    local c = call(st.obj, "getContainer")
+    local items = c and call(c, "getItems")
+    local n = items and items:size() or -1
+    local gt = getGameTime()
+    local minute = gt and call(gt, "getMinutes") or 0
+    local k = st._rows
+    local stale = not (k and k.obj == st.obj and k.n == n and k.minute == minute and k.active == r.active and k.powered == r.powered)
+    if ZeD.Refresh.due(st, "_rowsAt", ROWS_MS, stale) then
+        k = { obj = st.obj, n = n, minute = minute, active = r.active, powered = r.powered, list = contents(st) }
+        st._rows = k
+    end
+    return k.list
 end
 
 -- ----------------------------------------------------------------------------
@@ -1117,7 +1141,8 @@ local POP_ICON = "pop_out"   -- a ZeD pixel icon
 
 --- The view's frame: the header, the plate (or the plain card), its line and what is inside, as one scroll;
 --- returns the body's height (nothing while the station is popped out). opts: the pop-out window's draw
---- { noHeader = true, k = whole zoom, fid = focused id, grabId = the knob grabbed }; nil in the tab.
+--- { noHeader = true, k = whole zoom, fid = focused id, grabId = the knob grabbed, fits = the window can be as tall
+--- as what is in it }; nil in the tab.
 function SA.render(panel, win, x, y, w, h, state, st, opts)
     local T  = ZeD.T
     local A  = ZeD.Atoms
@@ -1136,6 +1161,7 @@ function SA.render(panel, win, x, y, w, h, state, st, opts)
     local mw = st.kind == "micro"
 
     local headH = (opts and opts.noHeader) and 0 or ST.renderViewHeader(panel, win, x, y, w, state, st)
+    state._viewY, state._viewH = y + headH, h - headH   -- (ST.inView)
     -- in its own window: the tab says so and offers it back
     if not opts and SA.isPopped(player, st) then
         local line = ZeD.tr("UI_ZeD_Appliance_PoppedOut")
@@ -1150,12 +1176,12 @@ function SA.render(panel, win, x, y, w, h, state, st, opts)
         ST.drawDropdownFor(panel, state, player, fid, "craft")
         return
     end
-    local rows = contents(st)
+    local r = read(st)
+    local rows = keptContents(st, r)
     local des, pid = SA.plateFor(st)
     local Sc = ZeD.Scale
     -- Simple (ZeD setup's Devices row): the plain card in place of the plate, the same controls and zones
     local simple = devicesSimple()
-    local r = read(st)
     local pad = padOf(st)
     local px_ = nil       -- the plain card's reading (Simple)
     local cardW, cardH = 0, 0
@@ -1181,7 +1207,8 @@ function SA.render(panel, win, x, y, w, h, state, st, opts)
     local totalH = T.px(8) + topH + secH + math.max(1, #rows) * rowH + T.px(10)
     local viewY, viewH = y + headH, h - headH
     local scroll = state.scroll
-    local needsScroll = totalH > viewH
+    -- (its own window has the new height the next frame: a bar for the one between would flash)
+    local needsScroll = totalH > viewH and not (opts and opts.fits)
     scroll.visible = needsScroll
     local cw = needsScroll and (w - T.sp.scrollbarW) or w
     local off = 0
@@ -1323,6 +1350,7 @@ SA.act = act
 function SA.onClick(win, state, st, x, y)
     local player = win._playerObj
     if ST.viewHeaderClick(state, player, x, y) then return true end
+    if not ST.inView(state, y) then return true end   -- (a control scrolled out of sight takes no press)
     for _, z in ipairs(state.zones or {}) do
         if (z.type == "popout" or z.type == "popin") and hit(z, x, y) then act(player, st, z); return true end
         if z.type == "plate" and hit(z, x, y) then
@@ -1341,7 +1369,8 @@ end
 --- The wheel: an open list scrolls, a knob under the pointer turns, else the body scrolls.
 function SA.onMouseWheel(win, state, st, del, x, y)
     if state.stDropdownOpen then return ST.dropdownWheel(state, del) end
-    for _, z in ipairs(state.zones or {}) do
+    -- (a knob scrolled out under the band is not turned, as onClick has it. c19-B1, Dec 22 2026)
+    for _, z in ipairs(ST.inView(state, y) and state.zones or {}) do
         if z.type == "plate" and z.kind == "turn" and hit(z, x, y) then
             act(win._playerObj, st, z, del > 0 and -1 or 1)   -- wheel up turns up
             return true
