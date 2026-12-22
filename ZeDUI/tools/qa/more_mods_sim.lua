@@ -82,6 +82,16 @@ ProjectALife.MapLabels.draw = function() error("no") end
 for _ = 1, 5 do added.drawMap(mp) end
 print = realPrint
 ok(n == 1, "an error of its own is said once", n)
+-- its right-click (Dec 22 2026)
+local menuUp, asked = false, nil
+function getPlayerContextMenu(pn) return { getIsVisible = function() return menuUp end } end
+ok(added.groundMenu(mp, nil, 5, 6) == false, "an older version: no menu of its own")
+ProjectALife.MapLabels.rightClick = function(m, x, y, up) asked = { m.mark, x, y, up }; return x > 0 end
+ok(added.groundMenu(mp, nil, 5, 6) == true and asked[1] == "map" and asked[2] == 5 and asked[3] == 6 and asked[4] == false, "a right-click on the map: its rows")
+menuUp = true
+ok(added.groundMenu(mp, nil, 5, 6) == true and asked[4] == true, "with another mod's menu up: its rows join it")
+ok(added.groundMenu(mp, nil, 0, 6) == false, "nothing of its own there: no menu")
+ok(added.groundMenu({ mapAPI = "api" }, nil, 5, 6) == false, "a map its marks were never drawn on: nothing")
 
 print("more_mods_sim: " .. checks .. " checks, " .. failed .. " failed")
 os.exit(failed == 0 and 0 or 1)
