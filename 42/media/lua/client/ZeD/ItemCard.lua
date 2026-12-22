@@ -563,6 +563,9 @@ VERB_DISPATCH.wash = function(card)
     if not (player and card.item) then return end
     local best = waterInReach(player, card.item)
     if not best then note(player, ZeD.tr("UI_ZeD_Card_NoWaterInReach")); return end
+    -- (a garment in a bag, a crate or on the floor is brought over first: the game washes only what is in the main
+    -- inventory, so the character walked to the water and nothing more. Dec 22 2026, c10-B2)
+    ISInventoryPaneContextMenu.transferIfNeeded(player, card.item)
     local soap = player:getInventory():getSoapList(nil, true)
     ISWorldObjectContextMenu.onWashClothing(player, best, soap, nil, card.item)
 end
