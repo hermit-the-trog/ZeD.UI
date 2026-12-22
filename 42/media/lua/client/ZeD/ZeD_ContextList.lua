@@ -771,7 +771,9 @@ function ZeD_ContextList.onAnyPress(button, x, y)
     l:close()
 end
 function ZeD_ContextList:onRightMouseUp(x, y) return true end
-function ZeD_ContextList:onMouseWheel(del) self:move(del > 0 and 1 or -1); return true end
+-- (as an arrow key: the wheel's row is lit though the pointer rests on another, until the mouse moves; nothing was lit
+-- after a notch. Dec 22 2026)
+function ZeD_ContextList:onMouseWheel(del) self._nav = "key"; self:move(del > 0 and 1 or -1); return true end
 
 -- ----------------------------------------------------------------------------
 -- controller and keyboard
