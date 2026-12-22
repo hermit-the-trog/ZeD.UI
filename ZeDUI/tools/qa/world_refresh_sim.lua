@@ -134,9 +134,12 @@ end
 -- ---------------------------------------------------------------------------
 section("CLOCK: the World window's container list")
 -- ---------------------------------------------------------------------------
-local NEW_W = WW and cutTo(WW, "    local nowMs = getTimestampMs()\n", "\n    local containers = win._containers")
-check("CLOCK: today's block found", NEW_W ~= nil)
-local tail = NEW_W and (cutTo(NEW_W, "        -- Remap _activeContainer by inventory identity", "        -- Refresh world radios")
+-- (Dec 22 2026: the block is a function of its own, _refreshContainers, and the radios and vehicles are another,
+-- _refreshSides, run the frame after the list's read; at once when the read was asked for)
+local NEW_W = WW and cutTo(WW, "    local nowMs = getTimestampMs()\n", "\nend\n\nlocal function drawWorldContainerStrip(")
+local SIDES = WW and cutTo(WW, "function ZeD_WorldWindow._refreshSides(", "\n-- The World window's container read, asked by the strip")
+check("CLOCK: today's block found", NEW_W ~= nil and SIDES ~= nil)
+local tail = NEW_W and (cutTo(NEW_W, "        -- Remap _activeContainer by inventory identity", "        -- (the radios, the vehicles and the strip's stops")
     or cutTo(NEW_W, "        -- Remap _activeContainer by inventory identity", "        -- S115: refresh world radios"))
 check("CLOCK: the remap is in today's block", tail ~= nil)
 local OLD_W
@@ -165,7 +168,7 @@ else
     end
 ]]
 end
-local PRE = "local buildWorldContainers, ZeD, WREF, getTimestampMs = ...\nreturn function(win, content)"
+local PRE = "local buildWorldContainers, ZeD, WREF, getTimestampMs = ...\n" .. (SIDES or "") .. "\nreturn function(win, content)"
 local newF = compile("CLOCK: today's block", PRE, NEW_W)
 local oldF = compile("CLOCK: the old block", PRE, OLD_W)
 newF = newF and newF(buildWorldContainers, ZeD, WREF, getTimestampMs)
@@ -325,8 +328,8 @@ if newF and oldF then
                 check("CLOCK: no more list reads than the old rule at 60 fps standing (" .. fps .. " fps, " .. c[1] .. ")",
                     n.build <= 22 + (c[2].force and 4 or 0) + 8, n.build)
             end
-            if c[2].tab == "radio" then check("CLOCK: radios with each list read while the Radio tab is open", n.radios == n.build) end
-            if c[2].tab == "vehicle" then check("CLOCK: vehicles with each list read while the Vehicle tab is open", n.vehicles == n.build) end
+            if c[2].tab == "radio" then check("CLOCK: radios with each list read while the Radio tab is open", n.radios == n.build or n.radios == n.build - 1) end
+            if c[2].tab == "vehicle" then check("CLOCK: vehicles with each list read while the Vehicle tab is open", n.vehicles == n.build or n.vehicles == n.build - 1) end
             if not c[2].tab then
                 check("CLOCK: vehicles no more than once a second standing, twice walking (" .. fps .. ", " .. c[1] .. ")",
                     n.vehicles <= (c[2].stepMs and 21 or 11) + (c[2].force and 4 or 0), n.vehicles)
@@ -363,6 +366,18 @@ if newF then
     check("CLOCK: _containerTimer = 30 reads the list on the next frame", calls.build == 1 and win._containerTimer == 0)
     for _ = 1, 100 do newF(win, content) end
     check("CLOCK: the timer never reaches 30 on its own", win._containerTimer == 1)
+    -- a read by the clock leaves the radios and vehicles to the next frame
+    clock.ms = clock.ms + 3000
+    calls.build, calls.radios, calls.vehicles = 0, 0, 0
+    newF(win, content)
+    check("CLOCK: a read by the clock does the list alone", calls.build == 1 and calls.radios == 0 and calls.vehicles == 0)
+    newF(win, content)
+    check("CLOCK: the radios and vehicles the frame after", calls.build == 1 and calls.radios == 1 and calls.vehicles == 1)
+    newF(win, content)
+    check("CLOCK: and once", calls.build == 1 and calls.radios == 1 and calls.vehicles == 1)
+    win._containerTimer = 30
+    newF(win, content)
+    check("CLOCK: a read asked for does all of it at once", calls.build == 2 and calls.radios == 2 and calls.vehicles == 2)
 end
 
 -- ---------------------------------------------------------------------------
