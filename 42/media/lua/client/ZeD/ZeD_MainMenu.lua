@@ -932,6 +932,18 @@ function MM.pauseMods()
     return t
 end
 
+-- (QA's hunt c30-S1, Dec 22 2026: the page draws every frame, and each asked the game four things about every mod.
+-- The list is kept on the window while the page shows, and read again when the number of mods or of mods with errors
+-- changes; build drops it on any other page, so each opening reads it afresh.)
+function MM.pauseModsKept(win)
+    local n, bad = MM.modCount(), 0
+    if PauseBuggedModList then for _ in pairs(PauseBuggedModList) do bad = bad + 1 end end
+    if not win._modItems or win._modItemsN ~= n or win._modItemsBad ~= bad then
+        win._modItems, win._modItemsN, win._modItemsBad = MM.pauseMods(), n, bad
+    end
+    return win._modItems
+end
+
 function MM.version()
     if not MM._version then
         local ok, v = pcall(function() return getCore():getVersion() end)
@@ -2382,6 +2394,7 @@ function ZeD_MMWindow:build()
         y = y + T.px(HEAD_H) + pad
         self._mods = nil
         local pg = MM.pageOf(self)
+        if self.page ~= "mods" then self._modItems = nil end
         if pg then
             -- a page of its own (ZeD_MainMenuPlayers.lua: Players, Invite): its rows are specs like the buttons
             self._head.label = pg.label(self)
@@ -2390,7 +2403,7 @@ function ZeD_MMWindow:build()
             -- the game's mods, each with vanilla's word on it (ISPauseModListUI's checks)
             self._head.label = getText("UI_NewGame_Mods")
             local rh = T.px(MOD_ROW_H)
-            local items = MM.pauseMods()
+            local items = MM.pauseModsKept(self)
             local room = math.floor((getCore():getScreenHeight() * 0.8 - y - T.px(120)) / rh)
             local shown = math.max(1, math.min(#items, room))
             self._mods = { y = y, rh = rh, items = items, shown = shown }
@@ -2845,12 +2858,14 @@ function ZeD_MMWindow:close()
 end
 
 function ZeD_MMWindow:update()
+    -- (QA's hunt c30-S3, Dec 22 2026: until the first pause the game keeps this window's hidden screen in its list and
+    -- updates it all through play. Its own isVisible is still true then, so the screen is asked too.)
+    if self.kind == "pause" and self.isReallyVisible and not self:isReallyVisible() then return end
     -- the frame's own boxes (the close box, the window box) wait while a menu is open over them; a theme,
     -- accent or text size that changes during the frame's update is saved with the mod's options
-    local before = tostring(ZeD.currentBase) .. tostring(ZeD.currentAccent) .. tostring(ZeD.currentSize)
+    local base, accent, size = ZeD.currentBase, ZeD.currentAccent, ZeD.currentSize
     if not (self.kind ~= "pause" and MM.ctx.open) and not blocked() then ZeD_Window.update(self) end
-    local after = tostring(ZeD.currentBase) .. tostring(ZeD.currentAccent) .. tostring(ZeD.currentSize)
-    if before ~= after and PZAPI and PZAPI.ModOptions then pcall(PZAPI.ModOptions.save, PZAPI.ModOptions) end
+    if (base ~= ZeD.currentBase or accent ~= ZeD.currentAccent or size ~= ZeD.currentSize) and PZAPI and PZAPI.ModOptions then pcall(PZAPI.ModOptions.save, PZAPI.ModOptions) end
     if self.kind == "pause" then MM.pointer(self.ctx, { self }) end
 end
 
