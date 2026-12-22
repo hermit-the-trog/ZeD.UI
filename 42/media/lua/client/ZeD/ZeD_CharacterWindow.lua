@@ -6267,8 +6267,14 @@ function ZeD_CharacterWindow.toggle(playerNum)
                         end
                     end
                 end
-                -- List mode: column divider drag start
-                if not win._equipSelected and win._equipDivZones then
+                -- (Dec 22 2026, c06-S1) the rows scrolled under the pinned heading keep their zones, so a press beside
+                -- the Find field folded a group or opened a card nobody could see: the list's own parts take a press
+                -- inside the scroll view only
+                local rc = win._equipRowClip
+                local inView = not (rc and rc.y0) or (y >= rc.y0 and y < rc.y1)
+                -- List mode: column divider drag start (the list's own: its dividers keep their zones while the doll shows)
+                if inView and not win._equipSelected and win._equipDivZones
+                   and not win._equipDollShown and win._equipListExpanded ~= false then
                     for _, dz in ipairs(win._equipDivZones) do
                         if x >= dz.x and x < dz.x + dz.w and y >= dz.y and y < dz.y + dz.h then
                             local cw = win._equipColWidths
@@ -6299,7 +6305,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
                     end
                 end
                 -- List mode: group header toggles
-                if not win._equipSelected and win._equipGroupZones then
+                if inView and not win._equipSelected and win._equipGroupZones then
                     for _, zone in ipairs(win._equipGroupZones) do
                         if x >= zone.x and x <= zone.x + zone.w
                            and y >= zone.y and y <= zone.y + zone.h then
@@ -6312,7 +6318,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
                 -- ATTACH's list). Pressed here, run on release over the same
                 -- button: a menu opened on the press would close on the
                 -- release (the menu closes on any click outside it).
-                if not win._equipSelected and win._equipBeltZones then
+                if inView and not win._equipSelected and win._equipBeltZones then
                     for _, zone in ipairs(win._equipBeltZones) do
                         local b = zone.btn
                         if b and x >= b.x and x <= b.x + b.w
@@ -6332,9 +6338,9 @@ function ZeD_CharacterWindow.toggle(playerNum)
                 -- List mode and doll: a filled slot's press. Released in place it
                 -- selects (the item card); moved off, it is the inventory's drag
                 -- (EquipmentTab.pressSlot and its siblings below).
-                if ZeD.EquipmentTab.pressSlot(win, self, x, y) then return true end
+                if inView and ZeD.EquipmentTab.pressSlot(win, self, x, y) then return true end
                 -- an empty slot: its list of what fits, on the release over it (as ATTACH's: the director's call 5)
-                local ez = ZeD.EquipmentTab.emptyAt(win, x, y)
+                local ez = inView and ZeD.EquipmentTab.emptyAt(win, x, y)
                 if ez then win._wearPress = ez.type; return true end
             end
             -- Journal header: the Page box opens its list; the open list takes every click
@@ -6588,7 +6594,10 @@ function ZeD_CharacterWindow.toggle(playerNum)
             _healthTreatAt(win, self, x, y)
             return true
         end
-        if win._activeTab == "equip" and win._drawerMode == "tab"
+        -- (the Equip list inside its scroll view only, as the skills above: c06-S1)
+        local rc = win._equipRowClip
+        local inView = not (rc and rc.y0) or (y >= rc.y0 and y < rc.y1)
+        if inView and win._activeTab == "equip" and win._drawerMode == "tab"
            and not win._equipSelected and win._equipBeltZones and ZeD.Belt then
             for _, zone in ipairs(win._equipBeltZones) do
                 if x >= zone.x and x <= zone.x + zone.w
@@ -6598,7 +6607,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
                 end
             end
         end
-        if win._activeTab == "equip" and win._drawerMode == "tab"
+        if inView and win._activeTab == "equip" and win._drawerMode == "tab"
            and not win._equipSelected and win._equipSlotZones then
             for _, zone in ipairs(win._equipSlotZones) do
                 if zone.item
