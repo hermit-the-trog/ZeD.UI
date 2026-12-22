@@ -702,7 +702,19 @@ function ZeD_MMSandbox:setConfirm(mode)
     MM.ctx.open = nil
     if mode == "save" then
         local p = self:preset()
-        self.field:setText((p and p.userDefined) and tostring(p.name) or ZeD.tr("UI_ZeD_Sandbox_NewPresetName"))
+        local text = ZeD.tr("UI_ZeD_Sandbox_NewPresetName")
+        if p and p.userDefined then text = tostring(p.name)
+        else
+            -- (Dec 22 2026: numbered past the player's presets that have it, as Traits; accepted twice, it replaced the first)
+            local s, used = sand(), {}
+            for _, o in ipairs(s and s.presets or {}) do if o.userDefined then used[tostring(o.name)] = true end end
+            if used[text] then
+                local n = 1
+                while used[text .. " " .. tostring(n)] do n = n + 1 end
+                text = text .. " " .. tostring(n)
+            end
+        end
+        self.field:setText(text)
         self.field:setVisible(true)
         self.field:focus()
         if ZeD.selectDefault then ZeD.selectDefault(self.field) end   -- (typing replaces the name offered)
