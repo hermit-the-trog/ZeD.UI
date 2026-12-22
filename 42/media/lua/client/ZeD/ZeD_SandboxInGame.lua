@@ -454,7 +454,7 @@ function ZeD_MMSandboxIG:historyRows()
     -- apply is noted, the language changes or the window opens again)
     local ep = ZeD.Text and ZeD.Text.wordsEpoch and ZeD.Text.wordsEpoch() or nil
     local kept = self._histKept
-    if ep and kept and kept.h == h and kept.n == #h and kept.last == h[#h] and kept.ep == ep and kept.server == self.server then return kept.rows end
+    if ep and kept and kept.h == h and kept.n == #h and kept.last == h[#h] and kept.ep == ep and kept.ctls == self.ctls and kept.server == self.server then return kept.rows end
     local out = {}
     for i = #h, 1, -1 do
         local e = h[i]
@@ -472,7 +472,7 @@ function ZeD_MMSandboxIG:historyRows()
         end
     end
     if #out == 0 then out[1] = { kind = "note", text = ZeD.tr(self.server and "UI_ZeD_Sbx_HistServer" or "UI_ZeD_Sbx_HistNone") } end
-    self._histKept = { h = h, n = #h, last = h[#h], ep = ep, server = self.server, rows = out }
+    self._histKept = { h = h, n = #h, last = h[#h], ep = ep, ctls = self.ctls, server = self.server, rows = out }
     return out
 end
 
