@@ -810,8 +810,10 @@ local function opens(old, custom)
     ISEntityUI.GetCustomOpenWindowFunc = function() if custom == "own" then return ISEntityUI.OpenWindow end return custom end
     return chunk(cut(src("Overrides/Stations.lua", old), "local function modsOwnWindow(") .. "\nreturn modsOwnWindow", "modsOwn")({})
 end
-fault("STATION a mod's own open function keeps its window", function(old) return opens(old, function() return 1 end) end)
-same("STATION a plain bench opens ZeD's view", function(old) return opens(old, nil) == false and opens(old, "own") == false end)
+if src("Overrides/Stations.lua"):find("local function modsOwnWindow(", 1, true) then   -- (1.2's: the stable line has no such test yet)
+    fault("STATION a mod's own open function keeps its window", function(old) return opens(old, function() return 1 end) end)
+    same("STATION a plain bench opens ZeD's view", function(old) return opens(old, nil) == false and opens(old, "own") == false end)
+end
 
 if not haveOld then out("(no old copy: the old files' checks skipped)") end
 out("faults_animals_sim: " .. checks .. " checks, " .. failed .. " failed")

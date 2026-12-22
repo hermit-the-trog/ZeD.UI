@@ -277,7 +277,9 @@ local function drawZoneSummary(_, xx, yy, ww, s) drawn.zone[#drawn.zone + 1] = s
     for i = 1, 60 do ALERTS[i] = { animal = i, alertType = "hungry" } end
     local d, win, rows = overview(0)
     check("ROWS at the top 17 alert rows are drawn, no zone card", #d.alert == 17 and #d.near == 0 and #d.zone == 0, #d.alert .. " " .. #d.zone)
-    check("ROWS every row keeps its stop", #win._animalsAlertZones == 60 and #win._animalsNearZones == 12 and #win._animalsZoneCardZones == 40)
+    -- (the Nearby rows are 1.2's: the stable line has none)
+    check("ROWS every row keeps its stop", #win._animalsAlertZones == 60 and #win._animalsZoneCardZones == 40
+        and (not body:find("drawNearRow", 1, true) or #win._animalsNearZones == 12))
     check("ROWS a row out of view still knows its verb and its place", win._animalsAlertZones[60].verb == "feed" and win._animalsAlertZones[60].btn == nil
         and rows["animals:alert:60"].cy == 15 + 59 * 36 and win._animalsZoneCardZones[40].zoneName == "Z40" and win._animalsZoneCardZones[40].sx == 14)
     local d2, win2, rows2 = overview(2600)
@@ -489,7 +491,8 @@ do
     DOWN = false; card:_pointer()
     check("BUTTON pressed off the card and let go on it: nothing runs", ran == 2, ran)
     check("BUTTON the controller's A takes the same road", OCSRC:find("onActivate = function(w, el) card:runZone(zz) end", 1, true) ~= nil)
-    check("CARD what stands under the body and the kind's own focus are guarded", OCSRC:find("pcall(CW.draw, self", 1, true) ~= nil
+    -- (what stands under the body is 1.2's: other mods' windows)
+    check("CARD what stands under the body and the kind's own focus are guarded", (OCSRC:find("CW.draw", 1, true) == nil or OCSRC:find("pcall(CW.draw, self", 1, true) ~= nil)
         and OCSRC:find("pcall(def.openFocus, t)", 1, true) ~= nil)
 end
 
