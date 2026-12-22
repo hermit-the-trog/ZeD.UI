@@ -263,20 +263,42 @@ local function waterOk(r, item)
 end
 
 -- What is in reach, about once a second: the bases (by dish) and the containers.
--- s.bases[dishKey] = { { item, recipe, name, where, ok, mine }, ... }
-local function scan(s, chr, force)
-    local t = now()
-    if not force and s.scanAt >= 0 and t - s.scanAt < SCAN_MS then return end
-    s.scanAt = t
-    local C = catalog()
+-- s.bases[dishKey] = { { item, ft, recipe, name, where, ok, mine }, ... }
+-- The first look, and one after a Make, is whole. The rest are taken SCAN_FRAME_MS of a tick at a time, the last
+-- one's lists standing until the new ones are whole: every item in reach is asked its type, on every tab of the
+-- Character window (CK.visible), and a store room holds thousands. (Dec 22 2026)
+local SCAN_FRAME_MS = 2
+local function scanBegin(s, chr, t)
     local containers = containersFor(chr)
-    s.containers = containers
-    local bases, dishes = {}, {}
-    for ci = 0, containers:size() - 1 do
-        local items = containers:get(ci):getItems()
-        for ii = 0, items:size() - 1 do
+    local run = { containers = containers, conts = {}, sizes = {}, bases = {}, dishes = {}, ci = 0, ii = 0, n = 0, ok = 0 }
+    for ci = 0, containers:size() - 1 do run.conts[ci + 1] = containers:get(ci) end
+    -- (which containers hold each type, for the open tab's rows: ingredients)
+    if s.drawnAt and t - s.drawnAt < SCAN_MS * 2 then run.types = {} end
+    return run
+end
+-- A part of the look, up to `stop` (nil: all of it). True when whole; nil when a container changed under it.
+local function scanStep(run, chr, stop)
+    local C = catalog()
+    local bases, dishes, conts, types = run.bases, run.dishes, run.conts, run.types
+    while run.ci < #conts do
+        local cont = conts[run.ci + 1]
+        local items = cont:getItems()
+        local size = items:size()
+        if run.ii == 0 then run.sizes[run.ci + 1] = size
+        elseif size ~= run.sizes[run.ci + 1] then return nil end
+        for ii = run.ii, size - 1 do
+            if stop and ii % 32 == 31 and now() >= stop then
+                run.ii = ii
+                return false
+            end
             local item = items:get(ii)
-            local rs = C.byBase[item:getFullType()]
+            local ft = item:getFullType()
+            if types then
+                local l = types[ft]
+                if not l then types[ft] = { cont }
+                elseif l[#l] ~= cont then l[#l + 1] = cont end
+            end
+            local rs = C.byBase[ft]
             if rs then
                 local seenKey = {}   -- (a started dish is the result of every pot's recipe: listed once per dish)
                 for _, r in ipairs(rs) do
@@ -285,13 +307,57 @@ local function scan(s, chr, force)
                     seenKey[key] = true
                     local list = bases[key]
                     if not list then list = {}; bases[key] = list; dishes[#dishes + 1] = key end
-                    list[#list + 1] = { item = item, recipe = r, name = shownName(item, chr), where = whereOf(item, chr),
-                                        ok = waterOk(r, item), mine = onPlayer(item, chr) }
+                    local okW = waterOk(r, item)
+                    if okW then run.ok = run.ok + 1 end
+                    list[#list + 1] = { item = item, ft = ft, recipe = r, name = shownName(item, chr), where = whereOf(item, chr),
+                                        ok = okW, mine = onPlayer(item, chr) }
                   end
                 end
             end
         end
+        run.n = run.n + size
+        run.ci, run.ii = run.ci + 1, 0
     end
+    -- (nothing was put in or taken out of a container after it was looked through)
+    if stop then
+        for i = 1, #conts do if conts[i]:getItems():size() ~= run.sizes[i] then return nil end end
+    end
+    return true
+end
+local function scan(s, chr, force, stop)
+    local t = now()
+    local run = s.scanRun
+    if not force and not run and s.scanAt >= 0 and t - math.max(s.scanAt, s.scanTry or 0) < SCAN_MS then return end
+    local whole = force or s.scanAt < 0 or not s.bases or not stop
+    local tick = ZeD._nowMs or t
+    if run and (whole or t - run.seen > SCAN_MS) then run = nil end   -- (left off: the window was shut)
+    if run and run.tick == tick then return end
+    s.scanRun = nil
+    if whole then s.scanAt = t else s.scanTry = t end
+    if not run then run = scanBegin(s, chr, t) end
+    local again = run.again
+    local done = scanStep(run, chr, not whole and stop or nil)
+    if done == false then
+        run.tick, run.seen = tick, t
+        s.scanRun = run
+        return
+    end
+    -- (something changed under it: once more from the top; and again: whole, in one go. The dish being planned gone
+    -- from the lists is looked at again whole too, for its plan goes with it)
+    if done == nil and not again then
+        run = scanBegin(s, chr, t)
+        run.again, run.tick, run.seen = true, tick, t
+        s.scanRun = run
+        return
+    end
+    if done == nil or (not whole and s.dish and s.bases[s.dish] and not run.bases[s.dish]) then
+        run = scanBegin(s, chr, t)
+        scanStep(run, chr, nil)
+    end
+    s.scanAt = t
+    local C = catalog()
+    local bases, dishes = run.bases, run.dishes
+    s.containers, s.conts, s.types, s.reachN, s.okN = run.containers, run.conts, run.types, run.n, run.ok
     -- the bases on the player first (Make takes those), ready ones before ones that need water
     for _, list in pairs(bases) do
         table.sort(list, function(a, b)
@@ -333,27 +399,47 @@ end
 -- offered salt or pepper. Once the plan holds a first ingredient the seasonings come from the recipe's own
 -- list (getPossibleItems), with the game's same tests: not burnt, rotten only from Cooking 7, and not barred
 -- from recipes for this player. (QA K8, Nov 25 2026)
-local function dishSpices(r, chr, base, containers, lvl, have)
-    local out = {}
+-- (what a recipe takes is read once, and a type is asked of the containers that hold it: a stew's hundred types
+-- were asked of every container in reach, each second. Dec 22 2026)
+local _possible = {}   -- recipe -> its possible items' full types, in the game's order
+local function possibleOf(r)
+    local l = _possible[r]
+    if l then return l end
     local ok, poss = pcall(function() return r:getPossibleItems() end)
-    if not (ok and poss) then return out end
+    if not (ok and poss) then return nil end
+    l = {}
     for i = 0, poss:size() - 1 do
         local ft = nil
         pcall(function() ft = poss:get(i):getFullType() end)
-        if ft then
-            for ci = 0, containers:size() - 1 do
-                local l = containers:get(ci):getItemsFromFullType(ft)
-                if l then
-                    for ii = 0, l:size() - 1 do
-                        local it = l:get(ii)
-                        if not have[it] and it ~= base and isSpiceItem(it) then
-                            local usable = true
-                            pcall(function()
-                                if instanceof(it, "Food") and (it:isBurnt() or (it:isRotten() and lvl < 7)) then usable = false end
-                                if it:isNoRecipes(chr) then usable = false end
-                            end)
-                            if usable then have[it] = true; out[#out + 1] = it end
-                        end
+        if ft then l[#l + 1] = ft end
+    end
+    _possible[r] = l
+    return l
+end
+local NONE = {}
+-- the containers of the last look that hold a type (all of them when it kept no types)
+local function holding(s, ft)
+    if s.types then return s.types[ft] or NONE end
+    return s.conts or NONE
+end
+local function dishSpices(s, r, chr, base, lvl, have)
+    local out = {}
+    local poss = possibleOf(r)
+    if not poss then return out end
+    for i = 1, #poss do
+        local ft = poss[i]
+        for _, cont in ipairs(holding(s, ft)) do
+            local l = cont:getItemsFromFullType(ft)
+            if l then
+                for ii = 0, l:size() - 1 do
+                    local it = l:get(ii)
+                    if not have[it] and it ~= base and isSpiceItem(it) then
+                        local usable = true
+                        pcall(function()
+                            if instanceof(it, "Food") and (it:isBurnt() or (it:isRotten() and lvl < 7)) then usable = false end
+                            if it:isNoRecipes(chr) then usable = false end
+                        end)
+                        if usable then have[it] = true; out[#out + 1] = it end
                     end
                 end
             end
@@ -382,7 +468,7 @@ local function ingredients(s, chr)
         end
     end
     if hasIng then
-        for _, it in ipairs(dishSpices(r, chr, b.item, s.containers, lvl, have)) do cands[#cands + 1] = it end
+        for _, it in ipairs(dishSpices(s, r, chr, b.item, lvl, have)) do cands[#cands + 1] = it end
     end
     local groups, byKey, byFt = {}, {}, {}
     local function keyOf(it)
@@ -427,8 +513,8 @@ local function ingredients(s, chr)
         if g.items[1] then
             local mine = {}
             for _, it in ipairs(g.items) do mine[it] = true end
-            for ci = 0, s.containers:size() - 1 do
-                local list = s.containers:get(ci):getItemsFromFullType(g.ft)
+            for _, cont in ipairs(holding(s, g.ft)) do
+                local list = cont:getItemsFromFullType(g.ft)
                 if list then
                     for ii = 0, list:size() - 1 do
                         local it = list:get(ii)
@@ -1026,14 +1112,18 @@ local function renderHeader(panel, s, x, y, w, chr)
     M.drawPopupMenu(panel, dx, by, dishW, bh, ZeD.tr("UI_ZeD_Cook_DishPick", dl), hovD or s.popup == "dish", focusFor(s, "cook:dish"), false, nil, false)
     stamp(s, "cook:dish", dx, by, dishW, bh, function() s.popup = (s.popup ~= "dish") and "dish" or nil end, { box = true })
     -- the dish list: your saved dishes first ("saved"), then every dish a base in reach makes
-    local modes = {}
-    for i, d in ipairs(savedList(chr)) do
-        if s.bases and s.bases[d.dish] then
-            modes[#modes + 1] = { id = "saved:" .. i, label = savedLabel(d), aside = ZeD.tr("UI_ZeD_Cook_Saved") }
+    -- (the rows are made only while the list is open: QA's hunt c04-S3, Dec 22 2026)
+    local modes = NONE
+    if s.popup == "dish" then
+        modes = {}
+        for i, d in ipairs(savedList(chr)) do
+            if s.bases and s.bases[d.dish] then
+                modes[#modes + 1] = { id = "saved:" .. i, label = savedLabel(d), aside = ZeD.tr("UI_ZeD_Cook_Saved") }
+            end
         end
-    end
-    for _, key in ipairs(s.dishList or {}) do
-        modes[#modes + 1] = { id = "dish:" .. key, label = C.dishes[key] and C.dishes[key].label or key }
+        for _, key in ipairs(s.dishList or {}) do
+            modes[#modes + 1] = { id = "dish:" .. key, label = C.dishes[key] and C.dishes[key].label or key }
+        end
     end
     s.dishGeo = { x = dx, y = by + bh, w = dishW, modes = modes, cur = s.dish and ("dish:" .. s.dish) or nil,
                   bx = dx, by = by, bh = bh }   -- (bx, by, bh: the box, inside the list for ZeD.Popups)
@@ -1044,10 +1134,13 @@ local function renderHeader(panel, s, x, y, w, chr)
     local hovB = not isGamepad(s.win) and mx >= bx and mx < bx + baseW and my >= by and my < by + bh
     M.drawPopupMenu(panel, bx, by, baseW, bh, ZeD.tr("UI_ZeD_Cook_BasePick", bl), hovB or s.popup == "base", focusFor(s, "cook:base"), false, nil, false)
     stamp(s, "cook:base", bx, by, baseW, bh, function() s.popup = (s.popup ~= "base") and "base" or nil end, { box = true })
-    local bmodes = {}
-    for i, o in ipairs((s.dish and s.bases and s.bases[s.dish]) or {}) do
-        bmodes[#bmodes + 1] = { id = "base:" .. i, label = o.name,
-                                aside = o.ok and o.where or ZeD.tr("UI_ZeD_Cook_NeedsWater"), disabled = not o.ok }
+    local bmodes = NONE
+    if s.popup == "base" then
+        bmodes = {}
+        for i, o in ipairs((s.dish and s.bases and s.bases[s.dish]) or {}) do
+            bmodes[#bmodes + 1] = { id = "base:" .. i, label = o.name,
+                                    aside = o.ok and o.where or ZeD.tr("UI_ZeD_Cook_NeedsWater"), disabled = not o.ok }
+        end
     end
     s.baseGeo = { x = bx, y = by + bh, w = baseW, modes = bmodes, cur = "base:" .. tostring(s.baseIdx),
                   bx = bx, by = by, bh = bh }   -- (bx, by, bh: the box, inside the list for ZeD.Popups)
@@ -1129,54 +1222,61 @@ local function renderIngredients(panel, win, s, x, top, w, bodyH, chr, mouse)
                 local can = g.n > 0 and left > 0 and not g.why
                 if can and g.spice and needFt[g.ft] then can = false end         -- a seasoning goes in once
                 if can and not g.spice and full then can = false end
-                if ri % 2 == 0 then local sp = T.stripe; panel:drawRect(x, cy, cw, rh, sp.a, sp.r, sp.g, sp.b) end
-                local hov = can and mouse ~= nil and my >= cy and my < cy + rh and mx >= x and mx < x + cw
-                if hov then local hv = T.hover; panel:drawRect(x, cy, cw, rh, hv.a, hv.r, hv.g, hv.b) end
                 local id = g.id or ("cook:ing:" .. g.key)
-                local onFocus = markAt(s, panel, id, x, cy, cw, rh)
-                local ink = onFocus and T.textOnFocus or T.text
-                local dim = onFocus and T.textOnFocus or T.textDim
-                local a = can and 1 or T.disabledAlpha
-                local isz = T.px(16)
-                if g.tex then A.drawIcon(panel, g.tex, x + pad, cy + math.floor((rh - isz) / 2), isz, a, T.iconWhite) end
-                local tx = x + pad + isz + T.px(6)
-                -- the right end: how many are in reach, and what one gives at your level (the game's "(1/4)")
-                local right = x + cw - pad
-                local cnt = "x" .. tostring(math.max(0, left))
-                A.drawTextRight(panel, cnt, right, cy + math.floor((rh - T.fontF3H) / 2), T.fontF3, ink)
-                local rx = right - TM:MeasureStringX(T.fontF3, cnt) - T.px(6)
-                if g.use and not g.spice then
-                    local u = tostring(g.use)
-                    A.drawTextRight(panel, u, rx, cy + math.floor((rh - T.fontF1H) / 2), T.fontF1, dim)
-                    rx = rx - TM:MeasureStringX(T.fontF1, u) - T.px(6)
-                end
-                -- (where the row's items are, when none is carried: call 3. At most a third of the row, so
-                -- the name keeps the rest.) Its own spot: right after the name, with the row's widest gap
-                -- (WHERE_GAP) before the numbers. Set just left of them it read as one with the number,
-                -- "Crate 11 x1", a crate named "Crate 11" (the director's look call, "1, own spot", Nov 26 2026)
-                local nameY = cy + math.floor((rh - T.fontF2H) / 2)
-                local wt = ""
-                if g.where then
-                    local room = rx - T.px(WHERE_GAP) - tx
-                    wt = A.truncateText(g.where, T.fontF1, math.max(0, math.floor(room / 3)))
-                end
-                if wt ~= "" then
-                    local ww = TM:MeasureStringX(T.fontF1, wt)
-                    local nmRoom = CK.whereSpot(tx, rx, ww)
-                    local nm = A.truncateText(g.name, T.fontF2, nmRoom)
-                    panel:drawText(nm, tx, nameY, ink.r, ink.g, ink.b, (ink.a or 1) * a, T.fontF2)
-                    local wx = tx + TM:MeasureStringX(T.fontF2, nm) + T.px(8)
-                    panel:drawText(wt, wx, cy + math.floor((rh - T.fontF1H) / 2), dim.r, dim.g, dim.b, (dim.a or 1) * a, T.fontF1)
-                    s._whereAt = s._whereAt or {}
-                    s._whereAt[id] = { x = wx, w = ww, numX = rx }   -- (for the sims and QA: where it sits)
-                else
-                    local nm = A.truncateText(g.name, T.fontF2, math.max(0, rx - tx))
-                    panel:drawText(nm, tx, nameY, ink.r, ink.g, ink.b, (ink.a or 1) * a, T.fontF2)
-                end
                 -- why a grey row can't go in: the game's refusal, or the dish is full
                 local why = g.why or ((not can and full and not g.spice) and ZeD.tr("UI_ZeD_Cook_Full")) or nil
-                if mouse ~= nil and my >= cy and my < cy + rh and mx >= x and mx < x + cw then
-                    if why then ZeD.Help.set(panel, why) else help(panel, "UI_ZeD_Cook_HelpAdd") end
+                -- (drawn only where it reaches into the list's view; its zone is stamped below all the same, for the pad:
+                -- QA's hunt c04-S3, Dec 22 2026)
+                if cy + rh > top and cy < top + bodyH then
+                    if ri % 2 == 0 then local sp = T.stripe; panel:drawRect(x, cy, cw, rh, sp.a, sp.r, sp.g, sp.b) end
+                    local hov = can and mouse ~= nil and my >= cy and my < cy + rh and mx >= x and mx < x + cw
+                    if hov then local hv = T.hover; panel:drawRect(x, cy, cw, rh, hv.a, hv.r, hv.g, hv.b) end
+                    local onFocus = markAt(s, panel, id, x, cy, cw, rh)
+                    local ink = onFocus and T.textOnFocus or T.text
+                    local dim = onFocus and T.textOnFocus or T.textDim
+                    local a = can and 1 or T.disabledAlpha
+                    local isz = T.px(16)
+                    if g.tex then A.drawIcon(panel, g.tex, x + pad, cy + math.floor((rh - isz) / 2), isz, a, T.iconWhite) end
+                    local tx = x + pad + isz + T.px(6)
+                    -- the right end: how many are in reach, and what one gives at your level (the game's "(1/4)")
+                    local right = x + cw - pad
+                    local cnt = "x" .. tostring(math.max(0, left))
+                    A.drawTextRight(panel, cnt, right, cy + math.floor((rh - T.fontF3H) / 2), T.fontF3, ink)
+                    local rx = right - TM:MeasureStringX(T.fontF3, cnt) - T.px(6)
+                    if g.use and not g.spice then
+                        local u = tostring(g.use)
+                        A.drawTextRight(panel, u, rx, cy + math.floor((rh - T.fontF1H) / 2), T.fontF1, dim)
+                        rx = rx - TM:MeasureStringX(T.fontF1, u) - T.px(6)
+                    end
+                    -- (where the row's items are, when none is carried: call 3. At most a third of the row, so
+                    -- the name keeps the rest.) Its own spot: right after the name, with the row's widest gap
+                    -- (WHERE_GAP) before the numbers. Set just left of them it read as one with the number,
+                    -- "Crate 11 x1", a crate named "Crate 11" (the director's look call, "1, own spot", Nov 26 2026)
+                    local nameY = cy + math.floor((rh - T.fontF2H) / 2)
+                    local wt = ""
+                    if g.where then
+                        local room = rx - T.px(WHERE_GAP) - tx
+                        wt = A.truncateText(g.where, T.fontF1, math.max(0, math.floor(room / 3)))
+                    end
+                    if wt ~= "" then
+                        local ww = TM:MeasureStringX(T.fontF1, wt)
+                        local nmRoom = CK.whereSpot(tx, rx, ww)
+                        local nm = A.truncateText(g.name, T.fontF2, nmRoom)
+                        panel:drawText(nm, tx, nameY, ink.r, ink.g, ink.b, (ink.a or 1) * a, T.fontF2)
+                        local wx = tx + TM:MeasureStringX(T.fontF2, nm) + T.px(8)
+                        panel:drawText(wt, wx, cy + math.floor((rh - T.fontF1H) / 2), dim.r, dim.g, dim.b, (dim.a or 1) * a, T.fontF1)
+                        -- (for the sims and QA: where it sits; the row's one table, written again)
+                        s._whereAt = s._whereAt or {}
+                        local at = s._whereAt[id]
+                        if not at then at = {}; s._whereAt[id] = at end
+                        at.x, at.w, at.numX = wx, ww, rx
+                    else
+                        local nm = A.truncateText(g.name, T.fontF2, math.max(0, rx - tx))
+                        panel:drawText(nm, tx, nameY, ink.r, ink.g, ink.b, (ink.a or 1) * a, T.fontF2)
+                    end
+                    if mouse ~= nil and my >= cy and my < cy + rh and mx >= x and mx < x + cw then
+                        if why then ZeD.Help.set(panel, why) else help(panel, "UI_ZeD_Cook_HelpAdd") end
+                    end
                 end
                 local ft, key, nmFull, nmBase, spice = g.ft, g.key, g.name, g.base, g.spice
                 stamp(s, id, x, cy, cw, rh, function()
@@ -1336,9 +1436,10 @@ _bandSpec.buttons = _bandBtns
 local _stepOpts = {}
 
 -- By ingredient (A to Z) and By kind (the game's food types): the game's own words
+local SORT_MODES = { { id = "name" }, { id = "kind" } }   -- (the words set where they are asked for)
 local function sortModes()
-    return { { id = "name", label = getText("IGUI_Name") },
-             { id = "kind", label = getText("IGUI_invpanel_Category") } }
+    SORT_MODES[1].label, SORT_MODES[2].label = getText("IGUI_Name"), getText("IGUI_invpanel_Category")
+    return SORT_MODES
 end
 
 local function renderBand(panel, win, s, x, y, w, chr)
@@ -1512,7 +1613,8 @@ function CK.render(panel, win, x, y, w, h)
     s.panel, s.win, s.gpId = panel, win, gpFocusedId(win)
     local chr = win._playerObj or getSpecificPlayer(win.playerNum or 0)   -- (the window's own player)
     if not chr then return end
-    scan(s, chr, false)
+    s.drawnAt = now()
+    scan(s, chr, false, s.drawnAt + SCAN_FRAME_MS)
     -- the dish: kept while a base for it is in reach, else the first one something in reach goes into
     -- (the one that put the tab up), else the first there is
     if not (s.dish and s.bases and s.bases[s.dish]) then
@@ -1655,15 +1757,45 @@ function CK.scrollKey(win)
         .. ":" .. tostring(s.sort) .. ":" .. tostring(s.qty)
 end
 
--- something in reach goes into this base (the base itself is no ingredient)
-local function takesSome(o, chr, s)
-    local ok, items = pcall(function() return o.recipe:getItemsCanBeUse(chr, o.item, s.containers) end)
+-- What in reach goes into a base, asked of the game once a look (scan) for bases that must get the same answer:
+-- { first = an item, more = another besides it }. EvolvedRecipe.getItemsCanBeUse goes by the recipe, the containers
+-- and, of the base, its type, the water it wants, an empty fluid container or not, what was put in it before and its
+-- seasoning: ten saucepans on a shelf are one question, a pot already started is its own. Each question looks for
+-- every type the recipe takes in every container in reach. (QA's hunt c04-S2, Dec 22 2026)
+local function goesIn(s, chr, o, asked)
+    local it = o.item
+    local own = it.haveExtraItems and it:haveExtraItems() or (it.getSpices and it:getSpices() ~= nil)
+    local byFt, slot = nil, nil
+    if not own then
+        local fc = it.getFluidContainer and it:getFluidContainer() or nil
+        slot = (o.ok and 1 or 2) + ((fc and not fc:isEmpty()) and 2 or 0)
+        local byR = asked[o.recipe]
+        if not byR then byR = {}; asked[o.recipe] = byR end
+        byFt = byR[o.ft]
+        if not byFt then byFt = {}; byR[o.ft] = byFt end
+        if byFt[slot] then return byFt[slot] end
+    end
+    local a = {}
+    local ok, items = pcall(o.recipe.getItemsCanBeUse, o.recipe, chr, it, s.containers)
     if ok and items then
         for i = 0, items:size() - 1 do
-            if items:get(i) ~= o.item then return true end
+            local x = items:get(i)
+            if a.first == nil then a.first = x elseif x ~= a.first then a.more = true; break end
         end
     end
-    return false
+    if byFt then byFt[slot] = a end
+    return a
+end
+-- the answers of the last look (a new one starts them over)
+local function askedOf(s)
+    if s.askedFor ~= s.bases or not s.asked then s.askedFor, s.asked = s.bases, {} end
+    return s.asked
+end
+
+-- something in reach goes into this base (the base itself is no ingredient)
+local function takesSome(o, chr, s)
+    local ok, a = pcall(goesIn, s, chr, o, askedOf(s))
+    return ok and (a.more or (a.first ~= nil and a.first ~= o.item)) or false
 end
 -- a base for this dish in reach that something goes into, the carried ones asked first
 local function dishReady(s, chr, key)
@@ -1702,24 +1834,65 @@ end
 -- the ingredients (containersFor, the game's ISInventoryPaneContextMenu.getContainers) and the scan's own
 -- once-a-second look, so it costs no more. Make brings a base that is not carried to the player first, as the
 -- game's menu does (ISAddItemInRecipe:isValidStart wants it in the inventory). (director's call 5, Nov 25 2026)
+-- The tab strip asks this several times a frame, on every tab of the window. The first answer is worked out whole.
+-- After that the look and the questions are taken VIS_FRAME_MS of a tick at a time and the last answer stands until
+-- the new one is whole: "nothing goes in" had every base in reach asked in one frame, once a second, food or no
+-- food. That answer is asked again only when the count of what is in reach changed, or after VIS_NO_MS for what a
+-- count does not show (food thawed, a level gained). (QA's hunt c04-S2, Dec 22 2026)
+local VIS_FRAME_MS, VIS_NO_MS = 2, 3000
+local function visStep(s, chr, t, tick, stop)
+    local run = s.visRun
+    if not run then
+        scan(s, chr, false, stop)
+        if stop and s.scanRun then return nil end
+        s.visAt = t
+        local nc = #(s.conts or NONE)
+        if stop and s.vis == false and s.visNoAt and s.visN == s.reachN and s.visOk == s.okN and s.visC == nc
+           and t - s.visNoAt < VIS_NO_MS then
+            return false
+        end
+        s.visN, s.visOk, s.visC = s.reachN, s.okN, nc
+        run = { list = {}, i = 1, asked = askedOf(s) }
+        -- (the base that took something last time first: most looks end there)
+        local hit = s.visHit
+        for _, key in ipairs(s.dishList or {}) do
+            for _, o in ipairs(s.bases[key]) do
+                if hit and o.recipe == hit.recipe and o.ft == hit.ft then
+                    hit = nil
+                    table.insert(run.list, 1, o)
+                else
+                    run.list[#run.list + 1] = o
+                end
+            end
+        end
+        s.visRun = run
+    end
+    run.tick = tick
+    while run.list[run.i] do
+        local o = run.list[run.i]
+        run.i = run.i + 1
+        if goesIn(s, chr, o, run.asked).first ~= nil then
+            s.visRun, s.visHit = nil, o
+            return true
+        end
+        if stop and run.list[run.i] and now() >= stop then return nil end
+    end
+    s.visRun, s.visHit, s.visNoAt = nil, nil, t
+    return false
+end
 function CK.visible(win)
     local chr = win and win._playerObj
     if not chr then return false end
     local s = st(win)
     local t = now()
-    if s.visAt and t - s.visAt < SCAN_MS then return s.vis end
-    s.visAt = t
-    local vis = false
-    local ok = pcall(function()
-        scan(s, chr, false)
-        for _, key in ipairs(s.dishList or {}) do
-            for _, o in ipairs(s.bases[key]) do
-                local items = o.recipe:getItemsCanBeUse(chr, o.item, s.containers)
-                if items and items:size() > 0 then vis = true; return end
-            end
-        end
-    end)
-    s.vis = ok and vis or false
+    if s.visAt and not s.visRun and t - s.visAt < SCAN_MS then return s.vis end
+    local tick = ZeD._nowMs or t
+    local whole = s.vis == nil or not s.visAt
+    if whole then s.visRun = nil
+    elseif s.visRun and s.visRun.tick == tick then return s.vis end
+    local ok, vis = pcall(visStep, s, chr, t, tick, not whole and t + VIS_FRAME_MS or nil)
+    if not ok then s.visRun, s.visNoAt, s.visAt, vis = nil, nil, t, false end
+    if vis ~= nil then s.vis = vis end
     return s.vis
 end
 
