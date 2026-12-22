@@ -758,6 +758,11 @@ function B.dismiss()
     end
 end
 
+-- the frame's number, so "drawn this frame already" is not a time: with frames under 4 ms the held balloon was missing
+-- from every other one (QA's hunt c03-B6, Dec 22 2026)
+local _frame = 0
+if Events and Events.OnPreUIDraw then Events.OnPreUIDraw.Add(function() _frame = _frame + 1 end) end
+
 local _box = { x = 0, y = 0, w = 0, h = 0 }
 B._cover = { p = nil, t = -1e9, x0 = 0, y0 = 0, x1 = 0, y1 = 0 }
 B.COVER_MS = 50   -- a cover drawn longer ago than this is from a frame before (the window's line is whole again)
@@ -804,6 +809,7 @@ function B.draw(p, c, a, pref, opts)
         S.corr = {}
     end
     S.key, S.t, S.prio, S.owner, S.content, S.pref = key, t, opts.prio or 1, opts.owner, c, pref
+    S.f = _frame
     S.box = S.box or {}
     S.box.x, S.box.y, S.box.w, S.box.h = pl.x, pl.y, lay.w, lay.h
     S.anchor = S.anchor or {}
@@ -823,7 +829,8 @@ end
 --- it (the pointer left the control for the balloon). True when it drew.
 function B.redrawHeld(owner, p)
     if S.owner ~= owner or not S.content or not B.held() then return false end
-    if now() - S.t < 4 then return true end   -- (drawn this frame already: the overlay and a hint layer both ask)
+    -- (drawn this frame already: the overlay and a hint layer both ask. The time too, for where no frame is counted)
+    if S.f == _frame and now() - S.t < 4 then return true end
     return B.draw(p, S.content, S.anchor, S.pref, { key = S.key, prio = S.prio, since = S.since, owner = owner }) ~= nil
 end
 
