@@ -122,7 +122,10 @@ function E.postDraw()
 end
 
 -- It must run after every other OnPostUIDraw handler (anything after it would be clipped): added again at the game's
--- start and once more on the first tick after it, when every mod has added its own.
+-- start, once more on the first tick after it, when every mod has added its own, and four times a second from E.frame:
+-- a mod may add one in the middle of a game (Better Building Plus as a placement begins), and its lines were clipped away
+-- (QA's hunt c28-S6, Dec 22 2026).
+E.LAST_MS = 250
 local function _post() E.postDraw() end
 function E.lastInLine()
     if not (Events and Events.OnPostUIDraw) then return end
@@ -569,6 +572,8 @@ function E.frame()
     local el = E._note
     if not (el and ZeD.T) then return end
     local now = getTimestampMs and getTimestampMs() or 0
+    local la = E._lastAt
+    if not la or now < la or now - la >= E.LAST_MS then E._lastAt = now; E.lastInLine() end
     local tl = tally()
     local k = E.markStep(now, tl)
     local want = E.wanted(now, tl)
