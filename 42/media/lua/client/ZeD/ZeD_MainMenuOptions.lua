@@ -702,7 +702,16 @@ function ZeD_MMOptions:groupCache()
     -- (QA's visual noise audit, Nov 20 2026: rows come and go with Style, a showIf switch's pick and debug mode; a change builds again at once)
     local st = MM.optionGroups.stateKey and MM.optionGroups.stateKey() or ""
     -- (beast W39) past two seconds the pages' marks are checked: unchanged, the groups stay as built
-    if gc and now - gc.at >= 2000 and gc.rev == rev and gc.st == st and gc.sig == self:vpagesSig() then gc.at = now end
+    -- (Dec 22 2026: one page's controls are counted a call, not every page's in the one frame each two seconds)
+    if gc and now - gc.at >= 2000 and gc.rev == rev and gc.st == st then
+        local walk = gc.walk
+        if not walk then walk = { pages = self:vpages(), marks = {} }; gc.walk = walk end
+        local n = #walk.marks + 1
+        if walk.pages[n] then walk.marks[n] = MM.optionPageSig(walk.pages[n].view) end
+        if n < #walk.pages then return gc end
+        gc.walk = nil
+        if gc.sig == table.concat(walk.marks, ";") then gc.at = now end
+    end
     if not (gc and now - gc.at < 2000 and gc.rev == rev and gc.st == st) then
         gc = { at = now, rev = rev, st = st, sig = self:vpagesSig(), rows = MM.optionGroups.build(self:vpages(), function(p) return self:vrowsFor(p) end) }
         self._groupCache = gc
