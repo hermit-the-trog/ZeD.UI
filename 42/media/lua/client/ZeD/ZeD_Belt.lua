@@ -2826,7 +2826,9 @@ function ZeD_BeltHUD:_prerender()
             if gpTarget == b then ZeD.Focus.mark(self, b.x, b.y, b.w, b.h, self._mkOpts) end
             if b == over and not dragging then self._hover = { b = b } end
         elseif b.kind == "hand" then
-            local item = b.which == "p" and pri or (not two and sec or nil)
+            -- (each hand its own: "p and pri or sec" drew the off hand's item in an empty main hand's box too. Dec 22 2026)
+            local item
+            if b.which == "p" then item = pri elseif not two then item = sec end
             o.item = item
             o.label = B.handName(b.which)
             -- an empty hand shows which hand it is, a right or a left hand (punch list 155, the director: "a left hand
