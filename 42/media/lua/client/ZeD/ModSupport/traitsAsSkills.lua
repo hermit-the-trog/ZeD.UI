@@ -118,6 +118,26 @@ local function state(win)
     return st
 end
 
+-- the steps of a ladder: which ranges hold a good or bad trait (the ladder's own, so worked out once: Dec 22 2026)
+local _steps = {}
+local function stepsOf(def)
+    local out = _steps[def]
+    if out then return out end
+    out = {}
+    for L = 1, 10 do
+        local sign = nil
+        for _, b in ipairs(def.bands) do
+            if L >= b.min and L <= (b.max or 10) then
+                local list = bandTraits(b)
+                if list[1] then sign = tinfo(list[1]).bad and "-" or "+"; break end
+            end
+        end
+        out[L] = sign
+    end
+    _steps[def] = out
+    return out
+end
+
 -- one ladder as it stands for this character
 local function readRow(p, def)
     local Sp = Spectrum()
@@ -157,32 +177,36 @@ local function readRow(p, def)
             if not seen[t] and owns(p, t) then seen[t] = true; r.now[#r.now + 1] = t end
         end
     end
-    -- the steps: which ranges hold a good or bad trait
-    r.steps = {}
-    for L = 1, 10 do
-        local sign = nil
-        for _, b in ipairs(def.bands) do
-            if L >= b.min and L <= (b.max or 10) then
-                local list = bandTraits(b)
-                if list[1] then sign = tinfo(list[1]).bad and "-" or "+"; break end
-            end
-        end
-        r.steps[L] = sign
-    end
+    r.steps = stepsOf(def)
     return r
 end
 
+-- Every ladder read again takes some hundreds of guarded calls, and all of them fell in one frame of each thirty (Dec 22
+-- 2026). The first look and each opening of the tab still read them all at once; after that a few are read a frame, the
+-- whole of them inside the next thirty, and the list drawn stays the last whole one until the new one is.
+local READ_EVERY = 30
 local function refresh(win, st, p, force)
     pcall(TAS.ClientState.request)
     st.tick = (st.tick or 0) + 1
-    if not force and st.tick < 30 and st.player == p then return end
-    st.tick, st.player = 0, p
-    local rows, byId = {}, {}
-    for _, def in pairs(Spectrum().registry) do
-        local ok, r = pcall(readRow, p, def)
-        if ok and r then rows[#rows + 1] = r; byId[r.id] = r end
+    local all = force or st.visitStart or st.player ~= p
+    local k = st.walk
+    if all or not k then
+        if not all and st.tick < READ_EVERY then return end
+        k = { defs = {}, at = 0, rows = {}, byId = {} }
+        for _, def in pairs(Spectrum().registry) do k.defs[#k.defs + 1] = def end
+        k.step = all and #k.defs or math.max(1, math.ceil(#k.defs / 15))
+        st.walk, st.tick, st.player = k, 0, p
     end
-    st.rows, st.byId = rows, byId
+    local last = math.min(#k.defs, k.at + k.step)
+    for i = k.at + 1, last do
+        local ok, r = pcall(readRow, p, k.defs[i])
+        if ok and r then k.rows[#k.rows + 1] = r; k.byId[r.id] = r end
+    end
+    k.at = last
+    if last < #k.defs then return end
+    st.walk = nil
+    local rows = k.rows
+    st.rows, st.byId = rows, k.byId
     -- NEW: traits that came since the tab was last opened (kept on the character)
     local md = p:getModData()
     if not md.ZeD_TASSeen then
@@ -221,6 +245,27 @@ end
 -- ---------------------------------------------------------------------------
 local function add(L, it) L.items[#L.items + 1] = it; return it end
 
+-- The rows that show, and them by category in the order drawn: worked out again only for other rows (each reading makes
+-- a new list), other Find words or the other half of All | With a trait (Dec 22 2026: matched and sorted on every frame).
+local function shownRows(st, q)
+    local k = st.shown
+    if k and k.rows == st.rows and k.q == q and k.only == S.only then return k end
+    k = { rows = st.rows, q = q, only = S.only, n = 0, by = {} }
+    for _, r in ipairs(st.rows) do
+        if (not S.only or #r.now > 0) and matches(r, q) then
+            local c = catKnown(r.cat) and r.cat or "other"
+            local rs = k.by[c]
+            if not rs then rs = {}; k.by[c] = rs end
+            rs[#rs + 1] = r
+            k.n = k.n + 1
+        end
+    end
+    for _, rs in pairs(k.by) do table.sort(rs, function(a, b) return a.name < b.name end) end
+    st.shown = k
+    return k
+end
+local NONE = {}
+
 local function layout(st, w, win)
     local T = ZeD.T
     local L = { items = {} }
@@ -231,26 +276,18 @@ local function layout(st, w, win)
     add(L, { kind = "sum", x = x, y = y })
     y = y + F(1) + T.px(10)
     local q = string.lower(S.find or "")
-    local vis = {}
-    for _, r in ipairs(st.rows) do
-        if (not S.only or #r.now > 0) and matches(r, q) then vis[#vis + 1] = r end
-    end
+    local vis = shownRows(st, q)
     -- (the other mods' rows count too: Nothing matches only when no row at all is left)
     local _, _, extShown = ZeD.TraitsTab.counts(win, q, S.only)
-    if #vis == 0 and extShown == 0 then
+    if vis.n == 0 and extShown == 0 then
         local lines = ZeD.Atoms.wrapText(tr("UI_ZeD_TAS_Nothing", S.find), ZeD.T.fontF2, cw)
         local eh = #lines * (F(2) + T.px(2)) - T.px(2)
         add(L, { kind = "empty", x = x, y = y + T.px(8), w = cw, h = eh })
         y = y + T.px(8) + eh + T.px(12)
     end
-    local cats = {}
-    for _, c in ipairs(CAT_ORDER) do cats[#cats + 1] = c end
-    local function catOf(r) return catKnown(r.cat) and r.cat or "other" end
-    for _, c in ipairs(cats) do
-        local rs = {}
-        for _, r in ipairs(vis) do if catOf(r) == c then rs[#rs + 1] = r end end
+    for _, c in ipairs(CAT_ORDER) do
+        local rs = vis.by[c] or NONE
         if #rs > 0 then
-            table.sort(rs, function(a, b) return a.name < b.name end)
             local shut = S.closed[c] and q == ""
             y = y + T.px(6)
             add(L, { kind = "cat", cat = c, n = #rs, shut = shut, x = x, y = y, w = cw, h = T.px(CAT_H) })
@@ -310,14 +347,18 @@ local function fillColour(T, r)
     return T.positive, 0.45
 end
 
+-- the mod's own name and author, read once
+local _name, _author = nil, nil
 local function drawCredit(panel, win, st, it, y)
     local T = ZeD.T
     local A = ZeD.Atoms
     local c = T.toneLo or T.textDim
-    local mi = getModInfoByID and getModInfoByID(MOD_ID)
-    local name = mi and mi:getName() or "Traits As Skills"
-    local author = nil
-    if mi then local ok, a = pcall(function() return mi:getAuthor() end); if ok and a and a ~= "" then author = a end end
+    if not _name then
+        local mi = getModInfoByID and getModInfoByID(MOD_ID)
+        _name = mi and mi:getName() or "Traits As Skills"
+        if mi then local ok, a = pcall(function() return mi:getAuthor() end); if ok and a and a ~= "" then _author = a end end
+    end
+    local name, author = _name, _author
     local text = author and tr("UI_ZeD_TAS_Credit", name, author) or name
     panel:drawText(text, it.x, y + math.floor((it.h - F(5)) / 2), c.r, c.g, c.b, c.a or 1, T.fontF5)
     -- All | With a trait: one of two, System 7 radio buttons (each half pressable)
@@ -429,7 +470,7 @@ local function drawRow(panel, win, st, it, y, mx, my)
     local sw, sh, sg = T.px(STEP_W), T.px(STEP_H), T.px(STEP_GAP)
     local sy = y + math.floor((it.h - sh) / 2)
     local bs, bdc = T.borderS, T.base
-    it.steps = {}
+    it.sx, it.sy, it.sw, it.sh, it.sg = sx, sy, sw, sh, sg   -- (where they are, for the pointer: S.stepAt)
     for L = 1, 10 do
         local x0 = sx + (L - 1) * (sw + sg)
         panel:drawRect(x0, sy, sw, sh, 1, bdc.r, bdc.g, bdc.b)
@@ -445,7 +486,6 @@ local function drawRow(panel, win, st, it, y, mx, my)
             local th = T.textHead or T.text
             A.frame(panel, x0 - T.px(2), sy - T.px(2), sw + T.px(4), sh + T.px(4), th)
         end
-        it.steps[L] = { x = x0, y = sy, w = sw, h = sh }
     end
     -- the trait now, or No trait; New since the tab was last opened
     local cx = sx + 10 * (sw + sg) + T.px(6)
@@ -490,6 +530,12 @@ local function drawRow(panel, win, st, it, y, mx, my)
             ZeD.Molecules.drawTag(panel, it.x + it.w - T.px(6) - newW + T.px(6), y + math.floor((it.h - th) / 2), newText, T.accent)
         end
     end
+end
+
+--- Step L of a drawn row: its rect. (No table a step on every frame: only the step pointed at needs one.)
+function S.stepAt(it, L)
+    if not it.sx then return nil end
+    return { x = it.sx + (L - 1) * (it.sw + it.sg), y = it.sy, w = it.sw, h = it.sh }
 end
 
 -- what moving to level L changes
@@ -649,7 +695,10 @@ local function drawDetail(panel, win, st, x, y, w, h)
     end
     -- the content, measured first: a panel too short for it scrolls (a scrollbar, the wheel over it)
     -- instead of dropping lines
-    local items = detailItems(p, r)
+    -- (kept with the row it is about: each reading of the ladders makes new rows)
+    local dk = st.detKept
+    if not dk or dk.row ~= r or dk.p ~= p then dk = { row = r, p = p, items = detailItems(p, r) }; st.detKept = dk end
+    local items = dk.items
     local sbW = T.sp.scrollbarW
     local contentH = ladderTopH() + layoutItems(items, iw) + T.px(6)
     local needs = contentH > innerH
@@ -807,9 +856,12 @@ function S.render(panel, win, x, y, w, h)
                 drawRow(panel, win, st, it, dy, mx, my)
                 if mx and mx >= it.x and mx < it.x + it.w and my >= dy and my < dy + it.h then
                     st.hover = it.row.id
-                    for L2, s in ipairs(it.steps or {}) do
-                        if mx >= s.x - T.px(1) and mx < s.x + s.w + T.px(1) and my >= s.y - T.px(2) and my < s.y + s.h + T.px(2) then
-                            st.stepHover = { row = it.row, L = L2, x = s.x, y = s.y, w = s.w, h = s.h }
+                    if it.sx and my >= it.sy - T.px(2) and my < it.sy + it.sh + T.px(2) then
+                        for L2 = 1, 10 do
+                            local x0 = it.sx + (L2 - 1) * (it.sw + it.sg)
+                            if mx >= x0 - T.px(1) and mx < x0 + it.sw + T.px(1) then
+                                st.stepHover = { row = it.row, L = L2, x = x0, y = it.sy, w = it.sw, h = it.sh }
+                            end
                         end
                     end
                 end
