@@ -57,7 +57,7 @@ end
 function ZeD_MMDocs:createChildren()
     ZeD_Window.createChildren(self)
     self.renameEntry = UI.newEntry(self)
-    self.renameEntry.onCommandEntered = function() self:rename() end
+    self.renameEntry.onCommandEntered = function() self._enterAt = MM.now(); self:rename() end
     self.renameEntry.onEscape = function() self:setConfirm(false) end
     self.renameEntry:setVisible(false)
 end
@@ -227,6 +227,18 @@ function ZeD_MMDocs:render()
     ZeD_Window.render(self)
 end
 
+-- the list follows the controller's row (Dec 22 2026: the hand went on to rows out of sight, and the list stayed)
+function ZeD_MMDocs:joyDir(dir)
+    ZeD_MMWindow.joyDir(self, dir)
+    local L = self._list
+    for _, sp in ipairs(L and self._specs or {}) do
+        if sp.id == self.focusId and sp.listId == "docs" then
+            if sp.y < L.y then self.scroll = self.scroll - (L.y - sp.y)
+            elseif sp.y + sp.h > L.y + L.h then self.scroll = self.scroll + (sp.y + sp.h - L.y - L.h) end
+            return
+        end
+    end
+end
 function ZeD_MMDocs:joyB()
     if self.confirm then self:setConfirm(false); return end
     self:close()
@@ -242,6 +254,8 @@ function ZeD_MMDocs:keyEscape()
     return true
 end
 function ZeD_MMDocs:keyOther(key)
+    -- (Dec 22 2026: the release of the Return that gave the new name must not also open the note)
+    if key == Keyboard.KEY_RETURN and self._enterAt and MM.now() - self._enterAt < 400 then return true end
     if key == Keyboard.KEY_RETURN and not self.confirm then self:open(); return true end
     return false
 end

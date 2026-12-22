@@ -334,10 +334,7 @@ end
 function ZeD_MMMemoriam:keyOther(key)
     if key == Keyboard.KEY_RETURN and self._enterAt and MM.now() - self._enterAt < 400 then return true end
     if self.find:isFocused() then return false end
-    if self.confirm == "delete" then
-        if key == Keyboard.KEY_RETURN then self:delete(); return true end
-        return false
-    end
+    if self.confirm == "delete" then return key == Keyboard.KEY_RETURN end   -- (Dec 22 2026: as Load game, Delete is only the band's button)
     if self.open then
         if key == Keyboard.KEY_RETURN then self:backToList(); return true end
         if key == Keyboard.KEY_UP or key == Keyboard.KEY_DOWN then self:joyDir(key == Keyboard.KEY_UP and "up" or "down"); return true end

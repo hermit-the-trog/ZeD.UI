@@ -392,7 +392,11 @@ local function sig(r)
 end
 
 local function rowKey(r)
-    if r.kind == "key" then return "key:" .. tostring(r.entry.txt and r.entry.txt:getName()) end
+    if r.kind == "key" then
+        -- (Dec 22 2026: two mods can give a key the same name, so a mod's key goes by its own entry)
+        local e = r.entry
+        return "key:" .. tostring(e.isModBind and e or (e.txt and e.txt:getName()))
+    end
     if r.opt then return "opt:" .. tostring(r.opt.name) end
     if r.control then return "ctl:" .. tostring(r.control.ID or r.control) end
     return nil
@@ -702,7 +706,16 @@ function ZeD_MMOptions:groupCache()
     -- (QA's visual noise audit, Nov 20 2026: rows come and go with Style, a showIf switch's pick and debug mode; a change builds again at once)
     local st = MM.optionGroups.stateKey and MM.optionGroups.stateKey() or ""
     -- (beast W39) past two seconds the pages' marks are checked: unchanged, the groups stay as built
-    if gc and now - gc.at >= 2000 and gc.rev == rev and gc.st == st and gc.sig == self:vpagesSig() then gc.at = now end
+    -- (Dec 22 2026: one page's controls are counted a call, not every page's in the one frame each two seconds)
+    if gc and now - gc.at >= 2000 and gc.rev == rev and gc.st == st then
+        local walk = gc.walk
+        if not walk then walk = { pages = self:vpages(), marks = {} }; gc.walk = walk end
+        local n = #walk.marks + 1
+        if walk.pages[n] then walk.marks[n] = MM.optionPageSig(walk.pages[n].view) end
+        if n < #walk.pages then return gc end
+        gc.walk = nil
+        if gc.sig == table.concat(walk.marks, ";") then gc.at = now end
+    end
     if not (gc and now - gc.at < 2000 and gc.rev == rev and gc.st == st) then
         gc = { at = now, rev = rev, st = st, sig = self:vpagesSig(), rows = MM.optionGroups.build(self:vpages(), function(p) return self:vrowsFor(p) end) }
         self._groupCache = gc
@@ -834,12 +847,24 @@ function ZeD_MMOptions:discard()
         o.gameOptions.changed = false
         pcall(MainOptions.loadKeys)
         for _, e in ipairs(MainOptions.keyText or {}) do
-            if not e.value and e.txt then
+            if not e.value and e.txt and not e.isModBind then
                 for _, k in ipairs(MainOptions.keys or {}) do
                     if k.value == e.txt:getName() then
                         e.keyCode, e.altCode, e.shift, e.ctrl, e.alt = k.key, k.altCode, k.shift, k.ctrl, k.alt
                         if e.btn then e.btn:setTitle(keyLabel(e)) end
                     end
+                end
+            end
+        end
+        -- (Dec 22 2026: a mod's key, which is not in the game's key list, goes back to its option's saved one; it
+        -- stayed as pressed, and the next Apply of anything saved it)
+        for _, md in pairs((PZAPI and PZAPI.ModOptions and PZAPI.ModOptions.Data) or {}) do
+            for _, opt in ipairs(md.data or {}) do
+                local el = opt.type == "keybind" and opt.element
+                if type(el) == "table" then
+                    el.keyCode = tonumber(opt.key) or 0
+                    el.shift, el.ctrl, el.alt = opt.shift, opt.ctrl, nil
+                    if el.btn then el.btn:setTitle(keyLabel(el)) end
                 end
             end
         end

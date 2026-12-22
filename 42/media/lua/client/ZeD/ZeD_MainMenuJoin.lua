@@ -54,6 +54,13 @@ local function mp() local m = ms(); return m and m.multiplayer end
 local function cts() local m = ms(); return m and m.connectToServer end
 
 local function s(v) if v == nil then return "" end; return tostring(v) end
+-- the game's own screen keeps the public list as it draws, and it never draws under ZeD (Dec 22 2026: the list, read on
+-- a thread, came in only at the next Refresh, and a list sorted by ping kept its first order). One pcall a frame.
+local function upkeep(m)
+    if m.updatePublicServers then m:updatePublicServers() end
+    m:updateListSort()
+    if m.updatePingSort then m:updatePingSort() end
+end
 -- does a table hold anything (Kahlua has no next())
 local function any(t) for _ in pairs(t or {}) do return true end; return false end
 local function keyOf(server) return server and (s(server:getIp()) .. ":" .. s(server:getPort())) or "" end
@@ -181,6 +188,24 @@ function ZeD_MMJoin:selectedRow(rows)
     return nil
 end
 
+--- The controller's hand goes with the picked server. (Dec 22 2026: the game sorts the public list again every 2 s as the
+--- pings come in, and the hand stayed on its place in the list: A then joined the server that had moved there.)
+function ZeD_MMJoin:keepHand(rows)
+    local n = string.match(self.focusId or "", "^row:(%d+)$")
+    n = n and tonumber(n)
+    if not n or (rows[n] and rows[n].key == self.sel) then return end
+    local y, vh = 0, self._list and self._list.h or 0
+    for i, r in ipairs(rows) do
+        local rh = ZeD.T.px(r.h)
+        if r.key == self.sel then
+            self.focusId = "row:" .. i
+            if y < self.scroll then self.scroll = y elseif y + rh > self.scroll + vh then self.scroll = y + rh - vh end
+            return
+        end
+        y = y + rh
+    end
+end
+
 -- choosing a row: vanilla's own selection (its Steam details request), the add rows open their forms; a
 -- second click on the chosen row within 450 ms connects
 function ZeD_MMJoin:pick(r)
@@ -205,6 +230,7 @@ function ZeD_MMJoin:back()
     MM.clickSound()
     if self.page ~= "list" then self:keepForm(); self:closeForm(); return end
     if getSteamModeActive() then pcall(steamReleaseInternetServersRequest) end
+    if savePublicServerPings then pcall(savePublicServerPings) end   -- (as the game's Back: Dec 22 2026)
     MM.showView("main")
     MainScreen.resetLuaIfNeeded()
 end
@@ -512,6 +538,24 @@ function ZeD_MMJoin:accountProblems()
     return p
 end
 
+-- the row to show picked after a save: this server's, or its account's, by the server's number in the game's list (Dec
+-- 22 2026: two servers on one address share plain, the key made from the address, and the first was picked)
+function ZeD_MMJoin:pickSaved(kind, server, user, plain)
+    self.sel = plain
+    local ok, id = pcall(function() return server:getID() end)
+    if not ok or id == nil then return end
+    local newest = 0
+    for _, r in ipairs(self:savedRows()) do
+        local rid = r.server and r.server:getID() or 0
+        if r.kind == kind and r.server and rid == id and (kind ~= "account" or s(r.account:getUserName()) == user) then
+            self.sel = r.key
+            return
+        end
+        -- (a server just added has no number of its own here: it is the last one made on its address)
+        if id == 0 and kind == "server" and r.kind == kind and rid > newest and "s:" .. keyOf(r.server) == plain then newest, self.sel = rid, r.key end
+    end
+end
+
 -- vanilla's ISMPEditServer SAVE
 function ZeD_MMJoin:saveServerForm()
     local m = mp()
@@ -533,7 +577,7 @@ function ZeD_MMJoin:saveServerForm()
     MM.clickSound()
     self:closeForm()
     self.tab = "saved"
-    self.sel = "s:" .. keyOf(sv)
+    self:pickSaved("server", sv, nil, "s:" .. keyOf(sv))
 end
 
 -- vanilla's ISMPEditAccount SAVE (password sign-in, the only kind it offers)
@@ -548,7 +592,6 @@ function ZeD_MMJoin:saveAccountForm()
         acc:setUserName(user)
         if pwd ~= "" and f.remember then acc:encryptPwd(pwd) end
         if acc:isSavePwd() and not f.remember then acc:setPwd("") end
-        acc:setAuthType(1)
         if getSteamModeActive() then acc:setUseSteamRelay(f.relay) end
         acc:setSavePwd(f.remember)
         acc:setLastLogonNow()
@@ -567,7 +610,7 @@ function ZeD_MMJoin:saveAccountForm()
     m:refreshList()
     local server, connectAfter = f.server, f.connectAfter
     self:closeForm()
-    self.sel = "a:" .. keyOf(server) .. ":" .. user
+    self:pickSaved("account", server, user, "a:" .. keyOf(server) .. ":" .. user)
     if connectAfter then
         MM.noteServer(server)
         if f.remember then m:connectToServer(server, acc) else self:connectWithPassword(server, acc, pwd) end
@@ -584,10 +627,17 @@ function ZeD_MMJoin:prerender()
     self._specs, self._hits = {}, {}
     local w, h = UI.placeOnTube(self)
     local m = mp()
-    if m and m.created then pcall(function() m:updateListSort() end) end
+    if m and m.created then pcall(upkeep, m) end
     self.title = ZeD.tr((self.page == "server") and (self.form and self.form.server and "UI_ZeD_Join_TitleEditServer" or "UI_ZeD_Join_TitleAddServer")
         or ((self.page == "account") and (self.form and self.form.account and "UI_ZeD_Join_TitleEditAccount" or "UI_ZeD_Join_TitleAddAccount") or "UI_ZeD_Join_Title"))
-    local nSaved = m and #getServerList() or 0
+    -- (QA's hunt c31-S1, Dec 22 2026: getServerList reads the game's database and makes every server, account and
+    -- account picture anew on each call, and was asked twice a frame. The game's own list, filled from it at each
+    -- refreshList, holds one "server" row for each: those are counted.)
+    local nSaved = 0
+    for _, it in ipairs(m and m.accountList and m.accountList.items or {}) do
+        if it.item and it.item.type == "server" then nSaved = nSaved + 1 end
+    end
+    self._nSaved = nSaved
     self.titleStats = { { text = ZeD.tr(nSaved == 1 and "UI_ZeD_Join_SavedOne" or "UI_ZeD_Join_SavedMany", nSaved), noMark = true } }
     ZeD_Window.prerender(self)
     local tb = T.titleBarH
@@ -615,8 +665,7 @@ end
 
 -- the footer line when nothing is under the pointer: how many servers are saved
 function ZeD_MMJoin:getStatusLine()
-    local m = mp()
-    local n = m and #getServerList() or 0
+    local n = self._nSaved or 0   -- (counted in prerender: c31-S1)
     return ZeD.tr(n == 1 and "UI_ZeD_Join_SavedOne" or "UI_ZeD_Join_SavedMany", n)
 end
 
@@ -742,6 +791,7 @@ function ZeD_MMJoin:drawList(x, y, w, h)
         self.sel = rows[1].key
         if rows[1].server and m then pcall(function() m:onSelectInternetServer(rows[1].server) end) end
     end
+    if self.tab == "public" and MM.gamepad() then self:keepHand(rows) end
     -- the rows, scrolled as one
     local vy, vh = cy, y + h - T.px(1) - cy
     local total = 0
@@ -897,10 +947,19 @@ function ZeD_MMJoin:drawDetails(x, y, w, h)
     local z = 20 * (T.scale or 1) / (hf.face or 64)
     local bigH = math.floor(ZeD.Text.height(hf, z))
     local tc = T.textHead
+    -- (QA's hunt c31-S2, Dec 22 2026: the name's cut and the lines under the facts are kept while the server's words,
+    -- the width and the measures (ZeD.Text.wordsEpoch: theme, scale, language) stay the same)
+    local ep = ZeD.Text.wordsEpoch and ZeD.Text.wordsEpoch() or nil
     local name = s(sv:getName())
-    if ZeD.Text.width(hf, name, z) > iw then
-        while #name > 1 and ZeD.Text.width(hf, name .. "...", z) > iw do name = name:sub(1, #name - 1) end
-        name = name .. "..."
+    local nk = self._nameKept
+    if ep and nk and nk.full == name and nk.w == iw and nk.z == z and nk.ep == ep then name = nk.cut
+    else
+        local full = name
+        if ZeD.Text.width(hf, name, z) > iw then
+            while #name > 1 and ZeD.Text.width(hf, name .. "...", z) > iw do name = name:sub(1, #name - 1) end
+            name = name .. "..."
+        end
+        self._nameKept = { full = full, w = iw, z = z, ep = ep, cut = name }
     end
     ZeD.Text.draw(self, hf, name, ix, cy, z, tc.r, tc.g, tc.b, tc.a or 1, "l")
     cy = cy + bigH + T.px(8)
@@ -929,18 +988,23 @@ function ZeD_MMJoin:drawDetails(x, y, w, h)
     end
     cy = cy + T.px(8)
     -- the description and the mods (plain), as far as the box allows
-    local lines = {}
-    local desc = s(sv:getDescription()):gsub("<LINE>", "\n"):gsub("<BR>", "\n")
-    for para in (desc .. "\n"):gmatch("([^\n]*)\n") do
-        local p = UI.plain(para)
-        if p ~= "" then for _, l in ipairs(ZeD.Atoms.wrapText(p, f2, iw)) do lines[#lines + 1] = { l, f2, T.text } end end
-    end
-    local mods = s(sv:getMods())
-    if mods ~= "" then
-        lines[#lines + 1] = { "", f2, T.text }
-        lines[#lines + 1] = { ZeD.textCase(ZeD.trBare("UI_servers_mods")), f1, T.accent }
-        local list = mods:gsub(";", ","):gsub(",%s*", ", ")
-        for _, l in ipairs(ZeD.Atoms.wrapText(list, f3, iw)) do lines[#lines + 1] = { l, f3, T.textDim } end
+    local descRaw, mods = s(sv:getDescription()), s(sv:getMods())
+    local lk = self._linesKept
+    local lines = ep and lk and lk.desc == descRaw and lk.mods == mods and lk.w == iw and lk.ep == ep and lk.T == T and lk.lines or nil
+    if not lines then
+        lines = {}
+        local desc = descRaw:gsub("<LINE>", "\n"):gsub("<BR>", "\n")
+        for para in (desc .. "\n"):gmatch("([^\n]*)\n") do
+            local p = UI.plain(para)
+            if p ~= "" then for _, l in ipairs(ZeD.Atoms.wrapText(p, f2, iw)) do lines[#lines + 1] = { l, f2, T.text } end end
+        end
+        if mods ~= "" then
+            lines[#lines + 1] = { "", f2, T.text }
+            lines[#lines + 1] = { ZeD.textCase(ZeD.trBare("UI_servers_mods")), f1, T.accent }
+            local list = mods:gsub(";", ","):gsub(",%s*", ", ")
+            for _, l in ipairs(ZeD.Atoms.wrapText(list, f3, iw)) do lines[#lines + 1] = { l, f3, T.textDim } end
+        end
+        self._linesKept = { desc = descRaw, mods = mods, w = iw, ep = ep, T = T, lines = lines }
     end
     for _, l in ipairs(lines) do
         local lh = MM.fontH(l[2]) + T.px(3)
@@ -1106,7 +1170,12 @@ function ZeD_MMJoin:joyDir(dir)
     ZeD_MMWindow.joyDir(self, dir)
     for _, b in ipairs(self._specs) do
         if b.id == self.focusId and b.rowRef then
-            if self.sel ~= b.rowRef.key then self._lastClick = nil end   -- (LJ18's rule: a move ends a double click)
+            if self.sel ~= b.rowRef.key then
+                self._lastClick = nil   -- (LJ18's rule: a move ends a double click)
+                -- (Dec 22 2026: a public row's description, mods and last wipe come only when asked for, as a click asks)
+                local m = mp()
+                if m and b.rowRef.kind == "public" then pcall(function() m:onSelectInternetServer(b.rowRef.server) end) end
+            end
             self.sel = b.rowRef.key
             local vh = self._list and self._list.h or 0
             if b.ry < self.scroll then self.scroll = b.ry
@@ -1228,6 +1297,9 @@ function ZeD_MMConnect:prerender()
     -- the status: a square mark (blinking while it tries, red when it failed) and vanilla's words
     local dsz = T.px(9)
     local failed = (not c.connecting) and (c.backBtn:getTitle() == getText("UI_btn_back"))
+    -- (Dec 22 2026: by the game's own button: once the server answers, connecting is false while the world still loads)
+    local abort = getText("UI_coopscreen_btn_abort")
+    local aborting = c.backBtn:getTitle() == abort
     local dc = failed and T.danger or T.accent
     local blink = c.connecting and (clockStep(MM.now(), 450, 2) == 0)
     if not c.connecting or blink then ZeD.Atoms.drawStatusDot(self, ix, cy + math.floor((MM.fontH(f2) - dsz) / 2), dc, dsz) end
@@ -1285,7 +1357,7 @@ function ZeD_MMConnect:prerender()
     end
     local rights = {}
     if codeOn then rights[#rights + 1] = { "send", UI.plain(getText("UI_ConnectToServer_GoogleAuth_Send")), function() self:sendCode() end, "primary" } end
-    UI.stripSpecs(self, stripY, w, 1000, { { "back", c.connecting and getText("UI_coopscreen_btn_abort") or getText("UI_btn_back"), function() self:back() end } }, rights)
+    UI.stripSpecs(self, stripY, w, 1000, { { "back", aborting and abort or getText("UI_btn_back"), function() self:back() end } }, rights)
 end
 
 function ZeD_MMConnect:render()
@@ -1304,7 +1376,8 @@ function ZeD_MMConnect:close() self:back() end
 function ZeD_MMConnect:getFooterPrompts()
     if not MM.gamepad() then return nil end
     local c = cts()
-    local bp = { glyph = "B", label = (c and c.connecting) and ZeD.btnCase(getText("UI_coopscreen_btn_abort")) or ZeD.btnCase(getText("UI_btn_back")) }
+    local abort = getText("UI_coopscreen_btn_abort")
+    local bp = { glyph = "B", label = ZeD.btnCase((c and c.backBtn:getTitle() == abort) and abort or getText("UI_btn_back")) }
     -- (LJ49, Nov 27 2026: with the code asked, A types it or sends it)
     if c and c.googleAuthPopup and c.googleAuthPopup:isVisible() then return { { glyph = "A", label = ZeD.tr("UI_ZeD_MainMenu_PromptSelect") }, bp } end
     return { bp }

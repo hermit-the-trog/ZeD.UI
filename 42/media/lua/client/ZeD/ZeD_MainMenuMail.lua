@@ -593,6 +593,18 @@ function ZeD_MMMail:buildBand(b, stripY, w)
 end
 
 -- KEYS, CONTROLLER, WHEEL ----------------------------------------------------------
+-- the letters follow the controller's row (Dec 22 2026: the hand went on to rows out of sight, and the list stayed)
+function ZeD_MMMail:joyDir(dir)
+    ZeD_MMWindow.joyDir(self, dir)
+    local L = self._list
+    for _, sp in ipairs(L and self._specs or {}) do
+        if sp.id == self.focusId and sp.listId == "letters" then
+            if sp.y < L.y then self.lscroll = self.lscroll - (L.y - sp.y)
+            elseif sp.y + sp.h > L.y + L.h then self.lscroll = self.lscroll + (sp.y + sp.h - L.y - L.h) end
+            return
+        end
+    end
+end
 function ZeD_MMMail:joyB()
     if self.confirm then self:setConfirm(false); return end
     self:close()

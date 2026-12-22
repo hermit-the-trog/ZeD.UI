@@ -168,6 +168,57 @@ function ZeD_MMSandbox:rowsFor(page)
     return rows
 end
 
+-- FIND'S HITS, KEPT (QA's hunt c34-S3, c35-S4 and c38-S3, Dec 22 2026). With a letter in Find every setting of every page
+-- had its words joined, stripped and lowered on every frame. A row's words are made once and kept on the row (again only
+-- when its label or its tooltip is another), and the hits stay while the words in Find, the pages, their titles and their
+-- rows do. Sandbox, Sandbox in game and the server settings share it.
+--   takes(p): is the page searched; counts(r): is the row a setting; tip(r): its tooltip as the game holds it;
+--   hay(r): its words, not yet lowered.
+function ZeD_MMSandbox:findHits(pages, q, takes, counts, tip, hay)
+    local built = self._rows or {}
+    local fc = self._findCache
+    if fc and fc.q == q and fc.n == #pages then
+        local same = true
+        for i, p in ipairs(pages) do
+            if fc.titles[i] ~= p.title or fc.raws[i] ~= p.raw or fc.sets[i] ~= built[p.raw or false] then same = false; break end
+        end
+        if same then return fc.rows end
+    end
+    local rows, titles, raws, sets = {}, {}, {}, {}
+    for i, p in ipairs(pages) do
+        if takes(p) then
+            local head = false
+            for _, r in ipairs(self:rowsFor(p)) do
+                if counts(r) then
+                    local t = tip(r)
+                    if not r._hay or r._hayTip ~= t or r._hayLabel ~= r.label then
+                        r._hay, r._hayTip, r._hayLabel = string.lower(hay(r)), t, r.label
+                    end
+                    if r._hay:find(q, 1, true) then
+                        if not head then rows[#rows + 1] = { kind = "header", text = p.title }; head = true end
+                        rows[#rows + 1] = r
+                    end
+                end
+            end
+        end
+        titles[i], raws[i] = p.title, p.raw
+    end
+    built = self._rows or {}
+    for i, p in ipairs(pages) do sets[i] = built[p.raw or false] end
+    self._findCache = { q = q, n = #pages, titles = titles, raws = raws, sets = sets, rows = rows }
+    return rows
+end
+-- a control's tooltip as the game holds it: words, or a list box's { defaultTooltip = words }
+function ZeD_MMSandbox.rawTip(c)
+    local t = c and c.tooltip
+    if type(t) == "table" then t = t.defaultTooltip end
+    return t
+end
+local function anyPage() return true end
+local function isSetting(r) return r.kind ~= "header" end
+local function rowTip(r) return ZeD_MMSandbox.rawTip(r.control) end
+local function rowWords(r) return tostring(r.label or "") .. " " .. helpText(r) end
+
 -- the preset the screen holds, and its name as the list shows it
 function ZeD_MMSandbox:preset()
     local s = sand()
@@ -188,6 +239,34 @@ local function diffFrom(s, base, vals)
                 diff[name] = true
                 n = n + 1
             end
+        end
+    end
+    return diff, n
+end
+
+-- diffFrom for the check that runs every 400 ms: the options, their names and the preset's values are asked for once and
+-- kept while the screen, the preset and the scratch set are the same three (a preset's values never change after it is
+-- read: every load of the list makes new ones), so each check asks for a value once per setting, not five things.
+local function diffKept(self, s, base, vals)
+    local k = self._diffKept
+    if not (k and k.controls == s.controls and k.base == base and k.vals == vals) then
+        k = { controls = s.controls, base = base, vals = vals, opts = {}, names = {}, want = {} }
+        for i = 0, vals:getNumOptions() - 1 do
+            local o = vals:getOptionByIndex(i)
+            local name = o:getName()
+            local po = s.controls[name] and base:getOptionByName(name)
+            if po then
+                local n = #k.opts + 1
+                k.opts[n], k.names[n], k.want[n] = o, name, po:getValueAsString()
+            end
+        end
+        self._diffKept = k
+    end
+    local diff, n = {}, 0
+    for i, o in ipairs(k.opts) do
+        if k.want[i] ~= o:getValueAsString() then
+            diff[k.names[i]] = true
+            n = n + 1
         end
     end
     return diff, n
@@ -217,7 +296,7 @@ function ZeD_MMSandbox:refreshDiff(force)
     self.scratch = self.scratch or ZeD.Compat.newSandboxOptions()   -- (42.23: the game makes it, ZeD.Compat)
     if not self.scratch then return end
     s:settingsFromUI(self.scratch)
-    self.diff, self.nDiff = diffFrom(s, p.options, self.scratch)
+    self.diff, self.nDiff = diffKept(self, s, p.options, self.scratch)
 end
 
 function ZeD_MMSandbox:snapshot() end
@@ -465,6 +544,7 @@ function ZeD_MMSandbox:prerender()
     if self.pageIdx > #pages then self.pageIdx = 1 end
     local page = pages[self.pageIdx]
     local q = string.lower(tostring(self.find:getInternalText() or ""))
+    if not q:find("%S") then q = "" end   -- (only spaces: no Find, as in Options; every row's words hold a space)
     local _, pname = self:preset()
     self.title = ZeD.tr("UI_ZeD_Sandbox_Title")
     local stat = pname
@@ -480,20 +560,7 @@ function ZeD_MMSandbox:prerender()
     -- which rows: the page's, or every option matching Find
     local rows
     if q ~= "" then
-        rows = {}
-        for _, p in ipairs(pages) do
-            local hits = {}
-            for _, r in ipairs(self:rowsFor(p)) do
-                if r.kind ~= "header" then
-                    local hay = string.lower(tostring(r.label or "") .. " " .. helpText(r))
-                    if hay:find(q, 1, true) then hits[#hits + 1] = r end
-                end
-            end
-            if #hits > 0 then
-                rows[#rows + 1] = { kind = "header", text = p.title }
-                for _, r in ipairs(hits) do rows[#rows + 1] = r end
-            end
-        end
+        rows = self:findHits(pages, q, anyPage, isSetting, rowTip, rowWords)
     else
         rows = self:rowsFor(page)
     end
@@ -635,7 +702,19 @@ function ZeD_MMSandbox:setConfirm(mode)
     MM.ctx.open = nil
     if mode == "save" then
         local p = self:preset()
-        self.field:setText((p and p.userDefined) and tostring(p.name) or ZeD.tr("UI_ZeD_Sandbox_NewPresetName"))
+        local text = ZeD.tr("UI_ZeD_Sandbox_NewPresetName")
+        if p and p.userDefined then text = tostring(p.name)
+        else
+            -- (Dec 22 2026: numbered past the player's presets that have it, as Traits; accepted twice, it replaced the first)
+            local s, used = sand(), {}
+            for _, o in ipairs(s and s.presets or {}) do if o.userDefined then used[tostring(o.name)] = true end end
+            if used[text] then
+                local n = 1
+                while used[text .. " " .. tostring(n)] do n = n + 1 end
+                text = text .. " " .. tostring(n)
+            end
+        end
+        self.field:setText(text)
         self.field:setVisible(true)
         self.field:focus()
         if ZeD.selectDefault then ZeD.selectDefault(self.field) end   -- (typing replaces the name offered)

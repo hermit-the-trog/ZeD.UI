@@ -132,7 +132,14 @@ function ZeD_MMTerms:prerender()
     local f2 = T.fontF2
     local ix, iw = bx + T.px(16), bw - T.px(32) - T.sp.scrollbarW
     local lines = {}
-    for i, p in ipairs(MM.termsParagraphs()) do
+    -- (Dec 22 2026: the paragraphs are kept for a second, in one language, not split again on every frame. The
+    -- second is for the Steam overlay, which may come up after the window and takes the browser note away)
+    local ep, now, kept = ZeD.Text.wordsEpoch(), MM.now(), self._parasKept
+    if not (kept and ep and kept.ep == ep and now >= kept.at and now - kept.at < 1000) then
+        kept = { ep = ep, at = now, list = MM.termsParagraphs() }
+        self._parasKept = kept
+    end
+    for i, p in ipairs(kept.list) do
         if i > 1 then lines[#lines + 1] = false end
         for _, l in ipairs(ZeD.Atoms.wrapText(p, f2, iw)) do lines[#lines + 1] = l end
     end
