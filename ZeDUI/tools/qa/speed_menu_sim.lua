@@ -136,15 +136,34 @@ do
     local made = BB._runsKept.made
     all()
     check("text: heights asked again measure nothing", n.measures == 0 and BB._runsKept.made == made, n.measures)
-    bs[2].text = "short"; all()
+    bs[2].text = "Other words, and again as many of them as it takes to run over a few lines of the page"; all()
     check("text: a block with other words is measured again", n.measures > 0
         and BB.drawBlock(nil, bs[2], 0, 0, 200) == BB.drawBlock(recorder(), bs[2], 0, 0, 200))
     n.measures, EP = 0, EP + 1
     wide(4); all()
     check("text: other measures (scale, text size, language): measured again", n.measures > 0)
+    local fresh, _, freshWide = workshopText(ROOT)
+    freshWide(4)
     for i, b in ipairs(bs) do
-        check("text: and block " .. i .. " is as tall as it draws", BB.drawBlock(nil, b, 0, 0, 200) == BB.drawBlock(recorder(), b, 0, 0, 200))
+        local h = BB.drawBlock(nil, b, 0, 0, 200)
+        check("text: and block " .. i .. " is as tall as it draws", h == BB.drawBlock(recorder(), b, 0, 0, 200))
+        check("text: and block " .. i .. " as in a window that kept nothing", h == fresh.drawBlock(nil, { kind = b.kind, text = b.text }, 0, 0, 200))
     end
+    -- one paragraph made a heading, a note, a list and a paragraph again; and one text in two faces
+    local same, kb = true, { kind = "p", text = "the same words in one block after another, long enough to run over a few lines of it" }
+    for _, kind in ipairs({ "h1", "quote", "list", "p" }) do
+        BB.drawBlock(nil, kb, 0, 0, 200)
+        kb.kind = kind
+        if BB.drawBlock(nil, kb, 0, 0, 200) ~= fresh.drawBlock(nil, { kind = kind, text = kb.text }, 0, 0, 200) then same = false end
+    end
+    check("text: a block made another kind", same)
+    for _, f in ipairs({ "F1", "F3", "F1" }) do
+        if BB.rich(nil, kb.text, 0, 0, 90, f, {}) ~= fresh.rich(nil, kb.text, 0, 0, 90, f, {}) then same = false end
+        fresh.rich(nil, kb.text, 0, 0, 90, "F2", {})
+    end
+    local one = workshopText(ROOT); one.rich(nil, kb.text, 0, 0, 90, "F3", {})
+    local two = workshopText(ROOT)
+    check("text: the same words in another face", same and one.rich(nil, kb.text, 0, 0, 90, "F1", {}) == two.rich(nil, kb.text, 0, 0, 90, "F1", {}))
     EP = nil; all(); n.measures = 0; all()
     check("text: nothing is kept while the fonts load", n.measures > 0)
     EP = 1; wide(0)
@@ -286,7 +305,10 @@ do
     asked = 0; f[2](win, s, base, vals)
     check("diff: one question a setting", asked == 3, asked)
     ok, n = both(opts({ "x", "2", "3", "x" }), vals); check("diff: another preset", ok and n == 2, n)
-    s.controls = { o1 = 1 }; ok, n = both(opts({ "x", "x", "3", "x" }), vals); check("diff: another screen", ok and n == 1, n)
+    local far = opts({ "x", "x", "3", "x" })
+    ok, n = both(far, vals); check("diff: three settings changed", ok and n == 3, n)
+    s.controls = { o1 = 1 }; ok, n = both(far, vals); check("diff: another screen", ok and n == 1, n)
+    both(base, vals)
     ok, n = both(base, opts({ "3" })); check("diff: another set of values", ok and n == 1, n)
 end
 
@@ -369,7 +391,7 @@ do
         local X = { width = function(_, t, z) widths = widths + 1; return #t * wide * z * 3 end }
         for k, v in pairs(Text) do X[k] = v end
         env.ZeD = setmetatable({ Text = X, Font = { sdf = { head = { face = 64 } } }, tr = function(k) return k .. tostring(EP) end, trBare = function(k) return k end, textCase = function(t) return t end,
-            Atoms = { frame = function() end, truncateText = function(t) return t end, wrapText = function(t, _, w)
+            Atoms = { frame = function() end, truncateText = function(t, _, w) return t:sub(1, math.max(1, math.floor(w / wide))) end, wrapText = function(t, _, w)
                 wraps = wraps + 1
                 local out, per = {}, math.max(1, math.floor(w / wide))
                 repeat out[#out + 1] = t:sub(1, per); t = t:sub(per + 1) until t == ""
@@ -396,9 +418,10 @@ do
     end
     step("first drawn", 200, function() end)
     step("another name", 200, function() name = "Other" end)
-    step("other words", 200, function() desc = "New words" end)
+    step("other words", 200, function() desc = "New words, as many as it takes to run over two or three lines of the details at any width drawn here" end)
     step("other mods", 200, function() mods = "" end)
-    step("another width", 120, function() mods = "x;y" end)
+    step("other mods again", 200, function() mods, name = "x;y", "Another server with a name too long for the details" end)
+    step("another width", 120, function() end)
     step("other measures", 120, function() EP = EP + 1; wide = 9 end)
     step("another theme", 120, function() T = theme(); T.text = { r = 0, g = 0, b = 0 } end)
 end
@@ -627,9 +650,10 @@ do
     now = now + 2000; w:groupCache(); st = "x"
     check("options: another state builds at once, in the middle of a look too", w:groupCache().rows.b == 3)
     env.ZeD.Options = { rev = 1 }; w:groupCache(); check("options: an add-on's group builds at once", builds == 4)
+    st = "y"; w:groupCache(); check("options: and another state right after a look", builds == 5)
     now = now + 2000; views[5] = { view = { n = 5 } }
     for _ = 1, 5 do w:groupCache() end
-    check("options: a page more builds again", builds == 5, builds)
+    check("options: a page more builds again", builds == 6, builds)
 end
 
 -- ---------------------------------------------------------------------------
