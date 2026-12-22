@@ -8,7 +8,7 @@
 -- relative to media/lua, one per line.
 -- ============================================================================
 ZeD = ZeD or {}
-ZeD.VanillaLua = { build = "42.22", count = 1395, list = [[
+ZeD.VanillaLua = { build = "42.23", count = 1398, list = [[
 client/buildingobjects/isui/isbuildmenu.lua
 client/buildingobjects/isui/isinventorybuildmenu.lua
 client/buildingobjects/timedactions/isbuildaction.lua
@@ -18,6 +18,8 @@ client/camping/isui/iscampinginfowindow.lua
 client/challenge/28minuteslater.lua
 client/challenge/areallycdday.lua
 client/challenge/challengedata.lua
+client/challenge/inthewoods.lua
+client/challenge/thebunker.lua
 client/challenge/topoftheworld.lua
 client/challenge/winteriscoming.lua
 client/chat/isalert.lua
@@ -608,6 +610,7 @@ client/optionscreens/servertoolbox.lua
 client/optionscreens/serverworkshopitemscreen.lua
 client/optionscreens/workshopsubmitscreen.lua
 client/optionscreens/worldselect.lua
+client/player/player.lua
 client/pzapi/modoptions.lua
 client/pzapi/ui/atoms/atomextensions.lua
 client/pzapi/ui/atoms/meta.lua
@@ -682,6 +685,7 @@ client/timedactions/isextendedplacementaction.lua
 client/timedactions/isgeneratorinfoaction.lua
 client/timedactions/isgrabitemaction.lua
 client/timedactions/isinventorytransferaction.lua
+client/timedactions/ismakeupuiaction.lua
 client/timedactions/ismedicalcheckaction.lua
 client/timedactions/isopencontainertimedaction.lua
 client/timedactions/isovenuitimedaction.lua
@@ -1082,12 +1086,10 @@ shared/definitions/mapsymboldefinitions.lua
 shared/definitions/smashedcardefinitions.lua
 shared/definitions/traitclothingselectiondefinitions.lua
 shared/definitions/underweardefinition.lua
-shared/entity/timedactions/iscraftanimaction.lua
 shared/entity/timedactions/isgenericcraftstart.lua
 shared/entity/timedactions/ishandcraftaction.lua
 shared/entity/timedactions/isitemslotaddaction.lua
 shared/entity/timedactions/isitemslotremoveaction.lua
-shared/entity/timedactions/isstartcraftprocessoraction.lua
 shared/env.lua
 shared/farming/timedactions/iscureplantaction.lua
 shared/farming/timedactions/isfertilizeaction.lua
@@ -1248,8 +1250,8 @@ shared/timedactions/isbbqremovepropanetank.lua
 shared/timedactions/isbbqtoggle.lua
 shared/timedactions/isburncorpseaction.lua
 shared/timedactions/isburycorpse.lua
+shared/timedactions/ischamberround.lua
 shared/timedactions/ischoptreeaction.lua
-shared/timedactions/iscleanbandage.lua
 shared/timedactions/iscleanblood.lua
 shared/timedactions/iscleanburn.lua
 shared/timedactions/iscleangraffiti.lua
@@ -1284,7 +1286,6 @@ shared/timedactions/isfillgrave.lua
 shared/timedactions/isfitnessaction.lua
 shared/timedactions/isfixaction.lua
 shared/timedactions/isfixgenerator.lua
-shared/timedactions/isfixvehiclepartaction.lua
 shared/timedactions/isforceopen.lua
 shared/timedactions/isgarliccataplasm.lua
 shared/timedactions/isgetcompost.lua
@@ -1312,6 +1313,7 @@ shared/timedactions/isplacecarbatterychargeraction.lua
 shared/timedactions/isplacetrap.lua
 shared/timedactions/isplantaincataplasm.lua
 shared/timedactions/ispluggenerator.lua
+shared/timedactions/isplugunplugaction.lua
 shared/timedactions/isplumbitem.lua
 shared/timedactions/isputoutfire.lua
 shared/timedactions/israckfirearm.lua
@@ -1384,6 +1386,7 @@ shared/util/stringreplacer.lua
 shared/vehicles/timedactions/isaddgasolinetovehicle.lua
 shared/vehicles/timedactions/isclosevehicledoor.lua
 shared/vehicles/timedactions/isdeflatetire.lua
+shared/vehicles/timedactions/isfixvehiclepartaction.lua
 shared/vehicles/timedactions/ishotwirevehicle.lua
 shared/vehicles/timedactions/isinflatetire.lua
 shared/vehicles/timedactions/isinstallvehiclepart.lua
