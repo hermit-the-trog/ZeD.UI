@@ -347,11 +347,6 @@ local function _worldStripListOrder(win, force)
     return list
 end
 
--- Gamepad-drag reorder for the World container strip (hold X + D-pad), the
--- mirror of _gpReorderCharContainer: moves the container in
--- win._containerOrder, forces sortMode = "dist", and rebuilds the strip's
--- stops around the moved container. The floor container is pinned and not
--- reorderable.
 -- (KISS #18) X on a container's button in the strip takes all from it into his inventory, as the band's Take all does
 -- (ContainerControls.lootAllFrom). Module fields, not locals: this file is near Kahlua's local limit.
 function ZeD_WorldWindow.padTakeAll(w, el)
@@ -486,59 +481,6 @@ function ZeD_WorldWindow.wheelContainer(win, content, del)
         end
     end
     return true
-end
-
-local function _gpReorderWorldContainer(win, containerIdx, dir)
-    if not win or not containerIdx then return end
-    local containers = win._containers
-    if not containers or #containers == 0 then return end
-    -- the stored order, kept the way the Character window keeps its own;
-    -- built as the identity order the first time
-    local order = win._containerOrder
-    if not order or #order == 0 then
-        order = {}
-        for i = 1, #containers do order[i] = i end
-        win._containerOrder = order
-    end
-    local srcIdx
-    for oi, ci in ipairs(order) do
-        if ci == containerIdx then srcIdx = oi; break end
-    end
-    if not srcIdx then return end
-    local target
-    if dir == "up" and srcIdx > 1 then
-        target = srcIdx - 1
-    elseif dir == "down" and srcIdx < #order then
-        target = srcIdx + 1
-    end
-    if not target then return end
-    -- Skip-floor: if the target slot holds the floor container, hop past it.
-    -- Floor is conventionally at containers[#containers] with isFloor=true;
-    -- it appears in the order array but reordering should not displace it.
-    local function isFloorAt(orderIdx)
-        local ci = order[orderIdx]
-        local cnt = ci and containers[ci]
-        return cnt and cnt.isFloor
-    end
-    if isFloorAt(target) then
-        if dir == "up" and target > 1 then target = target - 1
-        elseif dir == "down" and target < #order then target = target + 1
-        else return end
-        if isFloorAt(target) then return end
-    end
-    local val = table.remove(order, srcIdx)
-    table.insert(order, target, val)
-    win._containerSortByWT = false
-    win._containerSortMode = "dist"
-    local Focus = ZeD and ZeD.Input and ZeD.Input.Focus
-    if Focus and Focus.setRingZoneElements then
-        local newEls = _buildWorldLootFocusables(win) or {}
-        local newIdx = 1
-        for i, el in ipairs(newEls) do
-            if el.containerIdx == containerIdx then newIdx = i; break end
-        end
-        Focus.setRingZoneElements(win, "worldContainerStrip", newEls, newIdx)
-    end
 end
 
 -- The Loot strip's controller stops, one per container button.
@@ -723,17 +665,10 @@ _buildWorldLootFocusables = function(win)
                     w._viewedContainer = nil
                 end
             end,
-            -- HOLD X + D-pad UP/DOWN = reorder this container in the strip
-            -- (mouse-drag parity), the Character strip's binding mirrored.
-            -- The floor element above is deliberately NOT given this binding
-            -- — it stays pinned at top, like main on the Character window.
-            onHoldContextDrag = function(w, el, dir)
-                if dir == nil then return end
-                _gpReorderWorldContainer(w, el.containerIdx, dir)
-            end,
-            onHoldContextRelease = function(w, el)
-                -- Commit is implicit (order already updated). No rollback.
-            end,
+            -- HOLD X does nothing here: this strip has no order of the player's own (its sort is the order), and
+            -- the Character strip's drag, mirrored, moved no button and threw the chosen sort away. The binding
+            -- stays, empty, so a long X is still no tap, which takes everything. (Dec 22 2026, c43-B3)
+            onHoldContextDrag = function() end,
         }
     end
     return elements
