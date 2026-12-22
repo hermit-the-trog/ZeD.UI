@@ -1805,13 +1805,17 @@ function ZeD.Settings.loadSetup(file)
             local o = id and opts.dict and opts.dict[id]
             -- (QA's bug hunt P2, Nov 20 2026: a hand-edited or broken file put any value onto any option, 99 for the
             -- UI scale and "abc" for a list, and saved it to ModOptions.ini. Only a value the option can hold is
-            -- taken: a list takes a whole number from 1 to its length, a tick box true or false. The rest is skipped.)
+            -- taken: a list takes a whole number from 1 to its length, a tick box true or false, a key 0 to 255. The
+            -- rest is skipped.)
             local val
             if o and o.type == "combobox" then
                 local i = tonumber(v)
                 if i and i == math.floor(i) and i >= 1 and i <= #(o.values or {}) then val = i end
             elseif o and o.type == "tickbox" then
                 if v == "true" then val = true elseif v == "false" then val = false end
+            elseif o and o.type == "keybind" then   -- (the Nearby loot key, saved and then never read: QA's hunt c19-B4)
+                local k = tonumber(v)
+                if k and k == math.floor(k) and k >= 0 and k <= 255 then val = k end
             end
             if val ~= nil and o.setValue then
                 if pcall(function() o:setValue(val) end) then n = n + 1 end

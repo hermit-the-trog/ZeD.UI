@@ -72,6 +72,13 @@ local function newModOptions()
             self.data[#self.data + 1] = opt; self.dict[oid] = opt
             return opt
         end
+        function o:addKeyBind(oid, nm, key)
+            local opt = { type = "keybind", id = oid, name = nm, key = key }
+            function opt:getValue() return self.key end
+            function opt:setValue(v) self.key = v end
+            self.data[#self.data + 1] = opt; self.dict[oid] = opt
+            return opt
+        end
         self.Data[#self.Data + 1] = o; self.Dict[id] = o
         -- (the kinds of option this file does not look at)
         return setmetatable(o, { __index = function(_, k)
@@ -488,6 +495,35 @@ do
     end
     local d = worst("dark", 0.6, { 0, 1 })
     check("READ: at 60, Light and High contrast over their hardest world are no worse than Dark", worst("light", 0.6, { 0, 1 }) >= d and worst("hicon", 0.6, { 0, 1 }) >= d)
+end
+
+
+-- ---------------------------------------------------------------- the setup file (QA's hunt of Dec 22 2026, c19-B4)
+do
+    launch()
+    local FILE = nil
+    ZeD.Compat.fileWriter = function() local o = {}; FILE = o; return { write = function(_, s) o[#o + 1] = s end, close = function() end } end
+    ZeD.Compat.fileReader = function()
+        if not FILE then return nil end
+        local at, l = 0, {}
+        for s in table.concat(FILE):gmatch("([^\n]*)\n") do l[#l + 1] = s end
+        return { readLine = function() at = at + 1; return l[at] end, close = function() end }
+    end
+    local S = ZeD.Settings
+    local key, see = S.nearbyLootKeyOption, S.hudSeeOption
+    check("SETUP: the Nearby loot key is a key option", key ~= nil and key.type == "keybind", key and key.type)
+    if key then
+        key:setValue(37); see:setValue(4)
+        check("SETUP: saved", S.saveSetup() == true)
+        key:setValue(0); see:setValue(1)
+        check("SETUP: loaded, the key is back", (S.loadSetup() or 0) > 1 and key:getValue() == 37, key:getValue())
+        check("SETUP: and the lists", see:getValue() == 4, see:getValue())
+        for _, bad in ipairs({ "nearbyLootKey=abc", "nearbyLootKey=-1", "nearbyLootKey=256", "nearbyLootKey=3.5", "nearbyLootKey=" }) do
+            FILE = { bad .. "\n" }
+            S.loadSetup()
+            check("SETUP: no key takes " .. bad, key:getValue() == 37, key:getValue())
+        end
+    end
 end
 
 io.write("see_through_themes_sim: " .. checks .. " checks, " .. failed .. " failed\n")
