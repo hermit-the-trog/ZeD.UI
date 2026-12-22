@@ -897,8 +897,15 @@ local function jRecipeRow(p, entry, playerObj)
         local okK, known = pcall(playerObj.isRecipeKnown, playerObj, entry.recipe, true)   -- (really known: QA B11-2)
         learned = (okK and known) and true or false
     end
-    return CC.refreshRow(p.pool, entry, p.gen, p.prevGen, (learned and hasSkill) and "unlocked" or "locked",
-        hasSkill, learned, playerLevel)
+    -- (Dec 22 2026, QA's hunt c11-B1 and B4: the scan's answer, craftable or missing, stays on the row; every refresh put
+    -- "known" over it. A recipe learned, or a skill reached, since the last refresh: the list is filtered again.)
+    local status = (learned and hasSkill) and "unlocked" or "locked"
+    local was = p.pool[entry]
+    if was then
+        if was.learned ~= learned or was.hasSkill ~= hasSkill then p.data.rowsTurned = true end
+        if status == "unlocked" and (was.status == "craftable" or was.status == "missing") then status = was.status end
+    end
+    return CC.refreshRow(p.pool, entry, p.gen, p.prevGen, status, hasSkill, learned, playerLevel)
 end
 
 local JROWS_MS = 1000    -- the rows' refresh, as Craft's and Build's
@@ -1635,6 +1642,40 @@ local _jrecipeConfig = {
     end,
 }
 
+-- Which known recipes can be made from what is in reach (Journal is read-only: no per-frame answer needed). A round
+-- starts every 5 s and goes through the list a batch a frame (CC.backgroundIngredientScan). True as a round that
+-- changed an answer ends, so the list is sorted again once a round at most. What is in reach is gathered again for a
+-- round when its containers changed, and every sixth round for what their counts and weights do not show.
+-- (Dec 22 2026, QA's hunt c11-B1: one batch every 5 s took minutes to come round, on what was in reach at the first.)
+local JSCAN_MS = 5000
+local function scanRecipes(win, data)
+    local CC = ZeD.CraftingCore
+    local s = win._jrecipeScan
+    if not s then s = { rounds = 0 }; win._jrecipeScan = s end
+    if not s.left then
+        if not CC.due(win, "_jrecipeScanAt", JSCAN_MS) then return false end
+        local list = CC.countContainers(win._playerObj, "jrecipe")
+        local n, w = 0, 0
+        for i = 0, list:size() - 1 do
+            local c = list:get(i)
+            n, w = n + c:getItems():size(), w + c:getContentsWeight()
+        end
+        if s.size ~= list:size() or s.n ~= n or s.w ~= w or s.rounds % 6 == 0 then
+            win._jrecipeContainers, win._jrecipeTypeCache = list, nil
+        end
+        s.size, s.n, s.w, s.rounds, s.left = list:size(), n, w, s.rounds + 1, #data.recipes
+    end
+    CC.backgroundIngredientScan(data, win, "jrecipe")
+    s.left = s.left - 15   -- (its batch)
+    if s.left > 0 then return false end
+    s.left = nil
+    local turned = false
+    for _, rd in ipairs(data.recipes) do
+        if rd.said ~= rd.status then rd.said, turned = rd.status, true end
+    end
+    return turned
+end
+
 local function getJRecipeState(win)
     if not win._jrecipeState then
         win._jrecipeState = ZeD.CraftingCore.createState()
@@ -1653,11 +1694,8 @@ local function renderRecipes(panel, win, x, y, w, h)
     local listId = data.listId or (#data.recipes > 0 and "part") or "none"
     if win._jrecipeListId ~= listId then win._jrecipeListId = listId; state.filterDirty = true end
 
-    -- Throttled background scan — Journal is read-only, no need for per-frame updates.
-    -- Scan once on open, then every 5 s.
-    if data.listId and CC.due(win, "_jrecipeScanAt", 5000) then
-        CC.backgroundIngredientScan(data, win, "jrecipe")
-    end
+    if data.rowsTurned then data.rowsTurned = nil; state.filterDirty = true end   -- (one learned since)
+    if data.listId and scanRecipes(win, data) then state.filterDirty = true end
 
     -- Gather detail for selected recipe
     local selRd = state.selected and data.byName and data.byName[state.selected]
