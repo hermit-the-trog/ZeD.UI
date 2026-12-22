@@ -28,8 +28,8 @@ check("GROUPED the worn group goes to the end of the category order",
 check("GROUPED no longer put first", not src:find("table.insert(catOrder, 1, ZeD.InventoryRenderer.WORN_KEY)", 1, true))
 
 -- FLAT
-local a = src:find("sortItems(all, sortCol, sortAsc)\n        emitStacks(all)", 1, true)
-local w = src:find("sortItems(wornRows, sortCol, sortAsc)\n            emitStacks(wornRows)", 1, true)
+local a = src:find("sortItems(all, sortCol, sortAsc, facts)\n        emitStacks(all)", 1, true)
+local w = src:find("sortItems(wornRows, sortCol, sortAsc, facts)\n            emitStacks(wornRows)", 1, true)
 check("FLAT both parts found", a ~= nil and w ~= nil)
 check("FLAT the rest first, the worn rows after", a ~= nil and w ~= nil and a < w, tostring(a) .. " / " .. tostring(w))
 

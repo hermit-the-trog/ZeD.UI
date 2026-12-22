@@ -680,6 +680,16 @@ function H.hit(win, half, mx, my, split)
     return inX, inX and my < tbH
 end
 
+-- True while no window above holds the pointer over a half's bar: the rod's own answer for a rolled inventory side, else
+-- the window's (as the pins ask: H.watch). H.hit only measures, so a click on a window lying over a rolled half's bar,
+-- or a rest there, unrolled the half behind it. (Dec 22 2026, N8)
+local function barOnTop(win, half)
+    if half == "inv" and win._rolled and not win.windowShaded then
+        return win._rod ~= nil and win._rod:isMouseOver()
+    end
+    return win:pointerOn()
+end
+
 -- an item held from this window: a row of its lists, or an Equip slot's
 local function dragFrom(w)
     local c = w and w._mainContent
@@ -827,6 +837,7 @@ function H.update(win)
                 -- rolled title bar) for H.REST_MS, timed on the clock: update() runs only every 100 ms,
                 -- and a pointer passing over on its way elsewhere does not unroll it.
                 local resting = not aiming and not H.onPin(win, half, mx, my) and bar and not st.hand
+                    and barOnTop(win, half)
                 if resting then
                     st.restSince = st.restSince or now
                     if now - st.restSince >= H.REST_MS then st.rolled = false; st.restSince = nil end
@@ -890,7 +901,7 @@ function H.frameRest(win)
         local st = s[half]
         if st.rolled and not st.hand and not H.isPinned(win, half) then
             local _, bar = H.hit(win, half, mx, my, half == "inv" and invSplit or drwSplit)
-            bar = bar and not H.onPin(win, half, mx, my)
+            bar = bar and not H.onPin(win, half, mx, my) and barOnTop(win, half)
             onBar[half] = bar
             if bar and fresh then
                 s.barPress = { half = half, x = ax, y = ay, wx = win:getX(), wy = win:getY() }

@@ -192,26 +192,35 @@ function R.compute(p, item)
 end
 
 --- R.compute's answer, kept for a second (keyed by item; the whole table starts over each second, at a
---- language change, and when a different player asks). Nil while read marks are off in ZeD setup.
-local _cache, _cacheAt, _cacheGen, _cacheP = {}, 0, nil, nil
+--- language change, when the clock goes back, and for a new character). One table a player number (Dec 22 2026,
+--- c18-S4: in split screen the two players' lists threw one table out in turn, so every row was worked out on every
+--- frame). Nil while read marks are off in ZeD setup.
+local _byPn, _last = {}, nil   -- (_last: the table asked last, so a list's rows find theirs with one comparison)
 local NONE = {}
 function R.state(p, item)
     if not (p and item) then return nil end
     if not R.on() then return nil end
     local now = getTimestampMs()
-    if now - _cacheAt > CACHE_MS or _cacheGen ~= ZeD._trGen or _cacheP ~= p then
-        _cache, _cacheAt, _cacheGen, _cacheP = {}, now, ZeD._trGen, p
+    local c = _last
+    if not c or c.p ~= p or now - c.at > CACHE_MS or now < c.at or c.gen ~= ZeD._trGen then
+        local pn = p.getPlayerNum and p:getPlayerNum() or 0
+        c = _byPn[pn]
+        if not c or c.p ~= p or now - c.at > CACHE_MS or now < c.at or c.gen ~= ZeD._trGen then
+            c = { p = p, at = now, gen = ZeD._trGen, rows = {} }
+            _byPn[pn] = c
+        end
+        _last = c
     end
-    local s = _cache[item]
+    local s = c.rows[item]
     if s == nil then
         local ok, r = pcall(R.compute, p, item)
         s = (ok and r) or NONE
-        _cache[item] = s
+        c.rows[item] = s
     end
     if s == NONE then return nil end
     return s
 end
-function R.clear() _cache, _cacheAt = {}, 0 end
+function R.clear() _byPn, _last = {}, nil end
 
 --- ZeD setup's switches: "Read marks in item lists", "Next level on skill books" (both off for a new player,
 --- the Vanilla preset); off, the lists are as before

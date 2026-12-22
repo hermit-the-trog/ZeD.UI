@@ -1214,6 +1214,8 @@ local function _rebuildCharMCRingZones(win)
     if not ring then return end
     -- the new zones start from this build: the per-frame refresh rebuilds them next frame
     win._lastMCSnap = nil
+    local F = ZeD.Input and ZeD.Input.Focus
+    local waits = F and F.stopsMayWait and F.stopsMayWait(win)
 
     local focusedName = nil
     if win._focusIdx and ring[win._focusIdx] then
@@ -1243,7 +1245,9 @@ local function _rebuildCharMCRingZones(win)
     if insertAt and win._activeTab == "loot" and #mcSel > 0 then
         for slot = 1, #mcSel do
             local zoneName = "charMC" .. slot
-            local mcEls = _buildCharacterMCColumnFocusables(win, slot) or {}
+            -- (with the mouse in use the columns' stops wait, ZeD_CharacterWindow._mainInvStops)
+            local mcEls = waits and ZeD_CharacterWindow.WAITING or _buildCharacterMCColumnFocusables(win, slot) or {}
+            if waits then win._sideStopsStale = true end
             local capturedSlot = slot
             local newZone = {
                 zone = zoneName,
@@ -1518,7 +1522,7 @@ local _buildInvRowFocusables
 -- (see the element callbacks below).
 --
 -- First, the pad's drag-reorder, mirroring the mouse drag-and-drop
--- completion path: mutate _containerOrder, clear the sort-by-weight flag,
+-- completion path: mutate _containerOrder, end the sort by weight or type,
 -- then rebuild the charContainerStrip stops so the moved container's
 -- y-bounds update on the next render. Matching by containerIdx keeps the
 -- focus locked on the dragged container.
@@ -1540,7 +1544,6 @@ local function _gpReorderCharContainer(win, containerIdx, dir)
     if not target then return end
     local val = table.remove(order, srcIdx)
     table.insert(order, target, val)
-    win._containerSortByWT  = false
     win._containerSortMode  = "dist"  -- forced sort mode would override the manual order
     -- Rebuild charContainerStrip focusables so the dragged container's y
     -- coord reflects its new slot. Identity-preserve by containerIdx.
@@ -1951,7 +1954,8 @@ end
 -- reference. The context menu goes through the vanilla
 -- ISInventoryPaneContextMenu.createMenu entry point; Overrides/ContextMenu.lua
 -- transforms it into the ZeD organism, docked bottom-center on a pad.
-_buildInvRowFocusables = function(win)
+-- old: the stops made last time, a row that is the same thing in the same place kept (its callbacks read el and w).
+_buildInvRowFocusables = function(win, old)
     local c = win and win._mainContent
     local items = c and c._invRowItems
     if not c then return {} end
@@ -1974,15 +1978,22 @@ _buildInvRowFocusables = function(win)
     local yMap = c._itemRenderYMap or {}
     local xMap = c._itemRenderXMap or {}   -- (the grid: each cell's x)
     local gcell = c._gridCell
+    local hooked = ZeD.GridLayout.active() ~= nil   -- (an add-on's grid layout gives every stop a hold of its own)
     for i = 1, #items do
         local item = items[i]
         local yCoord = yMap[item] or (i * rowH)
-        elements[#elements + 1] = {
-            -- (Nov 15 2026, add-on hooks: a cell an add-on's layout spans over several squares has its own size,
-            -- GridLayout.lua; without one the maps are nil and every cell is gcell square, as before)
-            x = (xMap[item] or 0), y = yCoord,
-            w = (c._itemRenderWMap and c._itemRenderWMap[item]) or gcell or T.px(200),
-            h = (c._itemRenderHMap and c._itemRenderHMap[item]) or gcell or rowH,
+        -- (Nov 15 2026, add-on hooks: a cell an add-on's layout spans over several squares has its own size,
+        -- GridLayout.lua; without one the maps are nil and every cell is gcell square, as before)
+        local ex = (xMap[item] or 0)
+        local ew = (c._itemRenderWMap and c._itemRenderWMap[item]) or gcell or T.px(200)
+        local eh = (c._itemRenderHMap and c._itemRenderHMap[item]) or gcell or rowH
+        local kept = old and old[i]
+        if kept and kept.item == item and kept.itemIndex == i and (kept.holdDragIf ~= nil) == hooked then
+            -- (Dec 22 2026: the same row, moved. A pad's scroll made every row's stop again, nine functions each)
+            kept.x, kept.y, kept.w, kept.h, kept.offscreen, kept.scrollView = ex, yCoord, ew, eh, nil, nil
+        else kept = nil end
+        elements[#elements + 1] = kept or {
+            x = ex, y = yCoord, w = ew, h = eh,
             id = "invrow:" .. tostring(i),
             item = item,
             itemIndex = i,
@@ -2072,7 +2083,7 @@ _buildInvRowFocusables = function(win)
                 end
             end,
         }
-        ZeD.InventoryRenderer.padItemButtons(elements[#elements])   -- (Nov 14 2026, punch list 223: X moves, A on an open card is the menu; 225: hold A on food eats)
+        if not kept then ZeD.InventoryRenderer.padItemButtons(elements[#elements]) end   -- (Nov 14 2026, punch list 223: X moves, A on an open card is the menu; 225: hold A on food eats)
     end
     -- an open stack's header row: a stop of its own (Nov 15 2026, punch list 245; A on it shuts the stack)
     for _, e in ipairs(ZeD.InventoryRenderer.headElements(c._openHeads, yMap, 0, T.px(200), c._rowView, nil, nil, c._inventory)) do
@@ -2117,7 +2128,7 @@ end
 -- a mainInv or MC zone). Also writes win._gpFocusedMCItem +
 -- win._gpFocusedMCColIdx for scroll-follow dispatch and MC zone state
 -- (tree-nav, card follow-focus).
-_buildCharacterMCColumnFocusables = function(win, slot)
+_buildCharacterMCColumnFocusables = function(win, slot, old)
     if not win or win._activeTab ~= "loot" then return {} end
     if not slot then return {} end
     local mcSel = win._mcSelected or {}
@@ -2139,15 +2150,22 @@ _buildCharacterMCColumnFocusables = function(win, slot)
     local gcell = cs.gridCell
     local colX  = cs.renderX or 0
     local colW  = cs.renderW or T.px(200)
+    local hooked = ZeD.GridLayout.active() ~= nil
 
     for i = 1, #items do
         local item = items[i]
         local yCoord = yMap[item] or (i * rowH)
-        elements[#elements + 1] = {
-            -- (Nov 15 2026, add-on hooks: a spanned cell's own size, GridLayout.lua; nil maps without one)
-            x = (xMap[item] or colX), y = yCoord,
-            w = (cs.itemRenderWMap and cs.itemRenderWMap[item]) or gcell or colW,
-            h = (cs.itemRenderHMap and cs.itemRenderHMap[item]) or gcell or rowH,
+        -- (Nov 15 2026, add-on hooks: a spanned cell's own size, GridLayout.lua; nil maps without one)
+        local ex = (xMap[item] or colX)
+        local ew = (cs.itemRenderWMap and cs.itemRenderWMap[item]) or gcell or colW
+        local eh = (cs.itemRenderHMap and cs.itemRenderHMap[item]) or gcell or rowH
+        local kept = old and old[i]   -- (the same row, moved: as the main list's)
+        if kept and kept.item == item and kept.itemIndex == i and kept.containerIdx == cs.containerIdx
+           and (kept.holdDragIf ~= nil) == hooked then
+            kept.x, kept.y, kept.w, kept.h, kept.offscreen, kept.scrollView = ex, yCoord, ew, eh, nil, nil
+        else kept = nil end
+        elements[#elements + 1] = kept or {
+            x = ex, y = yCoord, w = ew, h = eh,
             id = "mcrow:" .. slot .. ":" .. tostring(i),
             item = item,
             itemIndex = i,
@@ -2222,7 +2240,7 @@ _buildCharacterMCColumnFocusables = function(win, slot)
                 end
             end,
         }
-        ZeD.InventoryRenderer.padItemButtons(elements[#elements])   -- (Nov 14 2026, punch list 223: X moves, A on an open card is the menu; 225: hold A on food eats)
+        if not kept then ZeD.InventoryRenderer.padItemButtons(elements[#elements]) end   -- (Nov 14 2026, punch list 223: X moves, A on an open card is the menu; 225: hold A on food eats)
     end
     -- an open stack's header row: a stop of its own (Nov 15 2026, punch list 245; A on it shuts the stack)
     for _, e in ipairs(ZeD.InventoryRenderer.headElements(cs.openHeads, yMap, colX, colW, cs.rowView, slot, cs.containerIdx, cs.inventory)) do
@@ -2301,19 +2319,26 @@ end
 -- every frame made a table, an id string and four closures per row, for
 -- mouse players too. Focus is kept on the same item across a rebuild, or on the
 -- same view or Filter stop (keepToggleIdx: a press on the Filter bar rebuilds it).
-local function _refreshCharMCZones(win, Focus)
+local function _refreshCharMCZones(win, Focus, waits)
     if win._activeTab ~= "loot" then
         win._lastMCSnap = nil  -- the zones are rebuilt on the way back
         return
     end
     local mcSel = win._mcSelected or {}
+    if waits then   -- (the mouse in use: they wait, ZeD_CharacterWindow._mainInvStops)
+        win._lastMCSnap = nil
+        if #mcSel > 0 then win._sideStopsStale = true end
+        return
+    end
     local content = win._mainContent
     local colStates = content and content._colStates
     for slot = 1, #mcSel do
         local cs = colStates and colStates[slot]
         if not cs or _charMCColumnDirty(win, slot, cs) then
             local zoneName = "charMC" .. slot
-            local newEls = _buildCharacterMCColumnFocusables(win, slot) or {}
+            local was = nil
+            for _, z in ipairs(win._focusRing or {}) do if z.zone == zoneName then was = z.elements; break end end
+            local newEls = _buildCharacterMCColumnFocusables(win, slot, was) or {}
             local preserveIdx = 1
             if #newEls > 0 and win._gpFocusedMCItem then
                 for i, el in ipairs(newEls) do
@@ -2394,6 +2419,212 @@ _buildCardActionFocusables = function(win)
         end
     end
     return els
+end
+
+-- ----------------------------------------------------------------
+-- THE LISTS' STOPS WAIT FOR THE CONTROLLER, as the tab's do (Dec 22 2026, QA's hunt c24-S1)
+-- ----------------------------------------------------------------
+-- A stop is a table with nine functions of its own, and a list's stops were all made again on every frame its rows
+-- moved: a wheel over 300 things was 300 tables and 2,700 functions a frame, for a player with a mouse. While
+-- Focus.stopsMayWait says so none is made. win._invStopsStale (the main list's) and win._sideStopsStale (the Loot
+-- columns' and the card's) say they wait: the first frame after, or anything the
+-- controller does first (win._focusFresh), makes them. What the list itself reads is kept as it was: the remembered
+-- row (the scroll goes to it when it changes) and which row takes its place when its thing is gone.
+-- WAITING: a zone's one stand-in stop until its first real ones, so the ring counts the zone as lit, as it did.
+ZeD_CharacterWindow.WAITING = { { x = 0, y = 0, w = 1, h = 1, id = "waiting" } }
+
+function ZeD_CharacterWindow._zoneOf(win, name)
+    for _, z in ipairs(win._focusRing or {}) do if z.zone == name then return z end end
+    return nil
+end
+
+-- a zone whose stops wait: lit, whatever it held last still in it
+function ZeD_CharacterWindow._zoneWaits(win, Focus, name)
+    local z = ZeD_CharacterWindow._zoneOf(win, name)
+    if not z then return end
+    if not z.elements or #z.elements == 0 then Focus.setRingZoneElements(win, name, ZeD_CharacterWindow.WAITING, 1) end
+    if not z.focusable then Focus.setZoneFocusable(win, name, true) end
+end
+
+-- the main list with no stops: nothing to show
+function ZeD_CharacterWindow._mainInvNone(win, self, Focus)
+    Focus.setRingZoneElements(win, "charMainInv", {})
+    Focus.setZoneFocusable   (win, "charMainInv", false)
+    win._gpFocusedRowItem = nil
+    win._invRowsForContainer = nil
+    self._gpFocusedRowItem = nil
+    win._invFocIdx = nil
+end
+
+-- Did the list, or the place of anything in it, change since last frame? No table or string on a frame it did not.
+-- The snapshot is the window's own copy (the list's table may be filled again); a table seen last frame has the same
+-- things in it as long as its ends and its count are the same.
+function ZeD_CharacterWindow._mainInvDirty(win, self, newItems)
+    local snap = win._lastInvRowSnapshot
+    local newN = newItems and #newItems or 0
+    local dirty = not snap or #snap ~= newN
+    if not dirty and newN > 0 then dirty = snap[1] ~= newItems[1] or snap[newN] ~= newItems[newN] end
+    if not dirty and win._lastInvRowItems ~= newItems then
+        for i = 2, newN - 1 do if snap[i] ~= newItems[i] then dirty = true; break end end   -- (one swapped in the middle)
+    end
+    win._lastInvRowItems = newItems
+    if dirty then
+        -- Snapshot: copy item refs into a separate table so the next-frame comparison works
+        snap = {}
+        for i = 1, newN do snap[i] = newItems[i] end
+        win._lastInvRowSnapshot = snap
+    end
+    -- The rows' places change with the scroll, the list or grid view and the column's width too; the targets
+    -- kept last build's places, so the pad picked by stale rows
+    -- (Nov 15 2026, add-on hooks: and an add-on layout's number, GridLayout.lua: a new layout moves the cells)
+    local g = win._lastInvRowGeo
+    if not g then g = {}; win._lastInvRowGeo = g end
+    local pos, cell, glg = self._scroll and self._scroll.scrollPos, self._gridCell, self._gridLayoutGen
+    local w, nT = self._renderW or self:getWidth(), self._viewToggleRects and #self._viewToggleRects or 0
+    local fg = ZeD.InventoryRenderer.filterGen(self)
+    local vb = self._rowView and self._rowView.bottom   -- (the list's view: which rows are out of it)
+    -- (inv: the container shown is part of what these rows are, by the object)
+    if g.pos ~= pos or g.cell ~= cell or g.glg ~= glg or g.w ~= w or g.nT ~= nT or g.fg ~= fg or g.vb ~= vb
+       or g.inv ~= self._inventory then
+        g.pos, g.cell, g.glg, g.w, g.nT, g.fg, g.vb, g.inv = pos, cell, glg, w, nT, fg, vb, self._inventory
+        dirty = true
+    end
+    return dirty
+end
+
+-- the stops of the main list that are no thing's (open stacks' headers, category headings, the view and Filter ones)
+function ZeD_CharacterWindow._mainInvOther(c, yMap)
+    local R, w = ZeD.InventoryRenderer, ZeD.T.px(200)
+    local els = R.headElements(c._openHeads, yMap, 0, w, c._rowView, nil, nil, c._inventory)
+    for _, e in ipairs(R.catElements(c._headCats or (c._useGroups and c._catOrder) or nil, c._stackedGroups, yMap, 0, w,
+        c._rowView, nil, nil, c._inventory)) do els[#els + 1] = e end
+    for _, e in ipairs(R.toggleElements(c._viewToggleRects)) do els[#els + 1] = e end
+    return els
+end
+
+-- The main list's rows changed or moved while its stops wait: the remembered row as the full build leaves it.
+function ZeD_CharacterWindow._mainInvRemember(win, self, items)
+    if win._gpFocusedRowItem == nil then
+        win._gpFocusedRowItem, self._gpFocusedRowItem = items[1], items[1]
+    end
+    local z = ZeD_CharacterWindow._zoneOf(win, "charMainInv")
+    local idx = win._invFocIdx
+    if not idx then
+        -- (the focus is on a stop with no thing: it stays there while the stop does)
+        local fe = z and z.elements and z.elements[z.focusedElementIdx or 1]
+        if fe and (fe.isViewToggle or fe.isStackHead or fe.isCatHead) then
+            for _, e in ipairs(ZeD_CharacterWindow._mainInvOther(self, self._itemRenderYMap or {})) do
+                if e.id == fe.id then
+                    win._gpFocusedRowItem, self._gpFocusedRowItem = e.rep, e.yKey
+                    return
+                end
+            end
+        end
+        idx = z and z.focusedElementIdx or 1
+    end
+    local want = win._gpFocusedRowItem
+    if items[idx] ~= want then
+        local at = nil
+        for i = 1, #items do if items[i] == want then at = i; break end end
+        idx = at or math.min(idx, #items)   -- (its thing is gone: the row that took its place)
+    end
+    win._invFocIdx = idx
+    win._gpFocusedRowItem, self._gpFocusedRowItem = items[idx], items[idx]
+end
+
+-- The main list's stops, once a frame after it has drawn. The focus stays on the same thing.
+function ZeD_CharacterWindow._mainInvStops(win, self, Focus, waits)
+    if win._rolled then
+        -- (rolled up the list has no stops, the curtain's onFrame: none wait, so the controller's first press after the
+        -- mouse finds no row of a hidden list. Down again, they are made anew)
+        win._invStopsStale, win._lastInvRowSnapshot = nil, nil
+        return
+    end
+    if not self._inventory then
+        ZeD_CharacterWindow._mainInvNone(win, self, Focus)
+        win._lastInvRowSnapshot, win._invStopsStale = nil, nil
+        return
+    end
+    local newItems = self._invRowItems
+    local dirty = ZeD_CharacterWindow._mainInvDirty(win, self, newItems)
+    if waits and newItems and #newItems > 0 then
+        win._invStopsStale = true
+        if dirty then ZeD_CharacterWindow._mainInvRemember(win, self, newItems) end
+        ZeD_CharacterWindow._zoneWaits(win, Focus, "charMainInv")
+        return
+    end
+    -- (only waited, nothing changed since: what is remembered stands as it is)
+    local still = win._invStopsStale and not dirty
+    local gpW, gpC = win._gpFocusedRowItem, self._gpFocusedRowItem
+    if win._invStopsStale then win._invStopsStale, dirty = nil, true end
+    if not dirty then return end
+    local z = ZeD_CharacterWindow._zoneOf(win, "charMainInv")
+    local waited = win._invFocIdx   -- (the row's place kept while the stops waited)
+    win._invFocIdx = nil
+    -- the toggle keeps the focus it has (it carries no item)
+    local keepId = nil
+    local fe = not waited and z and z.elements and z.elements[z.focusedElementIdx or 1]
+    -- (an open stack's header too: no item; punch list 245)
+    if fe and (fe.isViewToggle or fe.isStackHead or fe.isCatHead) then keepId = fe.id end
+    local newEls = _buildInvRowFocusables(win, z and z.elements)
+    if #newEls == 0 then ZeD_CharacterWindow._mainInvNone(win, self, Focus); return end
+    -- Preserve focus by item identity.
+    local preserveIdx = 1
+    local focItem = win._gpFocusedRowItem
+    if focItem then
+        for i, el in ipairs(newEls) do
+            if el.item == focItem then
+                preserveIdx = i
+                break
+            end
+        end
+        if preserveIdx == 1 and focItem ~= (newEls[1] and newEls[1].item) then
+            -- (the neighbouring ROW: the view button
+            -- and the Filter come after the rows, never a stand-in for one)
+            local nRows = 0
+            for _, ne in ipairs(newEls) do if ne.item then nRows = nRows + 1 end end
+            preserveIdx = math.min(waited or (z and z.focusedElementIdx) or 1, math.max(1, nRows))
+        end
+    end
+    if keepId then
+        for i, el in ipairs(newEls) do if el.id == keepId then preserveIdx = i end end
+    elseif still and gpW == nil then
+        preserveIdx = math.min(waited or (z and z.focusedElementIdx) or 1, #newEls)
+    end
+    Focus.setRingZoneElements(win, "charMainInv", newEls, preserveIdx)
+    Focus.setZoneFocusable   (win, "charMainInv", true)
+    -- Update tracked item to match new resolved index.
+    local resolvedEl = newEls[preserveIdx]
+    if resolvedEl then
+        -- (a stack's header: its first item, and its row's place for the scroll; punch list 245)
+        win._gpFocusedRowItem = resolvedEl.item or resolvedEl.rep
+        self._gpFocusedRowItem = resolvedEl.item or resolvedEl.yKey
+    end
+    if still then win._gpFocusedRowItem, self._gpFocusedRowItem = gpW, gpC end
+end
+
+-- The item card's stops, once a frame (its buttons' places are stamped as it draws). They wait with the lists' (c24-S2).
+function ZeD_CharacterWindow._cardStops(win, Focus, waits)
+    local cardVisible = (win._drawerItem ~= nil)
+    if waits and cardVisible then
+        win._sideStopsStale = true
+        ZeD_CharacterWindow._zoneWaits(win, Focus, "charItemCard")
+        return
+    end
+    if not waits then win._sideStopsStale = nil end
+    local z = ZeD_CharacterWindow._zoneOf(win, "charItemCard")
+    if not cardVisible and z and not z.focusable and z.elements and #z.elements == 0 then return end   -- (shut, and known)
+    local cardEls = cardVisible and _buildCardActionFocusables(win) or {}
+    Focus.setRingZoneElementsKeepId(win, "charItemCard", cardEls)
+    Focus.setZoneFocusable   (win, "charItemCard", cardVisible and #cardEls > 0)
+end
+
+-- the lists' and the card's stops made now (they waited): what the controller asks for before it reads any
+function ZeD_CharacterWindow._freshLists(win, content, Focus)
+    if win._invStopsStale then ZeD_CharacterWindow._mainInvStops(win, content, Focus, false) end
+    if not win._sideStopsStale then return end
+    _refreshCharMCZones(win, Focus)
+    ZeD_CharacterWindow._cardStops(win, Focus, false)
 end
 
 -- The list's and the doll's stops share their callbacks: made once, not once a stop a frame
@@ -3971,6 +4202,24 @@ function ZeD_CharacterWindow.addStripDecorator(id, fn)
     ZeD.StripDecorators.add("char", id, fn)
 end
 
+-- What a carried thing is to the strip: "ring" (a key ring), "bag" (a container: listed while worn or held) or false.
+-- It never changes, so it is asked once a thing (Dec 22 2026: twice a second everything carried was asked three or
+-- four times over, a thousand and more calls in one frame with 300 things). Started over when it has grown past them
+-- (past the most any player carried: in split screen one with little on them would throw out what another's things are).
+function ZeD_CharacterWindow._stripKind(item, n)
+    local K = ZeD_CharacterWindow._stripKinds
+    if K and n > K.most then K.most = n end
+    if not K or K.n > 2 * K.most + 256 then K = { n = 0, most = n, of = {} }; ZeD_CharacterWindow._stripKinds = K end
+    local k = K.of[item]
+    if k == nil then
+        k = (item:isItemType(ItemType.KEY_RING) or item:hasTag(ItemTag.KEY_RING)) and "ring"
+            or item:getCategory() == "Container" and "bag" or false
+        K.of[item] = k
+        K.n = K.n + 1
+    end
+    return k
+end
+
 local function buildContainers(playerObj)
     local containers = {}
     local mainInv = playerObj:getInventory()
@@ -3981,11 +4230,11 @@ local function buildContainers(playerObj)
         isMain = true,
     }
     local items = mainInv:getItems()
-    for i = 0, items:size() - 1 do
+    local n = items:size()
+    for i = 0, n - 1 do
         local item = items:get(i)
-        if (item:getCategory() == "Container" and playerObj:isEquipped(item))
-           or item:isItemType(ItemType.KEY_RING)
-           or item:hasTag(ItemTag.KEY_RING) then
+        local kind = ZeD_CharacterWindow._stripKind(item, n)
+        if kind == "ring" or (kind and playerObj:isEquipped(item)) then
             containers[#containers + 1] = {
                 inventory = item:getInventory(),
                 name = item:getName(),
@@ -4521,7 +4770,7 @@ end
 -- to `ISButtonPrompt.cmdShowInventory` — and fires it, showing the vanilla
 -- inventory panel.
 --
--- We override `onYPress` to a no-op. Overriding `cmdShowInventory` alone
+-- We override `onYPress` to a no-op for those two prompts (Inventory, Loot). Overriding `cmdShowInventory` alone
 -- wouldn't work because setYPrompt captures the old function reference.
 -- Replacing `onYPress` itself is method-lookup through the class metatable,
 -- so the override applies instantly.
@@ -4540,6 +4789,12 @@ if ISButtonPrompt then
     ISButtonPrompt.onYPress = function(self)
         -- (and for split-screen's other players, whose pads FocusManager does not read: the game's inventory, ZeD.windowsFor)
     if _vanillaOnYPress and (ZeD.Safe.on("windows") or not ZeD.windowsFor(self.player)) then return _vanillaOnYPress(self) end
+        -- (any other prompt on Y runs: a player's own layout can put Interact or Climb through there, and it did
+        -- nothing. Dec 22 2026, c24-B5)
+        local f = self.yFunc
+        if _vanillaOnYPress and f and f ~= ISButtonPrompt.cmdShowInventory and f ~= ISButtonPrompt.cmdShowLoot then
+            return _vanillaOnYPress(self)
+        end
     end
 end
 
@@ -5998,8 +6253,15 @@ function ZeD_CharacterWindow.toggle(playerNum)
                         end
                     end
                 end
-                -- List mode: column divider drag start
-                if not win._equipSelected and win._equipDivZones then
+                -- (Dec 22 2026, c06-S1) the rows scrolled under the pinned heading keep their zones, so a press beside
+                -- the Find field folded a group or opened a card nobody could see: the list's own parts take a press
+                -- inside the scroll view only
+                local rc = win._equipRowClip
+                local inView = not (rc and rc.y0) or (y >= rc.y0 and y < rc.y1)
+                -- List mode: column divider drag start (only while the list shows, its group headings with it: its
+                -- dividers keep their zones under the doll, the folded list and a Find with no match)
+                if inView and not win._equipSelected and win._equipDivZones
+                   and win._equipGroupZones and win._equipGroupZones[1] then
                     for _, dz in ipairs(win._equipDivZones) do
                         if x >= dz.x and x < dz.x + dz.w and y >= dz.y and y < dz.y + dz.h then
                             local cw = win._equipColWidths
@@ -6030,7 +6292,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
                     end
                 end
                 -- List mode: group header toggles
-                if not win._equipSelected and win._equipGroupZones then
+                if inView and not win._equipSelected and win._equipGroupZones then
                     for _, zone in ipairs(win._equipGroupZones) do
                         if x >= zone.x and x <= zone.x + zone.w
                            and y >= zone.y and y <= zone.y + zone.h then
@@ -6043,7 +6305,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
                 -- ATTACH's list). Pressed here, run on release over the same
                 -- button: a menu opened on the press would close on the
                 -- release (the menu closes on any click outside it).
-                if not win._equipSelected and win._equipBeltZones then
+                if inView and not win._equipSelected and win._equipBeltZones then
                     for _, zone in ipairs(win._equipBeltZones) do
                         local b = zone.btn
                         if b and x >= b.x and x <= b.x + b.w
@@ -6063,9 +6325,9 @@ function ZeD_CharacterWindow.toggle(playerNum)
                 -- List mode and doll: a filled slot's press. Released in place it
                 -- selects (the item card); moved off, it is the inventory's drag
                 -- (EquipmentTab.pressSlot and its siblings below).
-                if ZeD.EquipmentTab.pressSlot(win, self, x, y) then return true end
+                if inView and ZeD.EquipmentTab.pressSlot(win, self, x, y) then return true end
                 -- an empty slot: its list of what fits, on the release over it (as ATTACH's: the director's call 5)
-                local ez = ZeD.EquipmentTab.emptyAt(win, x, y)
+                local ez = inView and ZeD.EquipmentTab.emptyAt(win, x, y)
                 if ez then win._wearPress = ez.type; return true end
             end
             -- Journal header: the Page box opens its list; the open list takes every click
@@ -6319,7 +6581,10 @@ function ZeD_CharacterWindow.toggle(playerNum)
             _healthTreatAt(win, self, x, y)
             return true
         end
-        if win._activeTab == "equip" and win._drawerMode == "tab"
+        -- (the Equip list inside its scroll view only, as the skills above: c06-S1)
+        local rc = win._equipRowClip
+        local inView = not (rc and rc.y0) or (y >= rc.y0 and y < rc.y1)
+        if inView and win._activeTab == "equip" and win._drawerMode == "tab"
            and not win._equipSelected and win._equipBeltZones and ZeD.Belt then
             for _, zone in ipairs(win._equipBeltZones) do
                 if x >= zone.x and x <= zone.x + zone.w
@@ -6329,7 +6594,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
                 end
             end
         end
-        if win._activeTab == "equip" and win._drawerMode == "tab"
+        if inView and win._activeTab == "equip" and win._drawerMode == "tab"
            and not win._equipSelected and win._equipSlotZones then
             for _, zone in ipairs(win._equipSlotZones) do
                 if zone.item
@@ -6636,7 +6901,9 @@ function ZeD_CharacterWindow.toggle(playerNum)
                         local val = table.remove(order, srcOrderIdx)
                         if dstOrderIdx > srcOrderIdx then dstOrderIdx = dstOrderIdx - 1 end
                         table.insert(order, dstOrderIdx, val)
-                        win._containerSortByWT = false
+                        -- (as the pad's move: a sort by weight or type put the bag back within half a second.
+                        -- Dec 22 2026, c24-B3)
+                        win._containerSortMode = "dist"
                     end
                 end
             else
@@ -7065,8 +7332,9 @@ function ZeD_CharacterWindow.toggle(playerNum)
                 if not dirty and snap and snap.scrollKey ~= scrollKey then dirty = true end
             end
             -- another mod's tab names what moves its stops (its scroll, its view)
-            if ZeD_CharacterWindow.extScrollKey(win) then
-                scrollKey = ZeD_CharacterWindow.extScrollKey(win)
+            local extKey = ZeD_CharacterWindow.extScrollKey(win)
+            if extKey then
+                scrollKey = extKey
                 if not dirty and snap and snap.scrollKey ~= scrollKey then dirty = true end
             end
             -- a Find clear or Accept names where the hand lands (TabFind.land): taken at once
@@ -7123,6 +7391,10 @@ function ZeD_CharacterWindow.toggle(playerNum)
     -- looked for or the stops are listed): the tab's stops, when they waited for the mouse (Focus.stopsMayWait)
     win._focusFresh = function(w)
         local Focus = ZeD.Input and ZeD.Input.Focus
+        if (w._invStopsStale or w._sideStopsStale) and Focus and w._focusRing then
+            -- (the lists' and the card's stops waited too: Dec 22 2026)
+            ZeD_CharacterWindow._freshLists(w, content, Focus)
+        end
         if w._tabStopsStale and Focus and w._focusRing then
             w._tabStopsStale = nil
             content._tabStopsRefresh(content, Focus)
@@ -7144,123 +7416,11 @@ function ZeD_CharacterWindow.toggle(playerNum)
         -- identity. Uses dirty-check to avoid rebuilding unchanged lists.
         -- --------------------------------------------------------
         local Focus = ZeD.Input and ZeD.Input.Focus
+        -- (with the mouse in use every stop here waits for the controller: _mainInvStops says how)
+        local waits = Focus and Focus.stopsMayWait and Focus.stopsMayWait(win) or false
         if Focus and win._focusRing then
             _refreshCharStripFocus(win, Focus)   -- (the container strip's stops)
-
-            -- Guard: container source inventory still valid?
-            if not self._inventory then
-                Focus.setRingZoneElements(win, "charMainInv", {})
-                Focus.setZoneFocusable   (win, "charMainInv", false)
-                win._gpFocusedRowItem = nil
-                win._invRowsForContainer = nil
-                self._gpFocusedRowItem = nil
-                win._lastInvRowSnapshot = nil
-            else
-                -- Guard: active container changed since rows were last seeded?
-                if win._invRowsForContainer
-                   and win._invRowsForContainer ~= win._activeContainer then
-                    Focus.setRingZoneElements(win, "charMainInv", {})
-                    Focus.setZoneFocusable   (win, "charMainInv", false)
-                    win._gpFocusedRowItem = nil
-                    win._invRowsForContainer = nil
-                    self._gpFocusedRowItem = nil
-                    win._lastInvRowSnapshot = nil
-                else
-                    -- Dirty check: only rebuild when item list actually changed.
-                    -- Cannot compare table identity (renderer creates a new
-                    -- flatItems table each frame), so compare count + edge items.
-                    local oldSnap = win._lastInvRowSnapshot
-                    local newItems = self._invRowItems
-                    local oldN = oldSnap and #oldSnap or 0
-                    local newN = newItems and #newItems or 0
-                    local dirty = (oldN ~= newN)
-                    if not dirty and newN > 0 and oldSnap then
-                        dirty = (oldSnap[1] ~= newItems[1])
-                             or (oldSnap[newN] ~= newItems[newN])
-                    end
-                    -- First frame (no snapshot yet) is always dirty.
-                    if not oldSnap then dirty = true end
-                    -- The rows' places change with the scroll, the
-                    -- list or grid view and the column's width too; the targets
-                    -- kept last build's places, so the pad picked by stale rows
-                    -- (Nov 15 2026, add-on hooks: and an add-on layout's number, GridLayout.lua: a new layout moves the cells)
-                    local geo = tostring(self._scroll and self._scroll.scrollPos) .. ":" .. tostring(self._gridCell) .. ":" .. tostring(self._gridLayoutGen)
-                        .. ":" .. tostring(self._renderW or self:getWidth()) .. ":" .. #(self._viewToggleRects or {}) .. ":" .. ZeD.InventoryRenderer.filterGen(self)
-                        .. ":" .. tostring(self._rowView and self._rowView.bottom)   -- (the list's view: which rows are out of it)
-                    if win._lastInvRowGeo ~= geo then win._lastInvRowGeo = geo; dirty = true end
-                    -- (the container shown is part of what these rows are, by the object)
-                    if win._lastInvRowInv ~= self._inventory then win._lastInvRowInv = self._inventory; dirty = true end
-
-                    if dirty then
-                        -- Snapshot: copy item refs into a separate table so the
-                        -- next-frame comparison works (renderer's table changes).
-                        local snap = {}
-                        if newItems then
-                            for si = 1, #newItems do snap[si] = newItems[si] end
-                        end
-                        win._lastInvRowSnapshot = snap
-
-                        local newEls = _buildInvRowFocusables(win)
-                        -- the toggle keeps the focus it has (it carries no item)
-                        local keepId = nil
-                        for _, z in ipairs(win._focusRing or {}) do
-                            if z.zone == "charMainInv" then
-                                local fe = z.elements and z.elements[z.focusedElementIdx or 1]
-                                -- (an open stack's header too: no item; punch list 245)
-                                if fe and (fe.isViewToggle or fe.isStackHead or fe.isCatHead) then keepId = fe.id end
-                            end
-                        end
-                        if #newEls == 0 then
-                            Focus.setRingZoneElements(win, "charMainInv", {})
-                            Focus.setZoneFocusable   (win, "charMainInv", false)
-                            win._gpFocusedRowItem = nil
-                            win._invRowsForContainer = nil
-                            self._gpFocusedRowItem = nil
-                        else
-                            -- Preserve focus by item identity.
-                            local preserveIdx = 1
-                            local focItem = win._gpFocusedRowItem
-                            if focItem then
-                                for i, el in ipairs(newEls) do
-                                    if el.item == focItem then
-                                        preserveIdx = i
-                                        break
-                                    end
-                                end
-                                if preserveIdx == 1 and focItem ~= (newEls[1] and newEls[1].item) then
-                                    local oldIdx = 1
-                                    if win._focusRing then
-                                        for _, z in ipairs(win._focusRing) do
-                                            if z.zone == "charMainInv" then
-                                                oldIdx = z.focusedElementIdx or 1
-                                                break
-                                            end
-                                        end
-                                    end
-                                    -- (the neighbouring ROW: the view button
-                                    -- and the Filter come after the rows, never a stand-in for one)
-                                    local nRows = 0
-                                    for _, ne in ipairs(newEls) do if ne.item then nRows = nRows + 1 end end
-                                    preserveIdx = math.min(oldIdx, math.max(1, nRows))
-                                end
-                            end
-                            if keepId then
-                                for i, el in ipairs(newEls) do if el.id == keepId then preserveIdx = i end end
-                            end
-
-                            Focus.setRingZoneElements(win, "charMainInv", newEls, preserveIdx)
-                            Focus.setZoneFocusable   (win, "charMainInv", true)
-                            -- Update tracked item to match new resolved index.
-                            local resolvedEl = newEls[preserveIdx]
-                            if resolvedEl then
-                                -- (a stack's header: its first item, and its row's place for the scroll; punch list 245)
-                                win._gpFocusedRowItem = resolvedEl.item or resolvedEl.rep
-                                self._gpFocusedRowItem = resolvedEl.item or resolvedEl.yKey
-                            end
-                        end
-                    end
-                end
-            end
+            ZeD_CharacterWindow._mainInvStops(win, self, Focus, waits)
         end
 
         -- Per-frame refresh for per-column charMC<n> zones.
@@ -7269,7 +7429,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
         -- structure (zone count) updated by _rebuildCharMCRingZones on MC
         -- toggle, not here. Only changed columns rebuild (_refreshCharMCZones).
         if Focus and win._focusRing then
-            _refreshCharMCZones(win, Focus)
+            _refreshCharMCZones(win, Focus, waits)
         end
 
         -- An open pop-up list lives while its tab's
@@ -7285,7 +7445,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
         -- first frame after, and anything the controller does first (FocusManager's win._focusFresh), rebuilds them
         -- from scratch.
         if Focus and win._focusRing then
-            if not (Focus.stopsMayWait and Focus.stopsMayWait(win)) then
+            if not waits then
                 win._tabStopsStale = nil
                 content._tabStopsRefresh(self, Focus)
             else
@@ -7302,10 +7462,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
         -- Mirrors World's worldItemCard refresh. Zone still auto-dismisses
         -- on tab-switch because _switchTabForNav clears _drawerItem.
         if Focus and win._focusRing then
-            local cardVisible = (win._drawerItem ~= nil)
-            local cardEls = cardVisible and _buildCardActionFocusables(win) or {}
-            Focus.setRingZoneElementsKeepId(win, "charItemCard", cardEls)
-            Focus.setZoneFocusable   (win, "charItemCard", cardVisible and #cardEls > 0)
+            ZeD_CharacterWindow._cardStops(win, Focus, waits)
         end
     end
 
@@ -7381,6 +7538,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
             if not (Focus and win._focusRing) then return end
             Focus.setRingZoneElements(win, "charMainInv", {})
             Focus.setZoneFocusable(win, "charMainInv", false)
+            win._invStopsStale = nil   -- (rolled up, the list has no stops: none wait; an item card's over the tab still do)
             local el = ZeD.Curtain.padElement(win, containerStrip:getX(), containerStrip:getY())
             Focus.setRingZoneElements(win, "charContainerStrip", el and { el } or {}, 1)
             Focus.setZoneFocusable(win, "charContainerStrip", el ~= nil)
@@ -7479,8 +7637,12 @@ function ZeD_CharacterWindow.toggle(playerNum)
                 end
                 if #items > 0 then
                     handleDrop(self, items, srcCs.inventory)
+                    local was = srcCs.selectedItems
                     srcCs.selectedItems = {}
                     srcCs.lastClickedItem = nil
+                    -- (the panel's own is one of the columns': left on the old table, the next frame gave the sent
+                    -- rows' picks to the last column. Dec 22 2026, beside c09-B3)
+                    if self._selectedItems == was then self._selectedItems, self._lastClickedItem = srcCs.selectedItems, nil end
                 end
             end
             return true
@@ -7758,7 +7920,10 @@ function ZeD_CharacterWindow.toggle(playerNum)
         if self._box then ZeD.BoxSelect.move(self, self:getMouseX(), self:getMouseY()); return true end
         local T = ZeD.T
         local my = self:getMouseY()
-        self._scroll:handleMouseMove(my - self._scroll.y)   -- (on the bar's own y, as its press is)
+        -- (on the bar's own y, as its press is; the bar that was pressed: self._scroll is the last column's, and only
+        -- that one's thumb could be dragged. Dec 22 2026, c24-B2)
+        local sb = self._activeScroll or self._scroll
+        sb:handleMouseMove(my - sb.y)
 
         -- Column divider drag → update width (columns are right-aligned, so negate delta)
         if self._colDrag then
@@ -7801,6 +7966,14 @@ function ZeD_CharacterWindow.toggle(playerNum)
     end
 
     content.onMouseUpOutside = function(self, x, y)
+        -- (a bar let go past the list's edge, over the bag strip: it stayed held, and the list followed the pointer with
+        -- no button down until the next click. Dec 22 2026, c24-B1)
+        if self._activeScroll then
+            self._activeScroll:handleMouseUp()
+            self._activeScroll = nil
+        end
+        self._scroll:handleMouseUp()
+
         if self._box then
             local last, bCol = ZeD.BoxSelect.finish(self)
             if last then

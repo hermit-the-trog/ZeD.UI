@@ -459,6 +459,9 @@ local function windowParts(src, label)
     local fresh = src and cutTo(src, "    win._focusFresh = function(w)\n", "\n    -- The ")
     local gate = src and (cutTo(src, "        if Focus and win._focusRing then\n            if not (Focus.stopsMayWait", "\n        -- Per-frame refresh for ")
         or cutTo(src, "        if Focus and win._focusRing then\n            if not (Focus.stopsMayWait", "\n        -- S99 per-frame refresh for "))
+    -- (the Character window asks once a frame, for the lists' stops as well: Dec 22 2026, speed_lists_sim.lua)
+    local once = src and not gate and cutTo(src, "        if Focus and win._focusRing then\n            if not waits then", "\n        -- Per-frame refresh for ")
+    if once then gate = "        local waits = Focus and Focus.stopsMayWait and Focus.stopsMayWait(win) or false\n" .. once end
     check("STOPS: " .. label .. " pieces found", trs ~= nil and fresh ~= nil and gate ~= nil)
     return trs, fresh, gate
 end
