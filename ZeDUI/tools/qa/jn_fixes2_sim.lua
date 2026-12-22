@@ -121,6 +121,7 @@ do
         local J = {}
         local added = 0
         J.addLogEntry = function() added = added + 1 end
+        J.takeSent = function() end   -- (note_diary_words_sim.lua runs the real one)
         ZeD = { tr = function(k) return k end, JournalTab = { clearPicks = function() end } }
         local win = { _playerObj = w.p, _journalInput = { clear = function() end } }
         local function logBook() return w.book end

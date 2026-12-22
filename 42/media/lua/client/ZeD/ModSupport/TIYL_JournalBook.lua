@@ -590,8 +590,11 @@ function ZeD_TIYLBook:drawDiary(player)
     local T = ZeD.T
     local st = self.diary
     if not self.archive then
+        if self._fresh then self._fresh = nil; self:reopenKept(player) end
         J.run(st, "prepareDiary")
         J.fixDraft(st, player)
+        local b = self._base
+        if not b or b.of ~= (st.diaryIsNew and st.diaryDraft or st.diarySelectedId) then self:settle(player) end
     end
     self:heading(getText("UI_TIYL_Journal_DiaryEntries"), LEFT_X, PAGE_W)
     self:heading(getText(self.archive and "UI_TIYL_Journal_PreservedEntry" or "UI_TIYL_Journal_PersonalEntry"), RIGHT_X, PAGE_W)
@@ -671,22 +674,96 @@ function ZeD_TIYLBook:typing()
     return false
 end
 
+-- (Dec 22 2026: Close, New entry and a pick of another row lost an entry not saved yet.) Its words are kept for the
+-- character while the game runs and put back when that entry shows again: self.kept = { player, at (the entry last left
+-- unsaved), words = { ["new"] or an entry's id = { title, text, and a new one's date, time and place } } }. A save or a
+-- delete drops them; the mod's record holds only what was saved.
+function ZeD_TIYLBook:keptFor(player)
+    if not self.kept or self.kept.player ~= player then self.kept = { player = player, words = {} } end
+    return self.kept
+end
+
+-- the boxes' words against the open entry as it was loaded (self._base): kept when they differ
+function ZeD_TIYLBook:keepWords()
+    local st, b = self.diary, self._base
+    if not (st and b) then return end
+    local title, text = st.diaryTitleEditor:getText(), st.diaryEditor:getText()
+    local k = self:keptFor(b.player)
+    if title == b.title and text == b.text then k.words[b.key] = nil; return end
+    local d = b.draft
+    k.words[b.key] = { title = (title ~= b.title) and title or nil, text = text,
+        date = d and d.date, time = d and d.time, location = d and d.location }
+    k.at = b.key
+end
+
+-- an entry was just loaded into the boxes: note it as it is, then put its kept words back (said: the strip's line stays)
+function ZeD_TIYLBook:settle(player, said)
+    local st = self.diary
+    local d = st.diaryIsNew and st.diaryDraft or nil
+    local id = not st.diaryIsNew and st.diarySelectedId or nil
+    self._base = nil
+    if not (player and (d or id)) then return end
+    local key = d and "new" or tostring(id)
+    local w = not player:isDead() and self:keptFor(player).words[key] or nil
+    -- (a new entry keeps when and where its words were begun; its number is the mod's, now)
+    if w and d then
+        d.date, d.time, d.location = w.date, w.time, w.location
+        st.diaryTitleEditor:setText(J.defaultTitle(d))
+    end
+    self._base = { key = key, of = d or id, draft = d, player = player,
+        title = st.diaryTitleEditor:getText(), text = st.diaryEditor:getText() }
+    if not w then return end
+    if w.title then st.diaryTitleEditor:setText(w.title) end
+    st.diaryEditor:setText(w.text)
+    if not said then st.diaryStatus = tr("UI_ZeD_Cm_NotSaved") end
+end
+
+-- the Diary's first draw after the book opens: on the entry last left unsaved (the mod opens the newest one)
+function ZeD_TIYLBook:reopenKept(player)
+    local k = self.kept
+    if not k or k.player ~= player or player:isDead() then return end
+    local at = (k.at and k.words[k.at]) and k.at or "new"
+    -- (that one saved since: any other still waiting, or its words would sit there unseen)
+    if not k.words[at] then
+        at = nil
+        for key in pairs(k.words) do at = key; break end
+        if not at then return end
+    end
+    if at == "new" then J.run(self.diary, "newDiaryEntry"); return end
+    for i, e in ipairs(self:entries(player)) do
+        if tostring(e.id or "") == at then J.run(self.diary, "selectDiaryEntry", i, e.id); return end
+    end
+end
+
 -- the diary's actions, all the mod's own methods (TIYL_Journal.lua J.diaryState)
 function ZeD_TIYLBook:diaryDo(what, arg)
     local st = self.diary
     local player = getSpecificPlayer(self.playerNum)
     if what == "select" then
         local row = self._diaryRows and self._diaryRows[arg]
-        if row then J.run(st, "selectDiaryEntry", row.index, row.id); sound("UISelectListItem") end
+        if row then
+            self:keepWords()
+            if J.run(st, "selectDiaryEntry", row.index, row.id) and not self.archive then self:settle(player) end
+            sound("UISelectListItem")
+        end
     elseif what == "new" then
-        J.run(st, "newDiaryEntry"); J.fixDraft(st, player); sound()
+        self:keepWords()
+        if J.run(st, "newDiaryEntry") then J.fixDraft(st, player); self:settle(player) end
+        sound()
     elseif what == "save" then
-        J.run(st, "saveDiaryEntry"); J.fixDraft(st, player); sound()
+        local b = self._base
+        if J.run(st, "saveDiaryEntry") then
+            J.fixDraft(st, player)
+            if b then self:keptFor(b.player).words[b.key] = nil end
+            self:settle(player, true)
+        end
+        sound()
     elseif what == "delete" then
-        J.run(st, "deleteDiaryEntry")
+        local b = self._base
+        if J.run(st, "deleteDiaryEntry") and b then self:keptFor(b.player).words[b.key] = nil end
         -- (the mod leaves no draft after a delete; a new one is ready, its words kept)
         local said = st.diaryStatus
-        J.run(st, "newDiaryEntry"); J.fixDraft(st, player)
+        if J.run(st, "newDiaryEntry") then J.fixDraft(st, player); self:settle(player, true) end
         st.diaryStatus = said
         sound()
     end
@@ -776,7 +853,10 @@ function ZeD_TIYLBook:drawStrip()
         btn(spec.buttons, 2, "delete", getText("UI_TIYL_Diary_DeleteEntry"), "danger", self)
     elseif diary then
         local st = self.diary
-        if st.diaryStatus then spec.status = { text = st.diaryStatus, color = ZeD.T.positive } end
+        if st.diaryStatus then
+            local kept = st.diaryStatus == tr("UI_ZeD_Cm_NotSaved")
+            spec.status = { text = st.diaryStatus, color = kept and ZeD.T.warning or ZeD.T.positive }
+        end
         if not st.diaryIsNew and st.diarySelected and not dead then btn(spec.lead, 1, "ask", getText("UI_TIYL_Diary_DeleteEntry"), nil, self) end
         btn(spec.buttons, 1, "close", getText("UI_TIYL_Common_Close"), nil, self)
         btn(spec.buttons, 2, "new", getText("UI_TIYL_Diary_NewEntry"), nil, self).disabled = dead or nil
@@ -1045,6 +1125,8 @@ function J.openBook(pn, archive)
         J.books[pn] = bk
     end
     if not bk:isReallyVisible() or bk.archive ~= archive then
+        bk:keepWords()   -- (a preserved journal opened over the living one)
+        bk._base, bk._fresh = nil, true
         bk.archive = archive
         bk.page, bk.scroll, bk.part, bk.focusId, bk.diaryCursor, bk._askDelete, bk._hd = 1, {}, nil, nil, nil, nil, nil
         bk.diary = J.diaryState(pn, archive, function() return bk.titleBox end, function() return bk.bodyBox end)
@@ -1092,6 +1174,7 @@ end
 function J.closeBook(pn)
     local bk = J.books[pn or 0]
     if not (bk and bk:isReallyVisible()) then return end
+    bk:keepWords()   -- (every way out comes here: Close, the close box, Escape, B and the mod's own key)
     bk:hideBoxes()
     if bk.figure then bk.figure:setVisible(false) end
     bk:setVisible(false)

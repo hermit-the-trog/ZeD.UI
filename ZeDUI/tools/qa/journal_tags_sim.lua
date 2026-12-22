@@ -225,6 +225,7 @@ local function newWin()
     function box:getText() return self.text end
     function box:clear() self.text = "" end
     function box:setX() end; function box:setY() end; function box:setWidth() end; function box:setHeight() end
+    box.setText = function(b, t) b.text = t end
     win._journalInput = box
     local field = { input = { t = "" }, _lastText = "" }
     function field.input:setText(t) self.t = t end
