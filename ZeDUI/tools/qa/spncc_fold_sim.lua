@@ -35,6 +35,9 @@ local function anyNoop() return setmetatable({}, { __index = function() return n
 Events = setmetatable({}, { __index = function() return { Add = noop, Remove = noop } end })
 getActivatedMods = function() return list({ "SPNCC" }) end
 getText = function(k) return k end
+-- (each look at the clock is a second later: every draw here is the tab coming back, and reads all again)
+local CLOCK = 0
+getTimestampMs = function() CLOCK = CLOCK + 1000; return CLOCK end
 getMouseX, getMouseY = function() return mouse.x end, function() return mouse.y end
 isClient, isServer = function() return false end, function() return false end
 local debugOn = true

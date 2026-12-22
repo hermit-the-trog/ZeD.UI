@@ -129,25 +129,56 @@ local function readPicks(st, data)
     st.savedKey = nil
 end
 
+-- (three asks a frame while the tab shows: the words are kept until a pick changes, Dec 22 2026. The details change in
+-- place, in toggleDetail alone, which counts them in detRev; reading the picks again makes a new table)
 local function picksKey(st)
+    local k = st.pickKept
+    if k and k.face == st.face and k.det == st.det and k.rev == st.detRev and k.muscle == st.muscle and k.growth == st.growth then
+        return k.key
+    end
     local names = {}
     for n in pairs(st.det or {}) do names[#names + 1] = n end
     table.sort(names)
-    return tostring(st.face) .. "|" .. table.concat(names, ",") .. "|" .. tostring(st.muscle) .. tostring(st.growth)
+    if not k then k = {}; st.pickKept = k end
+    k.face, k.det, k.rev, k.muscle, k.growth = st.face, st.det, st.detRev, st.muscle, st.growth
+    k.key = tostring(st.face) .. "|" .. table.concat(names, ",") .. "|" .. tostring(st.muscle) .. tostring(st.growth)
+    return k.key
 end
+
+-- The mod's faces and details for this character, sorted: each makes a table, its words and its picture for every
+-- option (and an add-on pack can bring a hundred), so they are made when the tab opens, then only when what they
+-- depend on moves: the sex, the skin and the unlocker (Dec 22 2026: twice a second before).
+local function readLists(st, player)
+    local ok, skin = pcall(function() return player:getHumanVisual():getSkinTextureIndex() end)
+    skin = ok and skin or 0
+    local unlocker = st.unlocker and true or false
+    if st.faces and not st.listsDue and st.listFemale == st.female and st.listSkin == skin and st.listUnlocker == unlocker then return end
+    local D = Data()
+    st.listsDue, st.listFemale, st.listSkin, st.listUnlocker = nil, st.female, skin, unlocker
+    st.faces = D and sortedOptions(D.GetFacesForCharacter(player), st.unlocker) or {}
+    st.dets  = D and sortedOptions(D.GetBodyDetailsForCharacter(player), st.unlocker) or {}
+end
+local OPEN_GAP = 500    -- the tab not drawn for this long: it has been away, and all is read again at once
 
 local function refresh(win, st)
     local player = win._playerObj
     local data = player and player:getModData().SPNCharCustom
     st.data = data
     if not data then return end
+    local now = getTimestampMs()
+    if not st.seenAt or now < st.seenAt or now - st.seenAt > OPEN_GAP then st.tick = 999 end
+    st.seenAt = now
     st.tick = st.tick + 1
-    if st.tick >= 30 or not st.faces then
+    -- (each look for a tag or a razor walks everything carried: at the opening all three at once, then each on its own
+    -- frame of the thirty)
+    local all = st.tick > 900 or not st.faces
+    local tags = SPNCC and SPNCC.ItemTag
+    if all or st.tick == 10 then st.changer = adminish() or hasTag(player, tags and tags.AppearanceChanger) end
+    if all or st.tick == 20 then st.unlocker = adminish() or hasTag(player, tags and tags.AppearanceUnlocker) end
+    if st.tick >= 30 or all then
         st.tick = 0
-        local D = Data()
-        local changer = adminish() or hasTag(player, SPNCC and SPNCC.ItemTag and SPNCC.ItemTag.AppearanceChanger)
-        st.unlocker = adminish() or hasTag(player, SPNCC and SPNCC.ItemTag and SPNCC.ItemTag.AppearanceUnlocker)
-        st.changer = changer
+        if all then st.listsDue = true end
+        local changer = st.changer
         local allow = sandbox().AllowCustomisationChange or 4
         st.canFace = S.first or changer or allow == 1 or allow == 2
         st.canDet  = S.first or changer or allow == 1 or allow == 3
@@ -155,8 +186,7 @@ local function refresh(win, st)
         st.growthChoice = sandbox().BodyHairGrowthEnabled == 3
         st.razor = hasRazor(player)
         st.female = player:isFemale()
-        st.faces = D and sortedOptions(D.GetFacesForCharacter(player), st.unlocker) or {}
-        st.dets  = D and sortedOptions(D.GetBodyDetailsForCharacter(player), st.unlocker) or {}
+        readLists(st, player)
         local FS = Shared()
         st.muscleLevel = FS and FS.GetMuscleLevel(player:getPerkLevel(Perks.Strength)) or 0
     end
@@ -186,6 +216,7 @@ local function pickFace(st, opt) st.face = opt.name end
 -- a detail on an exclusive body location takes the place of the one there
 -- (BodyDetailMenuPanel:setSelectedOption)
 local function toggleDetail(st, opt)
+    st.detRev = (st.detRev or 0) + 1
     if st.det[opt.name] then st.det[opt.name] = nil; return end
     if not opt.isMultiItem then
         for n in pairs(st.det) do
@@ -1280,9 +1311,7 @@ end
 -- body hair shows for women too with the mod on (its CC_BodyHairReplacement)
 S.bodyHairForAll = true
 
---- The mod's rows for the Looks screen (ZeD_MainMenuLooks calls this): muscle and
---- body-hair ticks, the face combo, the details under a head that folds.
-function S.looksRows(v, rows, head)
+local function looksRowsNow(v, rows, head)
     local panel = v and v.characterCustomisationPanel
     if not (panel and panel.faceMenu and panel.bodyDetailMenu) then return end
     local function update() pcall(function() v:spn_update_character_customisation() end) end
@@ -1333,4 +1362,18 @@ function S.looksRows(v, rows, head)
             end
         end
     end
+end
+
+--- The mod's rows for the Looks screen (ZeD_MainMenuLooks calls this): muscle and
+--- body-hair ticks, the face combo, the details under a head that folds.
+--- (Dec 22 2026: guarded here, for the screen asks on every frame with no guard of its own. When the mod's panel is not
+--- as expected its rows are left out, all of them, and the rest of the screen stays.)
+local looksSaid = false
+function S.looksRows(v, rows, head)
+    local n = #rows
+    local ok, err = pcall(looksRowsNow, v, rows, head)
+    if ok then return end
+    for i = #rows, n + 1, -1 do rows[i] = nil end
+    -- (said once and here: logOnce counts each call toward safe mode, and this is another mod's error, every frame)
+    if not looksSaid then looksSaid = true; print("[ZeD] SPNCC: the Looks screen's rows: " .. tostring(err)) end
 end
