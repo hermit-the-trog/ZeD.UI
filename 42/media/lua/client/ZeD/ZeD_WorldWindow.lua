@@ -44,7 +44,7 @@ require "ZeD/StripDecorators"
 require "ZeD/ContainerGates"
 
 ZeD = ZeD or {}
-ZeD_WorldWindow = {}
+ZeD_WorldWindow = ZeD_WorldWindow or {}   -- (kept when the file is loaded again: the two hooks it wraps are marked on it; c43-B5)
 
 -- The shared list renderer (ZeD.InventoryRenderer), cached on first use
 local R = nil
