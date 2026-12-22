@@ -16,7 +16,7 @@
 --   PINS     a book's pages are the character's (c37-B4)
 --   PUTBACK  not into a place he walked away from (c38-B3), nor what he grabbed (c38-B4)
 --   WORLD    the kept width (c43-B1), bodies and car boxes opened up (c43-B2), hold X (c43-B3), the main list's stops
---            (c43-B6), the pen before the pencil (c12-B3)
+--            (c43-B6), the pen before the pencil (c12-B3), the file loaded a second time (c43-B5)
 -- What it can't show: the engine's own picking (isMouseOver) and what a server does with a move or a fill.
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/faults_cards_sim.lua [the old tree's root, with a last slash]
 -- It prints FAIL lines and a last line "faults_cards_sim: N checks, M failed"; exits 1 if any failed.
@@ -731,6 +731,12 @@ each("ZeD_WorldWindow.lua", function(which, s)
     check("WORLD " .. which .. ": an emptied list", ask(win, l) == true and ask(win, l) == false)
     l._invRowItems = nil
     check("WORLD " .. which .. ": no list at all", ask(win, l) == false)
+
+    -- the file loaded again keeps its table, which marks the two hooks it has wrapped
+    local again = { _hlWrapped = true }
+    local env = { ZeD_WorldWindow = again }
+    load("head", between(s, "ZeD = ZeD or {}\nZeD_WorldWindow =", "-- The shared list renderer"), env)()
+    fault(which, "WORLD a second load knows its hooks are wrapped", env.ZeD_WorldWindow == again and env.ZeD_WorldWindow._hlWrapped == true)
 
     -- hold X on a container's button
     check("WORLD " .. which .. ": hold X still counts as a hold, so its release is no Take all", s:find("onHoldContextDrag = ", 1, true) ~= nil)
