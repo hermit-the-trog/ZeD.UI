@@ -76,9 +76,9 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   collections, and the add-on guide's new section (`addon_guide_audit_20261210.md`, B4). Casualties Undead 0.4.0, which
   1.2 needs, went up Dec 11.
 - QA's bug hunt of Dec 22 is Build's list for the next 1.1.x: `ZeDUI/qa/CHECK_bughunt_20261222.md`, "Fix first".
-- Waiting on Hermit: the see-through HUD (punch 326, pictures first) and the new Workshop cover, "Double Window"
-  (shared notes, `twin_cover/`; nothing on Steam). The joke lines in the Chinese About page stay as they are (Hermit,
-  Dec 11).
+- The new Workshop cover, "Double Window", is saved in `ZeDUI/workshop/thumbnail/double_window/` (Hermit, Dec 22). An
+  alternate with Light theme windows is drawn and waits for his word. The Unstable version is still to come, and nothing
+  goes to Steam without his own go. The joke lines in the Chinese About page stay as they are (Hermit, Dec 11).
 - Unstable is public (Hermit, Dec 17: "Keep it public"). Every send tool sends it as Public since Dec 22 (5b52ccc68).
 - Workshop page fixes (Dec 10) are live and checked: four page texts, both collections (Supported Mods 52 items,
   add-ons 7), the three first posts and the reply to Ache; then the stable page's five moving
