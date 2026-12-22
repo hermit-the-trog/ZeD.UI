@@ -230,6 +230,18 @@ function AT.zoneTitle(key, pn)
     return sum and sum.name or key
 end
 
+-- The page a zone's name opens: its own, else that of a loaded zone of that name. (Check zone hands over the plain
+-- name; with two called Ranch and the first not loaded, no page has it and the tab opened empty. After c01-B2, Dec 22 2026)
+function AT._pageKey(key, pn)
+    local ap = ZeD.AnimalsAlertPoller
+    if not (ap and ap.getZoneSummary and ap.getZoneList and ap.getSummaryOf) or ap.getZoneSummary(key, pn) then return key end
+    for _, z in ipairs(ap.getZoneList(pn) or {}) do
+        local s = ap.getSummaryOf(z, pn)
+        if s and s.name == key and s.key then return s.key end
+    end
+    return key
+end
+
 -- Turns the zone page's ground highlight off. Runs only while the page has it lit (win._animalsZoneLit is set by
 -- highlightZone), so calling it from every way of leaving the page costs nothing otherwise. (beast W29)
 function AT._unlightZone(win)
@@ -291,6 +303,7 @@ end
 
 local function navigate(win, view, zoneName, animalRef)
     local state = getState(win)
+    if view == "zone" and zoneName ~= nil then zoneName = AT._pageKey(zoneName, WPN(win)) end
     -- the view or the zone changes: a rename or remove question for the old page ends; leaving the zone page for
     -- anything but one of its animals turns its ground highlight off (beast W29, W30)
     if view ~= state.view or (zoneName ~= nil and zoneName ~= state.zoneName) then
@@ -3746,7 +3759,10 @@ local function drawZoneBand(panel, win, x, y, w, state)
         end
         local last = Q.last
         local now = getTimestampMs and getTimestampMs() or 0
-        if last and last.why and now - (last.t or 0) < LAST_RUN_MS then status = last.why end
+        -- (split screen: how his own run went, not the other player's. c01-B4)
+        if last and last.why and (last.player == nil or last.player == player) and now - (last.t or 0) < LAST_RUN_MS then
+            status = last.why
+        end
     end
 
     local H, out = M.drawBand(panel, x, y, w, {

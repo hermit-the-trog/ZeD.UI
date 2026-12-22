@@ -663,7 +663,7 @@ end
 --            is filling, which it changes by itself when one fills),
 --            began (the act itself, not just the walk and the tool to hand before it, was the game's
 --            current action), lead (the last of those lead actions seen current, by its Type) }
--- AQ.last = { verb, done, total, why, cause, began, lead } when a run has ended (the band says how it went)
+-- AQ.last = { player, verb, done, total, why, cause, began, lead } when a run has ended (the band says how it went)
 -- ============================================================================
 
 AQ.run = nil
@@ -800,7 +800,7 @@ local onTick
 local function finish(why, cause)
     local r = AQ.run
     if not r then return end
-    AQ.last = { verb = r.verb, done = r.done, total = #r.list, why = why, cause = cause, t = now(),
+    AQ.last = { player = r.player, verb = r.verb, done = r.done, total = #r.list, why = why, cause = cause, t = now(),
                 began = r.began == true, lead = r.lead }
     AQ.run = nil
     if Events and Events.OnTick then Events.OnTick.Remove(onTick) end
@@ -997,7 +997,7 @@ onTick = function()
         local r = AQ.run
         if r then
             pcall(letGo, r.list and r.list[r.i])
-            AQ.last = { verb = r.verb, done = r.done, total = r.list and #r.list or 0,
+            AQ.last = { player = r.player, verb = r.verb, done = r.done, total = r.list and #r.list or 0,
                 why = ZeD.tr("UI_ZeD_Animals_RunStopped", r.done, r.list and #r.list or 0), cause = "error", t = now() }
         end
         AQ.run = nil
