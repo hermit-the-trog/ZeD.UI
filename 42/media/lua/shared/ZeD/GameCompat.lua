@@ -36,7 +36,7 @@ end
 C.REFUSED_4223 = {
     getSaveInfo = true, getLastPlayedDate = true, getTextureFromSaveDir = true, deleteSave = true,
     renameSavefile = true, setSavefilePlayer1 = true, showFolderInDesktop = true, checkSaveFolderExists = true,
-    saveOptions = true, quitToDesktop = true, savePresetFile = true, loadSpawnPointsFile = true,
+    saveOptions = true, quitToDesktop = true, savePresetFile = true,
     serverSettingsLoad = true, initDefaultAnnotations = true, getFullSaveDirectoryTable = true,
     getSteamWorkshopStagedItems = true,   -- (builds a SteamWorkshopItem, whose constructor is refused: Dec 8 2026)
     -- (newSandboxOptions left the list Dec 9 2026: RC3 marks SandboxOptions' constructor AllowModCallers, and the
@@ -153,6 +153,15 @@ function C.fileReader(name)
         if ok then return r end
     end
     return getFileReader(name, false)
+end
+
+--- True when one of ZeD's files is there, whether or not it can be read now; nil where the game cannot say (42.22).
+function C.fileThere(name)
+    local ms = modStorage()
+    if not ms then return nil end
+    local ok, r = pcall(function() return ms:exists(name) end)
+    if ok then return r == true end
+    return nil
 end
 
 --- A writer for one of ZeD's files, emptied first (append: added to the end), in the mod's storage where the

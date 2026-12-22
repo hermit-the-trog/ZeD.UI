@@ -221,13 +221,19 @@ local function openPoints(panel)
     pg.settings = panel.settings
     pg.region = it.item
     pg.profListBox:clear()
-    local okL, r = false, "loadSpawnPointsFile is not available to mods"   -- (known refused on 42.23: not tried)
-    if not ZeD.Compat.refuses("loadSpawnPointsFile") then okL, r = pcall(function() return pg.settings:loadSpawnPointsFile(pg.region.file) end) end
+    -- (Dec 22 2026: 42.23 lets a mod read this file, so it is always tried; the page opened empty for a region that
+    -- had points, and a file that cannot be read either way is never opened as an empty one, to be saved over)
+    local okL, r = pcall(function() return pg.settings:loadSpawnPointsFile(pg.region.file) end)
+    if not okL then ZeD.Compat.noteRefused("loadSpawnPointsFile", r) end
+    local okF = false
     local t = okL and r or nil
     if not okL and ZeD.Compat and ZeD.Compat.isRefused(tostring(r)) then
         -- (42.23 refuses this read to mods: the game's own page fills its list from the file, as it does when
         -- it shows; the table is read back off its rows, then the rows go for ZeD's own, in label order)
-        pcall(function() pg:fillProfessionList() end)
+        -- (the game's page adds each with a lookup by name, which throws: ZeD's own add stands in for this call)
+        pg.addProfessionToList = function(self2, id, pts) addProf(self2, id, pts, false) end
+        okF = pcall(function() pg:fillProfessionList() end)
+        pg.addProfessionToList = nil
         t = {}
         for _, row in ipairs(pg.profListBox.items or {}) do
             local d = row.item
@@ -235,6 +241,7 @@ local function openPoints(panel)
         end
         pg.profListBox:clear()
     end
+    if not okL and not okF then return end
     local ids = {}
     for id, _ in pairs(t or {}) do ids[#ids + 1] = id end
     table.sort(ids, function(a, b) return profLabel(a) < profLabel(b) end)
