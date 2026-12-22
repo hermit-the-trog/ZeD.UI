@@ -63,8 +63,12 @@ function L.manager(p)
 end
 
 --- True when item is a fishing rod (the game's own test, FishingHandler.isFishingValid).
+-- (no function made per ask: the tab strip asks about the hand on every frame, the bag walk about every item)
+local function rodTag(item) return item:hasTag(ItemTag.FISHING_ROD) end
 function L.isRod(item)
-    return item ~= nil and safe(function() return item:hasTag(ItemTag.FISHING_ROD) end, false) == true
+    if item == nil then return false end
+    local ok, v = pcall(rodTag, item)
+    return ok and v == true
 end
 
 -- The game's bait actions. Its Add bait (ISInventoryPaneContextMenu.addLure) puts the worm in the other hand first,
@@ -204,11 +208,29 @@ function L.bearing(x0, y0, x1, y1)
     return COMPASS[i]
 end
 
-local function isWater(sq)
-    return sq ~= nil and safe(function() return sq:getProperties():has(IsoFlagType.water) end, false) == true
+-- The nearest water in the circle round (px, py): its square and its distance squared; and whether every square asked
+-- for was there to read (one still loading reads as no water).
+local function scanWater(cell, px, py)
+    local best, bd, whole = nil, nil, true
+    local r2 = L.SCAN_R * L.SCAN_R
+    for dy = -L.SCAN_R, L.SCAN_R do
+        for dx = -L.SCAN_R, L.SCAN_R do
+            local d2 = dx * dx + dy * dy
+            if d2 <= r2 and (not bd or d2 < bd) then
+                local sq = cell:getGridSquare(px + dx, py + dy, 0)
+                local pr = sq and sq:getProperties()
+                if not pr then whole = false
+                elseif pr:has(IsoFlagType.water) then best, bd = { x = px + dx, y = py + dy }, d2 end
+            end
+        end
+    end
+    return best, bd, whole
 end
 
--- the nearest water square, cached for half a second per player (the windows ask every frame)
+-- The nearest water square, kept for half a second per player (the windows ask every frame), and for STILL_MS while
+-- he stands on the same tile. (Dec 22 2026, QA's hunt c07-S4: inland the scan reads all 317 squares of the circle; it
+-- made a function and a guarded call for each, twice a second, for as long as the World window was open.)
+local STILL_MS = 5000
 local _scan = {}
 --- The nearest water within L.SCAN_R tiles of p: { d (tiles), x, y, dir (compass key) }, or nil.
 function L.water(p)
@@ -218,23 +240,23 @@ function L.water(p)
     local t = nowMs()
     if c and t - c.at < 500 then return c.hit end
     local px, py, pz = math.floor(p:getX()), math.floor(p:getY()), math.floor(p:getZ())
+    if c and c.whole and c.x == px and c.y == py and c.z == pz and t - c.read < STILL_MS then
+        c.at = t
+        return c.hit
+    end
     local cell = getCell()
-    local best, bd = nil, nil
+    local best, bd, whole = nil, nil, true
     if cell and pz == 0 then
-        for dy = -L.SCAN_R, L.SCAN_R do
-            for dx = -L.SCAN_R, L.SCAN_R do
-                local d2 = dx * dx + dy * dy
-                if (not bd or d2 < bd) and d2 <= L.SCAN_R * L.SCAN_R and isWater(cell:getGridSquare(px + dx, py + dy, 0)) then
-                    best, bd = { x = px + dx, y = py + dy }, d2
-                end
-            end
-        end
+        local ok
+        ok, best, bd, whole = pcall(scanWater, cell, px, py)
+        if not ok then best, bd, whole = nil, nil, false end
     end
     if best then
         best.d = math.floor(math.sqrt(bd) + 0.5)
         best.dir = L.bearing(px, py, best.x, best.y)
     end
-    _scan[key] = { at = t, hit = best }
+    if not c then c = {}; _scan[key] = c end
+    c.at, c.read, c.x, c.y, c.z, c.whole, c.hit = t, t, px, py, pz, whole, best
     return best
 end
 function L._resetScan() _scan = {} end
