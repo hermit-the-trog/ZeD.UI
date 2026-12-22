@@ -38,10 +38,12 @@ local Adm = ZeD.Adm
 local K = ZeD.Tickets
 local AL = Adm.L
 
-local WATCH_IDLE_MS = 1500            -- read nowhere: with no frame of the tab M.watch is not called, so nothing is asked
+local WATCH_IDLE_MS = 1500            -- no frame of the tab for this long: the next one opens it anew (M.watch)
 local USERS_EVERY_MS = 5000           -- the game's user list and the server's players are asked this often
 local READ_EVERY_MS = 1000            -- getUsers has no event: it is read this often while the tab shows
-local MANY, READ_MANY_MS = 300, 3000  -- (every account that ever joined is on it: a longer list than this, this often. Dec 22 2026)
+-- (every account that ever joined is on it: a longer list than this is read this often, but each second for a while
+-- after the tab opens or something is done to a player from here. Dec 22 2026)
+local MANY, READ_MANY_MS, QUICK_MS = 300, 3000, 5000
 local LISTS_EVERY_MS = 10000          -- bans and repeats
 local ROLE_WAIT_MS = 10000            -- a new role waits this long to appear
 
@@ -65,6 +67,11 @@ local function safe(fn, d) local ok, v = pcall(fn); if ok and v ~= nil then retu
 local function tr(k, ...) return ZeD.tr(k, ...) end
 --- Mark the model changed: M.seq bumps and the cards read it again.
 function M.bump() M.seq = M.seq + 1 end
+-- something was done to a player from here: the list shows it as soon as the game's does
+local function acted()
+    M.quickTill = now() + QUICK_MS
+    M.bump()
+end
 
 --- This client's username ("" before there is a player).
 function M.me()
@@ -350,10 +357,11 @@ local function askLists()
 end
 
 --- Called each frame the tab or one of its cards shows: the game and the server are asked again when their time is up (users, roles
---- and players every 5 s; bans and repeats every 10 s) and the rows are read again every second.
+--- and players every 5 s; bans and repeats every 10 s) and the rows are read again every second (a long list: MANY).
 function M.watch()
     if M.qaHold then return end
     local t = now()
+    if not M.seenAt or t - M.seenAt > WATCH_IDLE_MS then M.quickTill = t + QUICK_MS end
     M.seenAt = t
     if not M.askAt or t - M.askAt >= USERS_EVERY_MS then
         M.askAt = t
@@ -363,7 +371,8 @@ function M.watch()
         M.listsAt = t
         askLists()
     end
-    if not M.readAt or t - M.readAt >= ((#M.rows > MANY) and READ_MANY_MS or READ_EVERY_MS) then
+    local every = (#M.rows > MANY and t >= (M.quickTill or 0)) and READ_MANY_MS or READ_EVERY_MS
+    if not M.readAt or t - M.readAt >= every then
         M.readAt = t
         M.refreshRows()
     end
@@ -380,7 +389,7 @@ local function act(cmd, args, game, cb)
                 if not ok then ZeD.logOnce("admin: game call " .. cmd, err) end
             end
             if cb then cb(a) end
-            M.bump()
+            acted()
         end)
         return
     end
@@ -389,7 +398,7 @@ local function act(cmd, args, game, cb)
         if not ok then ZeD.logOnce("admin: game call " .. cmd, err) end
     end
     if cb then cb({ ok = true, fallback = true }) end
-    M.bump()
+    acted()
 end
 
 local Q = Adm.quoted
@@ -473,7 +482,7 @@ end
 local function banAsk(args, cb)
     K.requestOn(Adm.MOD, "a_ban", args, function(a)
         if cb then cb(a) end
-        M.bump()
+        acted()
     end)
 end
 
@@ -500,7 +509,7 @@ function M.ban(user, reason, len, banIp, cb)
     if noTimed(len, cb) then return end
     gameBanUser(user, reason, banIp)
     if cb then cb({ ok = true, fallback = true }) end
-    M.bump()
+    acted()
 end
 
 --- Typed on the Bans card: a username, a Steam ID or an IP. A name the game's list holds stays a name.
@@ -515,7 +524,7 @@ function M.banTyped(target, reason, len, cb)
     elseif kind == "sid" then banUnbanUserAction("BanSteamID", target, reason)
     else gameBanUser(target, reason, false) end
     if cb then cb({ ok = true, fallback = true }) end
-    M.bump()
+    acted()
 end
 
 --- row: from M.banRows. Each is lifted as what it is: a row the game holds on an IP by its IP, and never by the look of a name.
@@ -525,7 +534,7 @@ function M.unban(row, cb)
         local args = (row.id and { id = row.id }) or (onIp and { ip = row.ip }) or (row.user and { user = row.user }) or (row.sid and { sid = row.sid }) or { ip = row.ip }
         K.requestOn(Adm.MOD, "a_unban", args, function(a)
             if cb then cb(a) end
-            M.bump()
+            acted()
         end)
         return
     end
@@ -534,7 +543,7 @@ function M.unban(row, cb)
     elseif row.sid then banUnbanUserAction("UnBanSteamID", row.sid, "")
     else banUnbanUserAction("UnBanIPOnly", row.ip, "") end
     if cb then cb({ ok = true, fallback = true }) end
-    M.bump()
+    acted()
 end
 
 --- Add the game's own ban to ZeD's timed ban id, for a client that did not leave; it lifts with the timed ban.
