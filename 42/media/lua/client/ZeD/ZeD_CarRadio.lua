@@ -296,7 +296,7 @@ function ZeD_CarRadio:prerender()
         if focused and c.knob and self._grab then
             PL.grabCue(cv, c, ac, PRESS_SHADE)   -- (punch list 228k: grabbed by the controller's A)
         elseif focused then
-            if c.knob then PL.cue(cv, c, ac, 0.55) else PL.markKey(self, c, 0, 0, s, OWN_FOCUS) end
+            if c.knob then PL.cue(cv, c, ac, 0.55) else PL.markKey(self, c, 0, lid, s, OWN_FOCUS) end   -- (the plate's top is under the close box: QA's hunt c23-B1)
         elseif hovered then
             if c.knob then PL.cue(cv, c, ac, 0.30) else PL.hoverKey(cv, c) end
         end
