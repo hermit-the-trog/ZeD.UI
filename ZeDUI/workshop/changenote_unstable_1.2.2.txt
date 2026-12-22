@@ -1,0 +1,7 @@
+1.2.2: Fewer long frames with big mod lists.
+
+- Right-click menus: a menu with a very long list inside, such as a blow torch's or a welding mask's in a big collection, opens in about a quarter of a second. It took about two seconds. Smaller menus open faster too.
+- Maps tab: the first time it opens in a session takes about half as long.
+- Craft and Build tabs: the first time each opens no longer holds the game for a moment. Their lists are made ahead, a little each frame.
+
+Everything in 1.2 is below in the earlier change notes: the ten biggest Build 42 collections run whole in the game, every mod on at once.
