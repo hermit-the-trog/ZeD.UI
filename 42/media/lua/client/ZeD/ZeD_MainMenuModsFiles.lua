@@ -270,11 +270,23 @@ function ZeD_MMMods:drawFilesTab(d, ix, iw, cy, vy, vh)
         end
     end
     local side = nil
+    -- (how many files a side has: counted once per list, not three times over it every frame)
+    local per = files.per
+    if not per then
+        per = {}
+        for _, g in ipairs(files) do per[g.side] = (per[g.side] or 0) + 1 end
+        files.per = per
+    end
+    -- (Dec 22 2026, c32-S3: a file more than a pane out of sight only takes its room: its state, stop and actions
+    -- were made every frame for each of a mod's 300 files. The first and last keep their stops, and the focused one
+    -- and those beside it, so the controller goes where it went)
+    local rh = MM.fontH(f2) + T.px(10)
+    local fi = tonumber((self.focusId or ""):match("^mfile:(%d+)$") or "0")
+    local nFiles = #files
     for i, f in ipairs(files) do
         if f.side ~= side then
             side = f.side
-            local n = 0
-            for _, g in ipairs(files) do if g.side == side then n = n + 1 end end
+            local n = per[side]
             cy = cy + T.px(4)
             local la = T.accent
             local head = ZeD.textCase(side ~= "" and side or "?")
@@ -286,7 +298,8 @@ function ZeD_MMMods:drawFilesTab(d, ix, iw, cy, vy, vh)
             cy = cy + T.px(2)
         end
         local top = cy
-        cy = self:drawFileRow(d, f, i, ix, iw, cy, vy, vh, can)
+        if (cy + rh < vy - vh or cy > vy + 2 * vh) and i > 1 and i < nFiles and (i < fi - 1 or i > fi + 1) then cy = cy + rh
+        else cy = self:drawFileRow(d, f, i, ix, iw, cy, vy, vh, can) end
         if self.fileSel == f.path then cy = self:drawFileCard(d, f, i, ix, iw, cy + T.px(4), vy, vh, can) + T.px(6) end
         if self._fileScrollTo == f.path then
             self._fileScrollTo = nil

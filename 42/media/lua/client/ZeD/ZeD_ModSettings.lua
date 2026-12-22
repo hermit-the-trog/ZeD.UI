@@ -229,11 +229,15 @@ local function readLines(modId, path)
     local r = safe(function() return getModFileReader(modId, path, false) end)
     if not r then return nil end
     local t = {}
-    local l = safe(function() return r:readLine() end)
-    while l do
-        t[#t + 1] = l
-        l = safe(function() return r:readLine() end)
-    end
+    -- (one pcall for the file, not a closure and a pcall for each line: files of thousands of lines, Dec 22 2026.
+    -- A read that fails partway still gives the lines before it)
+    pcall(function()
+        local l = r:readLine()
+        while l do
+            t[#t + 1] = l
+            l = r:readLine()
+        end
+    end)
     pcall(function() r:close() end)
     return t
 end

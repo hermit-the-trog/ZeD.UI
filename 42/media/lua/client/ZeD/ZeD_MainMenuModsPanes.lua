@@ -818,7 +818,6 @@ function ZeD_MMMods:setPick(path, id)
     MM.clickSound()
 end
 
--- the chosen file: both copies, the choice, the differing lines
 -- (Dec 22 2026, c33-S1: which lines differ was worked out again every frame, over both copies whole. Kept while
 -- both copies' lines are the same tables, ZeD_ModPicks keeps them, and the boxes hold as many lines)
 local function pickDiff(self, la, lb)
@@ -829,6 +828,8 @@ local function pickDiff(self, la, lb)
     end
     return c
 end
+
+-- the chosen file: both copies, the choice, the differing lines
 function ZeD_MMMods:drawPickCompare(x, y, w, h)
     local T = ZeD.T
     local e = self.pickFor

@@ -52,8 +52,9 @@ F.JUMP_FILE = "ZeD_mods_jump.txt"
 -- a frame's share of the reading: this many lines (a file opened counts as one), and no more than STEP_MS
 -- (a line costs tens of microseconds in the game), the clock read every CHECK_EVERY lines
 local LINES_PER_FRAME = 4000
-local STEP_MS = 6
-local CHECK_EVERY = 100
+-- (3 ms, looked at every 25 lines: 6 ms and 100 lines took most of a 120 fps frame, Dec 22 2026)
+local STEP_MS = 3
+local CHECK_EVERY = 25
 local FIRST_LINES = 4
 local SIDES = { "client", "shared", "server" }
 
@@ -77,11 +78,14 @@ local function gameIndex()
 end
 
 -- the game's build as major.minor ("42.22"), and whether the shipped list was made from it
+local buildSame = nil   -- (kept: a row asked it every frame, and a build does not change while the game runs, c36-S4)
 local function sameBuild()
+    if buildSame ~= nil then return buildSame end
     local v = safe(function() return tostring(getCore():getVersion()) end) or ""
     local mm = v:match("^(%d+%.%d+)")
     local V = ZeD.VanillaLua
-    return mm ~= nil and V ~= nil and mm == V.build
+    buildSame = mm ~= nil and V ~= nil and mm == V.build
+    return buildSame
 end
 F.sameBuild = sameBuild
 
@@ -147,16 +151,53 @@ local function sideRank(side)
     return #SIDES + 1
 end
 
--- A loaded file's path under its mod's folder ("media/lua/client/X.lua"), when the full path is under
--- one of roots (lower case, forward slashes); else nil. The mod's folder ends before a "/media/", but
--- not always the first one: a Steam library can sit in a folder called Media ("D:/Media/SteamLibrary/
--- ..."), or under /run/media/ on a Steam Deck, so the first "/media/" whose part before it is a root.
-local function relIn(raw, rt)
-    local lp = lower(raw)
-    local at = lp:find("/media/", 1, true)
-    while at and not rt[lp:sub(1, at - 1)] do at = lp:find("/media/", at + 1, true) end
-    if at and lp:sub(at + 1, at + 10) == "media/lua/" then return raw:sub(at + 1) end
-    return nil
+-- THE LOADED FILES BY FOLDER (Dec 22 2026): each part of a loaded file's path before a "/media/" (lower
+-- case, forward slashes) -> { the file's number, where the "/media/" is, the next file's ... }. Made once and
+-- kept while the game's count of loaded files is the same: every mod picked walked all of them, 5,000 files
+-- with a pcall and four pieces of text each, in one frame.
+local loadedBy, loadedN = nil, nil
+local function loadedIndex()
+    local n = safe(getLoadedLuaCount) or 0
+    if loadedBy and loadedN == n then return loadedBy end
+    loadedBy, loadedN = {}, n
+    for i = 0, n - 1 do
+        local lp = lower(slash(safe(getLoadedLua, i) or ""))
+        local at = lp:find("/media/", 1, true)
+        while at do
+            local dir = lp:sub(1, at - 1)
+            local l = loadedBy[dir]
+            if not l then l = {}; loadedBy[dir] = l end
+            l[#l + 1] = i
+            l[#l + 1] = at
+            at = lp:find("/media/", at + 1, true)
+        end
+    end
+    return loadedBy
+end
+
+-- The loaded files under a mod's folders (roots), in the order they loaded, each as its path there
+-- ("media/lua/client/X.lua"). The mod's folder ends before a "/media/", but not always the first one: a Steam
+-- library can sit in a folder called Media ("D:/Media/SteamLibrary/..."), or under /run/media/ on a Steam
+-- Deck, so the first "/media/" whose part before it is one of its folders.
+local function loadedIn(rt)
+    local by = loadedIndex()
+    local at, nums = {}, {}
+    for dir in pairs(rt) do
+        local l = by[dir] or {}
+        for k = 1, #l, 2 do
+            local i, p = l[k], l[k + 1]
+            if at[i] == nil then nums[#nums + 1] = i; at[i] = p
+            elseif p < at[i] then at[i] = p end
+        end
+    end
+    local sort = ZeD.ModOrder and ZeD.ModOrder.sort or table.sort
+    sort(nums, function(a, b) return a < b end)
+    local out = {}
+    for _, i in ipairs(nums) do
+        local raw, p = slash(safe(getLoadedLua, i) or ""), at[i]
+        if lower(raw:sub(p + 1, p + 10)) == "media/lua/" then out[#out + 1] = raw:sub(p + 1) end
+    end
+    return out
 end
 
 --- The mod's Lua files: every one the game loaded from it (sub-folders too: listing a mod's
@@ -171,14 +212,9 @@ function F.files(modId)
         if seen[k] then return end
         seen[k] = true
         local side, sub = split(rel)
-        out[#out + 1] = { path = rel, key = k, side = side, sub = sub, gone = gone == true }
+        out[#out + 1] = { path = rel, key = k, side = side, sub = sub, gone = gone == true, rank = sideRank(side), low = lower(sub) }
     end
-    local rt = roots(modId)
-    local n = safe(getLoadedLuaCount) or 0
-    for i = 0, n - 1 do
-        local rel = relIn(slash(safe(getLoadedLua, i) or ""), rt)
-        if rel then add(rel) end
-    end
+    for _, rel in ipairs(loadedIn(roots(modId))) do add(rel) end
     for _, side in ipairs(SIDES) do
         local dir = "media/lua/" .. side
         local l = safe(listFilesInModDirectory, modId, dir)
@@ -192,9 +228,11 @@ function F.files(modId)
         local ok = ZeD.ModSettings and ZeD.ModSettings.readLines(modId, path)
         add(path, not ok)
     end
-    table.sort(out, function(a, b)
-        if a.side ~= b.side then return sideRank(a.side) < sideRank(b.side) end
-        return lower(a.sub) < lower(b.sub)
+    -- (the merge sort of ZeD_ModOrder: the files come nearly in order, where the game's table.sort is slowest)
+    local sort = ZeD.ModOrder and ZeD.ModOrder.sort or table.sort
+    sort(out, function(a, b)
+        if a.side ~= b.side then return a.rank < b.rank end
+        return a.low < b.low
     end)
     fileLists[modId] = out
     return out
@@ -430,9 +468,14 @@ end
 function F.pause()
     if reading then closeFile(reading.cur); reading.cur = nil; reading = nil end
 end
-if Events and Events.OnGameStart then Events.OnGameStart.Add(F.pause) end
 
 function F.forget()
     if reading then closeFile(reading.cur); reading = nil end
     fileLists, jobs, placeList = {}, {}, nil
+    buildSame = nil
+end
+-- (a game starting drops what was read, not only the open file: every word of every file of a picked mod stayed
+-- in memory for the whole game; c36-S5)
+if Events and Events.OnGameStart then
+    Events.OnGameStart.Add(function() F.forget(); loadedBy, loadedN = nil, nil end)
 end
