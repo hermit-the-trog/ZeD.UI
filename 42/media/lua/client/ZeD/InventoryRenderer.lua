@@ -3088,8 +3088,9 @@ end
 --- How many things the list of inv would show, worked out on its own (no list needed): the number a rolled-up
 --- inventory tab gives, which must match the heading when it rolls down. Same filter as buildItemModel: not hidden,
 --- not worn or held (the player's own main inventory only), and what a mod's gate keeps. The list stops drawing
---- while its side is rolled, so shownCount's model would be stale there; this counts itself, at most every 250 ms
---- and again at once when the item count, worn count, hands or the gate change (QA B10-5).
+--- while its side is rolled, so shownCount's model would be stale there; this counts itself
+--- at once when the item count, worn count, hands or the gate change (QA B10-5), else every 3 s, as a list looks its
+--- things over (it was four times a second, everything carried in one frame: Dec 22 2026).
 function ZeD.InventoryRenderer.liveCount(inv, playerObj)
     local items = inv and inv:getItems()
     if not items then return 0 end
@@ -3108,7 +3109,7 @@ function ZeD.InventoryRenderer.liveCount(inv, playerObj)
     local sig = gate and gate.sig or nil
     local now = getTimestampMs()
     local c = cache[inv]
-    if c and c.size == size and c.wornN == wornN and c.ph == ph and c.sh == sh and c.sig == sig and now - c.t < 250 then
+    if c and c.size == size and c.wornN == wornN and c.ph == ph and c.sh == sh and c.sig == sig and now >= c.t and now - c.t < 3000 then
         return c.n
     end
     local held = isP and heldSet(playerObj, inv) or nil
