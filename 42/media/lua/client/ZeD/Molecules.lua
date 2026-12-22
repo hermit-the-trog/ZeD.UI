@@ -955,6 +955,8 @@ function ZeD_TextEntry:prerender()
     if self._entry then
         self._entry:setWidth(self.width)
         self._entry:setHeight(self.height)
+        -- (the theme's own outline: the box is made once with its window and kept the theme it was made in. Dec 22 2026)
+        ZeD.colorSync(self._entry.borderColor, ZeD.T.borderS)
         -- a box with an onSubmit: the new line Enter put in is the submit (the line itself dropped)
         if self.onSubmit then
             local text = self._entry:getText() or ""
@@ -1740,7 +1742,8 @@ function ZeD_Dropdown:onMouseDown(x, y)
         local rowH = ZeD.T.rowH
         local visIdx = math.floor((y - listY) / rowH) + 1
         local idx = visIdx + self.scrollOffset
-        if idx >= 1 and idx <= #self.options then
+        -- (visIdx 1 and up: a press on the box itself only shuts the list; scrolled, it picked a choice above the view)
+        if visIdx >= 1 and idx <= #self.options then
             self.selectedId = self.options[idx].id
             if self.onChange then self.onChange(self, self.selectedId) end
         end
@@ -1774,7 +1777,7 @@ function ZeD_Dropdown:onMouseMove(dx, dy)
         local rowH = ZeD.T.rowH
         local visIdx = math.floor((my - listY) / rowH) + 1
         self.hoveredIndex = visIdx + self.scrollOffset
-        if self.hoveredIndex < 1 or self.hoveredIndex > #self.options then
+        if visIdx < 1 or self.hoveredIndex > #self.options then
             self.hoveredIndex = -1
         end
     end
@@ -2874,7 +2877,9 @@ function ZeD.Molecules.drawCardStatRow(panel, x, y, w, label, value, valueClass,
         lc.r, lc.g, lc.b, lc.a or 1, lblFont)
 
     local lblWMeasured = ZeD.TM:MeasureStringX(lblFont, lblText)
-    local lblColW = fixedLabelW or lblWMeasured
+    -- (a label wider than the fixed column takes its own width, or the value is drawn over its end: Ukrainian's Fuel on
+    -- a narrow vehicle card. Dec 22 2026)
+    local lblColW = math.max(fixedLabelW or 0, lblWMeasured)
 
     -- Value column starts after the label column + 6px gap
     local valX     = x + lblColW + T.px(6)
