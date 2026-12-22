@@ -50,16 +50,26 @@ function ZeD.EquipmentTab.addSection(id, def)
     return ZeD.API.add(ZeD.EquipmentTab._sections, "equip section", id, def)
 end
 
+-- A section's name for the log ("equip section <id> draw"), made once: the calls below run every frame and only a
+-- failed one reads it (c06-S3, Dec 22 2026).
+local function lbl(def, what)
+    local l = def._zedLbl
+    if not l or l.id ~= def.id then l = { id = def.id }; def._zedLbl = l end
+    local s = l[what]
+    if not s then s = "equip section " .. tostring(def.id) .. " " .. what; l[what] = s end
+    return s
+end
+
 -- a section shown this frame (its visible(), pcall'd; an error hides it)
 function ZeD.EquipmentTab._shown(win, def)
     if not def.visible then return true end
-    return ZeD.API.call("equip section " .. def.id .. " visible", def.visible, win) and true or false
+    return ZeD.API.call(lbl(def, "visible"), def.visible, win) and true or false
 end
 
 --- Every section's beginFrame (the tab calls it first each frame).
 function ZeD.EquipmentTab.extBegin(win)
     for _, def in ipairs(ZeD.EquipmentTab._sections.list) do
-        if def.beginFrame then ZeD.API.call("equip section " .. def.id .. " beginFrame", def.beginFrame, win) end
+        if def.beginFrame then ZeD.API.call(lbl(def, "beginFrame"), def.beginFrame, win) end
     end
 end
 
@@ -68,7 +78,7 @@ function ZeD.EquipmentTab.extTakeover(win)
     if not win then return nil end
     for _, def in ipairs(ZeD.EquipmentTab._sections.list) do
         if def.takeover then
-            local t = ZeD.API.call("equip section " .. def.id .. " takeover", def.takeover, win)
+            local t = ZeD.API.call(lbl(def, "takeover"), def.takeover, win)
             if type(t) == "table" then t._def = def; return t end
         end
     end
@@ -80,7 +90,7 @@ function ZeD.EquipmentTab.extH(win, w)
     local h = 0
     for _, def in ipairs(ZeD.EquipmentTab._sections.list) do
         if def.h and ZeD.EquipmentTab._shown(win, def) then
-            h = h + (tonumber((ZeD.API.call("equip section " .. def.id .. " h", def.h, win, w))) or 0)
+            h = h + (tonumber((ZeD.API.call(lbl(def, "h"), def.h, win, w))) or 0)
         end
     end
     return h
@@ -91,7 +101,7 @@ function ZeD.EquipmentTab.extDraw(panel, win, x, y, w, view)
     local h = 0
     for _, def in ipairs(ZeD.EquipmentTab._sections.list) do
         if def.draw and ZeD.EquipmentTab._shown(win, def) then
-            h = h + (tonumber((ZeD.API.call("equip section " .. def.id .. " draw", def.draw, panel, win, x, y + h, w, view))) or 0)
+            h = h + (tonumber((ZeD.API.call(lbl(def, "draw"), def.draw, panel, win, x, y + h, w, view))) or 0)
         end
     end
     return h
@@ -100,7 +110,7 @@ end
 --- A press in the drawer: the takeover's (it takes every press it claims), else a section's. True when taken.
 function ZeD.EquipmentTab.extClick(win, x, y)
     for _, def in ipairs(ZeD.EquipmentTab._sections.list) do
-        if def.onClick and ZeD.API.call("equip section " .. def.id .. " onClick", def.onClick, win, x, y) then return true end
+        if def.onClick and ZeD.API.call(lbl(def, "onClick"), def.onClick, win, x, y) then return true end
     end
     return false
 end
@@ -109,11 +119,11 @@ end
 function ZeD.EquipmentTab.extFocusables(win, elements)
     for _, def in ipairs(ZeD.EquipmentTab._sections.list) do
         if def.focusables and ZeD.EquipmentTab._shown(win, def) then
-            ZeD.API.call("equip section " .. def.id .. " focusables", def.focusables, win, elements)
+            ZeD.API.call(lbl(def, "focusables"), def.focusables, win, elements)
         end
     end
     for _, def in ipairs(ZeD.EquipmentTab._sections.list) do
-        if def.land then ZeD.API.call("equip section " .. def.id .. " land", def.land, win, elements) end
+        if def.land then ZeD.API.call(lbl(def, "land"), def.land, win, elements) end
     end
 end
 
@@ -137,7 +147,7 @@ function ZeD.EquipmentTab.extScrollKey(win)
     if #list == 0 then return "" end
     local parts = {}
     for _, def in ipairs(list) do
-        if def.scrollKey then parts[#parts + 1] = tostring(ZeD.API.call("equip section " .. def.id .. " scrollKey", def.scrollKey, win) or "") end
+        if def.scrollKey then parts[#parts + 1] = tostring(ZeD.API.call(lbl(def, "scrollKey"), def.scrollKey, win) or "") end
     end
     return table.concat(parts, ";")
 end
@@ -1300,6 +1310,9 @@ local function _beltSlots(win, expanded)
     for _, s in ipairs(slots) do
         local prov = s.slot and B.provider and B.provider(player, s.slot.slotType)
         s.from = prov and ZeD.tr("UI_ZeD_Equip_BeltFrom", safeGet(prov, "getDisplayName") or "") or ZeD.tr("UI_ZeD_Equip_BeltAlways")
+        -- (the row's id and its second line are made with the slots too, not on every frame: c06-S2, Dec 22 2026)
+        s.fid = "belt:" .. tostring(s.i)
+        s.sub = B.slotName and s.slot and (ZeD.textCase(B.slotName(s.slot)) .. " | " .. s.from) or nil
     end
     win._equipBelt, win._equipBeltFor = slots, data
     -- every slot, the empty ones too, open or folded: an empty slot is where a thing can go (the director's
@@ -1350,7 +1363,7 @@ local function _drawBeltRows(panel, win, slots, x, y, w, zones)
     -- (a push button inside a list row: T.buttonH - 4u, the label measured as it draws)
     local bh = math.min(rowH - T.px(6), T.buttonH - T.px(4))
     for ri, s in ipairs(slots) do
-      local fid = "belt:" .. tostring(s.i)
+      local fid = s.fid or ("belt:" .. tostring(s.i))
       local foB = eqFocus(win, fid)
       -- the verb at the right edge, IN HAND before it
       local action, label
@@ -1408,8 +1421,8 @@ local function _drawBeltRows(panel, win, slots, x, y, w, zones)
             local dc = washB and T.textOnFocus or T.textDim
             panel:drawText(ZeD.tr("UI_ZeD_Equip_Empty"), tx, ty, dc.r, dc.g, dc.b, dc.a or 1, f2)
         end
-        local from = s.from or ZeD.tr("UI_ZeD_Equip_BeltAlways")   -- (read with the slots: _beltSlots)
-        local sub = ZeD.textCase(B.slotName(s.slot)) .. DOT .. from
+        -- (the slot and what gives it, read with the slots: _beltSlots)
+        local sub = s.sub or (ZeD.textCase(B.slotName(s.slot)) .. DOT .. (s.from or ZeD.tr("UI_ZeD_Equip_BeltAlways")))
         local th = washB and T.textOnFocus or T.toneHi
         panel:drawText(A.truncateText(sub, f1, subW), tx, ty + f2h + T.px(2), th.r, th.g, th.b, th.a or 0.9, f1)
         -- the item's one bar, in the COND column level with the name: its condition or how full it is, as the belt
