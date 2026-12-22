@@ -23,6 +23,9 @@
 --     colors, its printed marks and the Color and Paper styles stay off (they
 --     would show ground not yet explored); the map key says what the map is.
 --     Street names show from zoom 15, as on the mod's own map.
+--   * its colored buildings (its December 2026 version, once the character has
+--     colored with something): the mod lays them over its sketch as the game's
+--     own maps draw, so ZeD's map asks for them as it draws (both maps here).
 --   * the hand-drawn map (a map item, so ZeD's paper map window reads it): the
 --     mod's own setup draws it already (LootMaps.Init). Here it opens on the
 --     character at zoom 18 as the mod's window does, with its street names from
@@ -122,6 +125,8 @@ end
 
 -- each frame: once on the character at zoom 18 (after ZeD's whole-paper view), street names close up
 function X.drawMap(mp, win)
+    local K = yah() and YouAreHere.Sketch
+    if K and K.keepColour and mp.yahSketched and mp.mapAPI and Y.running() then K.keepColour(mp) end   -- (it sets things on a change only)
     if not (mp._paperItem and Y.isOwnMap(mp)) then return end
     local api = mp.mapAPI
     if not mp._yahCentered and mp.playerObj then

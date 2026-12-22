@@ -265,6 +265,24 @@ local world = paperMap("YouAreHereDrawn", { 1, 2 }); world._paperItem = nil
 Ext.drawMapUnder(world, { _worldMapPanel = world })
 ok(world._yahCentered == nil, "3: the world map is not moved")
 
+-- (Dec 22 2026: the buildings in color, which the mod lays over its sketch as the game's own maps draw)
+local colored = {}
+world.yahSketched = true
+Ext.drawMapUnder(world, { _worldMapPanel = world })
+ok(#colored == 0, "3: an older version of the mod has no colors: nothing asked")
+YouAreHere.Sketch = { keepColour = function(m) colored[#colored + 1] = m end }
+Ext.drawMapUnder(world, { _worldMapPanel = world })
+own.yahSketched = true
+Ext.drawMapUnder(own, win)
+ok(#colored == 2 and colored[1] == world and colored[2] == own, "3: ZeD's map and the hand-drawn one ask for the mod's colors as they draw")
+Ext.drawMapUnder(other, w2)
+ok(#colored == 2, "3: a map without the sketch does not")
+RUNNING = false
+Ext.drawMapUnder(world, { _worldMapPanel = world })
+ok(#colored == 2, "3: nor with the mod not running")
+RUNNING = true
+YouAreHere.Sketch = nil
+
 -- ---------------------------------------------------------------------------
 -- 4. the wiring in the files
 -- ---------------------------------------------------------------------------
