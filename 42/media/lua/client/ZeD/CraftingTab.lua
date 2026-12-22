@@ -163,6 +163,7 @@ local function buildCatalog()
     -- Sort flat list alphabetically
     table.sort(flat, function(a, b) return a.displayName < b.displayName end)
     _flatRecipes = flat
+    if CC.textsAdd then CC.textsAdd(flat, true) end   -- (what the search and the pins read, made ahead)
     _recipeByName = byName
 end
 
@@ -216,23 +217,88 @@ local function boundBench(playerObj)
     return nil
 end
 
+-- One recipe's row (CC.rowsRun): its skill and learned checks; nil for one the game would not list for the character
+-- (RecipeIndex.visible: See Not Known Recipes off hides a must-learn recipe not learned; a failed OnAddToMenu check
+-- hides one).
+local function craftRow(p, entry, playerObj, bench, boundCase)
+    local RI = ZeD.RecipeIndex
+    if RI and not RI.visible(playerObj, entry.recipe, "craft") then return nil end
+    -- Skill check
+    local hasSkill = true
+    local playerLevel = 0
+    if entry.skillName then
+        playerLevel = CC.perkLevelOf(p.levels, playerObj, entry.skillName)
+        hasSkill = playerLevel >= entry.requiredLevel
+        -- (the game's rule for every required skill, not the first only: a recipe whose second skill is short
+        -- is locked; playerLevel stays the first skill's, for the row)
+        if entry.recipe then
+            local okS, has = pcall(entry.recipe.characterHasRequiredSkills, entry.recipe, playerObj)
+            if okS then hasSkill = has and true or false end
+        end
+    end
+
+    -- Learned check (force Lua boolean; pcall'd with its arguments, no closure)
+    local learned = true
+    if entry.needLearn then
+        -- (QA B11-2) the second argument asks whether the player really knows it: with "See Not Known Recipes" on,
+        -- the one-argument form answers true without looking, so the row's status flipped every scan
+        local okK, known = pcall(playerObj.isRecipeKnown, playerObj, entry.recipe, true)
+        learned = (okK and known) and true or false
+    end
+
+    local status
+    if not learned or not hasSkill then
+        status = "locked"
+    else
+        status = "unlocked"
+    end
+
+    -- Hand mode: a recipe that needs a station cannot be made by hand
+    local needs = (not bench) and entry.stationInfo or nil
+    if needs and status == "unlocked" then status = "station" end
+
+    -- the station's short name in sentence case, once per recipe (ZeD.textCase is a pure function of it;
+    -- false holds "none")
+    local shortCase = nil
+    if entry.stationInfo then
+        local sc = entry._shortCase
+        if sc == nil then
+            sc = ZeD.textCase(entry.stationInfo.short)
+            if sc == nil then sc = false end
+            entry._shortCase = sc
+        end
+        shortCase = sc or nil
+    end
+
+    local rd = CC.refreshRow(p.pool, entry, p.gen, p.prevGen, status, hasSkill, learned, playerLevel)
+    rd.stationNeed = needs
+    rd.stationTag  = needs and shortCase or nil   -- (a tag reads in sentence case)
+    rd.boundShort  = bench and (entry.stationInfo and shortCase or boundCase) or nil
+    return rd
+end
+
 --- The tab's recipes ({ recipes, categories, flatRecipes }): the catalog, or the bound
---- bench's part of it, with each recipe's skill and learned checks; rebuilt every 30 frames.
+--- bench's part of it, with each recipe's skill and learned checks; gathered again every ROWS_MS.
 function ZeD.CraftingTab.gatherData(playerObj, win)
     buildCatalog()
     if not _flatRecipes then return { recipes = {}, categories = _categories, flatRecipes = _flatRecipes } end
 
     local bench = boundBench(playerObj)
     local srcKey = bench and bench.key or "hand"
+    -- (The hand's list is put aside while a bench's is up, with its rows, and comes back as it stood: it is every
+    -- recipe there is, and leaving a bench or an appliance made it all in one frame, 45 ms and up. Its rows are
+    -- gathered again at once, a slice a frame, as every refresh is. Dec 22 2026)
     if win._craftCacheKey ~= srcKey then
-        win._craftCache = nil
+        if win._craftCacheKey then
+            if win._craftCacheKey == "hand" then
+                win._craftHand = { cache = win._craftCache, pool = win._craftRowPool }
+            end
+            local back = srcKey == "hand" and win._craftHand or nil
+            win._craftCache = back and back.cache or nil
+            win._craftRowPool = back and back.pool or nil
+            win._craftRowsAt = nil
+        end
         win._craftCacheKey = srcKey
-    end
-
-    -- Throttled: every ROWS_MS, at once when the cache was dropped
-    local prev = win._craftCache
-    if not CC.due(win, "_craftRowsAt", ROWS_MS, not prev) then
-        return prev
     end
 
     local source, categories, boundShort = _flatRecipes, _categories, nil
@@ -242,82 +308,27 @@ function ZeD.CraftingTab.gatherData(playerObj, win)
     -- The rows are rewritten in place (CC.refreshRow), one table per recipe kept for the tab, into one
     -- data table kept while the cache stands; a dropped cache starts a new one,
     -- and nothing carries into it.
-    local data = prev
-    if not data then
-        data = { recipes = {} }
-    end
+    local data = CC.rowsRun(win, "craft", ROWS_MS, win._craftCache, source, craftRow, playerObj, bench, boundCase)
     data.categories, data.flatRecipes = categories, source
-    local recipes = data.recipes
-    local pool, gen = CC.rowsBegin(win, "craft")
-    local prevGen = prev and prev.gen or nil
-    local levels = {}   -- (each skill's level asked once per refresh)
-    local n, changed = 0, prev == nil
-
-    -- only the recipes the game would list for the character (RecipeIndex.visible: See Not Known Recipes off
-    -- hides a must-learn recipe not learned; a failed OnAddToMenu check hides one)
-    local RI = ZeD.RecipeIndex
-    for _, entry in ipairs(source) do
-      if not RI or RI.visible(playerObj, entry.recipe, "craft") then
-        -- Skill check
-        local hasSkill = true
-        local playerLevel = 0
-        if entry.skillName then
-            playerLevel = CC.perkLevelOf(levels, playerObj, entry.skillName)
-            hasSkill = playerLevel >= entry.requiredLevel
-            -- (the game's rule for every required skill, not the first only: a recipe whose second skill is short
-            -- is locked; playerLevel stays the first skill's, for the row)
-            if entry.recipe then
-                local okS, has = pcall(entry.recipe.characterHasRequiredSkills, entry.recipe, playerObj)
-                if okS then hasSkill = has and true or false end
-            end
-        end
-
-        -- Learned check (force Lua boolean; pcall'd with its arguments, no closure)
-        local learned = true
-        if entry.needLearn then
-            -- (QA B11-2) the second argument asks whether the player really knows it: with "See Not Known Recipes" on,
-            -- the one-argument form answers true without looking, so the row's status flipped every scan
-            local okK, known = pcall(playerObj.isRecipeKnown, playerObj, entry.recipe, true)
-            learned = (okK and known) and true or false
-        end
-
-        local status
-        if not learned or not hasSkill then
-            status = "locked"
-        else
-            status = "unlocked"
-        end
-
-        -- Hand mode: a recipe that needs a station cannot be made by hand
-        local needs = (not bench) and entry.stationInfo or nil
-        if needs and status == "unlocked" then status = "station" end
-
-        -- the station's short name in sentence case, once per recipe (ZeD.textCase is a pure function of it;
-        -- false holds "none")
-        local shortCase = nil
-        if entry.stationInfo then
-            local sc = entry._shortCase
-            if sc == nil then
-                sc = ZeD.textCase(entry.stationInfo.short)
-                if sc == nil then sc = false end
-                entry._shortCase = sc
-            end
-            shortCase = sc or nil
-        end
-
-        local rd = CC.refreshRow(pool, entry, gen, prevGen, status, hasSkill, learned, playerLevel)
-        rd.stationNeed = needs
-        rd.stationTag  = needs and shortCase or nil   -- (a tag reads in sentence case)
-        rd.boundShort  = bench and (entry.stationInfo and shortCase or boundCase) or nil
-        n = n + 1
-        if recipes[n] ~= rd then recipes[n] = rd; changed = true end
-      end
-    end
-
-    CC.rowsEnd(data, n, changed)
-    data.gen = gen
     win._craftCache = data
     return data
+end
+
+-- The first list made ahead (CC.rowsAhead: the hitch hunt, Dec 21 2026) for a World window whose Craft tab has not
+-- opened yet, a tick's worth; true when there is nothing to do. The hand's list only: at a bench the tab makes that
+-- bench's own, and a window that opened at one is left alone.
+if CC.aheadAdd then
+    CC.aheadAdd(function(playerObj, win)
+        if not win or win._craftCache or win._craftAheadOff then return true end
+        local ah = win._craftRowAhead
+        if ah and ah.i > #ah.source then return true end      -- (made, and waiting for the tab)
+        buildCatalog()
+        if not _flatRecipes or boundBench(playerObj) then
+            win._craftAheadOff = true
+            return true
+        end
+        return CC.rowsAhead(win, "craft", _flatRecipes, craftRow, playerObj, nil, nil)
+    end)
 end
 
 -- ============================================================================
@@ -364,6 +375,21 @@ local function craftSurface(playerObj, entry, bench)
     return CC.craftSurface(playerObj, entry, bench)
 end
 
+-- What the count of a batch of chosen ingredients rests on besides the picks: each slot's count as the card shows
+-- it, how many of its chosen type are in reach, how many of its chosen items. (Asked when the check is made anew.)
+local PICK_FULL_MS, PICK_FRAME_MS = 6000, 3
+local function pickReach(state, entry, picks, rd, playerObj, win)
+    local cache = win._craftTypeCache or {}
+    local parts = {}
+    for i = 1, #(entry.inputDefs or {}) do
+        local ing, ft = rd.ingredients and rd.ingredients[i], picks[i]
+        parts[#parts + 1] = tostring(ing and ing.have)
+        parts[#parts + 1] = tostring(ft and cache[ft])
+        parts[#parts + 1] = tostring(ft and CC.pickedInReach(state, playerObj, CC.itemPicksFor(state, entry.name, i)))
+    end
+    return table.concat(parts, "|")
+end
+
 local function gatherDetail(rd, playerObj, win)
     local containers = CC.gatherDetail(rd, playerObj, win, "craft")
 
@@ -376,13 +402,18 @@ local function gatherDetail(rd, playerObj, win)
     local chk = win._craftStartChk
     if not (chk and chk.name == entry.name and chk.cont == containers and chk.bench == benchKey
             and chk.status == rd.status and chk.learned == rd.learned) then
-        chk = { name = entry.name, cont = containers, bench = benchKey, status = rd.status, learned = rd.learned, ok = nil, most = 1 }
+        local was = chk and chk.name == entry.name and chk or nil
+        if was then was.was = nil end
+        chk = { name = entry.name, cont = containers, bench = benchKey, status = rd.status, learned = rd.learned, ok = nil, most = 1,
+                was = was }
         win._craftStartChk = chk
         local surface = craftSurface(playerObj, entry, bench)
         local logic = nil
         if entry.recipe and rd.status == "craftable" then
             chk.ok, chk.most, logic = ZeD.CraftingTab.startCheck(playerObj, bench, containers, entry.recipe, entry.allowBatch,
                 surface)
+            local CX = ZeD.CraftExtras
+            if chk.ok and entry.allowBatch and CX and CX.most then chk.most = CX.most(logic, chk.most) end
         end
         -- The card's have counts, as the game's craft window counts them (QA cb sweep, Nov 25 2026,
         -- C4): the start check's logic when it ran, else one made for the count alone
@@ -408,9 +439,38 @@ local function gatherDetail(rd, playerObj, win)
         -- (the chosen items count in the key too: the director's call 1, Nov 25 2026)
         local sig = CC.pickSig(state, entry.name, #(entry.inputDefs or {}))
         if chk.pickSig ~= sig then
-            chk.pickSig = sig
-            chk.pickMost = CC.pickedCraftCount(playerObj, state, entry, bench, containers, chk.surface, chk.most or 1)
+            -- (the containers are gathered anew every 1.2 s, and the count made a crafting logic for each craft of the
+            -- batch, fifty of them in one frame. While the picks and what is in reach of them read the same, the last
+            -- check's count stands, PICK_FULL_MS at most. When something did change the last count shows for the few
+            -- frames the new one takes; a new pick is counted at once. QA's hunt c05-S3, Dec 22 2026)
+            local was, t = chk.was, getTimestampMs()
+            local reach = pickReach(state, entry, picks, rd, playerObj, win)
+            chk.pickSig, chk.pickReach, chk.pickRun = sig, reach, nil
+            if not (was and was.pickSig == sig) then was = nil end
+            local same = was and was.pickReach == reach and was.bench == chk.bench and was.most == chk.most
+                and was.surface == chk.surface
+            -- (a count the last check left unfinished goes on where it was: begun again with each gathering, a big
+            -- batch on a slow computer was never counted to its end. Cut short by a change three times running, it
+            -- is made whole. Dec 22 2026)
+            local cut = was and was.pickRun and not same and (was.pickCut or 0) + 1 or 0
+            if same and was.pickAt and t - was.pickAt < PICK_FULL_MS then
+                chk.pickMost, chk.pickAt = was.pickMost, was.pickAt
+            elseif same and was.pickRun then
+                chk.pickMost, chk.pickAt, chk.pickRun, chk.pickCut = was.pickMost, nil, was.pickRun, was.pickCut
+            elseif was and was.pickMost and cut < 3 then
+                chk.pickMost, chk.pickAt, chk.pickRun, chk.pickCut = was.pickMost, nil, {}, cut
+            else
+                chk.pickMost = CC.pickedCraftCount(playerObj, state, entry, bench, containers, chk.surface, chk.most or 1)
+                chk.pickAt = t
+            end
         end
+        if chk.pickRun then
+            local t = getTimestampMs()
+            local n, more = CC.pickedCraftCount(playerObj, state, entry, bench, containers, chk.surface, chk.most or 1,
+                chk.pickRun, t + PICK_FRAME_MS)
+            if not more then chk.pickMost, chk.pickAt, chk.pickRun = n, t, nil end
+        end
+        chk.was = nil
         if chk.pickMost then most = math.min(most or 1, chk.pickMost) end
     end
     rd.canStart = chk.ok
@@ -422,6 +482,34 @@ end
 -- ============================================================================
 -- CRAFT EXECUTION — the start check (HandcraftLogic), then the batch
 -- ============================================================================
+
+-- A craft ZeD's own start refuses, where a mod starts the game's crafts its own way (ZeD_CraftExtras: ingredients from
+-- a pallet, a batch that reuses its crucible): its check, the moves and the walk as below, then the mod's actions.
+-- True when they are queued.
+local function startByMod(win, state, playerObj, bench, surface, entry, qty)
+    local CX = ZeD.CraftExtras
+    if not (CX and CX.starts and CX.starts()) then return false end
+    local ok, most, logic = ZeD.CraftingTab.startCheck(playerObj, bench, CC.countContainers(playerObj, "craft"), entry.recipe,
+        qty > 1, surface)
+    if not (ok and logic) or CX.most(logic, most) < qty then return false end
+    if CC.guardRefuses and CC.guardRefuses(playerObj, logic) then return true end   -- (a mod refused it and said why: nothing queued)
+    local back, moved = CC.moveCraftInputs(playerObj, logic)
+    -- (to an any-surface recipe's table the mod's start walks, as the game's does)
+    local list = nil
+    if not bench or ISEntityUI.WalkToEntity(playerObj, bench.obj) then list = CX.start(playerObj, logic, qty) end
+    if not list then CC.returnCraftInputs(playerObj, moved); return false end
+    for _, action in ipairs(list) do
+        if action.craftRecipe then CC.countOnDone(action, playerObj, state.selected, "ZeD_CraftCounts") end
+        ISTimedActionQueue.add(action)
+    end
+    CC.returnCraftInputs(playerObj, back)
+    CC.trackCraftActions(win, list, state.selected)
+    state.qty = 1
+    state.filterDirty = true
+    win["_craftContainerAt"] = nil
+    win["_craftTypeCache"] = nil
+    return true
+end
 
 --- Craft (the band's button, the pad's A): queues state.qty crafts of the selected
 --- recipe, after the start check and a walk to the bench or the table.
@@ -464,6 +552,7 @@ function ZeD.CraftingTab.startCraft(win, state)
     local surface = craftSurface(playerObj, entry, bench)
     local canStart, most, checkLogic = ZeD.CraftingTab.startCheck(playerObj, bench, containers, recipe, qty > 1, surface)
     if canStart == false or (canStart and qty > 1 and most < qty) then
+        if startByMod(win, state, playerObj, bench, surface, entry, qty) then return end
         win._craftStartChk = nil
         win["_craftLogicAt"] = nil
         win["_craftLogicFullAt"] = nil   -- (the next scan sets the game's recipes in full: a refusal its signature cannot see)
@@ -476,6 +565,17 @@ function ZeD.CraftingTab.startCraft(win, state)
     -- inputs off the floor or out of a crate move into the inventory first when the recipe cannot
     -- be made from the floor, as vanilla's craft window does before its walk (startHandcraft); the
     -- kept ones are queued back after the crafts (beast W25)
+    -- a mod's refusal (CC.addStartGuard: Legend Craft Evolved keeps an upgraded weapon): nothing moved or queued
+    if checkLogic and CC.guardRefuses and CC.guardRefuses(playerObj, checkLogic) then return end
+
+    -- a mod that makes it its own way (CC.addStarter: Zone Crafting fetches from across the home zone)
+    if checkLogic and CC.startedByMod and CC.startedByMod(win, playerObj, checkLogic, qty, recipeName, "ZeD_CraftCounts") then
+        state.qty = 1
+        state.filterDirty = true
+        win["_craftContainerAt"], win["_craftTypeCache"] = nil, nil
+        return
+    end
+
     local back, moved = {}, {}
     if checkLogic then back, moved = CC.moveCraftInputs(playerObj, checkLogic) end
 
@@ -580,7 +680,7 @@ local function syncStation(win, state)
         CC.closeCraft(state)
     end
     if state.scroll then state.scroll:setScrollPos(0) end
-    win._craftCache = nil   -- (the rows are gathered again at once)
+    win._craftRowsAt = nil   -- (the rows are gathered again at once; another bench's list: gatherData)
 end
 
 -- The view that replaces the recipe list for a machine or an appliance.
@@ -699,6 +799,12 @@ function ZeD.CraftingTab.focusKey(win)
     -- (the progress band's Cancel comes and goes with the running craft: the director's call 2, Nov 25 2026;
     -- the chosen type's item rows come and go in the alternatives list: call 1)
     k = k .. ":" .. tostring(state._progOn) .. ":" .. tostring(state._altItemN or 0)
+    if ZeD.CraftOptions then k = k .. ":" .. ZeD.CraftOptions.key(state) end   -- (a mod's choices at the card's foot)
+    -- (the card's scroll and height as its last draw stamped the zones. The scroll itself changes a frame before the
+    -- zones do: stops made then stood at their old places, and Down went from the first of them to Craft. Dec 22 2026)
+    local cg = state._cardGeo
+    if cg then k = k .. ":" .. tostring(cg.off) .. ":" .. tostring(cg.total) end
+    if state.altSlotName and state._altGeo then k = k .. ":" .. tostring(state._altGeo.off) end   -- (the alternatives' too)
     if view and view.focusKey then k = k .. ":" .. tostring(view.focusKey(win, state, st)) end
     return k
 end

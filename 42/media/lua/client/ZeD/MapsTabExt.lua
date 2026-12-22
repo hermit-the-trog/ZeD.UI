@@ -77,11 +77,13 @@ end
 
 -- A paper map's window (PaperMap.lua) is showing: a, b are the call's first two
 -- arguments (the window, or the map and the window).
+-- (two plain tests: it is asked before every hook of every extension on every frame, and a table was made each time)
+local function paperOne(o)
+    return type(o) == "table" and (o._paperItem ~= nil or (o._mapPaperItem ~= nil and o._mapPopout ~= nil))
+end
 function E.onPaper(a, b)
-    for _, o in ipairs({ a, b }) do
-        if type(o) == "table" and (o._paperItem ~= nil or (o._mapPaperItem ~= nil and o._mapPopout ~= nil)) then return true end
-    end
-    return false
+    if a == nil then return false end   -- (as the list it was: nothing after a missing first one)
+    return paperOne(a) or paperOne(b)
 end
 
 local function call(d, name, ...)
@@ -620,6 +622,36 @@ local function drawSideAsk(target, win, x, fy, w, footH, ask, lines, ox, oy, foc
     table.insert(win._mapExtZones, 1, nz)
 end
 
+-- The controller's mark on a row out of sight: the list scrolls it in, on a change of the mark only, so the wheel is
+-- not fought (QA's hunt c12-B2, Dec 22 2026). The rows are measured (r._h).
+local function followFocus(win, secs, focId, listH)
+    if focId == win._mapSideFocAt then return end
+    win._mapSideFocAt = focId
+    if type(focId) ~= "string" or string.sub(focId, 1, 9) ~= "map:side:" then return end
+    local headH, top = ZeD.T.px(SECTION_H), 0
+    for _, s in ipairs(secs) do
+        local first = true
+        top = top + headH
+        if s.rows and #s.rows > 0 then
+            for _, r in ipairs(s.rows) do
+                if focId == "map:side:" .. tostring(s.key) .. ":" .. tostring(r.key) then
+                    local sc = win._mapSideScroll or 0
+                    -- (a section's first row brings its heading with it)
+                    local from = first and top - headH or top
+                    if from < sc then sc = from
+                    elseif top + r._h > sc + listH then sc = top + r._h - listH end
+                    win._mapSideScroll = sc
+                    return
+                end
+                first = false
+                top = top + r._h
+            end
+        else
+            top = top + (s._emptyH or 0)
+        end
+    end
+end
+
 -- Draws the side list on `target` at (x, y, w, h); (ox, oy) turn target
 -- coordinates into the tab's (clicks are tested in the tab's coordinates).
 -- overMap: a panel over the map (the drawer), which carries its own surface;
@@ -642,6 +674,7 @@ function E.drawSide(target, win, x, y, w, h, ox, oy, focId, overMap)
         contentH = measureSide(secs, w, sbW)
     end
     local maxOff = math.max(0, contentH - listH)
+    followFocus(win, secs, focId, listH)
     win._mapSideScroll = math.max(0, math.min(win._mapSideScroll or 0, maxOff))
     local cy = y - win._mapSideScroll
     target:setStencilRect(x, y, w, listH)
@@ -740,9 +773,11 @@ end
 -- ---------------------------------------------------------------------------
 
 -- A click in the tab (tab coordinates). True when an extension's control took it.
+-- (A side list row scrolled out of sight keeps its zone, for the controller; it takes no click outside the list's own
+-- rect, where it lay over the band and the toolbar: QA's hunt c12-B1, Dec 22 2026.)
 function E.onClick(win, x, y)
     for _, z in ipairs(win._mapExtZones or {}) do
-        if inRect(z, x, y) then
+        if inRect(z, x, y) and not (z.row and win._mapSideZone and not inRect(win._mapSideZone, x, y)) then
             if z.slider then
                 setSlider(z, x)
                 win._mapExtDrag = z
@@ -782,7 +817,16 @@ function E.mouseMove(mp, win)
         return true
     end
     local d = mp._extCapture
-    if d then call(d, "mouseMove", mp, win, mp:getMouseX(), mp:getMouseY()); return true end
+    if d then
+        -- (let go over another window, which took the release: the hold ends here. QA's hunt c12-B5, Dec 22 2026)
+        if not isMouseButtonDown(0) then
+            E.mouseUp(mp, win)
+            mp.dragging, mp.dragMoved = false, false
+            return true
+        end
+        call(d, "mouseMove", mp, win, mp:getMouseX(), mp:getMouseY())
+        return true
+    end
     return false
 end
 

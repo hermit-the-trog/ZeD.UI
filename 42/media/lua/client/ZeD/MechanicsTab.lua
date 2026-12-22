@@ -204,7 +204,8 @@ function MT.endLooks(chr)
     for _, vid in ipairs(ids) do
         local e = INSP[vid]
         local v = e and e.vehicle
-        if v then endInspection(vid, chr, carGone(v)) end
+        -- (split screen: another player's look goes on. QA's hunt c13-B2, Dec 22 2026)
+        if v and (e.chr == nil or e.chr == chr) then endInspection(vid, chr, carGone(v)) end
     end
 end
 
@@ -213,10 +214,11 @@ end
 function MT.closeHoodLook(chr, vehicle, part)
     if not (chr and vehicle and part) then return false end
     local vid = vehicle:getId()
-    if not INSP[vid] then return false end
+    local e = INSP[vid]
+    -- (split screen: another player's look is his to end, so this one's E is the game's. QA's hunt c13-B2, Dec 22 2026)
+    if not e or (e.chr ~= nil and e.chr ~= chr) then return false end
     local ok, open = pcall(function() return part:getDoor() ~= nil and part:getDoor():isOpen() end)
     if not (ok and open) then return false end
-    local e = INSP[vid]
     e.hood = e.hood or part   -- (the hood he stands at is the one to shut, whoever opened it)
     endInspection(vid, chr, false)
     return true
@@ -306,10 +308,13 @@ function MT.refresh(win)
     local curId = cur and cur.id
     s.vehicles = MT.buildVehicles(chr)
     -- inspections end past six tiles or when the vehicle is gone
+    -- (this window's player's own; another's is watched from where he stands, MT.reachCheck: QA's hunt c13-B2)
     for vid, e in pairs(INSP) do
-        local v = e.vehicle
-        local alive = v and not carGone(v)   -- (QA B7-6)
-        if not alive or distTo(chr, v) > KEEP_TILES then endInspection(vid, chr, not alive) end
+        if e.chr == nil or e.chr == chr then
+            local v = e.vehicle
+            local alive = v and not carGone(v)   -- (QA B7-6)
+            if not alive or distTo(chr, v) > KEEP_TILES then endInspection(vid, chr, not alive) end
+        end
     end
     for vid, v in pairs(PIN) do
         if carGone(v) or distTo(chr, v) > KEEP_TILES then PIN[vid] = nil end   -- (QA B7-6)
@@ -381,15 +386,16 @@ local function partInfo(part, chr, v)
     return ""
 end
 
-local function partModel(part, chr, v)
+-- (m: a model to read again in place)
+local function partModel(part, chr, v, m)
+    m = m or {}
     local missing, smashed = isMissing(part), isSmashed(part)
-    return {
-        part = part, id = part:getId(), cat = part:getCategory() or "Other",
-        name = partName(part:getId(), v),
-        cond = missing and 0 or part:getCondition(),
-        missing = missing, smashed = smashed,
-        info = partInfo(part, chr, v),
-    }
+    m.part, m.id, m.cat = part, part:getId(), part:getCategory() or "Other"
+    m.name = partName(m.id, v)
+    m.cond = missing and 0 or part:getCondition()
+    m.missing, m.smashed = missing, smashed
+    m.info = partInfo(part, chr, v)
+    return m
 end
 
 -- the part ids an install / uninstall table names ("A;B" or one id)
@@ -431,49 +437,83 @@ local function parentOf(v, part)
     return nil
 end
 
-local function collectParts(v, chr)
-    local list = {}
-    for i = 0, v:getPartCount() - 1 do
-        local part = v:getPartByIndex(i)
-        local cat = part:getCategory() or "Other"
-        if cat ~= "nodisplay" then
-            local m = partModel(part, chr, v)
-            m.order = i
-            m.parent = parentOf(v, part)
-            local door = part:getDoor()
-            m.locked = door ~= nil and door:isLocked() and not door:isOpen()
-            list[#list + 1] = m
-        end
-    end
-    return list
+-- what a part counts for in the overall condition (vanilla's: a missing item is 0)
+local function condOf(part)
+    local it = part:getItemType()
+    if it and not it:isEmpty() and not part:getInventoryItem() then return 0 end
+    return part:getCondition()
 end
 
--- The part models for the overview, rebuilt about four times a second (and
--- right after an action) instead of every frame: each one reads a handful of
+-- part i's model (0 up, the vehicle's own order), read again in place when m is given; nil: not a part to show
+local function readPart(i, part, chr, v, m)
+    if (part:getCategory() or "Other") == "nodisplay" then return nil end
+    m = partModel(part, chr, v, m)
+    m.order = i
+    m.parent = parentOf(v, part)
+    local door = part:getDoor()
+    m.locked = door ~= nil and door:isLocked() and not door:isOpen()
+    return m
+end
+
+-- The part models for the overview, each read again about four times a second (and
+-- all of them right after an action) instead of every frame: each one reads a handful of
 -- Java getters and builds strings.
+-- (Dec 22 2026: all 40 to 60 parts were read in one frame, some thousand questions to the game, four times a second.
+-- They are read a few a frame in turn now, each still within the quarter second, into the same models. c.rev counts
+-- up when something the list's order hangs on changed; c.cond is what each part counts for in the overall condition.)
 local PARTS_CACHE_MS = 250
 local function cachedParts(s, v, chr)
     local c = s.partsCache
     local vid = v:getId()
     local t = now()
-    if c and c.vid == vid and t - c.t < PARTS_CACHE_MS then return c.list end
-    local list = collectParts(v, chr)
+    local n = v:getPartCount()
+    if c and c.vid == vid and c.n == n and c.chr == chr and t - c.t < PARTS_CACHE_MS then
+        local k = math.min(n, math.ceil(n * (t - c.t) / PARTS_CACHE_MS))
+        c.t = t
+        local whole = true
+        for _ = 1, k do
+            local i = c.at
+            c.at = (i + 1) % n
+            local part = v:getPartByIndex(i)
+            if part ~= c.parts[i + 1] then whole = false; break end   -- (another part there: all of them again)
+            c.cond[i + 1] = condOf(part)
+            local m = c.models[i + 1]
+            if m then
+                local cond, missing, smashed, parent = m.cond, m.missing, m.smashed, m.parent
+                readPart(i, part, chr, v, m)
+                if m.cond ~= cond or m.missing ~= missing or m.smashed ~= smashed or m.parent ~= parent then c.rev = c.rev + 1 end
+            end
+        end
+        if whole then return c.list end
+    end
+    c = { vid = vid, t = t, n = n, chr = chr, at = 0, rev = 0, list = {}, parts = {}, models = {}, cond = {} }
     local byId = {}
-    for _, p in ipairs(list) do byId[p.id] = p end
-    s.partsCache = { vid = vid, t = t, list = list }
+    for i = 0, n - 1 do
+        local part = v:getPartByIndex(i)
+        c.parts[i + 1], c.cond[i + 1] = part, condOf(part)
+        local m = readPart(i, part, chr, v)
+        c.models[i + 1] = m or false
+        if m then
+            c.list[#c.list + 1] = m
+            byId[m.id] = m
+        end
+    end
+    s.partsCache = c
     s.partById = byId
-    return list
+    return c.list
 end
 
--- vanilla ISVehicleMechanics:recalculGeneralCondition (missing items count as 0)
-local function overallCond(v)
+-- vanilla ISVehicleMechanics:recalculGeneralCondition (missing items count as 0). With s (the tab's state), from the
+-- parts it already holds for this vehicle.
+local function overallCond(v, s)
     local total, n = 0, 0
-    for i = 0, v:getPartCount() - 1 do
-        local part = v:getPartByIndex(i)
-        local c = part:getCondition()
-        local it = part:getItemType()
-        if it and not it:isEmpty() and not part:getInventoryItem() then c = 0 end
-        total, n = total + c, n + 1
+    local c = s and s.partsCache
+    if c and c.vid == v:getId() then
+        for i = 1, c.n do total = total + c.cond[i] end
+        n = c.n
+    else
+        n = v:getPartCount()
+        for i = 0, n - 1 do total = total + condOf(v:getPartByIndex(i)) end
     end
     if n == 0 then return 0 end
     return math.floor(total / n + 0.5)
@@ -1466,7 +1506,7 @@ local function drawFigure(panel, s, fx, fy, fw, fh, v, parts, hlId, unknown, wor
         -- (the summary's Overall, the parts' own bands), so the car reads as a whole. No wear on it; none on an
         -- uninspected car, whose condition is not known yet.
         if not unknown then
-            local oc = fill(statusColor(T, overallCond(v)))
+            local oc = fill(statusColor(T, overallCond(v, s)))
             panel:drawTextureScaledAspect(bt, bx, by, bw, bh, look.washA, oc.r, oc.g, oc.b)
         end
     end
@@ -1702,7 +1742,7 @@ local function drawSummary(panel, s, sx, sy, sw, v, chr, parts, hl)
         end
         return yy
     end
-    local ov = overallCond(v)
+    local ov = overallCond(v, s)
     yy = yy + drawLabelValue(panel, sx, yy, sw, ZeD.tr("UI_ZeD_Veh_Overall"), tostring(ov) .. "%") + T.px(4)
     A.drawFillBar(panel, sx, yy, sw, ov / 100, true, nil, nil, ZeD.tr("UI_ZeD_Veh_Overall"))
     yy = yy + T.fillBarH + T.px(8)
@@ -1855,8 +1895,8 @@ local function condEarned(chr) return chr ~= nil and mechLevel(chr) >= COND_LEVE
 -- the greyed choice's words: "Mechanics Level 4" from words the game and ZeD already have
 local function condGateText() return ZeD.tr("UI_ZeD_Craft_SkillLevel", getText("IGUI_perks_Mechanics"), COND_LEVEL) end
 
-local function groupedParts(s, parts, chr)
-    if s.sort == "cond" and condEarned(chr) then
+local function groupParts(parts, worst)
+    if worst then
         local all = {}
         for _, p in ipairs(parts) do all[#all + 1] = p end
         table.sort(all, function(a, b)
@@ -1912,6 +1952,18 @@ local function groupedParts(s, parts, chr)
         return ra < rb
     end)
     return groups
+end
+-- (kept with the parts, and made again when one's condition or place in the list changed or the Sort did: it was made
+-- on every frame, a table a part and a sort. QA's hunt c13-S2, Dec 22 2026)
+local function groupedParts(s, parts, chr)
+    local worst = s.sort == "cond" and condEarned(chr)
+    local c = s.partsCache
+    if not (c and c.list == parts) then return groupParts(parts, worst) end
+    local test = (ZeD.trTestOn and ZeD.trTestOn()) == true   -- (the sections' names are words: the test language)
+    if not c.groups or c.groupsRev ~= c.rev or c.groupsWorst ~= worst or c.groupsTest ~= test then
+        c.groups, c.groupsRev, c.groupsWorst, c.groupsTest = groupParts(parts, worst), c.rev, worst, test
+    end
+    return c.groups
 end
 
 -- The part that has to be dealt with before this one can be installed or uninstalled
@@ -2109,53 +2161,56 @@ local function renderList(panel, win, s, x, top, w, bodyH, v, chr, inspected, pa
                 for ri, row in ipairs(g.rows) do
                     local p = row.p
                     local rh = T.px(ROW_H)
-                    if ri % 2 == 0 then
-                        local sp = T.stripe
-                        panel:drawRect(x, cy, cw, rh, sp.a, sp.r, sp.g, sp.b)
-                    end
-                    if s.card == p.id then
-                        local ac = T.accent
-                        panel:drawRect(x, cy, cw, rh, T.selectionA, ac.r, ac.g, ac.b)
-                    elseif hl == p.id and not gpId then
-                        local hv = T.hover
-                        panel:drawRect(x, cy, cw, rh, hv.a, hv.r, hv.g, hv.b)
-                    end
-                    if rowHover(cy, rh) then help(panel, "UI_ZeD_Veh_HelpPartRow") end
                     local pid = p.id
-                    local onFocus = markAt(s, panel, "mech:row:" .. pid, x, cy, cw, rh)
-                    local ink = onFocus and T.textOnFocus or T.text
-                    local inkDim = onFocus and T.textOnFocus or T.textDim
-                    local dc = (p.missing or p.smashed) and T.danger or statusColor(T, p.cond)
-                    local d = T.px(7)
-                    local indent = T.px(CHILD_IN) * row.depth
-                    A.drawStatusDot(panel, x + pad + indent, cy + math.floor((rh - d) / 2), dc, d)
-                    local nameX = x + pad + indent + d + T.px(8)
-                    -- the right end: the state as a red tag (Missing, Smashed), or the bar and percent;
-                    -- a locked door says so before them
-                    local rightX
-                    if p.missing or p.smashed then
-                        local label = p.missing and getText("IGUI_Missing") or ZeD.tr("UI_ZeD_Veh_Smashed")
-                        local bw = TM:MeasureStringX(T.fontF1, cased(label)) + T.px(20)
-                        rightX = condRight - bw
-                        M.drawTag(panel, rightX, cy + math.floor((rh - T.px(16)) / 2), label, T.danger)
-                    else
-                        -- (QA's visual noise audit 11, Nov 20 2026: the square, a bar and the percent read the
-                        -- condition three ways; the square and the percent stay, the bar goes)
-                        A.drawTextRight(panel, tostring(p.cond) .. "%", condRight, cy + math.floor((rh - T.fontF3H) / 2), T.fontF3, ink)
-                        rightX = condRight - T.px(PCT_W)
-                    end
-                    if p.locked then
-                        local lw = cased(getText("EC_Locked"))
-                        local lwW = TM:MeasureStringX(T.fontF1, lw)
-                        if rightX - T.px(6) - lwW > nameX + T.px(40) then
-                            rightX = rightX - T.px(6) - lwW
-                            panel:drawText(lw, rightX, cy + math.floor((rh - T.fontF1H) / 2), inkDim.r, inkDim.g, inkDim.b, inkDim.a or 1, T.fontF1)
+                    -- (a row out of view keeps its place for the controller and draws nothing: Dec 22 2026)
+                    if cy + rh > top and cy < top + bodyH then
+                        if ri % 2 == 0 then
+                            local sp = T.stripe
+                            panel:drawRect(x, cy, cw, rh, sp.a, sp.r, sp.g, sp.b)
                         end
+                        if s.card == p.id then
+                            local ac = T.accent
+                            panel:drawRect(x, cy, cw, rh, T.selectionA, ac.r, ac.g, ac.b)
+                        elseif hl == p.id and not gpId then
+                            local hv = T.hover
+                            panel:drawRect(x, cy, cw, rh, hv.a, hv.r, hv.g, hv.b)
+                        end
+                        if rowHover(cy, rh) then help(panel, "UI_ZeD_Veh_HelpPartRow") end
+                        local onFocus = markAt(s, panel, "mech:row:" .. pid, x, cy, cw, rh)
+                        local ink = onFocus and T.textOnFocus or T.text
+                        local inkDim = onFocus and T.textOnFocus or T.textDim
+                        local dc = (p.missing or p.smashed) and T.danger or statusColor(T, p.cond)
+                        local d = T.px(7)
+                        local indent = T.px(CHILD_IN) * row.depth
+                        A.drawStatusDot(panel, x + pad + indent, cy + math.floor((rh - d) / 2), dc, d)
+                        local nameX = x + pad + indent + d + T.px(8)
+                        -- the right end: the state as a red tag (Missing, Smashed), or the bar and percent;
+                        -- a locked door says so before them
+                        local rightX
+                        if p.missing or p.smashed then
+                            local label = p.missing and getText("IGUI_Missing") or ZeD.tr("UI_ZeD_Veh_Smashed")
+                            local bw = TM:MeasureStringX(T.fontF1, cased(label)) + T.px(20)
+                            rightX = condRight - bw
+                            M.drawTag(panel, rightX, cy + math.floor((rh - T.px(16)) / 2), label, T.danger)
+                        else
+                            -- (QA's visual noise audit 11, Nov 20 2026: the square, a bar and the percent read the
+                            -- condition three ways; the square and the percent stay, the bar goes)
+                            A.drawTextRight(panel, tostring(p.cond) .. "%", condRight, cy + math.floor((rh - T.fontF3H) / 2), T.fontF3, ink)
+                            rightX = condRight - T.px(PCT_W)
+                        end
+                        if p.locked then
+                            local lw = cased(getText("EC_Locked"))
+                            local lwW = TM:MeasureStringX(T.fontF1, lw)
+                            if rightX - T.px(6) - lwW > nameX + T.px(40) then
+                                rightX = rightX - T.px(6) - lwW
+                                panel:drawText(lw, rightX, cy + math.floor((rh - T.fontF1H) / 2), inkDim.r, inkDim.g, inkDim.b, inkDim.a or 1, T.fontF1)
+                            end
+                        end
+                        local nameMaxW = rightX - T.px(8) - nameX
+                        local nm = p.name
+                        if TM:MeasureStringX(T.fontF2, nm) > nameMaxW then nm = A.truncateText(nm, T.fontF2, math.max(0, nameMaxW)) end
+                        panel:drawText(nm, nameX, cy + math.floor((rh - T.fontF2H) / 2), ink.r, ink.g, ink.b, ink.a or 1, T.fontF2)
                     end
-                    local nameMaxW = rightX - T.px(8) - nameX
-                    local nm = p.name
-                    if TM:MeasureStringX(T.fontF2, nm) > nameMaxW then nm = A.truncateText(nm, T.fontF2, math.max(0, nameMaxW)) end
-                    panel:drawText(nm, nameX, cy + math.floor((rh - T.fontF2H) / 2), ink.r, ink.g, ink.b, ink.a or 1, T.fontF2)
                     -- a click or A chooses the part; the chosen row again brings the diagram back
                     local z = stamp(s, "mech:row:" .. pid, x, cy, cw, rh, function()
                         if s.card == pid then closeCard(win, s) else openCard(win, s, pid) end
@@ -3114,16 +3169,16 @@ function MT.openFromAction(chr, vehicle, usedHood)
     if not (ZeD_WorldWindow and ZeD_WorldWindow.open and ZeD_WorldWindow.getWindow) then return false end
     local pn = chr:getPlayerNum()
     local vid = vehicle:getId()
-    local prev = INSP[vid]
-    -- (chr: whose look it is, so the reach check can end it with no window drawn: M7)
-    INSP[vid] = { vehicle = vehicle, hood = usedHood or (prev and prev.hood), chr = chr }
-    setMechOpen(vehicle, true, chr)
     if not ZeD_WorldWindow.isOpen(pn) then
         local ok = pcall(ZeD_WorldWindow.open, pn)
         if not ok then return false end
     end
     local win = ZeD_WorldWindow.getWindow(pn)
-    if not win then return false end
+    if not win then return false end   -- (the game's own window opens: no look of ZeD's is left behind, c13-B2)
+    local prev = INSP[vid]
+    -- (chr: whose look it is, so the reach check can end it with no window drawn: M7)
+    INSP[vid] = { vehicle = vehicle, hood = usedHood or (prev and prev.hood), chr = chr }
+    setMechOpen(vehicle, true, chr)
     local s = st(win)
     s.pendingId = vid
     MT.refresh(win)

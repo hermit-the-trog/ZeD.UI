@@ -63,8 +63,12 @@ function L.manager(p)
 end
 
 --- True when item is a fishing rod (the game's own test, FishingHandler.isFishingValid).
+-- (no function made per ask: the tab strip asks about the hand on every frame, the bag walk about every item)
+local function rodTag(item) return item:hasTag(ItemTag.FISHING_ROD) end
 function L.isRod(item)
-    return item ~= nil and safe(function() return item:hasTag(ItemTag.FISHING_ROD) end, false) == true
+    if item == nil then return false end
+    local ok, v = pcall(rodTag, item)
+    return ok and v == true
 end
 
 -- The game's bait actions. Its Add bait (ISInventoryPaneContextMenu.addLure) puts the worm in the other hand first,
@@ -115,13 +119,19 @@ local function carryCache(p)
 end
 function L._resetCarry() _carry = {} end
 
+-- the bait rows and the bag rod come due together: one walk of the bags answers both (Dec 22 2026)
+local function carriedFor(c, p, t, fresh)
+    if fresh or not c.all or t - c.allAt > 20 or t < c.allAt then c.all, c.allAt = carried(p), t end
+    return c.all
+end
+
 --- A rod in p's bags that is not broken (for Equip rod), or nil. fresh: walk the bags now, not the half-second copy.
 function L.rodInBags(p, fresh)
     local c = carryCache(p)
     local t = nowMs()
     if not fresh and c.rodAt and t - c.rodAt < L.CARRY_MS then return c.rod end
     local rod = nil
-    for _, it in ipairs(carried(p)) do
+    for _, it in ipairs(carriedFor(c, p, t, fresh)) do
         if L.isRod(it) and not safe(function() return it:isBroken() end, false) then rod = it; break end
     end
     c.rod, c.rodAt = rod, t
@@ -137,7 +147,7 @@ function L.baits(p, fresh)
     local t = nowMs()
     if not fresh and c.baitsAt and t - c.baitsAt < L.CARRY_MS then return c.baits end
     local rows, byType = {}, {}
-    for _, it in ipairs(carried(p)) do
+    for _, it in ipairs(carriedFor(c, p, t, fresh)) do
         local ft = it:getFullType()
         if Fishing.IsLure(ft) and not (instanceof(it, "Food") and it:isCooked()) then
             local r = byType[ft]
@@ -204,11 +214,29 @@ function L.bearing(x0, y0, x1, y1)
     return COMPASS[i]
 end
 
-local function isWater(sq)
-    return sq ~= nil and safe(function() return sq:getProperties():has(IsoFlagType.water) end, false) == true
+-- The nearest water in the circle round (px, py): its square and its distance squared; and whether every square asked
+-- for was there to read (one still loading reads as no water).
+local function scanWater(cell, px, py)
+    local best, bd, whole = nil, nil, true
+    local r2 = L.SCAN_R * L.SCAN_R
+    for dy = -L.SCAN_R, L.SCAN_R do
+        for dx = -L.SCAN_R, L.SCAN_R do
+            local d2 = dx * dx + dy * dy
+            if d2 <= r2 and (not bd or d2 < bd) then
+                local sq = cell:getGridSquare(px + dx, py + dy, 0)
+                local pr = sq and sq:getProperties()
+                if not pr then whole = false
+                elseif pr:has(IsoFlagType.water) then best, bd = { x = px + dx, y = py + dy }, d2 end
+            end
+        end
+    end
+    return best, bd, whole
 end
 
--- the nearest water square, cached for half a second per player (the windows ask every frame)
+-- The nearest water square, kept for half a second per player (the windows ask every frame), and for STILL_MS while
+-- he stands on the same tile. (Dec 22 2026, QA's hunt c07-S4: inland the scan reads all 317 squares of the circle; it
+-- made a function and a guarded call for each, twice a second, for as long as the World window was open.)
+local STILL_MS = 5000
 local _scan = {}
 --- The nearest water within L.SCAN_R tiles of p: { d (tiles), x, y, dir (compass key) }, or nil.
 function L.water(p)
@@ -218,23 +246,23 @@ function L.water(p)
     local t = nowMs()
     if c and t - c.at < 500 then return c.hit end
     local px, py, pz = math.floor(p:getX()), math.floor(p:getY()), math.floor(p:getZ())
+    if c and c.whole and c.x == px and c.y == py and c.z == pz and t - c.read < STILL_MS then
+        c.at = t
+        return c.hit
+    end
     local cell = getCell()
-    local best, bd = nil, nil
+    local best, bd, whole = nil, nil, true
     if cell and pz == 0 then
-        for dy = -L.SCAN_R, L.SCAN_R do
-            for dx = -L.SCAN_R, L.SCAN_R do
-                local d2 = dx * dx + dy * dy
-                if (not bd or d2 < bd) and d2 <= L.SCAN_R * L.SCAN_R and isWater(cell:getGridSquare(px + dx, py + dy, 0)) then
-                    best, bd = { x = px + dx, y = py + dy }, d2
-                end
-            end
-        end
+        local ok
+        ok, best, bd, whole = pcall(scanWater, cell, px, py)
+        if not ok then best, bd, whole = nil, nil, false end
     end
     if best then
         best.d = math.floor(math.sqrt(bd) + 0.5)
         best.dir = L.bearing(px, py, best.x, best.y)
     end
-    _scan[key] = { at = t, hit = best }
+    if not c then c = {}; _scan[key] = c end
+    c.at, c.read, c.x, c.y, c.z, c.whole, c.hit = t, t, px, py, pz, whole, best
     return best
 end
 function L._resetScan() _scan = {} end
@@ -514,6 +542,23 @@ local function catchInfo(mgr)
 end
 L._catchInfo = catchInfo
 
+--- The server's word that the bait is off the hook (the game's own "fishing", "consumeLure"): the catch just landed
+--- used it, so this trip counts it. (One landing a player, by player number: with one for all of them, a landing or
+--- a cast in split screen dropped the bait another player's was still waiting to hear of.)
+local pend = {}
+function L.serverWord(module, command, args)
+    if module ~= "fishing" or command ~= "consumeLure" or not args then return end
+    for pn = 0, 3 do
+        local pb = pend[pn]
+        if pb and pb.p:getOnlineID() == args.playerOnlineId then
+            pend[pn] = nil
+            local tr = L.tripTouch(L.data(pb.p), L.clock().wa)
+            tr.baits[pb.bait] = (tr.baits[pb.bait] or 0) + 1
+            return
+        end
+    end
+end
+
 --- Wraps the game's landing and casting states (once; a reload keeps the first wrap).
 function L.install()
     local S = Fishing and Fishing.States
@@ -531,13 +576,16 @@ function L.install()
         if ok and p and info then
             -- (the game's start uses the bait up or not: gone from the hook now means this catch took it)
             info.used = info.bait ~= nil and rod ~= nil and rod:getModData().fishing_Lure == nil
+            -- (on a server the server says so a moment later: L.serverWord. QA's hunt c07-B1, Dec 22 2026)
+            pend[p:getPlayerNum()] = isClient() and not info.used and info.bait ~= nil and { p = p, bait = info.bait } or nil
             local ok2, err = pcall(L.record, p, info)
             if not ok2 and ZeD.logOnce then ZeD.logOnce("fishing log", err) end
         end
     end
     C.start = function(self)
-        castOrig(self)
         local p = self.manager and self.manager.player
+        if p then pend[p:getPlayerNum()] = nil end
+        castOrig(self)
         if not p then return end
         pcall(function()
             local tk = L.tackle(self.manager.fishingRod and self.manager.fishingRod.rodItem)
@@ -571,6 +619,9 @@ end
 
 if Events and Events.OnGameStart then
     Events.OnGameStart.Add(function() L.install() end)
+end
+if Events and Events.OnServerCommand then
+    Events.OnServerCommand.Add(function(m, c, a) L.serverWord(m, c, a) end)
 end
 
 return L

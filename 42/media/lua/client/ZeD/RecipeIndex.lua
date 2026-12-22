@@ -117,7 +117,9 @@ end
 -- answers kept per character until RI.gen changes: [player] = { gen, vis = {}, known = {} }
 -- (RI.gen is asked at most every GEN_MS per character: a list of 800 recipes asks memoFor 800 times)
 local GEN_MS = 500
-local _memo = setmetatable({}, { __mode = "k" })
+-- (a plain table: Kahlua drops nothing from a weak one, so a dead character and its answers stayed for the
+-- session. A new character starts it over, below: QA's hunt c18-S5, Dec 22 2026)
+local _memo = {}
 local function memoFor(player)
     local m = _memo[player]
     local t = now()
@@ -130,7 +132,8 @@ local function memoFor(player)
     m.at = t + GEN_MS
     return m
 end
-function RI.forget() _memo = setmetatable({}, { __mode = "k" }) end
+function RI.forget() _memo = {} end
+if Events and Events.OnCreatePlayer then Events.OnCreatePlayer.Add(RI.forget) end
 
 -- false when the game would not list the recipe for the character (see the head of the file)
 local function visibleNow(player, rec)

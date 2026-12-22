@@ -116,7 +116,7 @@ local function noteWin()
     function b:hasTag() return false end
     QUEUE = {}
     local win = { _playerObj = writer, _jrNote = ZeD_TextEntry:new() }
-    win._jr = { frame = 0, scanAt = 0, nbPage = {}, scroll = auto(), carried = { papers = {}, books = { b }, reads = {} } }
+    win._jr = { scanAt = NOW, nbPage = {}, scroll = auto(), carried = { papers = {}, books = { b }, reads = {} } }
     return win, b, win._jrNote._entry
 end
 local function ends() local a = table.remove(QUEUE, 1); if a then a:perform() end end

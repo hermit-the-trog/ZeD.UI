@@ -23,10 +23,13 @@ local _categories     = nil
 local _recipeByName   = nil
 local _catalogBuilt   = false
 
-local function buildBuildCatalog(playerObj)
-    if _catalogBuilt then return end
-    _catalogBuilt = true  -- set FIRST to prevent re-entry on slow frames
+-- The catalog is made in three parts, so it can also be made ahead a little at a time (buildCatalogAhead, the hitch
+-- hunt, Dec 21 2026: made whole on the Build tab's first opening it was most of a 41 ms frame): catalogBegin asks the
+-- game for its build recipes (nil, and an empty catalog, when it will not say), catalogStep writes their entries,
+-- catalogEnd sorts them into the catalog.
+local _pending = nil   -- a catalog begun ahead: { elements, i, last, byTag, flat, byName }
 
+local function catalogBegin(playerObj)
     -- BuildLogic requires a player object
     local ok, logic = pcall(function()
         return BuildLogic.new(playerObj, nil, nil)
@@ -50,11 +53,14 @@ local function buildBuildCatalog(playerObj)
         return
     end
 
-    local byTag = {}
-    local flat = {}
-    local byName = {}
+    return { elements = allElements, i = 0, last = allElements:size() - 1, byTag = {}, flat = {}, byName = {} }
+end
 
-    for i = 0, allElements:size() - 1 do
+-- The entries from where the last call stopped, until the clock reads `stop` (nil: all of them); true when all are in.
+local function catalogStep(pd, stop)
+    local allElements, byTag, flat, byName = pd.elements, pd.byTag, pd.flat, pd.byName
+    local i = pd.i
+    while i <= pd.last do
         local okEl, _ = pcall(function()
             local element = allElements:get(i)
             local recipe = element
@@ -173,7 +179,15 @@ local function buildBuildCatalog(playerObj)
             byName[entry.name] = entry
         end)
         -- If pcall failed, skip silently
+        i = i + 1
+        if stop and getTimestampMs() >= stop then break end
     end
+    pd.i = i
+    return i > pd.last
+end
+
+local function catalogEnd(pd)
+    local byTag, flat, byName = pd.byTag, pd.flat, pd.byName
 
     -- Sort groups
     _catalog = {}
@@ -200,7 +214,33 @@ local function buildBuildCatalog(playerObj)
     -- Sort flat list alphabetically
     table.sort(flat, function(a, b) return a.displayName < b.displayName end)
     _flatRecipes = flat
+    if CC.textsAdd then CC.textsAdd(flat) end   -- (what the search reads, made ahead)
     _recipeByName = byName
+end
+
+local function buildBuildCatalog(playerObj)
+    if _catalogBuilt then return end
+    _catalogBuilt = true  -- set FIRST to prevent re-entry on slow frames
+    local pd = _pending or catalogBegin(playerObj)   -- (one begun ahead is finished here)
+    _pending = nil
+    if not pd then return end
+    catalogStep(pd, nil)
+    catalogEnd(pd)
+end
+
+-- The catalog made ahead: CATALOG_AHEAD_MS of a tick's work a call; true once it is made.
+local CATALOG_AHEAD_MS = 2
+local function buildCatalogAhead(playerObj)
+    if _catalogBuilt then return true end
+    if not _pending then
+        _pending = catalogBegin(playerObj)
+        if not _pending then _catalogBuilt = true; return true end
+    end
+    if not catalogStep(_pending, getTimestampMs() + CATALOG_AHEAD_MS) then return false end
+    local pd = _pending
+    _pending, _catalogBuilt = nil, true
+    catalogEnd(pd)
+    return true
 end
 
 -- ============================================================================
@@ -235,68 +275,59 @@ local function skillTagOf(entry, playerObj)
     return out
 end
 
+-- One recipe's row (CC.rowsRun): its skill and learned checks.
+local function buildRow(p, entry, playerObj)
+    -- Skill check
+    local hasSkill = true
+    local playerLevel = 0
+    if entry.skillName then
+        playerLevel = CC.perkLevelOf(p.levels, playerObj, entry.skillName)
+        hasSkill = playerLevel >= entry.requiredLevel
+        -- (the game's rule for every required skill, not the first only: a recipe whose second skill is short
+        -- is locked; playerLevel stays the first skill's, for the row)
+        if entry.recipe then
+            local okS, has = pcall(entry.recipe.characterHasRequiredSkills, entry.recipe, playerObj)
+            if okS then hasSkill = has and true or false end
+        end
+    end
+
+    -- (QA B11-2) some build recipes do need learning (metal and welding): ask whether the player really knows it
+    -- (the second argument), as the game's build window does; a recipe that needs none reads learned
+    local learned = true
+    if entry.needLearn then
+        pcall(function()
+            if not playerObj:isRecipeKnown(entry.recipe, true) then learned = false end
+        end)
+    end
+    -- (QA B13-1) the status weighs learned too, as the Craft tab's does: decided before it, the row read unlocked here
+    -- and locked in the scan, and flipped every refresh
+    local status = (hasSkill and learned) and "unlocked" or "locked"
+    local rd = CC.refreshRow(p.pool, entry, p.gen, p.prevGen, status, hasSkill, learned, playerLevel)
+    -- The list opens on Show: All, so a recipe short of skill is listed: its row carries the skill it is short of
+    -- ("Carpentry 3") in the danger color, as the game's build list writes it in red (the director's call 6,
+    -- Nov 25 2026). Asked only of a short row, once a refresh.
+    rd.skillTag = (not hasSkill) and skillTagOf(entry, playerObj) or nil
+    return rd
+end
+
 function ZeD.BuildingTab.gatherData(playerObj, win)
     buildBuildCatalog(playerObj)
     if not _flatRecipes then return { recipes = {}, categories = _categories, flatRecipes = _flatRecipes } end
 
-    -- Throttled: every ROWS_MS, at once when the cache was dropped
-    local prev = win._buildCache
-    if not CC.due(win, "_buildRowsAt", ROWS_MS, not prev) then
-        return prev
-    end
-
     -- The rows are rewritten in place (CC.refreshRow), as the Craft tab's are; a dropped cache
     -- starts a new data table and nothing carries into it.
-    local data = prev
-    if not data then
-        data = { recipes = {} }
-    end
+    local data = CC.rowsRun(win, "build", ROWS_MS, win._buildCache, _flatRecipes, buildRow, playerObj)
     data.categories, data.flatRecipes = _categories, _flatRecipes
-    local recipes = data.recipes
-    local pool, gen = CC.rowsBegin(win, "build")
-    local prevGen = prev and prev.gen or nil
-    local levels = {}   -- (each skill's level asked once per refresh)
-    local n, changed = 0, prev == nil
-
-    for _, entry in ipairs(_flatRecipes) do
-        -- Skill check
-        local hasSkill = true
-        local playerLevel = 0
-        if entry.skillName then
-            playerLevel = CC.perkLevelOf(levels, playerObj, entry.skillName)
-            hasSkill = playerLevel >= entry.requiredLevel
-            -- (the game's rule for every required skill, not the first only: a recipe whose second skill is short
-            -- is locked; playerLevel stays the first skill's, for the row)
-            if entry.recipe then
-                local okS, has = pcall(entry.recipe.characterHasRequiredSkills, entry.recipe, playerObj)
-                if okS then hasSkill = has and true or false end
-            end
-        end
-
-        -- (QA B11-2) some build recipes do need learning (metal and welding): ask whether the player really knows it
-        -- (the second argument), as the game's build window does; a recipe that needs none reads learned
-        local learned = true
-        if entry.needLearn then
-            pcall(function()
-                if not playerObj:isRecipeKnown(entry.recipe, true) then learned = false end
-            end)
-        end
-        -- (QA B13-1) the status weighs learned too, as the Craft tab's does: decided before it, the row read unlocked here
-        -- and locked in the scan, and flipped every refresh
-        local status = (hasSkill and learned) and "unlocked" or "locked"
-        local rd = CC.refreshRow(pool, entry, gen, prevGen, status, hasSkill, learned, playerLevel)
-        -- The list opens on Show: All, so a recipe short of skill is listed: its row carries the skill it is short of
-        -- ("Carpentry 3") in the danger color, as the game's build list writes it in red (the director's call 6,
-        -- Nov 25 2026). Asked only of a short row, once a refresh.
-        rd.skillTag = (not hasSkill) and skillTagOf(entry, playerObj) or nil
-        n = n + 1
-        if recipes[n] ~= rd then recipes[n] = rd; changed = true end
-    end
-
-    CC.rowsEnd(data, n, changed)
-    data.gen = gen
     win._buildCache = data
     return data
+end
+
+-- The catalog made ahead (the hitch hunt, Dec 21 2026), a tick's worth; true once it is made. (The rows are not: 189
+-- of them take 2 ms.)
+if CC.aheadAdd then
+    CC.aheadAdd(function(playerObj)
+        return buildCatalogAhead(playerObj)
+    end)
 end
 
 -- ============================================================================
@@ -308,28 +339,6 @@ local function gatherDetail(rd, playerObj, win)
 
     -- Building doesn't have batch qty — always 1
     rd.maxBatchQty = 1
-end
-
--- ============================================================================
--- TOOL RETRIEVAL — find a tool item in inventory by InputScript
--- ============================================================================
-
-local function getTool(toolSlot, inventory)
-    if not toolSlot then return nil end
-    local ok, possible = pcall(function() return toolSlot:getPossibleInputItems() end)
-    if not ok or not possible then return nil end
-
-    for i = 0, possible:size() - 1 do
-        local item = possible:get(i)
-        if item and item.getFullType then
-            local ft = item:getFullType()
-            if ft then
-                local found = inventory:getFirstTypeRecurse(ft)
-                if found then return found end
-            end
-        end
-    end
-    return nil
 end
 
 -- ============================================================================
@@ -535,11 +544,8 @@ function ZeD.BuildingTab.startBuild(win, state)
         buildEntity.dragNilAfterPlace = false
         buildEntity.blockAfterPlace = true
 
-        -- Set tool items
-        local inventory = playerObj:getInventory()
-        buildEntity.equipBothHandItem = getTool(recipe:getToolBoth(), inventory)
-        buildEntity.firstItem = getTool(recipe:getToolRight(), inventory)
-        buildEntity.secondItem = getTool(recipe:getToolLeft(), inventory)
+        -- (the game's cursor equips a hammer itself, and the tool shown in the hands comes from the logic. No other tool
+        -- is named here: tryBuild throws on a named one that is still in a crate. Dec 22 2026)
 
         local a = { cursor = buildEntity, logic = logic, player = playerObj, entry = entry, picks = picked and picks or nil }
         local sq0 = playerObj:getCurrentSquare()
@@ -569,7 +575,28 @@ function ZeD.BuildingTab.startBuild(win, state)
         -- the crate when the build ended. The craft window's rule, as CC.moveCraftInputs does for crafts: the
         -- recipe's inputs not on the player are moved into the inventory before the walk, so the build has them;
         -- the kept ones (tools) go back after it, and every moved one goes back when the walk fails (no build).
+        -- (Dec 22 2026) The game's walk to a wall or to stairs clears the player's queue first (walkAdjWall, walkAdj):
+        -- it threw away the moves queued just before it, so the build ran without its materials. The game queues
+        -- nothing before that walk. Here the queue is cleared before the moves and the walk keeps them.
+        local function isStairs(self)
+            local ok, v = pcall(function() return luautils.stringEnds(self.objectInfo:getScript():getName(), "Stairs") end)
+            return ok and v or false
+        end
+        buildEntity.walkTo = function(self, wx, wy, wz)
+            local stairs = isStairs(self)
+            if not stairs and not self.isWallLike then return ISBuildIsoEntity.walkTo(self, wx, wy, wz) end
+            local sq = getCell():getGridSquare(wx, wy, wz)
+            if not stairs then return luautils.walkAdjWall(playerObj, sq, self.north, true) end
+            -- (the foot of the stairs, not their top, and none of the tiles they will stand on)
+            local taken = self:getOccupiedTiles(sq)
+            if self.north then sq = getCell():getGridSquare(wx + 2, wy, wz)
+            else sq = getCell():getGridSquare(wx, wy + 2, wz) end
+            return luautils.walkAdj(playerObj, sq, true, taken)
+        end
         buildEntity.tryBuild = function(self, bx, by, bz)
+            if (self.isWallLike or isStairs(self)) and not (ISBuildMenu and ISBuildMenu.cheat) then
+                ISTimedActionQueue.clear(playerObj)
+            end
             local keep, all = {}, {}
             pcall(function()
                 local lg = self.buildPanelLogic
@@ -590,13 +617,15 @@ function ZeD.BuildingTab.startBuild(win, state)
                 end
             end)
             local q = ISTimedActionQueue.getTimedActionQueue(playerObj)
-            local before = (q and q.queue) and #q.queue or 0
+            local old = {}
+            if q and q.queue then for i = 1, #q.queue do old[q.queue[i]] = true end end
             ISBuildIsoEntity.tryBuild(self, bx, by, bz)
             local built = false
             local after = q and q.queue
             if after then
-                for i = math.max(1, before), #after do
-                    if after[i] and after[i].Type == "ISBuildAction" then
+                -- (the whole queue: the walk may have cleared what was there. One that was there is another build's)
+                for i = 1, #after do
+                    if after[i].Type == "ISBuildAction" and not old[after[i]] then
                         built = true
                         CC.countOnDone(after[i], playerObj, recipeName, "ZeD_BuildCounts")
                     end
@@ -610,7 +639,24 @@ function ZeD.BuildingTab.startBuild(win, state)
     elseif okWC and wallCoveringParams then
         -- Wall covering: paint or wallpaper cursor
         local cursor
-        if wallCoveringParams.actionType == WallCoveringType.WALLPAPER then
+        -- (a mod's own wall work, "Wallpapers and More Paint": its siding, tiles and moldings name themselves paint or
+        -- plaster, and the mod picks their cursor in the game's build panel; asked here on a stand-in for it. No cursor
+        -- from it: the mod refused, and the character has said why)
+        local theirs = ISBuildPanel and ISBuildPanel.createBuildIsoEntity
+        if theirs and ZeD.StepAside and ZeD.StepAside.ownerOfFn and ZeD.StepAside.ownerOfFn(theirs) then
+            local panel = { player = playerObj, logic = logic }
+            local okM, err = pcall(theirs, panel)
+            if not okM then
+                print("[ZeD] Build: a mod's wall covering failed: " .. tostring(err))
+            elseif panel.buildEntity then
+                cursor = panel.buildEntity
+            else
+                return
+            end
+        end
+        if cursor then
+            -- (the mod's)
+        elseif wallCoveringParams.actionType == WallCoveringType.WALLPAPER then
             cursor = ISPaperCursor:new(playerObj, wallCoveringParams.wallpaperType,
                 WallPaper["wall"][wallCoveringParams.wallpaperType])
         else
@@ -755,7 +801,7 @@ end
 -- (the alternatives list's stops too, now that it picks the materials: B there leaves the list first, as the
 -- Craft tab's B does, CC.padBack; the director's call 7, Nov 25 2026)
 local CARD_KINDS = { cardSection = true, slotAlt = true, icon = true, actBuild = true,
-    altPick = true, altBack = true, altOwned = true }
+    altPick = true, altBack = true, altOwned = true, modBtn = true }
 
 function ZeD.BuildingTab.cardCancels(win, elements)
     local state = win and win._buildState

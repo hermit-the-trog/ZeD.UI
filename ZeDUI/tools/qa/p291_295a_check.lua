@@ -168,9 +168,9 @@ step(function() M.closePopout(ww()) end)
 wait(1.2)
 step(function()
     local w = ww()
-    S.oldMap = w._worldMapPanelSpare or S.map1
-    if w._worldMapPanelSpare then pcall(function() w._worldMapPanelSpare:removeFromUIManager() end) end
-    w._worldMapPanelSpare = nil
+    S.oldMap = ZeD.MapsTab._spare[0] or S.map1
+    if ZeD.MapsTab._spare[0] then pcall(function() ZeD.MapsTab._spare[0]:removeFromUIManager() end) end
+    ZeD.MapsTab._spare[0] = nil
     M.openPopout(w)
 end)
 waitFor(function() return mp() ~= nil and mp():isVisible() end, 6, "295a: ZeD's map opens again (round 3, a new map)")

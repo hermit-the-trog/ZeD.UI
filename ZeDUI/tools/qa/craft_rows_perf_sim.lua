@@ -139,7 +139,7 @@ local CC = {
 ZeD.CraftingCore = CC
 local cut = dofile(ROOT .. "ZeDUI/tools/qa/cc_cut.lua")
 cut(ROOT, CC, { "function CC.due(", "function CC.carryStatus(", "function CC.rowsBegin(", "function CC.refreshRow(",
-    "function CC.perkLevelOf(", "function CC.rowsEnd(", "function CC.showMode(", "function CC.filterAndSort(", "function CC.stableSort(", "function CC.craftSurface(",
+    "function CC.perkLevelOf(", "function CC.rowsEnd(", "function CC.rowsRun(", "function CC.showMode(", "function CC.filterAndSort(", "function CC.stableSort(", "function CC.craftSurface(",
     "function CC.moveCraftInputs(", "function CC.returnCraftInputs(",
     "local function logicSig(", "local function sameContainers(", "function CC.logicScan(",
     -- (QA cb sweep, Nov 25 2026: Craft grays while a craft ZeD queued is still in the queue, C1)
@@ -310,22 +310,48 @@ end
 -- ---------------------------------------------------------------------------
 section("ROWS: the Craft tab, rows in place against the old rows")
 -- ---------------------------------------------------------------------------
-local function runRows(kind, steps)
+local FRAMES, EARLY = 0, nil
+local function runRows(kind, steps, slow)
     local win = { _playerObj = player }
     local refPrev, sel = nil, nil
+    local refHand, turned = nil, false   -- (the hand's rows as they were when a bench was bound)
     local mismatch, selMismatch, modeMismatch = nil, nil, nil
     local reused, refreshes = 0, 0
     local gather = (kind == "craft") and ZeD.CraftingTab.gatherData or ZeD.BuildingTab.gatherData
+    if slow then    -- a frame at a time: until a refresh ends, the list is the last one
+        local once, pass = gather, (kind == "craft") and "_craftRowPass" or "_buildRowPass"
+        gather = function(p, w)
+            local before = win._craftCache or win._buildCache
+            local was = before and namesOf(before.recipes)
+            local d
+            repeat
+                getTimestampMs = function() return CLOCK end
+                d = once(p, w)
+                FRAMES = FRAMES + 1
+                if turned then turned, was = false, namesOf(d.recipes) end   -- (the hand's own list, back from a bench)
+                if w[pass] and namesOf(d.recipes) ~= was then EARLY = EARLY or "shown half made" end
+                CLOCK = CLOCK + 16
+            until not w[pass]
+            return d
+        end
+    end
     for step = 1, steps do
         randomize(kind)
+        local swap = nil
         if kind == "craft" and math.random() < 0.08 then
+            swap = (WORLD.bench == nil) and "to bench" or "to hand"
             local nb = (WORLD.bench == nil) and BENCH or nil
             WORLD.bench = nb
-            refPrev = nil   -- (the old tab dropped its cache on a new source too: nothing carried)
+            -- (a bench's list starts afresh, nothing carried; the hand's is put aside meanwhile and carries on from
+            -- where it stood: leaving a bench made every row in one frame. Dec 22 2026)
+            if nb then refHand, refPrev = refPrev, nil else refPrev = refHand end
+            turned = true
         end
         if math.random() < 0.05 then   -- a craft, a search, a station change: the cache dropped (both)
             if kind == "craft" then win._craftCache = nil else win._buildCache = nil end
-            refPrev = nil
+            -- (dropped as the bench is bound or left: it is the list of before the swap that goes)
+            if swap == "to bench" then refHand = nil end
+            if swap ~= "to hand" then refPrev = nil end
         end
         CLOCK = CLOCK + 1001
         local cache0 = (kind == "craft") and win._craftCache or win._buildCache
@@ -371,6 +397,40 @@ check("Craft: every row as the old code made it, 400 refreshes", m1 == nil, m1)
 check("Craft: the picked recipe found as the linear search found it", s1 == nil, s1)
 check("Craft: Ready / Known / All list the same recipes in the same order", f1 == nil, f1)
 check("Craft: one data table kept while the cache stands", reused > 300, reused)
+
+section("ROWS: a refresh cut across frames")
+local plainClock = getTimestampMs
+do
+    -- (a slow machine: every reading of the clock is 2 ms on)
+    local once = CC.rowsRun
+    CC.rowsRun = function(...)
+        local k = 0
+        getTimestampMs = function() k = k + 2; return CLOCK + k end
+        local d = once(...)
+        getTimestampMs = plainClock
+        return d
+    end
+    local m, s, f = runRows("craft", 200, true)
+    check("Cut: every Craft row as in one go, 200 refreshes", m == nil, m)
+    check("Cut: the picked recipe", s == nil, s)
+    check("Cut: Ready / Known / All the same", f == nil, f)
+    check("Cut: refreshes took several frames", FRAMES > 400, FRAMES)
+    m, s, f = runRows("build", 100, true)
+    check("Cut: every Build row, 100 refreshes", m == nil, m)
+    check("Cut: the list stays the last one until a refresh ends", EARLY == nil, EARLY)
+    WORLD.bench = nil
+    local win = { _playerObj = player }
+    local d = ZeD.CraftingTab.gatherData(player, win)
+    check("Cut: the first list is made whole", d and not win._craftRowPass and #d.recipes > 0)
+    CLOCK = CLOCK + 1001
+    ZeD.CraftingTab.gatherData(player, win)
+    check("Cut: a refresh under way", win._craftRowPass ~= nil)
+    win._craftCache = nil
+    d = ZeD.CraftingTab.gatherData(player, win)
+    check("Cut: the cache dropped in the middle: whole and at once", d and not win._craftRowPass and d.byName ~= nil)
+    CC.rowsRun = once
+end
+getTimestampMs = plainClock
 
 section("ROWS: the Build tab")
 local m2, s2, f2 = runRows("build", 300)
@@ -497,6 +557,7 @@ CC.buildContainers = function() local l = ArrayList.new(); l:add(MAINC); l:add(B
 -- (the tabs now gather the game's list, CC.craftContainers (beast W25); here it is the carried list, so the
 -- tests that swap CC.buildContainers still steer the scan)
 CC.craftContainers = function(p) return CC.buildContainers(p) end
+CC.countContainers = function(p) return CC.craftContainers(p) end
 PerkFactory = { PerkList = list({ "P_carp", "P_cook", "P_tail", "P_metal", "P_elec" }) }
 function player:getKnownRecipes() return { size = function() return KNOWN_N.n end } end
 

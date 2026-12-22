@@ -64,7 +64,7 @@ local function trunc(s, f, w) return ZeD.Atoms.truncateText(s, f, w) end
 -- the tab's own state on the window
 local function st(win)
     if not win._jr then
-        win._jr = { filter = "all", scroll = ZeD_ScrollbarState:new(), nbPage = {}, frame = 0 }
+        win._jr = { filter = "all", scroll = ZeD_ScrollbarState:new(), nbPage = {} }
     end
     return win._jr
 end
@@ -197,11 +197,11 @@ end
 
 local function gather(win, force)
     local s = st(win)
-    s.frame = s.frame + 1
-    -- (s.frame counts asks, not frames: 30 asks is half a second at 60 frames a second on a page
-    -- that asks once a frame; the Journal page's Into asks more often, so it scans sooner)
-    if not force and s.carried and s.frame - (s.scanAt or 0) < 30 then return s.carried end
-    s.scanAt = s.frame
+    -- (by the clock: it was every 30 asks, eight or more times a second on a page that asks three times a frame, and
+    -- each time is every item in every bag. QA's hunt c29-S2, Dec 22 2026)
+    local now = getTimestampMs()
+    if not force and s.carried and now - (s.scanAt or 0) < 500 then return s.carried end
+    s.scanAt = now
     local p = win._playerObj
     local papers, books, readItems = {}, {}, {}
     if p then scan(p:getInventory(), papers, {}, books, readItems) end

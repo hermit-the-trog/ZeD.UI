@@ -16,6 +16,7 @@ local function ok(c, m) if c then pass = pass + 1 else fail = fail + 1; print("F
 local clockMs = 100000
 function getTimestampMs() return clockMs end
 function isMultiplayer() return false end
+function isClient() return false end
 function isMouseButtonDown() return false end
 ItemTag = { FISHING_ROD = "FishingRod" }
 Perks = { Fishing = "Fishing" }

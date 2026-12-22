@@ -28,7 +28,7 @@ check("the discovery hook is in ForagingTab.lua", a ~= nil, true)
 -- the game
 local starts, onIcon = {}, {}
 Events = { OnGameStart = { Add = function(fn) starts[#starts + 1] = fn end },
-    onUpdateIcon = { Add = function(fn) onIcon[#onIcon + 1] = fn end } }
+    onUpdateIcon = { Add = function(fn) onIcon[#onIcon + 1] = fn end }, OnCreatePlayer = { Add = function() end } }
 ISSearchManager = { spotIcon = function() end }
 ISForageAction = { perform = function(self) self.done = true end }
 ScriptManager = { instance = { FindItem = function(_, t)

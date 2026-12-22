@@ -170,6 +170,14 @@ function CC.craftContainers(playerObj)
     return CC.buildContainers(playerObj)
 end
 
+--- What a tab's list and card count: the same, with what a mod adds to the Craft tab's (ZeD_CraftExtras). Only counted:
+--- ZeD's own crafts are made from CC.craftContainers.
+function CC.countContainers(playerObj, prefix)
+    local CX = ZeD.CraftExtras
+    -- (only with a mod that starts crafts its own way too: ZeD's own start does not reach the mod's)
+    return prefix == "craft" and CX and CX.containers and CX.starts() and CX.containers(playerObj) or CC.craftContainers(playerObj)
+end
+
 --- Vanilla's craft window (ISWidgetHandCraftControl:startHandcraft) moves a recipe's inputs into
 --- the main inventory first when the recipe cannot be made from the floor, and queues the kept
 --- ones back to where they were after the craft. logic: a HandcraftLogic that has the recipe's
@@ -207,6 +215,78 @@ function CC.moveCraftInputs(playerObj, logic, seen)
         end
     end)
     return back, all
+end
+
+--- (1.2, Dec 12 2026) A mod's refusal of a craft, asked before the Craft tab queues it: a mod that guards the
+--- game's craft start (Legend Craft Evolved: an upgraded weapon is never used up) puts its rule here, as its support
+--- file does: CC.addStartGuard(id, fn), fn(playerObj, logic, used) -> words to say when it refuses, else nil.
+--- used: the items the craft would use up (the recipe's inputs less those put back), a Lua list.
+CC.startGuards = CC.startGuards or {}
+function CC.addStartGuard(id, fn)
+    for _, g in ipairs(CC.startGuards) do
+        if g.id == id then g.fn = fn; return end
+    end
+    CC.startGuards[#CC.startGuards + 1] = { id = id, fn = fn }
+end
+
+--- The items logic's craft would use up (a Lua list; empty when the game's data can't be read).
+function CC.usedUp(logic)
+    local out = {}
+    pcall(function()
+        local data = logic:getRecipeData()
+        if not data then return end
+        local items, back = data:getAllInputItems(), data:getAllPutBackInputItems()
+        for i = 0, items:size() - 1 do
+            local it = items:get(i)
+            if it and not back:contains(it) then out[#out + 1] = it end
+        end
+    end)
+    return out
+end
+
+--- True when a mod refuses this craft; the player says the mod's words.
+function CC.guardRefuses(playerObj, logic)
+    if #CC.startGuards == 0 or not logic then return false end
+    local used = CC.usedUp(logic)
+    for _, g in ipairs(CC.startGuards) do
+        local ok, words = pcall(g.fn, playerObj, logic, used)
+        if ok and words then
+            if playerObj and playerObj.Say then pcall(function() playerObj:Say(words) end) end
+            return true
+        elseif not ok then
+            print("[ZeD] CraftingCore: the start guard of " .. tostring(g.id) .. " failed: " .. tostring(words))
+        end
+    end
+    return false
+end
+
+--- (1.2, Dec 13 2026) A mod that makes a craft its own way where it can: it fetches the ingredients from across a
+--- home zone (Zone Crafting). Its support file gives CC.addStarter(id, fn), fn(playerObj, logic, qty, onCrafts) -> the
+--- actions it queued, or nil to leave the craft to ZeD. Asked once the craft's checks have passed, before ZeD moves
+--- anything. onCrafts(list): for the craft actions it only makes later, when its own have run.
+CC.starters = CC.starters or {}
+function CC.addStarter(id, fn)
+    for _, g in ipairs(CC.starters) do
+        if g.id == id then g.fn = fn; return end
+    end
+    CC.starters[#CC.starters + 1] = { id = id, fn = fn }
+end
+
+--- True when a mod took the craft: its actions are followed as ZeD's own are (Craft gray, the use count).
+function CC.startedByMod(win, playerObj, logic, qty, name, countKey)
+    if #CC.starters == 0 or not logic then return false end
+    local function follow(list)
+        for _, a in ipairs(list) do
+            if a.craftRecipe then CC.countOnDone(a, playerObj, name, countKey) end
+        end
+        CC.trackCraftActions(win, list, name)
+    end
+    for _, g in ipairs(CC.starters) do
+        local ok, list = pcall(g.fn, playerObj, logic, qty, follow)
+        if ok and list then follow(list); return true
+        elseif not ok then print("[ZeD] CraftingCore: the craft start of " .. tostring(g.id) .. " failed: " .. tostring(list)) end
+    end
+    return false
 end
 
 --- Queues the kept inputs CC.moveCraftInputs moved back to their containers (after the crafts).
@@ -381,19 +461,30 @@ end
 function CC.buildTypeCache(containers)
     local cache = {}
     if not containers then return cache end
-    for ci = 0, containers:size() - 1 do
-        local inv = containers:get(ci)
-        local ok, items = pcall(function() return inv:getItems() end)
-        if ok and items then
-            for j = 0, items:size() - 1 do
-                local item = items:get(j)
-                if item then
-                    local ok2, ft = pcall(function() return item:getFullType() end)
-                    if ok2 and ft then
-                        cache[ft] = (cache[ft] or 0) + 1
-                    end
-                end
+    -- (one guarded walk a container, not a guard and a new function an item: this runs with every scan of the
+    -- list, and a loot room holds thousands. An item that fails is passed over, as before. Dec 22 2026)
+    local at, items, n = 0, nil, 0
+    local function walk()
+        while at < n do
+            local item = items:get(at)
+            at = at + 1
+            if item then
+                local ft = item:getFullType()
+                if ft then cache[ft] = (cache[ft] or 0) + 1 end
             end
+        end
+    end
+    local function open(ci)
+        items = containers:get(ci):getItems()
+        n = items and items:size() or 0
+    end
+    for ci = 0, containers:size() - 1 do
+        at, items, n = 0, nil, 0
+        pcall(open, ci)
+        while at < n do
+            local was = at
+            pcall(walk)
+            if at == was then at = at + 1 end
         end
     end
     return cache
@@ -518,20 +609,10 @@ function CC.backgroundIngredientScan(data, win, prefix)
     local recipes = data.recipes
     if not recipes or #recipes == 0 then return end
 
-    -- Build/reuse containers (shared with gatherDetail)
-    local contKey = "_" .. prefix .. "Containers"
-    local containers = win[contKey]
-    if not containers then
-        containers = CC.craftContainers(win._playerObj)  -- (the floor and nearby containers too, as vanilla: beast W25)
-        win[contKey] = containers
-    end
-
-    -- Build/reuse type cache (rebuilt when containers refresh)
-    local cacheKey = "_" .. prefix .. "TypeCache"
-    if not win[cacheKey] then
-        win[cacheKey] = CC.buildTypeCache(containers)
-    end
-    local typeCache = win[cacheKey]
+    -- The containers and their count by type are read when a row asks for them: once the game has answered every
+    -- row, none does, and the Build tab counted every item in reach again after each scan for nothing. (Dec 22 2026)
+    local contKey, cacheKey = "_" .. prefix .. "Containers", "_" .. prefix .. "TypeCache"
+    local containers, typeCache = win[contKey], win[cacheKey]
 
     -- Round-robin cursor stored on win
     local cursorKey = "_" .. prefix .. "ScanCursor"
@@ -541,7 +622,15 @@ function CC.backgroundIngredientScan(data, win, prefix)
     local checked = 0
     while checked < BG_BATCH_SIZE and checked < #recipes do
         local rd = recipes[cursor]
-        if rd and rd.status ~= "locked" and not rd.fromLogic then
+        if rd and rd.status ~= "locked" and rd.status ~= "station" and not rd.fromLogic then
+            if not typeCache then
+                if not containers then
+                    containers = CC.countContainers(win._playerObj, prefix)  -- (the floor and nearby containers too, as vanilla: beast W25)
+                    win[contKey] = containers
+                end
+                typeCache = CC.buildTypeCache(containers)
+                win[cacheKey] = typeCache
+            end
             rd.status = CC.quickCraftCheck(rd, containers, typeCache)
         end
         cursor = cursor + 1
@@ -633,7 +722,7 @@ function CC.logicScan(data, win, prefix, makeLogic, always, findSurface)
         local ok = pcall(function()
             -- the containers as they are now (and the quick scan's cache and the Craft button's start check
             -- follow them), then, where something changed, the old answers dropped
-            local containers = CC.craftContainers(win._playerObj)  -- (beast W25)
+            local containers = CC.countContainers(win._playerObj, prefix)  -- (beast W25)
             win["_" .. prefix .. "Containers"] = containers
             win["_" .. prefix .. "TypeCache"] = nil
             -- the answers are dropped when the rows' recipes change (data.listId: the tabs keep one
@@ -763,7 +852,7 @@ end
 function CC.refreshRow(pool, entry, gen, prevGen, status, hasSkill, learned, playerLevel)
     local rd = pool[entry]
     if not rd then rd = {}; pool[entry] = rd end
-    local carry = prevGen ~= nil and rd._gen == prevGen and rd.fromLogic
+    local carry = prevGen ~= nil and (rd._gen or -1) >= prevGen and rd.fromLogic
         and status ~= "locked" and status ~= "station"
         and (rd.status == "craftable" or rd.status == "missing")
     rd._gen = gen
@@ -813,6 +902,138 @@ function CC.rowsEnd(data, n, changed)
         data.byName = byName
         data.listId = {}
     end
+end
+
+-- The rows of a tab, gathered again every `every` ms: row(p, entry, playerObj, a, b) writes one recipe's row
+-- (CC.refreshRow) and returns it, or nil for a recipe left out; p.levels is that refresh's skill levels. The first
+-- list is made whole. After that a refresh takes ROWS_FRAME_MS of a frame and goes on in the next: 3,600 mods'
+-- recipes took 41 ms in one frame, once a second (311, QA). Until it ends the list is the last one; a list whose
+-- recipes changed is built beside it.
+local ROWS_FRAME_MS = 3
+local ROWS_STALE_MS = 500   -- a refresh the tab went away from is dropped
+function CC.rowsRun(win, prefix, every, prev, source, row, playerObj, a, b)
+    local key = "_" .. prefix .. "RowPass"
+    local t = getTimestampMs()
+    local p = win[key]
+    if p and (p.data ~= prev or p.source ~= source or p.playerObj ~= playerObj or t - p.seen > ROWS_STALE_MS) then p = nil end
+    win[key] = nil
+    if not p then
+        -- (the first list, started ahead: CC.rowsAhead, below. What is left of it is finished here; the rows are
+        -- gathered again a refresh after it was started, at once when that is past, for anything learned since)
+        local ak = "_" .. prefix .. "RowAhead"
+        local ah = win[ak]
+        win[ak] = nil
+        if ah and not prev and ah.source == source and ah.playerObj == playerObj and ah.a == a and ah.b == b then
+            p = ah
+            win["_" .. prefix .. "RowsAt"] = math.max(t, ah.at + every)
+        else
+            if not CC.due(win, "_" .. prefix .. "RowsAt", every, not prev) then return prev end
+            local data = prev or { recipes = {} }
+            local pool, gen = CC.rowsBegin(win, prefix)
+            p = { data = data, source = source, playerObj = playerObj, out = data.recipes, i = 1, n = 0, changed = prev == nil,
+                  pool = pool, gen = gen, prevGen = prev and prev.gen or nil, levels = {} }
+        end
+    end
+    local data, out, i, n = p.data, p.out, p.i, p.n
+    local last, stop = #source, t + ROWS_FRAME_MS
+    while i <= last do
+        local rd = row(p, source[i], playerObj, a, b)
+        i = i + 1
+        if rd then
+            n = n + 1
+            if out[n] ~= rd then
+                if prev and out == data.recipes then
+                    out = {}
+                    for k = 1, n - 1 do out[k] = data.recipes[k] end
+                end
+                out[n] = rd
+                p.changed = true
+            end
+        end
+        if prev and i % 16 == 0 and i <= last then
+            t = getTimestampMs()
+            if t >= stop then
+                p.out, p.i, p.n, p.seen = out, i, n, t
+                win[key] = p
+                return prev
+            end
+        end
+    end
+    data.recipes = out
+    CC.rowsEnd(data, n, p.changed)
+    data.gen = p.gen
+    return data
+end
+
+-- THE FIRST LIST, MADE AHEAD (the hitch hunt, Dec 21 2026). A tab's first list is made whole in the frame the tab
+-- first opens in a window: 45 ms with the game's own recipes, 90 with a big collection's. CC.rowsAhead makes it for
+-- a window whose tab has not opened yet, AHEAD_MS of a tick at a time (true once every row is written); CC.rowsRun
+-- takes it up when the tab first asks, finishes what is left of it, and gathers the rows again at once (in its usual
+-- slices) when the list is older than a refresh. A list made for another source, character or bench than the tab
+-- then asks for is dropped there, and the tab makes its own as before.
+local AHEAD_MS = 2
+function CC.rowsAhead(win, prefix, source, row, playerObj, a, b)
+    local key = "_" .. prefix .. "RowAhead"
+    local p = win[key]
+    if p and (p.source ~= source or p.playerObj ~= playerObj or p.a ~= a or p.b ~= b) then p = nil end
+    if not p then
+        local pool, gen = CC.rowsBegin(win, prefix)
+        local data = { recipes = {} }
+        p = { data = data, source = source, playerObj = playerObj, out = data.recipes, i = 1, n = 0, changed = true,
+              pool = pool, gen = gen, prevGen = nil, levels = {}, a = a, b = b, at = getTimestampMs() }
+        win[key] = p
+    end
+    local i, n, out, last = p.i, p.n, p.out, #source
+    if i > last then return true end
+    local stop = getTimestampMs() + AHEAD_MS
+    while i <= last do
+        local rd = row(p, source[i], playerObj, a, b)
+        i = i + 1
+        if rd then
+            n = n + 1
+            out[n] = rd
+        end
+        if i % 8 == 0 and getTimestampMs() >= stop then break end
+    end
+    p.i, p.n = i, n
+    return i > last
+end
+
+-- What is made ahead: fn(playerObj, win) does a tick's worth and answers true when it has nothing to do (win: the
+-- first player's World window, nil while it is shut). Asked every tick from AHEAD_WAIT_MS after the game starts, in
+-- the order added, as far as the first with work to do; one that throws is not asked again (its tab makes its
+-- list when it opens, as before). Not in safe mode.
+local AHEAD_WAIT_MS = 3000
+local aheadFns, aheadAt = {}, nil
+function CC.aheadAdd(fn)
+    aheadFns[#aheadFns + 1] = fn
+end
+local function aheadTick()
+    if getTimestampMs() < aheadAt then return end
+    local playerObj = getSpecificPlayer(0)
+    if not playerObj or (ZeD.Safe and ZeD.Safe.on()) then return end
+    local W = ZeD_WorldWindow
+    local win = W and W.getWindow and W.getWindow(0) or nil
+    local i = 1
+    while aheadFns[i] do
+        local ok, done = pcall(aheadFns[i], playerObj, win)
+        if not ok then
+            table.remove(aheadFns, i)
+        elseif not done then
+            return
+        else
+            i = i + 1
+        end
+    end
+    -- (the lists are made: what their entries keep. One that throws is not asked again, as above)
+    if CC.textsTick and not pcall(CC.textsTick) then CC.textsTick = nil end
+end
+if Events and Events.OnGameStart and Events.OnTick then
+    Events.OnGameStart.Add(function()
+        if aheadAt then return end
+        aheadAt = getTimestampMs() + AHEAD_WAIT_MS
+        Events.OnTick.Add(aheadTick)
+    end)
 end
 
 -- ============================================================================
@@ -924,6 +1145,14 @@ function CC.setGameFavourite(win, recipeName, pinKey, on)
     end)
 end
 
+--- The game's string for the entry's recipe, asked once per recipe and kept on the catalog entry (false: none).
+function CC.favKeyOf(entry)
+    local ok, key = false, nil
+    if BaseCraftingLogic then ok, key = pcall(BaseCraftingLogic.getFavouriteModDataString, entry.name) end
+    entry._favKey = ok and key or false
+    return entry._favKey
+end
+
 --- Adds to the pins every recipe of flatRecipes the game holds as a favourite (its flag true).
 --- They are not written to ZeD's own pin list until a pin changes; unpinning one clears the game's
 --- flag too. Returns true when a pin was added.
@@ -956,12 +1185,7 @@ function CC.mergeGameFavourites(win, pinKey, stateKey, flatRecipes)
     end
     for _, entry in ipairs(flatRecipes) do
         local key = entry._favKey
-        if key == nil then
-            -- (the game's string, asked once per recipe and kept on the catalog entry)
-            key = false
-            pcall(function() key = BaseCraftingLogic.getFavouriteModDataString(entry.name) or false end)
-            entry._favKey = key
-        end
+        if key == nil then key = CC.favKeyOf(entry) end
         if key and md[key] == true and not have[entry.name] then
             pins[#pins + 1] = entry.name
             have[entry.name] = true
@@ -1357,13 +1581,24 @@ local SHOW_FULL = {
 }
 local SHOW_RO = { SHOW_FULL[2], SHOW_FULL[3] }
 
+--- A mod's own sort, last in the band's Sort list (1.2; ModSupport/EURY_CRAFTING.lua). label(): its words;
+--- score(recipe, playerObj): a number, the larger the higher up (within what can be made, then what cannot).
+CC.extraSorts = CC.extraSorts or {}
+function CC.addSort(id, label, score)
+    if not CC.extraSorts[id] then SORT_FULL[#SORT_FULL + 1] = { id = id, words = label } end
+    CC.extraSorts[id] = { score = score, fails = 0 }
+end
+
 -- The choices of the band's "sort" or "show" pop-up for this config, labels current.
 function CC.popModes(kind, config)
     local ro = config and config.readOnly
     local modes
     if kind == "show" then modes = ro and SHOW_RO or SHOW_FULL
     else modes = ro and SORT_RO or SORT_FULL end
-    for i = 1, #modes do modes[i].label = ZeD.tr(modes[i].key) end
+    for i = 1, #modes do
+        local m = modes[i]
+        m.label = m.words and m.words() or ZeD.tr(m.key)
+    end
     return modes
 end
 
@@ -1385,20 +1620,53 @@ end
 
 -- Every item name an ingredient slot takes, lowercased and joined (built on first search, then kept on the
 -- slot): validTypes holds each full type the slot accepts, where inp.name is only the first one. (QA K1-10)
+-- (Each type's name is asked of the game once: a tag's hundred types sit in dozens of slots, and the first letter
+-- typed asked for all of them, slot by slot, in one frame. Dec 22 2026)
+local _typeLow = {}   -- full type -> its name lowercased, false for none
+local function scriptName(sm, ft)
+    local sc = sm:FindItem(ft)
+    return sc and sc:getDisplayName() or nil
+end
 function CC.inputSearchText(inp)
     if inp._allNames then return inp._allNames end
-    local parts = {}
+    local parts, n = {}, 0
     local sm = getScriptManager and getScriptManager()
     for ft, _ in pairs(inp.validTypes or {}) do
-        local nm = nil
-        pcall(function()
-            local sc = sm and sm:FindItem(ft)
-            if sc then nm = sc:getDisplayName() end
-        end)
-        if nm then parts[#parts + 1] = string.lower(tostring(nm)) end
+        local low = _typeLow[ft]
+        if low == nil then
+            local ok, nm = false, nil
+            if sm then ok, nm = pcall(scriptName, sm, ft) end
+            low = ok and nm and string.lower(tostring(nm)) or false
+            _typeLow[ft] = low
+        end
+        if low then n = n + 1; parts[n] = low end
     end
     inp._allNames = table.concat(parts, "|")
     return inp._allNames
+end
+
+-- What a catalog's entries are asked for once and keep, made ahead by the ahead tick when the lists have nothing
+-- left to make: the words the search reads (inputSearchText) and, for a tab whose pins are the game's favorites
+-- (favs), the game's key of each recipe (mergeGameFavourites). Both were made for the whole catalog in the frame
+-- that first wanted them: the first letter typed, the Craft tab's first opening. (Dec 22 2026)
+local _texts = {}
+function CC.textsAdd(source, favs)
+    if source then _texts[#_texts + 1] = { source = source, favs = favs, i = 1 } end
+end
+function CC.textsTick()
+    local p = _texts[1]
+    if not p then return end
+    local stop = getTimestampMs() + AHEAD_MS
+    local i, last = p.i, #p.source
+    while i <= last do
+        local entry = p.source[i]
+        i = i + 1
+        for _, inp in ipairs(entry.inputDefs or {}) do CC.inputSearchText(inp) end
+        if p.favs and entry._favKey == nil then CC.favKeyOf(entry) end
+        if getTimestampMs() >= stop then break end
+    end
+    p.i = i
+    if i > last then table.remove(_texts, 1) end
 end
 
 function CC.filterAndSort(data, state, config, win)
@@ -1411,40 +1679,49 @@ function CC.filterAndSort(data, state, config, win)
     local pinSet = {}
     for _, name in ipairs(pins) do pinSet[name] = true end
 
-    local filtered = {}
+    local filtered, nf = {}, 0   -- (counted here: # looks its way to the end of a list each time, thousands of rows)
     local catCounts = { all = 0 }
     local searching = #searchText > 0
     local searchLower = searching and string.lower(searchText) or ""
 
+    -- Whether the search finds the entry: its name, its category, what goes in, what comes out
+    local function found(entry)
+        if string.find(string.lower(entry.displayName), searchLower, 1, true) then return true end
+        if string.find(entry._catLow, searchLower, 1, true) then return true end
+        for _, inp in ipairs(entry.inputDefs) do
+            if string.find(string.lower(inp.name), searchLower, 1, true)
+                or string.find(CC.inputSearchText(inp), searchLower, 1, true) then -- every type the slot takes (QA K1-10)
+                return true
+            end
+        end
+        for _, out in ipairs(entry.outputDefs) do
+            if string.find(string.lower(out.name), searchLower, 1, true) then return true end
+        end
+        return false
+    end
+    local show = CC.showMode(state, config)
+
     for _, rd in ipairs(recipes) do
         local entry = rd.entry
+        -- (the category lowercased, kept on the entry)
+        if entry._catOf ~= entry.category then
+            entry._catOf, entry._catLow = entry.category, string.lower(entry.category)
+            entry._findQ = nil
+        end
 
-        -- Search filter (name, category, ingredient names)
+        -- Search filter (name, category, ingredient names). The entry keeps the last answer: the list is filtered
+        -- again with every row whose status changes while a search stands, and an entry without "na" has no "nai"
         local searchOut = false
         if searching then
-            local nameMatch = string.find(string.lower(entry.displayName), searchLower, 1, true)
-            local catMatch = string.find(string.lower(entry.category), searchLower, 1, true)
-            local ingMatch = false
-            if not nameMatch and not catMatch then
-                for _, inp in ipairs(entry.inputDefs) do
-                    if string.find(string.lower(inp.name), searchLower, 1, true)
-                        or string.find(CC.inputSearchText(inp), searchLower, 1, true) then -- every type the slot takes (QA K1-10)
-                        ingMatch = true
-                        break
-                    end
+            local q = entry._findQ
+            if q ~= searchLower or entry._findOf ~= entry.displayName then
+                if not (q and entry._findHit == false and entry._findOf == entry.displayName
+                        and string.find(searchLower, q, 1, true)) then
+                    entry._findHit = found(entry)
                 end
-                if not ingMatch then
-                    for _, out in ipairs(entry.outputDefs) do
-                        if string.find(string.lower(out.name), searchLower, 1, true) then
-                            ingMatch = true
-                            break
-                        end
-                    end
-                end
+                entry._findQ, entry._findOf = searchLower, entry.displayName
             end
-            if not nameMatch and not catMatch and not ingMatch then
-                searchOut = true
-            end
+            searchOut = not entry._findHit
         end
 
         -- Filter: SHOW. Ready = only what can be made right now (vanilla's all-green
@@ -1453,7 +1730,6 @@ function CC.filterAndSort(data, state, config, win)
         -- Show holds back: the card is the list's picked row (a craft that uses the
         -- last ingredients, or a recipe opened from an item's card, stays listed)
         local modeOut = false
-        local show = CC.showMode(state, config)
         if not searchOut and not searching and show ~= "all" and entry.name ~= state.selected
             and not pinSet[entry.name] then -- a pinned recipe stays listed under any Show (QA K2-3)
             if entry.needLearn and not rd.learned then modeOut = true
@@ -1464,20 +1740,21 @@ function CC.filterAndSort(data, state, config, win)
         -- Tally category counts (mode+search only, ignoring category selection)
         if not searchOut and not modeOut then
             catCounts.all = catCounts.all + 1
-            local catId = string.lower(entry.category)
+            local catId = entry._catLow
             catCounts[catId] = (catCounts[catId] or 0) + 1
         end
 
         -- Category filter
         local catOut = false
         if category ~= "all" then
-            if string.lower(entry.category) ~= category then
+            if entry._catLow ~= category then
                 catOut = true
             end
         end
 
         if not searchOut and not modeOut and not catOut then
-            filtered[#filtered + 1] = rd
+            nf = nf + 1
+            filtered[nf] = rd
         end
     end
 
@@ -1486,11 +1763,14 @@ function CC.filterAndSort(data, state, config, win)
     -- Recent was dropped (it ordered exactly as Freq); an old saved pick reads as Freq (QA K1-12; CC.sortOf says the same)
     if sortMode == "recent" then sortMode = "freq" end
     local playerObj = nil
-    if sortMode == "freq" then
+    local extra = CC.extraSorts and CC.extraSorts[sortMode]
+    if sortMode == "freq" or extra then
         -- (the counts are the window's character's: split view has a window per player; no window, player 1)
         playerObj = getSpecificPlayer((win and win.playerNum) or 0)
     end
     local countKey = config and config.countKey or "ZeD_CraftCount"
+    local counts = nil   -- (the player's craft counts, asked for once a sort: CC.getCraftCount's table)
+    if sortMode == "freq" and playerObj then counts = playerObj:getModData()[countKey] end
 
     for _, rd in ipairs(filtered) do
         local pin = pinSet[rd.entry.name] and 0 or 1
@@ -1513,9 +1793,18 @@ function CC.filterAndSort(data, state, config, win)
 
         elseif sortMode == "freq" then
             -- Most-crafted first (higher count = lower key = sorts first)
-            local count = 0
-            if playerObj then count = CC.getCraftCount(playerObj, rd.entry.name, countKey) end
+            local count = counts and counts[rd.entry.name] or 0
             sk = pin * 10000 + (9999 - math.min(9999, count))
+
+        elseif extra and extra.fails < 3 then
+            -- a mod's (CC.addSort): what can be made first, the mod's score within
+            local ok, v = pcall(extra.score, rd.entry.recipe, playerObj)
+            if not ok then
+                extra.fails = extra.fails + 1
+                if extra.fails == 1 then print("[ZeD] Craft: a mod's sort: " .. tostring(v)) end
+            end
+            v = ok and type(v) == "number" and v > 0 and v or 0   -- (a NaN is no number here: it fails v > 0)
+            sk = pin * 10000 + (STATUS_RANK[rd.status] or 3) * 1000 + (999 - math.min(999, v))
 
         else
             sk = pin * 10000
@@ -1527,7 +1816,7 @@ function CC.filterAndSort(data, state, config, win)
     -- Order: by _sortKey, then by name, rows with the same key and name kept in list order (the
     -- order the old insertion sort gave). Kahlua-safe: no recursion, no table.sort (the game's is a
     -- recursive quicksort, quadratic on a list already in name order). (beast W27)
-    local n = #filtered
+    local n = nf
     local inNameOrder = true
     for i = 2, n do
         if filtered[i].entry.displayName < filtered[i - 1].entry.displayName then inNameOrder = false; break end
@@ -1536,22 +1825,24 @@ function CC.filterAndSort(data, state, config, win)
         -- The list comes in name order: one pass drops each row in its key's bucket (each bucket
         -- stays in name order), then the buckets join in ascending key order. The few distinct
         -- keys are put in order with the merge sort below.
-        local buckets, keys = {}, {}
+        local buckets, sizes, keys = {}, {}, {}
         for i = 1, n do
             local rd = filtered[i]
-            local b = buckets[rd._sortKey]
+            local k = rd._sortKey
+            local b, bn = buckets[k], sizes[k] or 0
             if not b then
                 b = {}
-                buckets[rd._sortKey] = b
-                keys[#keys + 1] = rd._sortKey
+                buckets[k] = b
+                keys[#keys + 1] = k
             end
-            b[#b + 1] = rd
+            bn = bn + 1
+            b[bn], sizes[k] = rd, bn
         end
         CC.stableSort(keys, function(a, b) return a < b end)
-        local out = {}
+        local out, no = {}, 0
         for ki = 1, #keys do
             local b = buckets[keys[ki]]
-            for i = 1, #b do out[#out + 1] = b[i] end
+            for i = 1, sizes[keys[ki]] do no = no + 1; out[no] = b[i] end
         end
         filtered = out
     else
@@ -1617,7 +1908,7 @@ function CC.gatherDetail(rd, playerObj, win, prefix)
     local contKey  = "_" .. prefix .. "Containers"
     local cacheKey = "_" .. prefix .. "TypeCache"
     if CC.due(win, "_" .. prefix .. "ContainerAt", CONTAINER_MS, not win[contKey]) then
-        win[contKey] = CC.craftContainers(playerObj)  -- (beast W25)
+        win[contKey] = CC.countContainers(playerObj, prefix)  -- (beast W25)
         win[cacheKey] = nil  -- invalidate type cache on container refresh
     end
     local containers = win[contKey]
@@ -1774,39 +2065,57 @@ function CC.enumerateAlts(playerObj, containers, inputDef)
     -- Collect all matching items across containers, grouped by fullType
     local byType = {}
     local typeOrder = {}
-    for ci = 0, containers:size() - 1 do
-        local inv = containers:get(ci)
-        local ok, items = pcall(function() return inv:getItems() end)
-        if ok and items then
-            for j = 0, items:size() - 1 do
-                local item = items:get(j)
-                if item then
-                    local ok2, ft = pcall(function() return item:getFullType() end)
-                    if ok2 and ft and validTypes[ft] then
-                        if not byType[ft] then
-                            byType[ft] = {
-                                fullType = ft,
-                                displayName = item:getDisplayName() or ft,
-                                iconTex = item:getTexture(),
-                                have = 0,
-                                need = inputDef.amount or 1,  -- (the slot's own amount: beast W24)
-                                items = {},   -- each item of the type in reach, to choose by item (call 1)
-                            }
-                            typeOrder[#typeOrder + 1] = ft
-                        end
-                        byType[ft].have = byType[ft].have + 1
-                        local list = byType[ft].items
-                        list[#list + 1] = item
-                    end
+    -- (one guarded walk a container, as CC.buildTypeCache: a guard and a new function an item before. Dec 22 2026)
+    local at, items, size = 0, nil, 0
+    local function walk()
+        while at < size do
+            local item = items:get(at)
+            at = at + 1
+            local ft = item and item:getFullType()
+            if ft and validTypes[ft] then
+                local t = byType[ft]
+                if not t then
+                    t = {
+                        fullType = ft,
+                        displayName = item:getDisplayName() or ft,
+                        iconTex = item:getTexture(),
+                        have = 0,
+                        need = inputDef.amount or 1,  -- (the slot's own amount: beast W24)
+                        items = {},   -- each item of the type in reach, to choose by item (call 1)
+                    }
+                    byType[ft] = t
+                    typeOrder[#typeOrder + 1] = ft
                 end
+                t.have = t.have + 1
+                t.items[t.have] = item
             end
+        end
+    end
+    local function open(ci)
+        items = containers:get(ci):getItems()
+        size = items and items:size() or 0
+    end
+    for ci = 0, containers:size() - 1 do
+        at, items, size = 0, nil, 0
+        pcall(open, ci)
+        while at < size do
+            local was = at
+            pcall(walk)
+            if at == was then at = at + 1 end
         end
     end
 
     -- Also include items you DON'T have (from validTypes keys)
     -- so the full alt list is visible (owned-only toggle hides these)
+    -- (a type's name and picture are asked of the game once: a tag's slot takes a hundred types and more)
+    local known = CC._altTypes or {}
+    CC._altTypes = known
     for ft, _ in pairs(validTypes) do
-        if not byType[ft] then
+        local k = known[ft]
+        if not byType[ft] and k then
+            byType[ft] = { fullType = ft, displayName = k.name, iconTex = k.tex, have = 0, need = inputDef.amount or 1 }
+            typeOrder[#typeOrder + 1] = ft
+        elseif not byType[ft] then
             -- Try to get display name from script. ScriptItem exposes getIcon()
             -- (returns icon path string), NOT getIconTexture() — the latter
             -- only exists on CraftRecipe/RecipeItemTable objects. Build the
@@ -1824,6 +2133,7 @@ function CC.enumerateAlts(playerObj, containers, inputDef)
                     end
                 end
             end)
+            known[ft] = { name = name, tex = tex }
             byType[ft] = {
                 fullType = ft,
                 displayName = name,
@@ -1984,7 +2294,7 @@ function CC.refilter(data, state, config, win)
 end
 
 function CC.enterAltMode(state, slotName, slotIdx, playerObj, containers, inputDef)
-    if state.altSlotName == slotName then
+    if state.altSlotName == slotName and state.altSlotIdx == slotIdx then   -- (two slots can share a name)
         -- Same slot clicked again — exit alt mode
         CC.exitAltMode(state)
         return
@@ -2655,10 +2965,10 @@ function CC.renderRecipeList(panel, x, y, w, h, state, config, data, playerObj)
 
         pinSet = {}
         freqCounts = {}
-        local freqSet = {}
+        local freqSet, freqList = {}, {}
         if not config.readOnly then
             for _, name in ipairs(state.pins) do pinSet[name] = true end
-            local freqList = CC.getTopFrequent(playerObj, data.flatRecipes or {}, 5, pinSet, config.countKey)
+            freqList = CC.getTopFrequent(playerObj, data.flatRecipes or {}, 5, pinSet, config.countKey)
             for _, f in ipairs(freqList) do
                 freqSet[f.name] = true
                 freqCounts[f.name] = f.count
@@ -2668,15 +2978,19 @@ function CC.renderRecipeList(panel, x, y, w, h, state, config, data, playerObj)
         sections = {}
 
         if not config.readOnly then
+            -- the first row of each name, for the pins and the most used (each looked through the whole list before)
+            local rowOf = {}
+            if #state.pins > 0 or #freqList > 0 then
+                for _, rd in ipairs(state.filteredCache or {}) do
+                    local name = rd.entry.name
+                    if rowOf[name] == nil and (pinSet[name] or freqSet[name]) then rowOf[name] = rd end
+                end
+            end
+
             -- 1. Pinned
             local pinnedItems = {}
             for _, name in ipairs(state.pins) do
-                for _, rd in ipairs(state.filteredCache or {}) do
-                    if rd.entry.name == name then
-                        pinnedItems[#pinnedItems + 1] = rd
-                        break
-                    end
-                end
+                pinnedItems[#pinnedItems + 1] = rowOf[name]
             end
             if #pinnedItems > 0 then
                 sections[#sections + 1] = {
@@ -2687,14 +3001,8 @@ function CC.renderRecipeList(panel, x, y, w, h, state, config, data, playerObj)
 
             -- 2. Frequently Used (top 5, excluding pinned)
             local freqItems = {}
-            local freqList = CC.getTopFrequent(playerObj, data.flatRecipes or {}, 5, pinSet, config.countKey)
             for _, f in ipairs(freqList) do
-                for _, rd in ipairs(state.filteredCache or {}) do
-                    if rd.entry.name == f.name then
-                        freqItems[#freqItems + 1] = rd
-                        break
-                    end
-                end
+                freqItems[#freqItems + 1] = rowOf[f.name]
             end
             if #freqItems > 0 then
                 sections[#sections + 1] = {
@@ -2705,11 +3013,12 @@ function CC.renderRecipeList(panel, x, y, w, h, state, config, data, playerObj)
         end
 
         -- All Recipes (in readOnly: everything; otherwise: exclude pinned+freq)
-        local allItems = {}
+        local allItems, na = {}, 0
         for _, rd in ipairs(state.filteredCache or {}) do
             local name = rd.entry.name
             if config.readOnly or (not pinSet[name] and not freqSet[name]) then
-                allItems[#allItems + 1] = rd
+                na = na + 1
+                allItems[na] = rd
             end
         end
         -- (QA's visual noise audit 30: Building's head read "All Recipes" over "Search structures..."; it says structures)
@@ -2816,17 +3125,53 @@ function CC.renderRecipeList(panel, x, y, w, h, state, config, data, playerObj)
     -- the same zone tables are handed back frame after frame until the list
     -- scrolls, resizes or changes (a thousand rows would otherwise allocate a
     -- thousand tables a frame). Nothing downstream edits a stamped zone.
+    -- (A frame that scrolls or changes writes them into the set before last, kept in turn: the last frame's stay as
+    -- they were for the follow of the pad's row. Every row of the list with every mod's recipes, 7,000 zones, was
+    -- made anew on each frame of a scroll, and looked at on every other: now only a row in view is. Dec 22 2026)
+    -- (at: the Journal writes its rows over in place twice a second, _jrecipeAt, so a recipe learned moves every
+    -- one after it along with no new list: its zones are written again then, or a click opened the row's old recipe)
     local zc = state._rowZoneCache
-    local zreuse = zc and zc.sections == sections and zc.x == x and zc.y0 == curY
-        and zc.w == contentW and zc.rowH == ROW_H and zc.hdrH == catHdrH
-        and zc.ro == (config.readOnly and true or false) or false
-    local zlist = zreuse and zc.list or {}
-    local zi = 0
+    local ro = config.readOnly and true or false
+    local at = ro and state._focusWin and state._focusWin._jrecipeAt or nil
+    local zreuse = zc and zc.sections == sections and zc.x == x and zc.y0 == curY and zc.at == at
+        and zc.w == contentW and zc.rowH == ROW_H and zc.hdrH == catHdrH and zc.ro == ro or false
+    local zlist = zreuse and zc.list or state._rowZonesSpare or {}
+    if not zreuse then
+        local zi, zy = 0, y - scrollOff
+        local starW, starX = T.px(18), x + contentW - T.px(18)
+        local rowW = ro and contentW or (contentW - starW)
+        local function put(kind, id, zx, zw, zh)
+            zi = zi + 1
+            local z = zlist[zi]
+            if not z then z = { _scrolled = true }; zlist[zi] = z end
+            z.type, z.id, z.x, z.y, z.w, z.h = kind, id, zx, zy, zw, zh
+        end
+        for _, sec in ipairs(sections) do
+            if not sec.solo then
+                put("sectionHeader", sec.id, x, contentW, catHdrH)
+                zy = zy + catHdrH
+            end
+            if not sec.collapsed then
+                for _, rd in ipairs(sec.items) do
+                    put("recipeRow", rd.entry.name, x, rowW, ROW_H)
+                    if not ro then put("recipeStar", rd.entry.name, starX, starW, ROW_H) end
+                    zy = zy + ROW_H
+                end
+            end
+        end
+        for i = #zlist, zi + 1, -1 do zlist[i] = nil end
+        state._rowZonesSpare = zc and zc.list or {}
+        zc = { sections = sections, x = x, y0 = y - scrollOff, w = contentW, rowH = ROW_H,
+               hdrH = catHdrH, ro = ro, at = at, list = zlist, n = zi }
+        state._rowZoneCache = zc
+    end
+    -- always every zone, in view or not: the pad's cone-nav targets off-screen rows, and scroll-follow brings them
+    -- into view
+    local nz = #zones
+    for i = 1, zc.n do zones[nz + i] = zlist[i] end
 
     for _, sec in ipairs(sections) do
-        -- Section header — always stamp zone (gamepad cone-nav targets off-
-        -- screen disclosures; scroll-follow brings them into view). Draw only
-        -- when within visible rect.
+        -- Section header: drawn only when within the visible rect (its zone is stamped above)
         -- (a lone group: no head, no head zone; see the audit note where the sections are built)
         if not sec.solo then
         local hdrVisible = curY + catHdrH > visTop and curY < visBot
@@ -2841,83 +3186,50 @@ function CC.renderRecipeList(panel, x, y, w, h, state, config, data, playerObj)
             catOpts.focus = (state._gpFocusedId == (pfx .. ":section:" .. tostring(sec.id))) and NO_FOCUS_OPTS or nil
             M.drawCategoryRow(panel, x, curY, contentW, ZeD.tr(sec.label), #sec.items, not sec.collapsed, catOpts)
         end
-        zi = zi + 1
-        local hz = zlist[zi]
-        if not hz then
-            hz = {
-                type = "sectionHeader", id = sec.id,
-                x = x, y = curY, w = contentW, h = catHdrH,
-                _scrolled = true,
-            }
-            zlist[zi] = hz
-        end
-        zones[#zones + 1] = hz
         curY = curY + catHdrH
         end
 
-        -- Rows: always stamp zones for cone-nav (scrolling past the viewport
-        -- needs off-screen rows focusable so the D-pad cone has a target below
-        -- the visible area; scroll-follow then brings it into
-        -- view next frame). Draw only when within visible rect. The zone
-        -- tables come from the cache above; a frame that makes them fresh (the
-        -- list scrolled or changed) costs ~24 bytes/row × ~500 rows ≈ 12KB for
-        -- the largest typical section, well within budget.
+        -- Rows: only the ones that reach into the visible rect are looked at (their zones are stamped above)
         if not sec.collapsed then
-            for _, rd in ipairs(sec.items) do
-                rowIdx = rowIdx + 1
+            local items, base, secY = sec.items, rowIdx, curY
+            local count = #items
+            local first = math.max(1, math.floor((visTop - secY) / ROW_H) + 1)
+            local last = math.min(count, math.ceil((visBot - secY) / ROW_H))
+            for k = first, last do
+                local rd = items[k]
                 local name = rd.entry.name
-                local visible = curY + ROW_H > visTop and curY < visBot
-                if visible then
-                    local isSelected = (state.selected == name)
-                    local rowHover = mx >= x and mx < x + contentW and my >= curY and my < curY + ROW_H
+                curY, rowIdx = secY + (k - 1) * ROW_H, base + k
+                local isSelected = (state.selected == name)
+                local rowHover = mx >= x and mx < x + contentW and my >= curY and my < curY + ROW_H
 
-                    local status = "can"
-                    if rd.status == "missing" then status = "miss"
-                    elseif rd.status == "locked" then status = "unknown"
-                    elseif rd.status == "craftable" then status = "can"
-                    elseif rd.status == "station" then status = "station"
-                    elseif rd.status == "unlocked" then status = "miss" end
+                local status = "can"
+                if rd.status == "missing" then status = "miss"
+                elseif rd.status == "locked" then status = "unknown"
+                elseif rd.status == "craftable" then status = "can"
+                elseif rd.status == "station" then status = "station"
+                elseif rd.status == "unlocked" then status = "miss" end
 
-                    -- (a Build row short of skill carries that skill, in the danger color: rd.skillTag, the
-                    -- director's call 6, Nov 25 2026)
-                    rowData.tag = rd.stationTag or rd.skillTag
-                    rowData.tagDanger = (rd.stationTag == nil and rd.skillTag ~= nil) or nil
-                    rowData.name = name
-                    rowData.displayName = rd.entry.displayName
-                    rowData.iconTex = rd.entry.iconTex
-                    rowData.status = status
+                -- (a Build row short of skill carries that skill, in the danger color: rd.skillTag, the
+                -- director's call 6, Nov 25 2026)
+                rowData.tag = rd.stationTag or rd.skillTag
+                rowData.tagDanger = (rd.stationTag == nil and rd.skillTag ~= nil) or nil
+                rowData.name = name
+                rowData.displayName = rd.entry.displayName
+                rowData.iconTex = rd.entry.iconTex
+                rowData.status = status
 
-                    local isPinned = pinSet[name] or false
-                    local fc = freqCounts[name]
+                local isPinned = pinSet[name] or false
+                local fc = freqCounts[name]
 
-                    -- The row draws the controller's mark itself (under its words) when it is
-                    -- the focused one. Off-screen rows skip it (zone stamped, no draw); next
-                    -- frame's scroll-follow brings the row into view.
-                    rowOpts.focus = (focusedRow ~= nil and focusedRow == tostring(name)) or nil
+                -- The row draws the controller's mark itself (under its words) when it is
+                -- the focused one. Off-screen rows skip it (zone stamped, no draw); next
+                -- frame's scroll-follow brings the row into view.
+                rowOpts.focus = (focusedRow ~= nil and focusedRow == tostring(name)) or nil
 
-                    M.drawRecipeRow(panel, x, curY, contentW, rowData,
-                        isSelected, rowHover, isPinned, fc, rowIdx, rowOpts)
-                end
-
-                -- Click zones (readOnly: full row, no star) — stamped UNCONDITIONALLY.
-                zi = zi + 1
-                -- (the tables are kept from frame to frame; every field is set each frame all the same, so a kept
-                -- zone always says this frame's row)
-                local rz = zlist[zi]
-                if not rz then rz = { _scrolled = true }; zlist[zi] = rz end
-                rz.type, rz.id = "recipeRow", name
-                rz.x, rz.y, rz.w, rz.h = x, curY, config.readOnly and contentW or (contentW - T.px(18)), ROW_H
-                zones[#zones + 1] = rz
-                if not config.readOnly then
-                    zi = zi + 1
-                    local sz = zlist[zi]
-                    if not sz then sz = { _scrolled = true }; zlist[zi] = sz end
-                    sz.type, sz.id = "recipeStar", name
-                    sz.x, sz.y, sz.w, sz.h = x + contentW - T.px(18), curY, T.px(18), ROW_H
-                    zones[#zones + 1] = sz
-                end
-                curY = curY + ROW_H
+                M.drawRecipeRow(panel, x, curY, contentW, rowData,
+                    isSelected, rowHover, isPinned, fc, rowIdx, rowOpts)
             end
+            curY, rowIdx = secY + count * ROW_H, base + count
         end
     end
 
@@ -2926,13 +3238,6 @@ function CC.renderRecipeList(panel, x, y, w, h, state, config, data, playerObj)
     -- stay, being the way back to a full list.
     if #(state.filteredCache or {}) == 0 and (not state.allCollapsed or (sections[1] and sections[1].solo)) then
         M.drawEmptyLine(panel, x + T.px(6), curY + T.px(8), contentW - T.px(12), CC.emptyListText(state, config))
-    end
-
-    if not zreuse then
-        state._rowZoneCache = {
-            sections = sections, x = x, y0 = y - scrollOff, w = contentW, rowH = ROW_H,
-            hdrH = catHdrH, ro = config.readOnly and true or false, list = zlist,
-        }
     end
 
     panel:clearStencilRect()
@@ -3363,13 +3668,21 @@ end
 --- amount box read getPossibleCraftCount with the player's own picks); the band offered the
 --- automatic count, 5, then queued 3 with no word said (QA cb sweep, Nov 25 2026, C7).
 --- nil when nothing is chosen for the recipe.
-function CC.pickedCraftCount(playerObj, state, entry, bench, containers, surface, cap)
+--- run, stop (optional): each craft counted is a crafting logic made over everything in reach, so a batch of
+--- fifty is counted a part a frame. run: a table that carries the count to the next call; stop: the
+--- getTimestampMs() to leave off at. Returns nil, true while there is more to count. (Dec 22 2026)
+function CC.pickedCraftCount(playerObj, state, entry, bench, containers, surface, cap, run, stop)
     local picks = state and state.picks and entry and state.picks[entry.name]
     if not (picks and hasAny(picks)) then return nil end
-    local used, n = {}, 0
-    for i = 1, math.max(1, cap or 1) do
+    local used, n = run and run.used or {}, run and run.n or 0
+    local most = math.max(1, cap or 1)
+    for i = n + 1, most do
         if not CC.pickedCraftAction(playerObj, state, entry, bench, containers, used, surface) then break end
         n = i
+        if run and i < most and getTimestampMs() >= stop then
+            run.used, run.n = used, n
+            return nil, true
+        end
     end
     return n
 end
@@ -3478,6 +3791,15 @@ function CC.startPickedCraft(win, state)
         if HaloTextHelper and HaloTextHelper.addBadText then
             pcall(HaloTextHelper.addBadText, playerObj, getText("IGUI_CraftingWindow_Error_Inputs"))
         end
+        return true
+    end
+
+    -- a mod's refusal, as the usual start asks it (CC.addStartGuard)
+    for i = 1, #logics do if logics[i] and CC.guardRefuses(playerObj, logics[i]) then return true end end
+    if CC.startedByMod(win, playerObj, logics[1], #actions, name, state._countKey or "ZeD_CraftCounts") then
+        state.qty = 1
+        state.filterDirty = true
+        win["_craftContainerAt"], win["_craftTypeCache"] = nil, nil
         return true
     end
 
@@ -3615,9 +3937,16 @@ function CC.renderAltList(panel, x, y, w, h, state)
     if needsScroll then
         scrollOff = math.floor(scroll.scrollPos * math.max(0, totalH - h))
     end
+    -- (where this draw stamped the rows: CC.altFollow scrolls by it, and the window makes the stops again on it)
+    local ag = state._altGeo or {}
+    state._altGeo = ag
+    ag.y, ag.h, ag.total, ag.off = y, h, totalH, scrollOff
 
     local curY = y - scrollOff
     local rowIdx = 0
+    -- (only a row that reaches into the view is drawn: a tag's slot lists a hundred types and more, and each was
+    -- measured and drawn under the clip on every frame. Dec 22 2026)
+    local top, bottom = y - ROW_H, y + h
 
     local catHdrH = T.sp.catHdrH
 
@@ -3634,13 +3963,17 @@ function CC.renderAltList(panel, x, y, w, h, state)
         for _, alt in ipairs(owned) do
             rowIdx = rowIdx + 1
             -- the chosen mark and the controller's mark first, under the row's words
-            if state._pickOn then CC.stampAltPick(panel, state, alt, x, curY, contentW, ROW_H, y, h) end
-            M.drawAltRow(panel, x, curY, contentW, alt, true, rowIdx)
+            if curY > top and curY < bottom then
+                if state._pickOn then CC.stampAltPick(panel, state, alt, x, curY, contentW, ROW_H, y, h) end
+                M.drawAltRow(panel, x, curY, contentW, alt, true, rowIdx)
+            end
             curY = curY + ROW_H
             -- the chosen type's items (call 1)
             if pickedType and alt.fullType == pickedType and alt.items then
                 for n, it in ipairs(alt.items) do
-                    CC.drawAltItemRow(panel, state, it, n, x, curY, contentW, ROW_H, y, h)
+                    if curY > top and curY < bottom then
+                        CC.drawAltItemRow(panel, state, it, n, x, curY, contentW, ROW_H, y, h)
+                    end
                     curY = curY + ROW_H
                 end
             end
@@ -3654,7 +3987,7 @@ function CC.renderAltList(panel, x, y, w, h, state)
 
         for _, alt in ipairs(other) do
             rowIdx = rowIdx + 1
-            M.drawAltRow(panel, x, curY, contentW, alt, false, rowIdx)
+            if curY > top and curY < bottom then M.drawAltRow(panel, x, curY, contentW, alt, false, rowIdx) end
             curY = curY + ROW_H
         end
     end
@@ -3794,6 +4127,9 @@ function CC.renderCraftCard(panel, x, y, w, h, state, config, rd, playerObj)
         if type(skillLines) ~= "table" then skillLines = { needSkill } end
         chipH = chipH + T.px(4) + #skillLines * skillStep
     end
+    -- what other mods add to the game's recipe header, under the badges (ZeD_CraftExtras.lua)
+    local CX, extraY = ZeD.CraftExtras, chipH
+    if CX then chipH = chipH + CX.cardH(state, config, entry, playerObj, w) end
     local inputsH = ROW_H + #(rd.ingredients or {}) * ROW_H  -- header + rows
     -- The tool rows' notes, in the game's own words (the director's call 3, Nov 25 2026): what the
     -- game's input tooltip says of a tool or kept item (may damage it, may dull it, must be worn),
@@ -3827,11 +4163,16 @@ function CC.renderCraftCard(panel, x, y, w, h, state, config, rd, playerObj)
     end
     local outputsH = CC.outputsRepeatTitle(entry) and 0 or (ROW_H + #(entry.outputDefs or {}) * ROW_H)
     local actionH = 0   -- (the amount and Craft / Build live in the card's band, CC.renderBand)
+    -- a mod's crafting choices at the foot (ZeD_CraftOptions.lua: where finished things go, a home zone's)
+    local CO = ZeD.CraftOptions
+    local optsH = CO and CO.height(state, config, playerObj, w) or 0
     -- Learn info section height (readOnly + not accessible)
     local showLearnSection = config.readOnly and (not rd.learned or rd.hasSkill == false)
     local learnH = 0
     if showLearnSection then
-        learnH = ROW_H + #(rd.skills or {}) * ROW_H + T.px(8)
+        -- (what the draw below takes: the head, a row a skill, the magazine's row. That row was not counted, and the
+        -- last row of a long card could not be scrolled to. Dec 22 2026)
+        learnH = T.px(20) + #(rd.skills or {}) * ROW_H + (entry.needLearn and ROW_H or 0) + T.px(4)
     end
     -- Hand mode, station recipe: "Needs a Primitive Kiln" box with a USE button
     local stNeed = (not config.readOnly) and rd.stationNeed or nil
@@ -3865,7 +4206,18 @@ function CC.renderCraftCard(panel, x, y, w, h, state, config, rd, playerObj)
                 local st = ZeD.Stations.validate(playerObj)
                 if st and st.kind == "bench" then bench = st end
             end
-            if entry.needSurface and not bench and not CC.craftSurface(playerObj, entry, bench) then
+            -- (a table in reach is looked for once a second, not every frame the line shows: 25 squares' objects.
+            -- Kept on this window's state, for this recipe. QA's hunt c05-S2, Dec 22 2026)
+            local noTable = false
+            if entry.needSurface and not bench then
+                local t = getTimestampMs()
+                if state._surfFor ~= entry or t - state._surfAt >= 1000 then
+                    state._surfFor, state._surfAt = entry, t
+                    state._surfHas = CC.craftSurface(playerObj, entry, bench) ~= nil
+                end
+                noTable = not state._surfHas
+            end
+            if noTable then
                 lineText = ZeD.tr("UI_ZeD_Craft_NeedsSurface")
                 -- (until the key is in UI.json the plain words stand in)
                 if lineText == "UI_ZeD_Craft_NeedsSurface" then lineText = "Needs a table or counter nearby." end
@@ -3876,7 +4228,7 @@ function CC.renderCraftCard(panel, x, y, w, h, state, config, rd, playerObj)
     end
     local benchLine = lineText ~= nil
     local benchH = benchLine and (T.fontF2H + T.px(4)) or 0
-    local totalH = headerH + chipH + T.px(4) + needH + inputsH + benchH + T.px(4) + outputsH + learnH + actionH
+    local totalH = headerH + chipH + T.px(4) + needH + inputsH + benchH + T.px(4) + outputsH + learnH + optsH + actionH
 
     -- Scrollbar (for very long ingredient lists)
     local scrollW = T.sp.scrollbarW
@@ -3900,6 +4252,11 @@ function CC.renderCraftCard(panel, x, y, w, h, state, config, rd, playerObj)
     if needsScroll then
         scrollOff = math.floor(scroll.scrollPos * math.max(0, (totalH - actionH) - availH))
     end
+    -- (the part of the card on screen: a press outside it is not the card's, and a controller stop scrolls into it)
+    local cg = state._cardGeo or {}
+    state._cardGeo = cg
+    cg.y, cg.h, cg.total = y, availH, totalH - actionH
+    cg.x, cg.w, cg.off = x, contentW, scrollOff   -- (off: the scroll the card's zones were stamped at)
 
     local curY = y - scrollOff
 
@@ -3986,6 +4343,8 @@ function CC.renderCraftCard(panel, x, y, w, h, state, config, rd, playerObj)
     if (not stNeed) and rd.boundShort then
         A.drawBadge(panel, rd.boundShort, chipX, curY, nil)
     end
+
+    if CX and chipH > extraY then CX.drawCard(panel, x, curY + extraY, state, config) end
 
     curY = curY + chipH + T.px(4)
 
@@ -4112,8 +4471,14 @@ function CC.renderCraftCard(panel, x, y, w, h, state, config, rd, playerObj)
             }
             local isSlotSelected = (state.altSlotName == ing.name and state.altSlotIdx == idx)
             local slotHover = mx >= x and mx < x + contentW and my >= curY and my < curY + ROW_H
+            -- (one named as another above it has a stop of its own: with one id for both, both had the mark and Down
+            -- could turn back at the second. Dec 22 2026)
+            local sid = tostring(ing.name)
+            if (ing.altCount or 0) > 0 then
+                for j = 1, idx - 1 do if rd.ingredients[j].name == ing.name then sid = sid .. "#" .. idx; break end end
+            end
             -- the controller's mark on a slot that opens its alternatives, under the row's words
-            if (ing.altCount or 0) > 0 and state._gpFocusedId == (pfx .. ":slotAlt:" .. tostring(ing.name)) then
+            if (ing.altCount or 0) > 0 and state._gpFocusedId == (pfx .. ":slotAlt:" .. sid) then
                 ZeD.Focus.mark(panel, x, curY, contentW, ROW_H)
             end
 
@@ -4122,7 +4487,7 @@ function CC.renderCraftCard(panel, x, y, w, h, state, config, rd, playerObj)
             -- Click zone for slots with alts
             if (ing.altCount or 0) > 0 then
                 zones[#zones + 1] = {
-                    type = "slotAlt", id = ing.name, idx = idx,
+                    type = "slotAlt", id = ing.name, sid = sid, idx = idx,
                     x = x, y = curY, w = contentW, h = ROW_H,
                     _scrolled = true,
                     inputDef = ing,
@@ -4183,6 +4548,7 @@ function CC.renderCraftCard(panel, x, y, w, h, state, config, rd, playerObj)
             end
         end
     end
+    if optsH > 0 then CO.draw(panel, x, curY, contentW, state, mx, my) end
 
     panel:clearStencilRect()
 
@@ -4192,6 +4558,37 @@ function CC.renderCraftCard(panel, x, y, w, h, state, config, rd, playerObj)
     end
 
     return h
+end
+
+--- Scrolls the recipe card just enough that a controller stop on it is in view.
+function CC.cardFollow(state, el)
+    local g, sc = state._cardGeo, state.cardScroll
+    if not (g and sc and el and el.y) or g.total <= g.h then return end
+    local span = g.total - g.h
+    local old = math.floor(sc.scrollPos * span)
+    local off = old
+    if el.y < g.y then off = old - (g.y - el.y)
+    elseif el.y + el.h > g.y + g.h then off = old + (el.y + el.h - g.y - g.h) end
+    off = math.max(0, math.min(span, off))
+    if off ~= old then sc:setScrollPos((off + 0.5) / span) end
+end
+
+--- Scrolls the alternatives list so that a controller stop on it and the row past it are in view: only a row in view
+--- has a stop, so without the next one Down left the list at its foot. (Dec 22 2026)
+function CC.altFollow(state, el)
+    local g, sc = state._altGeo, state.altScroll
+    if not (g and sc and el and el.y) or g.total <= g.h then return end
+    -- (its place in the last draw, which g.off belongs to; the stop itself may be a frame older)
+    local ey, eh = el.y, el.h
+    for _, z in ipairs(state.zones or {}) do
+        if z.type == el.craftKind and z.id == el.altId then ey = z.y; break end
+    end
+    local span = g.total - g.h
+    local off = g.off
+    if ey - eh < g.y then off = off - (g.y - (ey - eh))
+    elseif ey + eh * 2 > g.y + g.h then off = off + (ey + eh * 2 - g.y - g.h) end
+    off = math.max(0, math.min(span, off))
+    if off ~= math.floor(sc.scrollPos * span) then sc:setScrollPos((off + 0.5) / span) end
 end
 
 -- The craft card's progress band (the director's call 2, Nov 25 2026): while a craft ZeD queued for
@@ -4303,6 +4700,7 @@ function CC.render(panel, win, x, y, w, h, state, config, data)
 
     -- Reset click zones each frame
     state.zones = {}
+    state._cardGeo, state._optBox = nil, nil
 
     -- Filter + sort (cached — only rebuild when dirty); the card follows the list
     -- (QA B10-4) The open recipe's row keeps its place on screen across the re-sort: note its offset from the
@@ -4392,6 +4790,10 @@ function CC.render(panel, win, x, y, w, h, state, config, data)
     -- 2026, the half card's pictures).
     local stacked = (splitFrac > 0) and w < T.px(CC.PANE_W_SPLIT) * 2
     if stacked then listW, cardW = 0, w end
+    -- (choosing an alternative there: the list takes the card's place, its strip's Back returns to the card. With no
+    -- width it was never drawn, so nothing could be chosen. Dec 22 2026)
+    if stacked and state.altSlotName then listW, cardW = w, 0 end
+    state._stacked = stacked   -- (CC.onMouseWheel: which pane the wheel is over)
 
     -- Left pane: recipe list or alt list
     if listW > 0 then
@@ -4459,6 +4861,7 @@ function CC.render(panel, win, x, y, w, h, state, config, data)
     -- the lists drawn this frame tell ZeD.Popups they are open (a press outside, the tab hidden, an action or a
     -- walk shuts them; the director, Nov 23 2026)
     CC.popupsShown(panel, win, state, config)
+    if state._optOpen then ZeD.CraftOptions.drawList(panel, win, state, y, y + h) end
 
     -- Station dropdown overlay (crafting)
     if config.stations and ZeD.Stations then
@@ -4623,6 +5026,8 @@ end
 -- CLICK DISPATCHER — called from tab wrapper's onClick
 -- ============================================================================
 
+local CARD_ROWS = { cardSection = true, slotAlt = true, modBtn = true, stationUse = true, detailIcon = true, modOpt = true, modOptHead = true }
+
 --- A press at (x, y). An open list or select takes every press; otherwise the
 --- zone under it acts. True when something took the press.
 function CC.onClick(state, config, win, x, y, playerObj)
@@ -4675,6 +5080,7 @@ function CC.onClick(state, config, win, x, y, playerObj)
         CC.closePopMenu(state, kind)
         return true
     end
+    if state._optOpen then return ZeD.CraftOptions.listClick(state, x, y) end
 
     local zones = state.zones or {}
 
@@ -4688,6 +5094,13 @@ function CC.onClick(state, config, win, x, y, playerObj)
         local zt = zone.type
         local hidden = lg and (zt == "recipeRow" or zt == "recipeStar" or zt == "sectionHeader")
             and (y < lg.viewY or y >= lg.viewY + lg.viewH)
+        -- (the same for the card's rows scrolled under the band or the header)
+        local cg = CARD_ROWS[zt] and state._cardGeo
+        if cg and (y < cg.y or y >= cg.y + cg.h) then hidden = true end
+        -- (and for the alternatives: on the half card they lie over Craft, and a press on it chose the row the band
+        -- hides. Dec 22 2026)
+        local ag = (zt == "altPick" or zt == "altItem") and state._altGeo
+        if ag and (y < ag.y or y >= ag.y + ag.h) then hidden = true end
         if not hidden and x >= zone.x and x < zone.x + zone.w and y >= zone.y and y < zone.y + zone.h then
 
             if zone.type == "detailIcon" then
@@ -4745,6 +5158,18 @@ function CC.onClick(state, config, win, x, y, playerObj)
                 if ZeD.Stations and playerObj and zone.station then
                     ZeD.Stations.bind(playerObj, zone.station)
                 end
+                return true
+
+            elseif zone.type == "modBtn" then
+                ZeD.CraftExtras.press(zone.btn)
+                return true
+
+            elseif zone.type == "modOpt" then
+                ZeD.CraftOptions.press(state, zone)
+                return true
+
+            elseif zone.type == "modOptHead" then
+                ZeD.CraftOptions.fold(state, zone.id)
                 return true
 
             elseif zone.type == "altStrip_back" then
@@ -4819,7 +5244,12 @@ end
 
 --- True when the right-click pinned or unpinned a recipe row.
 function CC.onRightClick(state, config, win, x, y)
+    -- (an open list has nothing to pin, nor does a row scrolled out of the list's view, as in CC.onClick: a
+    -- right-click on the Sort box pinned the recipe hidden under it. Dec 22 2026)
+    if anyOpen(state) or state._optOpen then return false end
     local zones = state.zones or {}
+    local lg = state._listGeo
+    if lg and (y < lg.viewY or y >= lg.viewY + lg.viewH) then return false end
 
     for _, zone in ipairs(zones) do
         if zone.type == "recipeRow" then
@@ -4849,6 +5279,7 @@ function CC.onMouseWheel(state, del, x, y, panelX, panelW)
         return true
     end
     if state.sortMenuOpen or state.showMenuOpen then return true end
+    if state._optOpen then ZeD.CraftOptions.wheel(state, del); return true end
     -- the one amount box (a band short of room): the wheel steps it, up for more; only
     -- while the band drew it in the last 250 ms
     local qb = state._qtyBox
@@ -4868,9 +5299,11 @@ function CC.onMouseWheel(state, del, x, y, panelX, panelW)
     end
 
     -- Determine which scroll area the mouse is over
-    -- Left half = recipe/alt list, right half = card
+    -- Left half = recipe/alt list, right half = card; the half card's stacked view is all the one or the other
     local midX = panelX + T.px(CC.PANE_W_SPLIT)
-    if state.splitFrac > 0 and x >= midX then
+    local overCard = x >= midX
+    if state._stacked then overCard = not state.altSlotName end
+    if state.splitFrac > 0 and overCard then
         state.cardScroll:handleMouseWheel(del)
     elseif state.altSlotName then
         state.altScroll:handleMouseWheel(del)
@@ -5039,6 +5472,7 @@ function CC.buildFocusables(win, state, prefix, pinKey, startAction)
     if state.showMenuOpen and state._showMenuZones then
         return popRowFocusables(state, prefix, "show")
     end
+    if state._optOpen and state._optGeo then return ZeD.CraftOptions.listStops(state) end
 
     local zones = state.zones or {}
     local elements = {}
@@ -5046,7 +5480,9 @@ function CC.buildFocusables(win, state, prefix, pinKey, startAction)
     -- frame, and there can be a thousand rows: each element (with its id
     -- string and closures) is made once and only its box is updated after.
     local fc = state._focusCache
-    if not fc or fc.prefix ~= prefix or fc.pinKey ~= pinKey or fc.made > 4000 then
+    -- (dropped when it holds twice what the list shows: a list longer than 4,000 with every mod's recipes was
+    -- made over at each step of the pad. QA's hunt c05-S1, Dec 22 2026)
+    if not fc or fc.prefix ~= prefix or fc.pinKey ~= pinKey or fc.made > math.max(4000, 2 * #zones) then
         fc = { prefix = prefix, pinKey = pinKey, rows = {}, sections = {}, made = 0 }
         state._focusCache = fc
     end
@@ -5142,7 +5578,7 @@ function CC.buildFocusables(win, state, prefix, pinKey, startAction)
                 x = z.x, y = z.y, w = z.w, h = z.h,
                 id = prefix .. ":icon",
                 craftKind = "icon",
-                onFocus = function(w, el) end,
+                onFocus = function(w, el) CC.cardFollow(state, el) end,
                 onActivate = function(w, el) CC.openPreview(w, state, w._playerObj) end,
             }
         elseif z.type == "sortMenu" or z.type == "showMenu" then
@@ -5175,13 +5611,24 @@ function CC.buildFocusables(win, state, prefix, pinKey, startAction)
                 id = prefix .. ":stUse",
                 craftKind = "stUse",
                 station = z.station,
-                onFocus = function(w, el) end,
+                onFocus = function(w, el) CC.cardFollow(state, el) end,
                 onActivate = function(w, el)
                     if ZeD.Stations and w._playerObj and el.station then
                         ZeD.Stations.bind(w._playerObj, el.station)
                     end
                 end,
             }
+        elseif z.type == "modBtn" then
+            elements[#elements + 1] = {
+                x = z.x, y = z.y, w = z.w, h = z.h,
+                id = prefix .. ":modBtn:" .. tostring(z.id),
+                craftKind = "modBtn",
+                modBtn = z.btn,
+                onFocus = function(w, el) CC.cardFollow(state, el) end,
+                onActivate = function(w, el) ZeD.CraftExtras.press(el.modBtn) end,
+            }
+        elseif z.type == "modOpt" or z.type == "modOptHead" then
+            elements[#elements + 1] = ZeD.CraftOptions.stop(state, z, CC.cardFollow)
         elseif z.type == "catDropdown" then
             elements[#elements + 1] = {
                 x = z.x, y = z.y, w = z.w, h = z.h,
@@ -5202,7 +5649,7 @@ function CC.buildFocusables(win, state, prefix, pinKey, startAction)
                 craftKind = "cardSection",
                 journalKind = (prefix == "jrecipe") and "jrecipeCardSection" or nil,
                 cardSectionId = z.id,
-                onFocus = function(w, el) end,
+                onFocus = function(w, el) CC.cardFollow(state, el) end,
                 -- A toggles expand/collapse, as the mouse click on the header does
                 onActivate = function(w, el)
                     if el.cardSectionId == "req" then state.reqCollapsed = not state.reqCollapsed
@@ -5215,12 +5662,12 @@ function CC.buildFocusables(win, state, prefix, pinKey, startAction)
             -- lives at win._<prefix>Containers, set up by CC.gatherDetail.
             elements[#elements + 1] = {
                 x = z.x, y = z.y, w = z.w, h = z.h,
-                id = prefix .. ":slotAlt:" .. tostring(z.id),
+                id = prefix .. ":slotAlt:" .. tostring(z.sid or z.id),
                 craftKind = "slotAlt",
                 slotName = z.id,
                 slotIdx = z.idx,
                 inputDef = z.inputDef,
-                onFocus = function(w, el) end,
+                onFocus = function(w, el) CC.cardFollow(state, el) end,
                 onActivate = function(w, el)
                     local containers = w["_" .. prefix .. "Containers"]
                     if containers and el.inputDef then
@@ -5235,8 +5682,8 @@ function CC.buildFocusables(win, state, prefix, pinKey, startAction)
                 x = z.x, y = z.y, w = z.w, h = z.h,
                 id = prefix .. ":altPick:" .. tostring(z.id),
                 craftKind = "altPick",
-                fullType = z.id,
-                onFocus = function(w, el) end,
+                fullType = z.id, altId = z.id,
+                onFocus = function(w, el) CC.altFollow(state, el) end,
                 onActivate = function(w, el)
                     CC.togglePick(state, state.selected, state.altSlotIdx, el.fullType)
                 end,
@@ -5247,8 +5694,8 @@ function CC.buildFocusables(win, state, prefix, pinKey, startAction)
                 x = z.x, y = z.y, w = z.w, h = z.h,
                 id = prefix .. ":altItem:" .. tostring(z.id),
                 craftKind = "altItem",
-                item = z.item,
-                onFocus = function(w, el) end,
+                item = z.item, altId = z.id,
+                onFocus = function(w, el) CC.altFollow(state, el) end,
                 onActivate = function(w, el)
                     CC.toggleItemPick(state, state.selected, state.altSlotIdx, el.item)
                 end,
@@ -5389,6 +5836,23 @@ function CC.buildFocusables(win, state, prefix, pinKey, startAction)
             end,
         })
     end
+    -- the half card: the alternatives take the card's place and give it back, and the stop pressed goes with it. The
+    -- focus goes to the first alternative and then back to its ingredient, not to the stop that has its number now,
+    -- which could be Craft. (Dec 22 2026)
+    if state._stacked or state._padAltIdx then
+        local inAlts, first, slot = false, nil, nil
+        for i, e in ipairs(elements) do
+            local k = e.craftKind
+            if k == "altBack" then inAlts, first = true, first or i
+            elseif k == "altPick" and not (first and elements[first].craftKind == k) then first = i
+            elseif k == "slotAlt" and e.slotIdx == state._padAltIdx then slot = i end
+        end
+        if inAlts and state._stacked and state.altSlotIdx and state._padAltIdx ~= state.altSlotIdx then
+            state._padAltIdx, elements._focusIdx = state.altSlotIdx, first
+        elseif not inAlts and state._padAltIdx then
+            state._padAltIdx, elements._focusIdx = nil, slot
+        end
+    end
     -- a list or a select has just shut: the controller comes back to the box that opened it
     if state._gpReturnTo then
         local want = prefix .. ":" .. state._gpReturnTo
@@ -5412,7 +5876,41 @@ function CC.buildFocusables(win, state, prefix, pinKey, startAction)
         end
     end
     if ZeD.Stations then ZeD.Stations.addLeaveCancel(elements, win, prefix) end
+    if CC.cardStopsInView then CC.cardStopsInView(state, elements) end   -- (defined below; sims load this function alone)
     return elements
+end
+
+-- The card's stops scrolled out of its view (QA, Dec 14 2026: Down from Outputs went to Craft, never the Output list
+-- under it, then climbed back up the card). The controller moves by where stops are on the screen, and a stop below
+-- the card's view lay past the Craft button in the foot. Each one out of view, or cut by its edge, now stands just
+-- outside that edge, a line high, in the card's order and one under the other, so the next one down (or up) is the
+-- first taken; landing on it scrolls it into view from its real place (CC.cardFollow), and the stops are built again
+-- where they now are. (Dec 22 2026: they all stood on one line at their own widths, so the pick went by column and
+-- skipped rows, and a row the edge cut reached under Craft and was taken first from there.)
+local CARD_STOPS = { cardSection = true, slotAlt = true, modBtn = true, stUse = true, icon = true, modOpt = true, modOptHead = true }
+function CC.cardStopsInView(state, elements)
+    local cg = state and state.selected and state._cardGeo
+    if not (cg and cg.y and cg.h and cg.h > 0) then return end
+    local top, bottom = cg.y, cg.y + cg.h
+    local above, below = {}, {}
+    for _, e in ipairs(elements) do
+        if CARD_STOPS[e.craftKind] and type(e.y) == "number" and (e.y < top or e.y + (e.h or 0) > bottom) then
+            local list = (e.y < top) and above or below
+            list[#list + 1] = e
+        end
+    end
+    -- one column inside a 2 px line: the gap alone decides
+    local function stand(list, y0)
+        for i, e in ipairs(list) do
+            local real = { x = e.x, y = e.y, w = e.w, h = e.h }
+            local onFocus = e.onFocus
+            if onFocus then e.onFocus = function(w, _) return onFocus(w, real) end end
+            e.x, e.w = cg.x or e.x, cg.w or e.w
+            e.y, e.h = y0 + (i - 1) / #list, 1
+        end
+    end
+    stand(above, top - 2)
+    stand(below, bottom)
 end
 
 --- The pad's B on the Craft tab while a card is open (C13): leaves the alternatives, else shuts

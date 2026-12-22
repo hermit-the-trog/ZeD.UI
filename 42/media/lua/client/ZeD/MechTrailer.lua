@@ -181,10 +181,31 @@ local function palette(T)
              cb(T.accent, T.info, 0.5), T.textDim }
 end
 
+-- the trailer still holds the animals the kept models were made for, in the same order
+local function sameAnimals(ms, v)
+    local list = call(v, "getAnimals")
+    if not list then return #ms == 0 end
+    if list:size() ~= #ms then return false end
+    for i = 1, #ms do
+        if list:get(i - 1) ~= ms[i].a then return false end
+    end
+    return true
+end
+
 -- Once per frame, before the page draws: the animals, their colours and the
 -- space each kind takes (s.trModels / s.trColors / s.trGroups)
+-- (Dec 22 2026, QA's hunt c13-S1: each frame asked every animal a dozen things and looked every item in both
+-- containers over. They are read four times a second, as the car's parts are, and at once when an animal comes or goes
+-- or an action ends; s.trBoxes holds the containers' readings for as long.)
+local MODELS_MS = 250
 function TR.prepare(s, v, chr)
     local T = ZeD.T
+    local t = H().now()
+    local k = s.trKept
+    if k and k.vid == v:getId() and k.chr == chr and t - k.t < MODELS_MS and k.accent == T.accent and k.text == T.text
+        and k.base == ZeD.currentBase and k.parts == (s.partsCache and s.partsCache.models) and sameAnimals(s.trModels, v) then return end
+    s.trKept = nil   -- (set at the end: an animal that fails to read is read again on the next frame)
+    s.trBoxes = {}
     local pal = palette(T)
     local ms, colors, groups, byType = {}, {}, {}, {}
     for _, a in ipairs(animalsOf(v)) do
@@ -200,6 +221,8 @@ function TR.prepare(s, v, chr)
         g.size = g.size + m.size
     end
     s.trModels, s.trColors, s.trGroups = ms, colors, groups
+    s.trKept = { vid = v:getId(), chr = chr, t = t, accent = T.accent, text = T.text, base = ZeD.currentBase,
+                 parts = s.partsCache and s.partsCache.models }   -- (the parts' list is dropped after every action: new, so are these)
 end
 
 -- Portrait for an animal, or for a carcass from what it was (its mod data)
@@ -623,7 +646,12 @@ end
 -- Returns the row's height, 0 when the trailer has no such container.
 local function containerRow(panel, s, sx, yy, sw, v, chr, partId, label, open, eggs)
     local part = v:getPartById(partId)
-    local info = containerInfo(part, chr)
+    local box = s.trBoxes and s.trBoxes[partId]
+    if not box then
+        box = { info = containerInfo(part, chr) }
+        if s.trBoxes then s.trBoxes[partId] = box end
+    end
+    local info = box.info
     if not info then return 0 end
     local T, TM, A = ZeD.T, ZeD.TM, ZeD.Atoms
     local srh = srowH()
@@ -770,7 +798,7 @@ function TR.drawSummary(panel, win, s, sx, sy, sw, v, chr, inspected)
     if ZeD.ExtrasCards then yy = yy + ZeD.ExtrasCards.statRow(panel, sx, yy, sw, v) end
     if inspected then
         local h = H()
-        local ov = h.overallCond(v)
+        local ov = h.overallCond(v, s)
         yy = yy + ZeD.Molecules.drawStatRowDot(panel, sx, yy, sw, ZeD.tr("UI_ZeD_Veh_Overall"), tostring(ov) .. "%", statusColor(T, ov))
     end
     return yy
@@ -821,7 +849,8 @@ local function drawAnimalRow(panel, win, s, x, y, w, m, idx, clip, hovered)
     local ink = onFocus and T.textOnFocus or T.text
     local inkDim = onFocus and T.textOnFocus or T.textDim
     local ps = T.px(PORT_SZ)
-    local tex = portraitOf(m.a)
+    if m.port == nil then m.port = portraitOf(m.a) or false end
+    local tex = m.port or nil
     if tex then
         panel:drawTextureScaledAspect(tex, x + pad, y + math.floor((rh - ps) / 2), ps, ps, m.dead and 0.45 or 0.95, 1, 1, 1)
     end

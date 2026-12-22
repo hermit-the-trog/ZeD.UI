@@ -341,8 +341,10 @@ ZeD.ObjectCardPower = { def = { resolve = function() return nil end } }
 ZeD.ObjectCardFire = { def = { resolve = function() return nil end } }
 ZeD.Rtv = { plateId = function(dev) return dev and dev._rtv and "tv_black" or nil end }
 ISWorldObjectContextMenu = { getMoveableDisplayName = function(o) return "Machine" end }
+JoypadButton = { A = "A", B = "B", X = "X", Y = "Y", LeftBump = "LB", RightBump = "RB" }
+CharacterJoypadButtonBinding = { Interact = { getJoypadButton = function() return JoypadButton.A end } }
 ISButtonPrompt = { cmdToggleStove = function() end, testInteractButtonAction = function(self, dir) end,
-    setAPrompt = function(self, s, f, a) self.aPrompt, self.aFunc, self.aParams = s, f, { a } end }
+    setButtonBindingPrompt = function(self, _, s, f, a) self.aPrompt, self.aFunc, self.aParams = s, f, { a } end }   -- (Interact on A)
 ISObjectClickHandler = { doClick = function(o) OPEN_CALLS[#OPEN_CALLS + 1] = "vanilla" end }
 do
     local src = readFile(Z .. "FacePop.lua")

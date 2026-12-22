@@ -369,32 +369,54 @@ end
 -- the controller's A at a machine: the Interact prompt names it (Close when it shows that machine) and opens it. It
 -- takes only an empty prompt: the oven's own Turn on / off stays the game's and only turns the stove on or off
 -- (the director's KISS #58 pick, over punch list 208's "Turn on opens the panel")
+-- (Dec 22 2026, QA's hunt c07-S1: the game asks 56 to 112 times a frame, once or twice for each of its 28 bindings.
+-- "No machine here" is kept for a tenth of a second for each way he can face, on his square; a move or a turn asks again.)
+local NONE_MS = 100
+local function machineOn(sq)
+    local objs = sq:getObjects()
+    for i = 0, objs:size() - 1 do
+        local o = objs:get(i)
+        if isMachine(o) then return o end
+    end
+    return nil
+end
+-- the prompt on the button Interact is bound to, or nil (the bindings editor can move it off A)
+local function interactPrompt(bp)
+    local b = CharacterJoypadButtonBinding.Interact:getJoypadButton()
+    if b == JoypadButton.X then return bp.xPrompt end
+    if b == JoypadButton.Y then return bp.yPrompt end
+    if b == JoypadButton.B then return bp.bPrompt end
+    if b == JoypadButton.LeftBump then return bp.lbPrompt end
+    if b == JoypadButton.RightBump then return bp.rbPrompt end
+    return bp.aPrompt
+end
 function FP.padPrompt(bp, dir)
-    if not FP.on() then return end
-    local P0 = ISButtonPrompt
     if bp.aPrompt ~= nil then return end
     local p = getSpecificPlayer(bp.player)
-    if not p or p:getVehicle() then return end
+    if not p then return end
     local sq1 = p:getCurrentSquare()
-    local sq2 = sq1 and dir and sq1:getAdjacentSquare(dir)
-    for _, sq in ipairs({ sq2 or false, sq1 or false }) do
-        if sq and (sq == sq1 or not sq1:isSomethingTo(sq)) then
-            local objs = sq:getObjects()
-            for i = 0, objs:size() - 1 do
-                local o = objs:get(i)
-                if isMachine(o) then
-                    local label
-                    if TF.showingObj(bp.player, o) then label = ZeD.tr("UI_ZeD_Close")
-                    else
-                        local ok, n = pcall(ISWorldObjectContextMenu.getMoveableDisplayName, o)
-                        label = (ok and n and n ~= "") and n or ZeD.tr("UI_ZeD_Prompt_Use")
-                    end
-                    bp:setAPrompt(label, P0.zedFacePop, o)
-                    return
-                end
-            end
-        end
+    if not sq1 then return end
+    local kept = bp._zedNone
+    if not kept then kept = {}; bp._zedNone = kept end
+    local key = dir or "here"
+    local none, t = kept[key], now()
+    if none and none.sq == sq1 and t < none.till and t >= none.till - NONE_MS then return end
+    if interactPrompt(bp) ~= nil then return end   -- (the game's own Turn on, on another button: QA's hunt c07-B5)
+    if not FP.on() or p:getVehicle() then return end
+    local sq2 = dir and sq1:getAdjacentSquare(dir)
+    local o = sq2 and (sq2 == sq1 or not sq1:isSomethingTo(sq2)) and machineOn(sq2) or machineOn(sq1)
+    if not o then
+        if not none then none = {}; kept[key] = none end
+        none.sq, none.till = sq1, t + NONE_MS
+        return
     end
+    local label
+    if TF.showingObj(bp.player, o) then label = ZeD.tr("UI_ZeD_Close")
+    else
+        local ok, n = pcall(ISWorldObjectContextMenu.getMoveableDisplayName, o)
+        label = (ok and n and n ~= "") and n or ZeD.tr("UI_ZeD_Prompt_Use")
+    end
+    bp:setButtonBindingPrompt(CharacterJoypadButtonBinding.Interact, label, ISButtonPrompt.zedFacePop, o)
 end
 
 -- the hooks, once each (_zed flags: a Lua reload never wraps a wrapper); the world click handler lives in the game's
