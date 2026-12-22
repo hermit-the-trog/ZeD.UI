@@ -419,13 +419,14 @@ each("EquipmentTab.lua", function(which, s)
     -- the scroll: 40 rows of 20 in a view of 200, the map a frame late as in the tab
     local body = "return function(win, scroll, needsScroll, totalH, scrollH, scrollY, T)\n"
         .. between(s, "    -- Gamepad scroll-follow", "    local scrollOff = 0\n") .. "\nend"
-    local follow = load("follow", body, {})()
+    local pad = false   -- (the controller's marks show: the tab's own eqFocus)
+    local follow = load("follow", body, { eqFocus = function(w, id) return pad and id ~= nil and w._gpFocusedEquipSlot == id and w or nil end })()
     local scroll = { scrollPos = 0 }
     function scroll:setScrollPos(p) self.scrollPos = math.max(0, math.min(1, p)) end
-    local win = {}
+    local win, tall = {}, 800
     local function frame()
-        follow(win, scroll, true, 800, 200, 0, { rowH = 20 })
-        local off = math.floor(scroll.scrollPos * 600 + 0.0001)
+        follow(win, scroll, true, tall, 200, 0, { rowH = 20 })
+        local off = math.floor(scroll.scrollPos * (tall - 200) + 0.0001)
         for i = 1, 40 do win._equipSlotYMap["r" .. i] = (i - 1) * 20 - off end
         if win._equipSlotHMap then win._equipSlotHMap.r30 = 34 end
         return off
@@ -444,6 +445,18 @@ each("EquipmentTab.lua", function(which, s)
     win._gpFocusedEquipSlot = "__disclosure"; frame(); scroll:setScrollPos(0); frame()
     win._gpFocusedEquipSlot = "r30"; frame(); frame(); at = frame()
     check("EQUIP " .. which .. ": back from the heading to the same row follows", at >= 400, at)
+    -- a heading at the top of the view, and its group opened below it by the controller
+    pad = true
+    win._gpFocusedEquipSlot = "r1"; frame(); frame()
+    scroll:setScrollPos(1); frame(); win._gpFocusedEquipSlot = "r16"; frame(); frame()
+    tall = 960
+    frame(); frame(); at = frame()
+    check("EQUIP " .. which .. ": the heading the controller opens stays in view", at <= 300 and at + 200 >= 320, at)
+    -- the pointer in use: wheeled away from the focused row, a group that opens does not pull the view back to it
+    pad = false
+    scroll:setScrollPos(0); frame(); tall = 1000
+    frame(); frame(); at = frame()
+    fault(which, "EQUIP under the pointer the view stays when a group opens", at == 0, at)
 end)
 each("EquipDoll.lua", function(which, s)
     local env = { require = noop, ZeD = {} }

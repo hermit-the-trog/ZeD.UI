@@ -2041,6 +2041,12 @@ function ZeD.EquipmentTab.render(panel, win, x, y, w, h)
             end
         end
     end
+    -- (a group the controller opens or folds changes the height the scroll is a share of, and the heading just pressed
+    -- slid out of view: its row is brought in again on the next frame, which has its new place. Dec 22 2026, c06-B3)
+    if totalH ~= win._equipPinH then
+        if win._equipPinH and eqFocus(win, foc) then win._lastPinnedEquipFoc = nil end
+        win._equipPinH = totalH
+    end
     -- Fresh map for this frame's stamps (cleared each frame so stale rows don't linger)
     win._equipSlotYMap = {}
     win._equipSlotHMap = win._equipSlotHMap or {}   -- (only the stops higher than a row; read beside a fresh y)
