@@ -5143,7 +5143,37 @@ function ZeD.InventoryRenderer.carWindowShut(playerObj)
     return shut
 end
 
-ZeD.InventoryRenderer.renderItemList            = renderItemList
+--- The windows' one list. One column left of several (main taken off beside it) is drawn by it too, while the clicks,
+-- the wheel and the bar go to that column's state: the list drew from the panel's, still the closed column's, so a
+-- heading, a category, a stack's arrow, the wheel and the bar did nothing over it. It draws from its column, as two do.
+-- (Dec 22 2026, beside c09-B1)
+function ZeD.InventoryRenderer.renderItemList(self)
+    local cs = self._colStates
+    cs = cs and #cs == 1 and cs[1] or nil
+    if not cs or cs.inventory == nil or cs.inventory ~= self._inventory then return renderItemList(self) end
+    -- (what was put on the panel since the last frame goes to the column first, as at renderMultiColumnContent's top)
+    local pad = JoypadState and JoypadState.players and JoypadState.players[ZeD.playerNumOf(self) + 1]
+    if pad or self._selectedItems ~= self._mcSel then cs.selectedItems = self._selectedItems end
+    if pad or self._lastClickedItem ~= self._mcLast then cs.lastClickedItem = self._lastClickedItem end
+    if not cs.wasDrawn or self._sortCol ~= self._mcSortCol or self._sortAsc ~= self._mcSortAsc then
+        cs.sortCol, cs.sortAsc = self._sortCol, self._sortAsc
+    end
+    -- (opened from the one list, not from columns: its place, its folded categories and its open stacks go with it)
+    if not cs.wasDrawn then
+        cs.scroll, cs.collapsedGroups, cs.expandedStacks = self._scroll, self._collapsedGroups, self._expandedStacks
+    end
+    cs.expandedStacks = cs.expandedStacks or {}
+    cs.renderX, cs.renderW = 0, self:getWidth()
+    self._selectedItems, self._lastClickedItem = cs.selectedItems, cs.lastClickedItem
+    self._sortCol, self._sortAsc = cs.sortCol, cs.sortAsc
+    self._scroll, self._collapsedGroups, self._expandedStacks = cs.scroll, cs.collapsedGroups, cs.expandedStacks
+    renderItemList(self)
+    cs.flatItems, cs.stacks, cs.childParent, cs.openHeads = self._flatItems, self._stacks, self._childParent, self._openHeads
+    cs.catHeads, cs.catGroups = self._headCats or (self._useGroups and self._catOrder) or nil, self._stackedGroups
+    cs.sortCol, cs.sortAsc, cs.lastClickedItem = self._sortCol, self._sortAsc, self._lastClickedItem
+    cs.wasDrawn, self._mcSortCol, self._mcSortAsc = true, cs.sortCol, cs.sortAsc
+    self._mcSel, self._mcLast = self._selectedItems, self._lastClickedItem
+end
 ZeD.InventoryRenderer.renderMultiColumnContent   = renderMultiColumnContent
 ZeD.InventoryRenderer.makeSorter                 = makeSorter
 ZeD.InventoryRenderer.SORT_COLS                  = SORT_COLS

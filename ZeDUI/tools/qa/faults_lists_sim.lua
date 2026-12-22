@@ -9,6 +9,8 @@
 --   PICKS    c09-B3, B4: a click in one column leaves the last column's picks; the card reads the clicked row; the
 --            picked line counts a closed stack's every thing in either column, and a pad's row; the pad keeps its one table;
 --            rows sent on by the arrow between columns are picked no more
+--   ONE      one column left of several (main taken off beside it), drawn by the one list: a heading, a stack's arrow and the
+--            bar act on it, its sort and its picks are its own; opened from the one list it keeps that list's sort
 --   BARS     c24-B1, B2: a scroll bar let go outside the list lets go; each column's thumb drags its own list
 --   STRIP    c24-B3: a bag dragged on a strip sorted by weight or type stays where it was put
 --   YKEY     c24-B5: a prompt a player's own layout puts on Y runs; the game's inventory and loot do not
@@ -162,6 +164,9 @@ local function list(t, boxes)
 
     local parts = {}
     for i, p in ipairs(IR_PARTS) do parts[i] = fn(t.IR, p) end
+    -- (the windows' one list: once the plain draw by another name)
+    local ONE = "function ZeD.InventoryRenderer.renderItemList("
+    parts[#parts + 1] = t.IR:find(ONE, 1, true) and fn(t.IR, ONE) or "ZeD.InventoryRenderer.renderItemList = renderItemList\n"
     local code = ENV .. table.concat(parts) .. "ZeD.InventoryRenderer.getColumnAtX = getColumnAtX\n"
         .. "return renderMultiColumnContent, getColumnAtX, rebuildColStates\n"
 
@@ -235,7 +240,16 @@ local function list(t, boxes)
     assert(loadfile(t.root .. CL .. "InventoryPicked.lua"))()
 
     L.win, L.content = win, content
-    function L.frame(n) for _ = 1, n or 1 do NOW = NOW + 16; render(content) end end
+    function L.frame(n)
+        for _ = 1, n or 1 do
+            NOW = NOW + 16
+            if L.lone then   -- (the window's own branch for one container)
+                content._inventory = win._containers[L.lone].inventory
+                content:clearHitZones()
+                R.renderItemList(content)
+            else render(content) end
+        end
+    end
     local function inside() return MX >= 0 and MX < W and MY >= 0 and MY < H end
     function L.down(x, y) MX, MY, DOWN = x, y, true; content.onMouseDown(content, x, y); L.frame(2) end
     function L.move(x, y)
@@ -250,7 +264,9 @@ local function list(t, boxes)
     end
     function L.click(x, y) L.down(x, y); L.up() end
     -- the columns shown from now on, by their containers' places (a bag on the strip Ctrl-clicked: mcToggleContainer)
-    function L.show(...) content._selectedContainers = { ... }; rebuild(content); L.frame(3) end
+    function L.show(...) L.lone = nil; content._selectedContainers = { ... }; rebuild(content); L.frame(3) end
+    -- one container left as a column, main hidden: the window draws the one list
+    function L.one(i) L.lone = i; content._selectedContainers = { i }; rebuild(content); L.frame(3) end
     function L.cs(i) return content._colStates[i] end
     -- where the row of a thing is drawn; a zone of column i
     function L.row(it) for _, z in ipairs(content.zones) do if z.id == it then return z.x + 5, z.y + 5 end end end
@@ -499,6 +515,80 @@ do
         JoypadState.players[1] = nil
         return m
     end, 1)
+end
+
+-- ---------------------------------------------------------------------------
+print("-- ONE (one column left of several)")
+-- ---------------------------------------------------------------------------
+do
+    local function setup(t)
+        local bag = box("bag", { { "a", 3, 6 }, { "b", 2 }, { "c", 1 } })
+        local main = box("main", { { "a", 3 }, { "b", 2 }, { "c", 1 } })
+        return list(t, { bag, main }), bag, main
+    end
+    local function names(L) local s = ""; for _, it in ipairs(L.content._flatItems) do s = s .. it.name end; return s end
+    fault("ONE: a click on its heading turns its sort round", function(t)
+        local L = setup(t)
+        L.one(1)
+        L.click(W / 2 - 30, 5)   -- (the name's, where the column stood)
+        return names(L)
+    end, "abc", "cba")
+    fault("ONE: it keeps the sort it had as a column", function(t)
+        local L = setup(t)
+        L.click(L.zone(1, "hdr:wt"))
+        L.one(1)
+        return names(L)
+    end, "abc", "cba")
+    fault("ONE: a stack's arrow opens the stack the list draws", function(t)
+        local L = setup(t)
+        L.one(1)
+        L.content:addHitZone("stack:a", 5, 25, 10, 10)
+        L.down(8, 28)
+        L.up()
+        return L.content._expandedStacks.a == true
+    end, false, true)
+    fault("ONE: its bar takes the press", function(t)
+        local L = setup(t)
+        L.one(1)
+        local sb = L.content._scroll
+        L.down(sb.x + 3, sb.y + sb:getThumbY() + 2)
+        local d = sb.dragging
+        L.up()
+        return d == true and not sb.dragging
+    end, false, true)
+    fault("ONE: what was picked in it as a column is still picked, though the last click was in main", function(t)
+        local L, bag, main = setup(t)
+        L.click(L.row(bag.rows[2]))
+        L.click(L.row(main.rows[1]))
+        L.one(1)
+        return L.marks(1)
+    end, 0, 1)
+    same("ONE: a click picks its row and opens its card; main shown again, the bag keeps it", function(t)
+        local L, bag = setup(t)
+        L.one(1)
+        L.click(L.row(bag.rows[2]))
+        local a = L.marks(1) .. "/" .. tostring(L.card == bag.rows[2])
+        L.show(1, 2)
+        return a .. "/" .. L.marks(1) .. "/" .. L.marks(2)
+    end, "1/true/1/0")
+    same("ONE: opened from the one list, not from columns: that list's sort and its folds go with it", function(t)
+        local L = setup(t)
+        L.content._colStates, L.content._sortCol, L.content._sortAsc = nil, "wt", true
+        local folds = { Food = true }
+        L.content._collapsedGroups = folds
+        L.one(1)
+        return names(L) .. "/" .. tostring(L.content._collapsedGroups == folds)
+    end, "cba/true")
+    same("ONE: the pad's L3 (the panel's own sort) and its row", function(t)
+        local L, bag = setup(t)
+        L.one(1)
+        JoypadState.players[1] = {}
+        L.content._sortCol = "wt"
+        L.content._selectedItems[bag.rows[2]] = true
+        L.frame(2)
+        JoypadState.players[1] = nil
+        return names(L) .. "/" .. L.marks(1)
+    end, "cba/1")
 end
 
 -- ---------------------------------------------------------------------------
