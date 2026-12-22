@@ -232,7 +232,7 @@ if okCK and CK then
     POT._cont = INV
     local src = readFile("42/media/lua/client/ZeD/CookingTab.lua") or ""
     check("the render picks the dish through CK.firstDish",
-        string.find(src, "s.dish, s.baseIdx, s.plan, s.qty = CK.firstDish(s, chr), 1, {}, 1", 1, true) ~= nil)
+        string.find(src, "s.dish, s.baseIdx, s.plan, s.qty, s.baseItem = CK.firstDish(s, chr), 1, {}, 1, nil", 1, true) ~= nil)
 end
 
 -- (Nov 12 2026, design review Q5) The Crafting card showed "Add Cigarette to Pack" beside a list of six rows
