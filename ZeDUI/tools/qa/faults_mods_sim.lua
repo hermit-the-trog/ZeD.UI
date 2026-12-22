@@ -426,13 +426,15 @@ do
         local spec = { id = "mopt:1", x = 100, y = 100, w = 40, h = 20, optEntry = { r = r }, fn = function() W.s:openPalette(r, { x = 100, y = 100, w = 40, h = 20 }) end }
         W.s.drawDetail = function(self) self._specs[#self._specs + 1] = spec end
         W.s.focusId = "mopt:1"
+        W.s.sel = "A"
         W.frame()
         W.s:joyA()
         W.frame()
         if how == "pad" then
             W.s:joyDir("right"); W.frame()
             W.s:joyDir("down"); W.frame()
-            W.s:joyX()
+            W.s:joyX(); W.s:joyY(); W.s:joyBumper(1)
+            assert(W.which == "old" or (W.s.page == "list" and not W.m.mods.A.favorite and W.s.filter == "all"), "a button reached the list")
             W.s:joyA(); W.frame()
         elseif how == "every" then
             -- (every swatch: the color under the cursor is the one A takes)
