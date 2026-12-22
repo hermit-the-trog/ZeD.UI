@@ -463,7 +463,7 @@ do
     Card.__index = Card
     load("local OC, ZeD_ObjectCard = ...\nlocal function worldWin() return nil end\n" .. fn(OCSRC, "function ZeD_ObjectCard:_pointer()") .. fn(OCSRC, "function ZeD_ObjectCard:runZone(z)"), OC, Card)
     local zone = { fid = "go", run = function() ran = ran + 1; error("broken") end }
-    local card = setmetatable({ entry = {}, scroll = {}, _zones = { zone }, getIsVisible = function() return true end,
+    local card = setmetatable({ entry = {}, scroll = { hitY = function() return nil end }, _zones = { zone }, getIsVisible = function() return true end,
         getAbsoluteX = function() return 0 end, getAbsoluteY = function() return 0 end, getWidth = function() return 100 end,
         getHeight = function() return 100 end, zoneAt = function() return zone end, player = function() return {} end }, Card)
     local okAll = pcall(function()

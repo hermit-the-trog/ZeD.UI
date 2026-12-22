@@ -151,6 +151,7 @@ function def.valid(t)
 end
 
 def.browseLater = true   -- (OC.browseStart: one list, one walk of the squares)
+def.keepShown = true     -- (its table holds the bridge the action under way reports to: t.bridge)
 function def.nearby(player)
     local out = {}
     OC.eachSquare(player, def.leash + 1, function(sq)

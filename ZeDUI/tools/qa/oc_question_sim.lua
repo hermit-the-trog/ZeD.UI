@@ -223,7 +223,7 @@ ZeD = {
     Px = {}, Plate = {}, PhysPx = { texdir = "" }, ObjectCardPlain = { on = function() return true end },
     StepAside = { ownerOfFn = noop },
 }
-ZeD_ScrollbarState = { new = function() return { scrollPos = 0, setScrollPos = function(s, v) s.scrollPos = v end, setBarSize = noop, draw = noop } end }
+ZeD_ScrollbarState = { new = function() return { scrollPos = 0, setScrollPos = function(s, v) s.scrollPos = v end, setBarSize = noop, draw = noop, hitY = noop } end }
 local CARD
 ZeD_WorldWindow = {
     openObjectCard = function(_, entry) CARD:setEntry(entry); return true end,

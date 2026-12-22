@@ -26,6 +26,8 @@
 --                                def.status; a question still takes the band first. A kind with its own band
 --                                has no verbs: they would sit in the same band (the trade card's are none).
 --   def.pxIcon(t) (optional)  -> a ZeD pixel icon id for the header, when def.icon has no picture
+--   def.keepShown (optional)  -> true: a target the card has shown is kept while the arrows step to another
+--                                (its table holds an action under way)
 --   def.vehicleOk (optional)  -> true: the card stays open in a vehicle (a medical check in
 --                                the same car, a trade)
 --   def.onKey(t, key, card) (optional) -> true when the card takes the key
@@ -447,7 +449,20 @@ function OC.tick(e, player)
     if got then
         e.list = got
         e.idx = 1
-        for i, o in ipairs(got) do if o.key == t.key then e.idx = i end end
+        -- (the look makes a new table for each object: of a kind whose table holds an action under way, def.keepShown,
+        -- the ones the card has shown stay, so the arrows there and back find the pour still running. QA's hunt
+        -- c15-B3, Dec 22 2026)
+        local seen = nil
+        if def.keepShown then
+            seen = e._seen or {}
+            e._seen = seen
+            seen[t.key] = t
+        end
+        for i, o in ipairs(got) do
+            local kept = seen and seen[o.key]
+            if kept and kept ~= o and kept.obj == o.obj then got[i] = kept end
+            if o.key == t.key then e.idx = i end
+        end
     end
     -- the kind's work is done and the card it came from waits: close, which takes the player back there (QA TG7)
     if t._returnNow and e.back then
@@ -461,6 +476,7 @@ end
 -- Step to the previous / next object of the same kind in reach.
 function OC.browse(e, dir)
     if not (e.list and #e.list > 1) then return end
+    if e._seen then e._seen[e.t.key] = e.t end   -- (def.keepShown: stepped off before the next look)
     local n = #e.list
     -- (Kahlua's % keeps the sign of a negative number: add the count first)
     local i = ((e.idx or 1) - 1 + dir + n) % n + 1
@@ -607,8 +623,11 @@ function UI.section(card, x, y, w, label, right)
     local T, tm = ZeD.T, ZeD.TM
     local inset = T.px(8)
     local count = nil
-    local n = right and tonumber(right)
-    if n then count = math.floor(n) end
+    -- (a count is digits alone: the game reads "Conan" as not-a-number and any word ending in "inf" as endless, so an
+    -- item's name was drawn as a count in brackets. QA's hunt c16-B5, Dec 22 2026)
+    local n = right
+    if type(right) == "string" then n = string.match(right, "^%d+$") and tonumber(right) end
+    if type(n) == "number" then count = math.floor(n) end
     local h = M.drawSectionHeader(card, x + inset, y, w - inset, label, count, false, false, nil, true, inset, nil, true)
     if right and right ~= "" and not count then
         local f1 = T.fontF1
@@ -1927,7 +1946,12 @@ function ZeD_ObjectCard:update()
 end
 
 function ZeD_ObjectCard:_pointer()
-    local down = isMouseButtonDown(0)
+    -- (a tap shorter than one drawn frame still counts, as on the item card: performance mode draws only 20 or 30 times
+    -- a second. QA's hunt c16-B3, Dec 22 2026)
+    local held = isMouseButtonDown(0)
+    local D = ZeD.Input and ZeD.Input.Detector
+    local down = held
+    if D and D.leftDown then down = D.leftDown(self, "_tapSeen") end
     if not (self.entry and self:getIsVisible()) then
         self._wasDown, self._pressFid, self._sbDrag = down, nil, false
         return
@@ -1937,12 +1961,16 @@ function ZeD_ObjectCard:_pointer()
     local inside = mx >= 0 and my >= 0 and mx < self:getWidth() and my < self:getHeight()
     -- (a menu, a prompt or another window over the card has the pointer: its click is not the card's too. QA's hunt
     -- c16-B1, Dec 22 2026)
+    local was = self._covered   -- (something lay over the card at the last look)
+    self._covered = nil
     if inside then
         local win = worldWin(self.playerNum)
-        if win and not win:pointerOn() then inside = false end
+        if win and not win:pointerOn() then inside = false; self._covered = true end
     end
-    if down and not self._wasDown and inside then
-        if self.scroll.visible and mx >= self.scroll.x then
+    -- (a tap already over when it is seen was the menu's, if one lay here till now: the menu went with it)
+    if down and not self._wasDown and inside and (held or not was) then
+        -- (on the bar as drawn: its strip reaches past the header's and the foot's last button. c16-B2, Dec 22 2026)
+        if self.scroll:hitY(mx, my) then
             self.scroll:handleMouseDown(my - self.scroll.y)
             self._sbDrag = true
         else

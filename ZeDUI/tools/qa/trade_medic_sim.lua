@@ -597,7 +597,7 @@ end
 
 -- the World window: one window, one card
 local CARD
-local WIN = { _playerObj = P1 }
+local WIN = { _playerObj = P1, pointerOn = function() return true end }
 local drawerObject = nil
 -- (the World window's own drawer rules, as ZeD_WorldWindow.lua writes them: a pinned card stays when
 -- something else drops it; only closeObjectCard, the card's own close, forces it out)
