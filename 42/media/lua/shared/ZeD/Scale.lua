@@ -426,9 +426,11 @@ function X.fitEntry(entry)
     if c then
         -- (zedDrawsText: the owner draws the typed text itself in ZeD's face; the box keeps only the input)
         local hide = entry.zedDrawsText == true
-        local key = string.format("%.3f,%.3f,%.3f,%.3f", c.r, c.g, c.b, c.a or 1) .. (hide and "h" or "")
-        if entry._zedTextKey ~= key then
-            entry._zedTextKey = key
+        -- (the parts compared as they are, Dec 22 2026: this runs on every frame a text box is up)
+        local k, a = entry._zedTextKey, c.a or 1
+        if not k then k = {}; entry._zedTextKey = k end
+        if k.r ~= c.r or k.g ~= c.g or k.b ~= c.b or k.a ~= a or k.hide ~= hide then
+            k.r, k.g, k.b, k.a, k.hide = c.r, c.g, c.b, a, hide
             entry.javaObject:setTextRGBA(c.r, c.g, c.b, hide and 0 or (c.a or 1))
             if d then entry.javaObject:setPlaceholderTextRGBA(d.r, d.g, d.b, hide and 0 or (d.a or 1)) end
         end
@@ -923,8 +925,9 @@ MC.epoch = 0
 local function mcReset() MC.x, MC.xOld, MC.h, MC.n = {}, {}, {}, 0; MC.epoch = MC.epoch + 1 end
 -- the font-size option, read once a frame (OnPreUIDraw) rather than on every measure
 MC.fsNow = false
+local function fontSizeOption() return getCore():getOptionFontSize() end
 local function mcFrame()
-    local ok, v = pcall(function() return getCore():getOptionFontSize() end)
+    local ok, v = pcall(fontSizeOption)
     MC.fsNow = ok and v or false
 end
 local function mcOn()
