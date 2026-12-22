@@ -7923,7 +7923,10 @@ function ZeD_CharacterWindow.toggle(playerNum)
         if self._box then ZeD.BoxSelect.move(self, self:getMouseX(), self:getMouseY()); return true end
         local T = ZeD.T
         local my = self:getMouseY()
-        self._scroll:handleMouseMove(my - self._scroll.y)   -- (on the bar's own y, as its press is)
+        -- (on the bar's own y, as its press is; the bar that was pressed: self._scroll is the last column's, and only
+        -- that one's thumb could be dragged. Dec 22 2026, c24-B2)
+        local sb = self._activeScroll or self._scroll
+        sb:handleMouseMove(my - sb.y)
 
         -- Column divider drag → update width (columns are right-aligned, so negate delta)
         if self._colDrag then
@@ -7966,6 +7969,14 @@ function ZeD_CharacterWindow.toggle(playerNum)
     end
 
     content.onMouseUpOutside = function(self, x, y)
+        -- (a bar let go past the list's edge, over the bag strip: it stayed held, and the list followed the pointer with
+        -- no button down until the next click. Dec 22 2026, c24-B1)
+        if self._activeScroll then
+            self._activeScroll:handleMouseUp()
+            self._activeScroll = nil
+        end
+        self._scroll:handleMouseUp()
+
         if self._box then
             local last, bCol = ZeD.BoxSelect.finish(self)
             if last then
