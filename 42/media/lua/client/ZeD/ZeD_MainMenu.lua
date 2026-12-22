@@ -1227,6 +1227,12 @@ end
 function MM.pointer(ctx, panels)
     -- (called from update(), which runs every 100 ms: a click between two updates still counts)
     local down = ZeD.MouseTick.down()
+    -- (Dec 22 2026: nobody asks for the button in play, so the last click there still counted as down on this pointer's
+    -- first update, and the pause page pressed whatever lay under the mouse as it opened; Options likewise, from the
+    -- window menu's "ZeD setup...". A pointer that has not run for a second takes no press on its first update.)
+    local t = now()
+    if t - (ctx.ranAt or 0) > 1000 then ctx.press, ctx.pressMenu, ctx.dragHit, ctx.wasDown = nil, nil, nil, true end
+    ctx.ranAt = t
     if underMenu(ctx, down) then return end
     if blocked() then ctx.hot = nil; ctx.press = nil; ctx.dragHit = nil; ctx.wasDown = down; return end
     local h = hitAt(panels, getMouseX(), getMouseY())
