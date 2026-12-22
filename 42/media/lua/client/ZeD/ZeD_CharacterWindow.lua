@@ -403,9 +403,11 @@ local function applyCharState(win, cs)
     -- screen would otherwise keep that screen's inventory width
     local capU = math.floor((win._maxWinW or math.floor(screenW * 0.5)) / ((T and T.scale) or 1))
     local wU = math.max(minW, math.min(cs.w or 436, capU))
-    local x = T.px(xU)
     local y = T.px(yU)
-    local w = T.px(wU)
+    -- (the width in the three pieces the frame measures it by, as the World window's: rounded as one number it came out a
+    -- pixel off them at some UI scales, was taken for a drag and crept on every open. Dec 22 2026, QA's hunt c43-B1)
+    local function px3(u) return T.px(TAB_STRIP_W) + T.px(u - TAB_STRIP_W - CONTAINER_STRIP_W) + T.px(CONTAINER_STRIP_W) end
+    local w = px3(wU)
     local h = math.max(win.minimumHeight or T.px(220), math.min(T.px(cs.h or 600), screenH - T.px(20)))
     if y + h > screenT + screenH then y = math.max(screenT, screenT + screenH - h) end
     -- Where not even the smallest inventory fits beside a full card at the kept (right) edge, the saved 444-unit width
@@ -413,6 +415,8 @@ local function applyCharState(win, cs)
     -- (QA B9-2)
     local preFrom, preTo
     local keptEdge = T.px(cs.anchorRightEdge or (xU + wU))   -- (the saved right edge, before wU can change)
+    local x = keptEdge - w   -- (from that edge: what is saved is the edge less the width, charStateOf)
+    local savedX = x
     if ZeD.Scale and ZeD.Scale.fitInvW then
         local _, noRoom = ZeD.Scale.fitInvW(T, math.min(win._maxWinW or math.floor(screenW * 0.5), keptEdge - screenL), TAB_STRIP_W + CONTAINER_STRIP_W)
         if noRoom then
@@ -420,7 +424,7 @@ local function applyCharState(win, cs)
             if type(freshU) == "number" and wU - TAB_STRIP_W - CONTAINER_STRIP_W > freshU then
                 preFrom, preTo = wU - TAB_STRIP_W - CONTAINER_STRIP_W, freshU
                 wU = TAB_STRIP_W + freshU + CONTAINER_STRIP_W
-                local w2 = T.px(wU)
+                local w2 = px3(wU)
                 x = x + w - w2         -- (the right edge stays)
                 w = w2
             end
@@ -439,7 +443,7 @@ local function applyCharState(win, cs)
     if type(fitU) == "number" and wU - TAB_STRIP_W - CONTAINER_STRIP_W > fitU then
         win._fitFromInvW, win._fitInvW = wU - TAB_STRIP_W - CONTAINER_STRIP_W, fitU
         wU = TAB_STRIP_W + fitU + CONTAINER_STRIP_W
-        local w2 = T.px(wU)
+        local w2 = px3(wU)
         x = math.max(screenL, x + w - w2)
         w = w2
     end
@@ -460,7 +464,7 @@ local function applyCharState(win, cs)
     fitCharToScreen(win)         -- (and the window's own minimums against the screen)
     -- (pushed off its kept place to stay on screen: then it may sit on the World window, ZeD_CharacterWindow.unpilePair)
     -- (QA B5-7)
-    win._restorePushed = win:getX() ~= T.px(xU) or nil
+    win._restorePushed = win:getX() ~= savedX or nil
     if ZeD_CharacterWindow.unpilePair then ZeD_CharacterWindow.unpilePair(win) end
     -- Restore active tab
     if cs.activeTab then
@@ -5215,7 +5219,6 @@ function ZeD_CharacterWindow.toggle(playerNum)
     -- Map annotation toolbar state. The Maps page lives in the World window
     -- (MapsTab, on that window's own fields); nothing in this window reads these.
     win._mapActiveTool    = nil   -- active tool id (nil = pan mode)
-    win._mapActiveColor   = 1     -- color palette index
     win._mapToolZones     = nil   -- click zones for tool buttons
     win._mapColorZones    = nil   -- click zones for color swatches
     win._mapToolsExpanded = false -- disclosure triangle state

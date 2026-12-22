@@ -193,4 +193,28 @@ for _ = 1, 3 do frameChar(c); frameWorld(w) end
 check("F: restored narrowed again", c._baseInvW < 372 and w._baseInvW < 372, c._baseInvW .. " / " .. w._baseInvW)
 C.save(c); W.save(w)
 check("F: restore saves 444 / 444", near(md.ZeD_WinState.char.w, 444) and near(md.ZeD_WinState.world.w, 444), md.ZeD_WinState.char.w .. " / " .. md.ZeD_WinState.world.w)
+-- E: opened and closed twenty times at each UI scale, the window dragged to an odd width first: its width and its right
+-- edge stay where they were left. (Rounded as one number the width came out a pixel off the frame's three pieces at some
+-- scales, was taken for a drag and crept on every open. Dec 22 2026, QA's hunt c43-B1)
+do
+    local crept, worst = 0, ""
+    for _, sc in ipairs({ 0.75, 0.9, 1.0, 1.1, 1.125, 1.2, 1.25, 1.33, 1.4, 1.5, 1.6, 1.75, 1.875, 2.0, 2.1, 2.25 }) do
+        for _, u in ipairs({ 287, 366, 441 }) do
+            local drag = math.floor(u * sc) + 1   -- (screen pixels, over the least the window takes)
+            md = {}
+            SW, SH = 3840, 2160; ZeD.T = makeT(sc)
+            local ch = openChar()
+            for i = 1, 3 do frameChar(ch, (i == 1) and drag or nil) end
+            local w0, r0 = ch.w, ch.x + ch.w
+            for _ = 1, 20 do
+                C.save(ch)
+                ch = openChar()
+                for _ = 1, 3 do frameChar(ch) end
+            end
+            if ch.w ~= w0 or ch.x + ch.w ~= r0 then crept = crept + 1; worst = sc .. ": width " .. w0 .. " to " .. ch.w .. ", right edge " .. r0 .. " to " .. (ch.x + ch.w) end
+        end
+    end
+    check("E: twenty opens at sixteen scales: the Character window's width and right edge stay", crept == 0, crept .. " of 48 " .. worst)
+end
+
 print("invw_roundtrip_sim: " .. checks .. " checks, " .. failed .. " failed")

@@ -742,7 +742,7 @@ section("WINDOW", function()
     end
     local function both(name, step)
         for _, W in pairs(worlds) do step(W, W.win) end
-        if not O then return end
+        if not O then for _ = 1, 3 do N.frame(N.win) end return end
         local bad
         for _ = 1, 3 do
             local a, b = N.frame(N.win), O.frame(O.win)

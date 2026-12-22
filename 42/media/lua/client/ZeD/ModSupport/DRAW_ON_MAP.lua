@@ -289,12 +289,14 @@ end
 
 local function release(mp, win, x, y)
     local s = st(win)
+    local laid = s.stroke ~= nil or s.erasing
     if s.stroke and (s.tool == "draw" or s.tool == "line") then
         local first = s.stroke.line
         drawTo(mp, win, mp.mapAPI:uiToWorldX(x, y), mp.mapAPI:uiToWorldY(x, y), s.stroke)
         if first and win._playerObj then win._playerObj:playSoundLocal("MapAddSymbol") end
     end
     s.stroke, s.erasing, s.prevX, s.prevY = nil, nil, nil, nil
+    if laid and ZeD.MapNotes and ZeD.MapNotes.sync then ZeD.MapNotes.sync(mp) end   -- (a paper map's strokes go to the server too. QA's hunt c11-B2, Dec 22 2026)
 end
 
 function X.mouseDown(mp, win, x, y) return press(mp, win, x, y) end
