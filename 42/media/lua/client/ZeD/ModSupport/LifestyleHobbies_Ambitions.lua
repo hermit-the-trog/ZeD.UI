@@ -135,8 +135,9 @@ end
 --- Taken up (active) and of those still in progress (not completed).
 function A.counts(p)
     local active, inProg = 0, 0
-    for _, v in ipairs(A.sorted(p)) do
-        if v.isActive then
+    -- (counted from the mod's own list: no order is needed, and the page asks several times a frame)
+    for _, v in pairs(A.all(p) or {}) do
+        if type(v) == "table" and v.name and not v.disable and v.isActive then
             active = active + 1
             if not v.completed then inProg = inProg + 1 end
         end
