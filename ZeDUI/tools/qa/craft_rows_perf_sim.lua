@@ -821,8 +821,18 @@ do
     local okS, errS = pcall(dofile, ROOT .. "42/media/lua/client/ZeD/Stations.lua")
     check("Stations.lua loads", okS, errS)
     local ST = ZeD.Stations
+    -- (a whole scan reads 81 squares, at once or a few columns a frame: counted by its last square, Dec 22 2026)
     local scans = 0
-    ST.scan = function() scans = scans + 1; return { { key = "k" .. scans, kind = "bench" } } end
+    local function at(sq)
+        sq.getX = function() return 100 end; sq.getY = function() return 100 end; sq.getZ = function() return 0 end
+        return sq
+    end
+    at(SQ1); at(SQ2)
+    local realCell = getCell
+    getCell = function() return { getGridSquare = function(_, x, y)
+        if x == 100 + ST.REACH and y == 100 + ST.REACH then scans = scans + 1 end
+        return nil
+    end } end
     WORLD.sq = SQ1
     CLOCK = CLOCK + 5000
     local oldN, t = 0, 31   -- the old count: a rescan when 30 calls had passed
@@ -848,7 +858,7 @@ do
     check("a new square, 250 ms on: scanned", scans == s0 + 1)
     -- a sprint: a new square every 1/7 s for 5 s, the view drawing at 144 Hz
     local sqs = {}
-    for i = 1, 40 do sqs[i] = { "sprint square " .. i } end
+    for i = 1, 40 do sqs[i] = at({ "sprint square " .. i }) end
     s0 = scans
     local nextSq, si = CLOCK, 0
     for f = 1, 5 * 144 do
@@ -861,6 +871,7 @@ do
     check("a sprint: at most 4 rescans a second", perSec <= 4, perSec)
     check("a sprint: still rescans as it goes", perSec >= 2, perSec)
     WORLD.sq = SQ1
+    getCell = realCell
 end
 
 -- ---------------------------------------------------------------------------
