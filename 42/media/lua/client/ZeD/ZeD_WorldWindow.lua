@@ -3077,7 +3077,20 @@ function ZeD_WorldWindow.addFloorFill(id, fn)
     ZeD_WorldWindow.floorFills[#ZeD_WorldWindow.floorFills + 1] = { id = id, fn = fn }
 end
 
--- (Each call empties the shared Floor and fills it again, reads the nine squares and fills furniture not searched yet:
+-- A container listed for the first time is filled, as the game's page does for every one it lists (ISInventoryPage
+-- :checkExplored): the furniture, a body, a car's boxes. Only furniture was, so a fresh body could show its clothes
+-- alone until the next turn or step. (Dec 22 2026, c43-B2)
+function ZeD_WorldWindow._explore(container, playerObj)
+    if not container or container:isExplored() then return end
+    if isClient() then
+        container:requestServerItemsForContainer()
+    else
+        ItemPicker.fillContainer(container, playerObj)
+    end
+    container:setExplored(true)
+end
+
+-- (Each call empties the shared Floor and fills it again, reads the nine squares and fills what is not searched yet:
 -- on a clock or on a press, never on a frame. inReach keeps its answer for that. c43-S6)
 local function buildWorldContainers(playerObj)
     local containers = {}
@@ -3122,6 +3135,7 @@ local function buildWorldContainers(playerObj)
                    and ((part:getId() == "TruckBed") == (pass == 2)) then
                     local pCont = part:getItemContainer()
                     local pType = tostring(pCont:getType())
+                    ZeD_WorldWindow._explore(pCont, playerObj)
                     containers[#containers + 1] = {
                         inventory = pCont,
                         name = getTextOrNull("IGUI_VehiclePart" .. pType) or part:getCategory() or "Vehicle",
@@ -3225,6 +3239,7 @@ local function buildWorldContainers(playerObj)
                                         sourceType = "corpse",
                                         sq = gs,   -- (KISS #13)
                                     }
+                                    ZeD_WorldWindow._explore(so:getContainer(), playerObj)
                                 end
                             end
                         end
@@ -3294,14 +3309,7 @@ local function buildWorldContainers(playerObj)
                                         }
 
                                         -- Request server items for unexplored containers
-                                        if not container:isExplored() then
-                                            if isClient() then
-                                                container:requestServerItemsForContainer()
-                                            else
-                                                ItemPicker.fillContainer(container, playerObj)
-                                            end
-                                            container:setExplored(true)
-                                        end
+                                        ZeD_WorldWindow._explore(container, playerObj)
                                     end
                                 end
                             end
@@ -3321,6 +3329,7 @@ local function buildWorldContainers(playerObj)
                                 local partName = getTextOrNull("IGUI_VehiclePart" .. tostring(part:getItemContainer():getType()))
                                                  or part:getCategory() or "Vehicle"
                                 local vehType = part:getCategory() or ""
+                                ZeD_WorldWindow._explore(part:getItemContainer(), playerObj)
                                 containers[#containers + 1] = {
                                     inventory = part:getItemContainer(),
                                     name = partName,
