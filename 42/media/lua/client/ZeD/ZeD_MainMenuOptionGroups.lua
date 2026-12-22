@@ -521,8 +521,8 @@ local function addonRows(a, mods)
                         end
                         c.zedBack = nil   -- (screens a mod can take are ZeD's own; an add-on row names none)
                         list[#list + 1] = c
+                        seen[id] = true   -- (a hidden one leaves the id free: an option may be named twice, each with its own showIf)
                     end
-                    seen[id] = true
                 end
             end
         end
