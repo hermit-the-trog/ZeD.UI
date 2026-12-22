@@ -164,7 +164,12 @@ local function onKey(key)
     local dragUp = cell ~= nil and cell:getDrag(0) ~= nil
     -- other ZeD surfaces that Escape puts away first (the seat chooser, the siren controller)
     if not pauseUp and not dragUp and isEscape(key) and ZeD.EscapeTakers then
-        for _, take in pairs(ZeD.EscapeTakers) do if take() then return end end
+        -- (one that fails is passed over, Dec 22 2026: an error in it kept Escape from the pause menu)
+        for _, take in pairs(ZeD.EscapeTakers) do
+            local ok, took = pcall(take)
+            if ok and took then return end
+            if not ok then ZeD.logOnce("Escape taker", took) end
+        end
     end
     if previousToggle then return previousToggle(key) end
 end
