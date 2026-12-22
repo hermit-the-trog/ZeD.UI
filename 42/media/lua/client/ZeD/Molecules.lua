@@ -1288,8 +1288,10 @@ function ZeD_ScrollbarState:handleMouseMove(localY)
     end
 end
 
+-- (three rows a notch, as the px lists do. A fixed 5% was 19 rows on a 395-row list with 15 in view, so four rows a
+-- notch were never shown, and 2 px on a list that only just runs over. Dec 22 2026)
 function ZeD_ScrollbarState:handleMouseWheel(del)
-    self:setScrollPos(self.scrollPos + del * 0.05)
+    self:setScrollPos(self.scrollPos + del * 3 * self:lineStep())
 end
 
 ZeD.Molecules.ScrollbarState = ZeD_ScrollbarState
