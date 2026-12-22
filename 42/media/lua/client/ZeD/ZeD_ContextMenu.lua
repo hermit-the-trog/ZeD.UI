@@ -592,6 +592,19 @@ end
 function ZeD_ContextMenu:nextPage() self:page(1) end
 function ZeD_ContextMenu:prevPage() self:page(-1) end
 
+-- Moves pos back to the track's middle copy, the slide in flight with it, after a jump of any length (_stepPos and page
+-- do it for theirs): a second LB on a long menu left the strip's first cells empty until it settled. (Dec 22 2026)
+function ZeD_ContextMenu:_foldPos()
+    local N, pos = #self._ctx.items, self._ctx.pos
+    local np = (((pos - 1) % N + N) % N) + N + 1
+    if np == pos then return end
+    local px = (np - pos) * (ZeD.T.ctx.cellW + ZeD.T.ctx.gap)
+    self._ctx.pos = np
+    self._currentOriginX = (self._currentOriginX or 0) - px
+    self._animFromOriginX = (self._animFromOriginX or 0) - px
+    self._animToOriginX = (self._animToOriginX or 0) - px
+end
+
 -- Group jump — skip to first item of next category. Wraps.
 function ZeD_ContextMenu:nextGroup()
     local items = self._ctx.items
@@ -603,6 +616,7 @@ function ZeD_ContextMenu:nextGroup()
         if items[i].category ~= curCat and not items[i].isBack then
             if self._ctx.truncating then
                 self._ctx.pos = self._ctx.pos + step
+                self:_foldPos()
             end
             self._ctx.selected = i
             if self._ctx.truncating then self:_scheduleSettle() end
@@ -646,6 +660,7 @@ function ZeD_ContextMenu:prevGroup()
         local delta = target - self._ctx.selected
         local wrap = delta > 0 and (delta - N) or delta
         self._ctx.pos = self._ctx.pos + wrap
+        self:_foldPos()
     end
     self._ctx.selected = target
     if self._ctx.truncating then self:_scheduleSettle() end
