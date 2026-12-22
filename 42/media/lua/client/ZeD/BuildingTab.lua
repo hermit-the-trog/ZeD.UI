@@ -342,28 +342,6 @@ local function gatherDetail(rd, playerObj, win)
 end
 
 -- ============================================================================
--- TOOL RETRIEVAL — find a tool item in inventory by InputScript
--- ============================================================================
-
-local function getTool(toolSlot, inventory)
-    if not toolSlot then return nil end
-    local ok, possible = pcall(function() return toolSlot:getPossibleInputItems() end)
-    if not ok or not possible then return nil end
-
-    for i = 0, possible:size() - 1 do
-        local item = possible:get(i)
-        if item and item.getFullType then
-            local ft = item:getFullType()
-            if ft then
-                local found = inventory:getFirstTypeRecurse(ft)
-                if found then return found end
-            end
-        end
-    end
-    return nil
-end
-
--- ============================================================================
 -- THE CURSOR'S UPKEEP: what the game's build panel does for its cursor while it is up
 -- (QA cb sweep, Nov 25 2026). The game keeps one BuildLogic and one cursor per build
 -- window (ISBuildPanel); ZeD has no panel, so each player's last build is kept here:
@@ -566,11 +544,8 @@ function ZeD.BuildingTab.startBuild(win, state)
         buildEntity.dragNilAfterPlace = false
         buildEntity.blockAfterPlace = true
 
-        -- Set tool items
-        local inventory = playerObj:getInventory()
-        buildEntity.equipBothHandItem = getTool(recipe:getToolBoth(), inventory)
-        buildEntity.firstItem = getTool(recipe:getToolRight(), inventory)
-        buildEntity.secondItem = getTool(recipe:getToolLeft(), inventory)
+        -- (the game's cursor equips a hammer itself, and the tool shown in the hands comes from the logic. No other tool
+        -- is named here: tryBuild throws on a named one that is still in a crate. Dec 22 2026)
 
         local a = { cursor = buildEntity, logic = logic, player = playerObj, entry = entry, picks = picked and picks or nil }
         local sq0 = playerObj:getCurrentSquare()
