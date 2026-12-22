@@ -35,6 +35,8 @@ staged = re.search(r"^modversion=(.*)$", open(info, encoding="utf8").read(), re.
 if not staged or staged.group(1).strip() != version:
     raise SystemExit("STOP: the staged mod.info says %r, not %s (stage again with -Version %s)"
                      % (staged and staged.group(1).strip(), version, version))
+if ("id=" + ZED_ID) not in open(info, encoding="utf8").read():
+    raise SystemExit("STOP: the staged mod.info's url is not the stable item's page (%s)" % ZED_ID)
 cover = R.ITEMS["zed"]["gif"]
 
 
