@@ -193,7 +193,7 @@ local function signature(p)
 end
 function K.onTick()
     if #reads > 0 then
-        if not K.newOn() then reads = {}; return end
+        if not K.newOn() then reads, sig = {}, {}; return end   -- (switched off half way: read again once it is on)
         local ok, done = pcall(K.record, reads[1])
         if done or not ok then table.remove(reads, 1) end
         return
