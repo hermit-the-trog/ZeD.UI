@@ -342,6 +342,8 @@ function ZeD_MessagesWindow:keepLayout()
     if L.seq ~= MS.seq or L.sources ~= MS.sources or L.sel ~= self.sel or L.asking ~= self.asking or L.T ~= ZeD.T
        or L.gen ~= ZeD._trGen or L.test ~= (st and st.on or false) or L.root ~= (ZeD.Scale and ZeD.Scale._root)
        or not (X and X._fontsSettled) or L.fb ~= X.fallback or L.fs ~= (X._measureCache and X._measureCache.fsNow) then return false end
+    local items = self._cur and self._cur.items
+    if L.n ~= (items and #items or 0) or L.top ~= (items and items[1]) then return false end
     local now = getTimestampMs()
     if now < L.at or now - L.at >= (ZeD.Refresh and ZeD.Refresh.ms(LAYOUT_MS) or LAYOUT_MS) then return false end
     local maxS = self._maxS or 0
@@ -468,6 +470,7 @@ function ZeD_MessagesWindow:layout()
     L.seq, L.sources, L.sel, L.asking, L.T, L.gen, L.scroll = MS.seq, MS.sources, self.sel, self.asking, T, ZeD._trGen, self.scroll
     L.test, L.root, L.fb = st and st.on or false, ZeD.Scale and ZeD.Scale._root, X.fallback
     L.fs = X._measureCache and X._measureCache.fsNow
+    L.n, L.top = cur and #cur.items or 0, cur and cur.items[1]
     L.at = getTimestampMs()
 end
 
