@@ -4205,10 +4205,12 @@ end
 
 -- What a carried thing is to the strip: "ring" (a key ring), "bag" (a container: listed while worn or held) or false.
 -- It never changes, so it is asked once a thing (Dec 22 2026: twice a second everything carried was asked three or
--- four times over, a thousand and more calls in one frame with 300 things). Started over when it has grown past them.
+-- four times over, a thousand and more calls in one frame with 300 things). Started over when it has grown past them
+-- (past the most any player carried: in split screen one with little on them would throw out what another's things are).
 function ZeD_CharacterWindow._stripKind(item, n)
     local K = ZeD_CharacterWindow._stripKinds
-    if not K or K.n > 2 * n + 256 then K = { n = 0, of = {} }; ZeD_CharacterWindow._stripKinds = K end
+    if K and n > K.most then K.most = n end
+    if not K or K.n > 2 * K.most + 256 then K = { n = 0, most = n, of = {} }; ZeD_CharacterWindow._stripKinds = K end
     local k = K.of[item]
     if k == nil then
         k = (item:isItemType(ItemType.KEY_RING) or item:hasTag(ItemTag.KEY_RING)) and "ring"
