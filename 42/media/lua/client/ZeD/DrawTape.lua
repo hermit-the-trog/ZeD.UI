@@ -119,9 +119,9 @@ function REC.DrawTextCentre(_, font, str, x, y, r, g, b, a)
 end
 -- questions a drawing part asks about its place: answered by the real one, nothing to keep
 local ASKS = { "getAbsoluteX", "getAbsoluteY", "getXScroll", "getYScroll", "getX", "getY", "getWidth", "getHeight",
-    "isMouseOver", "getMouseX", "getMouseY", "isVisible", "isReallyVisible" }
+    "isMouseOver", "getMouseX", "getMouseY", "isVisible", "isReallyVisible", "isPointOver" }
 for _, name in ipairs(ASKS) do
-    REC[name] = function() return _real[name](_real) end
+    REC[name] = function(_, ...) return _real[name](_real, ...) end
 end
 -- anything else: done, and the part is not kept
 setmetatable(REC, { __index = function(_, name)
@@ -202,7 +202,7 @@ function OUT.clearStencilRect(_)
     return _wreal:clearStencilRect()
 end
 for _, name in ipairs(ASKS) do
-    OUT[name] = function() return _wreal[name](_wreal) end
+    OUT[name] = function(_, ...) return _wreal[name](_wreal, ...) end
 end
 -- anything else: done, and the list is not kept (the name is kept for QA's count)
 setmetatable(OUT, { __index = function(_, name)

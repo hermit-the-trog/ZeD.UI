@@ -115,7 +115,7 @@
  ],
  [
   "InventoryRenderer.lua",
-  "    ZeD.ItemRules.dragOver(self, inv)\nend\n",
+  "    ZeD.ItemRules.dragOver(self, inv)\n    listKept(self, scroll)\nend\n",
   "before",
   "    if ZEDPM then ZEDPM('9 filter, scroll bar, hints') end\n"
  ],
@@ -160,5 +160,35 @@
   "    scroll:draw(self)\n",
   "after",
   "    if ZEDPM then ZEDPM('9b scroll bar') end\n"
+ ],
+ [
+  "InventoryRenderer.lua",
+  "    self._tp = DT.sheet(self, inv, M, T, xOff,",
+  "before",
+  "    if ZEDPM then ZEDPM('4 geometry') end\n"
+ ],
+ [
+  "InventoryRenderer.lua",
+  "    -- (the whole list at rest: played back, and done. listTaped, above)\n",
+  "before",
+  "    if ZEDPM then ZEDPM('4b sheet and queue') end\n"
+ ],
+ [
+  "InventoryRenderer.lua",
+  "        DT.play(self, tp, 0)\n        -- what the drawing leaves for the clicks",
+  "before",
+  "        if ZEDPM then ZEDPM('4c whole: asked') end\n"
+ ],
+ [
+  "InventoryRenderer.lua",
+  "        -- what the drawing leaves for the clicks and the controller: the view buttons' rects",
+  "before",
+  "        if ZEDPM then ZEDPM('W whole list played') end\n"
+ ],
+ [
+  "InventoryRenderer.lua",
+  "        local taped = rowTaped(self, item, stackInfo, y, isSelected, pointed, onFocus)\n",
+  "after",
+  "        if ZEDPM then ZEDPM(taped == true and 'r1p row asked and played' or 'r1n row asked, not played') end\n"
  ]
 ]

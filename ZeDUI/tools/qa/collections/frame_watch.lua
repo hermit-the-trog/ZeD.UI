@@ -12,6 +12,9 @@
 --   squares loaded, pictures taken (a picture at 4K stops the game for about a second: not a player's drop)
 --   the last thing the test script said (at "...")
 -- and every ten seconds a BEAT line (frames, the slowest, the interface's redraws, memory), so quiet time is counted too.
+-- FW.scene(name) (look_drops.lua calls it for each of its scenes) adds up every frame, slow or not, till the next call:
+--   ACCT <scene> | frames, redraws | ms a frame by the game's own cuts, in a redraw frame and in the frames between |
+--        ms a redraw or a frame of each panel and handler. The clock is in whole ms; some hundred frames even it out.
 -- (whole_run.py --watch named: ZeD's functions timed as well, once the game is up. Slower, but it names what is inside.)
 -- Read with drops.py <the run's folder>.
 if ZEDQA_FW then return end
@@ -35,9 +38,11 @@ end
 
 -- ------------------------------------------------------------------ what ran: name -> ms, in the frame and in the second
 local cur, curAny, sec = {}, false, {}
+local AC = nil      -- (the scene's account, FW.scene)
 local function add(k, d)
     cur[k] = (cur[k] or 0) + d
     curAny = true
+    if AC then AC.of[k] = (AC.of[k] or 0) + d end
 end
 local function top(t, min, most)
     local l = {}
@@ -46,6 +51,39 @@ local function top(t, min, most)
     local o = {}
     for i = 1, math.min(most, #l) do o[i] = l[i][1] .. " " .. l[i][2] end
     return table.concat(o, ", ")
+end
+
+-- the scene's account: what a frame is made of, slow or not
+local function acctFrame(from, to, redraw, marks, mn)
+    local ph, prev, pn = redraw and AC.redraw or AC.between, from, "frame"
+    ph.n = ph.n + 1
+    for i = 1, mn, 2 do
+        local k = pn .. ">" .. marks[i]
+        ph.of[k] = (ph.of[k] or 0) + marks[i + 1] - prev
+        prev, pn = marks[i + 1], marks[i]
+    end
+    local k = pn .. ">end"
+    ph.of[k] = (ph.of[k] or 0) + to - prev
+    ph.sum = ph.sum + to - from
+end
+local function per(t, n, min, most)
+    local l = {}
+    for k, v in pairs(t) do if v / n >= min then l[#l + 1] = { k, v / n } end end
+    table.sort(l, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[1] < b[1] end)
+    local o = {}
+    for i = 1, math.min(most, #l) do o[i] = l[i][1] .. " " .. string.format("%.2f", l[i][2]) end
+    return table.concat(o, ", ")
+end
+function FW.scene(name)
+    local a = AC
+    AC = nil
+    if a and a.redraw.n + a.between.n > 30 then
+        local nr, nb = math.max(1, a.redraw.n), math.max(1, a.between.n)
+        say("ACCT " .. a.name .. " | " .. a.redraw.n .. " redraw frames of " .. string.format("%.2f", a.redraw.sum / nr) .. " ms: " .. per(a.redraw.of, nr, 0.05, 8)
+            .. " | " .. a.between.n .. " between of " .. string.format("%.2f", a.between.sum / nb) .. " ms: " .. per(a.between.of, nb, 0.05, 8))
+        say("ACCT2 " .. a.name .. " | ms a redraw: " .. per(a.of, nr, 0.03, 30))
+    end
+    if name then AC = { name = name, of = {}, redraw = { n = 0, sum = 0, of = {} }, between = { n = 0, sum = 0, of = {} } } end
 end
 
 -- ------------------------------------------------------------------ every event handler, from here on
@@ -88,6 +126,7 @@ for _, n in ipairs({ "OnTick", "OnPlayerUpdate", "OnTickEvenPaused", "OnPostRend
     if raw[n] then raw[n](function() if mn < 80 then marks[mn + 1], marks[mn + 2] = n, now(); mn = mn + 2 end end) end
 end
 local squares, pics, uiN = 0, 0, 0
+local drew = false      -- (the interface was redrawn in this frame)
 if raw.LoadGridsquare then raw.LoadGridsquare(function() squares = squares + 1 end) end
 -- (the interface's own draw, which the rest of the PC disturbs less than the frame: FW.uiReset() starts a count,
 -- FW.uiN redraws, FW.uiSum ms, FW.uiMax the slowest)
@@ -97,6 +136,7 @@ FW.uiReset()
 if raw.OnPreUIDraw then raw.OnPreUIDraw(function() uiT = now() end) end
 if raw.OnPostUIDraw then raw.OnPostUIDraw(function()
     uiN = uiN + 1
+    drew = true
     if uiT then
         local d = now() - uiT
         uiT = nil
@@ -249,6 +289,8 @@ local function frame()
     local d = t - last
     F.n, B.n = F.n + 1, B.n + 1
     if d > F.worst then F.worst = d end
+    if AC then acctFrame(last, t, drew, marks, mn) end
+    drew = false
     local m = mem()
     if m and memLast and m > memLast then B.made = B.made + (m - memLast) end
     if d >= 16 then

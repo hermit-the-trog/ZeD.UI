@@ -44,10 +44,12 @@ local function scene(name)
     S = { name = name, n = 0, sum = 0, worst = 0, f17 = 0, f34 = 0, secs = 0, under = 0, low = 9999, list = {}, sn = 0, s0 = now() }
     last = nil
     if ZEDQA_FW and ZEDQA_FW.uiReset then ZEDQA_FW.uiReset() end
+    if ZEDQA_FW and ZEDQA_FW.scene then ZEDQA_FW.scene(name) end
     label("start")
 end
 local function sceneEnd()
     if not S then return end
+    if ZEDQA_FW and ZEDQA_FW.scene then ZEDQA_FW.scene(nil) end
     if S.n > 0 then
         local fps = flr(S.n * 1000 / math.max(1, S.sum) + 0.5)
         local W = ZEDQA_FW

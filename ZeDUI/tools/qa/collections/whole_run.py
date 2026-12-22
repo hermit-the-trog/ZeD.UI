@@ -19,7 +19,8 @@ so no save, setting or Workshop download is touched. Takes QA's game lock and gi
       --jfr    Java's flight recorder on: what each thread ran and waited on (run.jfr; read with the game's own jre64/bin/jfr.exe)
       --watch  the drop catcher beside whatever runs (frame_watch.lua): every second with 90 frames or fewer and every
                frame of 34 ms and over, with what ran in it; read with drops.py. "--watch named": ZeD's functions too
-      --perf   Windows' counters once a second beside the run (perf.csv): every program's processor time, the game's disk use
+      --perf   Windows' counters once a second beside the run (perf.csv): every program's processor time, the game's disk use;
+               and the graphics card's four times a second (gpu.csv)
       --look   one check in place of the collection's scripts: <name>.lua beside this file, tag lok, ends "ZEDQA lok DONE"
       --rt     QA's release test (release_test.txt) in place of the collection's scripts, on this worktree's ZeD-GUI
       --gamecam  pictures taken by the game itself, as QA's runs take them: at 4K each stops the game about 1.4 seconds. Without
@@ -87,6 +88,7 @@ GCLOG, GCFILE = False, "zedqa_gc.log"
 PERF = [r"\Process(*)\% Processor Time", r"\Process(ProjectZomboid64)\IO Write Bytes/sec", r"\Process(ProjectZomboid64)\IO Read Bytes/sec",
         r"\Process(ProjectZomboid64)\Page Faults/sec", r"\Processor Information(*)\% DPC Time", r"\Processor Information(*)\% Interrupt Time",
         r"\PhysicalDisk(_Total)\Disk Write Bytes/sec", r"\PhysicalDisk(_Total)\Disk Read Bytes/sec", r"\Memory\Pages/sec"]
+GPU = "timestamp,utilization.gpu,clocks.gr,clocks.mem,pstate,power.draw,temperature.gpu,memory.used,clocks_throttle_reasons.active"
 JFR, JFRFILE = False, "zedqa.jfr"
 NODEBUG = False
 WATCH = None
@@ -298,7 +300,7 @@ def main():
         out = os.path.join(Z, "qa_whole", "%02d_%s" % (n, ((look + ("_game" if game else "") + ("_" + a[a.index("--arg") + 1] if "--arg" in a else "")) if look else ("rt" if "--rt" in a else "game" if game else "prof" if prof else "zed")) + ("_%sg" % mem if mem else "") + ("_nodebug" if NODEBUG else "") + ({"on": "_watch", "named": "_watchnamed"}.get(WATCH, "")) + ("_" + REF.replace("/", "-") if REF != "HEAD" else "")))
         os.makedirs(out, exist_ok=True)
         env = dict(os.environ, ZEDQA_NOSTEAM="1", ZEDQA_ZDIR=STAGE, ZEDQA_EXTRA_QADIR=os.path.join(STAGE, "qa"))
-        perf = None
+        perf, gpu = None, None
         if "--perf" in a:               # Windows' own counters, once a second, beside the run (perf.csv): every program's processor time,
             cf = os.path.join(out, "perf_counters.txt")     # the game's reads and writes, the drivers' time
             put(cf, "\r\n".join(PERF) + "\r\n")
@@ -306,6 +308,10 @@ def main():
                 os.remove(os.path.join(out, "perf.csv"))
             perf = subprocess.Popen(["typeperf", "-cf", cf, "-si", "1", "-f", "CSV", "-o", os.path.join(out, "perf.csv"), "-y"],
                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            smi = shutil.which("nvidia-smi")
+            if smi:                     # (and the graphics card's own, four times a second: gpu.csv)
+                gpu = subprocess.Popen([smi, "--query-gpu=" + GPU, "--format=csv", "-lms", "250", "-f", os.path.join(out, "gpu.csv")],
+                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if "--high" in a:
             threading.Thread(target=high, daemon=True).start()
         cam = None
@@ -315,8 +321,9 @@ def main():
         with open(os.path.join(out, "run.log"), "w", encoding="utf-8") as f:
             subprocess.run(["pwsh", "-NoProfile", "-File", os.path.join(STAGE, "qa", "zedqa_run.ps1"), "-Manifest", os.path.join(STAGE, "qa", "whole.txt"),
                             "-Mode", "fullscreen4k", "-Report", os.path.join(out, "report.md")], env=env, stdout=f, stderr=subprocess.STDOUT)
-        if perf:
-            perf.terminate()
+        for c in (perf, gpu):
+            if c:
+                c.terminate()
         if cam:
             cam.stop()
         if os.path.isfile(os.path.join(STAGE, "console.txt")):
