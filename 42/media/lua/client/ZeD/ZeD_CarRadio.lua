@@ -272,7 +272,7 @@ function ZeD_CarRadio:prerender()
         self._plain = true
         local ok, err = pcall(self.prerenderPlain, self, part, st)
         R.endFrame()
-        if not ok then print("[ZeD] CarRadio: the plain card failed: " .. tostring(err)) end
+        if not ok then ZeD.logOnce("car radio plain", err) end   -- (once, not a line a frame: QA's hunt c23-S2)
         return
     end
     self._plain = false
