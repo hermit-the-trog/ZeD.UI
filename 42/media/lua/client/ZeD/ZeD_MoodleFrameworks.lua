@@ -88,20 +88,24 @@ local function entryOf(el, size)
 end
 
 -- ZeD's extras source: the framework's lit moodles for this player, by name as the framework stacks them
-local names = {}
-local namesOf, known = nil, {}   -- (the store the names are of, and which they are)
+local named = {}   -- [player] = { store = the store the names are of, n, known = which they are, 1.. = the names in order }
 local function byName(a, b) return tostring(a) < tostring(b) end
 function F.list(player, playerNum, size, out)
     local store = type(MF) == "table" and type(MF.MoodlesStorage) == "table" and MF.MoodlesStorage[playerNum or 0] or nil
     if type(store) ~= "table" then return end
-    -- (the names are put in order again only when one came or went: read ten times a second, Dec 22 2026)
-    local n, same = 0, namesOf == store
-    for name in pairs(store) do n = n + 1; if not known[name] then same = false end end
-    if not same or #names ~= n then
-        namesOf, known, n = store, {}, 0
-        for i = #names, 1, -1 do names[i] = nil end
-        for name in pairs(store) do n = n + 1; names[n] = name; known[name] = true end
+    -- (the names are put in order again only when one came or went: read ten times a second, Dec 22 2026. One list a
+    -- player: a split screen's players each have a store of their own)
+    local names = named[playerNum or 0]
+    if not names then names = { known = {}, n = 0 }; named[playerNum or 0] = names end
+    local n, same = 0, names.store == store
+    for name in pairs(store) do n = n + 1; if not names.known[name] then same = false end end
+    if not same or names.n ~= n then
+        names = { store = store, known = {}, n = 0 }
+        named[playerNum or 0] = names
+        n = 0
+        for name in pairs(store) do n = n + 1; names[n] = name; names.known[name] = true end
         table.sort(names, byName)
+        names.n = n
     end
     for i = 1, n do
         local el = store[names[i]]
