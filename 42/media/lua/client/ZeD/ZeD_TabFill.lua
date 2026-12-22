@@ -270,6 +270,7 @@ function F.onClick(win, key, x, y)
     return false
 end
 
+local function noop() end   -- (a stop with nothing to do on focus: one for all of them, Dec 22 2026)
 --- The tab's zones as controller stops, clipped to the view { x, y, w, h } (a zone
 --- out of view is no stop). Each carries fillStop = true and its whole rect in fullY /
 --- fullH (the tab's scroll-follow reads them).
@@ -288,7 +289,7 @@ function F.focusables(win, key, view)
             out[#out + 1] = {
                 x = z.x, y = y, w = z.w, h = h, fullY = z.y, fullH = z.h, id = z.id, fillStop = true,
                 partName = z.partName,
-                onFocus = z.onFocus or function() end,
+                onFocus = z.onFocus or noop,
                 onActivate = fn and function() fn() end or nil,
             }
         end

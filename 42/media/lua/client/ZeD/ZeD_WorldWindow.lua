@@ -43,7 +43,7 @@ require "ZeD/StripDecorators"
 require "ZeD/ContainerGates"
 
 ZeD = ZeD or {}
-ZeD_WorldWindow = {}
+ZeD_WorldWindow = ZeD_WorldWindow or {}   -- (kept when the file is loaded again: the two hooks it wraps are marked on it; c43-B5)
 
 -- The shared list renderer (ZeD.InventoryRenderer), cached on first use
 local R = nil
@@ -326,15 +326,18 @@ local function _worldStripListOrder(win, force)
         for i, c in ipairs(containers) do
             if near or not c.isFloor then list[#list + 1] = i end
         end
+        -- (the merge sort: the game's quicksort takes a list of like names or weights item by item, twice a second
+        -- here, and shuffles them; this one leaves them nearest first. Dec 22 2026)
+        local sort = ZeD.ModOrder and ZeD.ModOrder.sort or table.sort
         if sortMode == "wt" then
             local wt = {}
             for _, ci in ipairs(list) do
                 local inv = containers[ci].inventory
                 wt[ci] = inv and inv:getCapacityWeight() or 0
             end
-            table.sort(list, function(a, b) return wt[a] > wt[b] end)
+            sort(list, function(a, b) return wt[a] > wt[b] end)
         elseif sortMode == "type" then
-            table.sort(list, function(a, b)
+            sort(list, function(a, b)
                 return (containers[a].name or "") < (containers[b].name or "")
             end)
         end
@@ -343,11 +346,6 @@ local function _worldStripListOrder(win, force)
     return list
 end
 
--- Gamepad-drag reorder for the World container strip (hold X + D-pad), the
--- mirror of _gpReorderCharContainer: moves the container in
--- win._containerOrder, forces sortMode = "dist", and rebuilds the strip's
--- stops around the moved container. The floor container is pinned and not
--- reorderable.
 -- (KISS #18) X on a container's button in the strip takes all from it into his inventory, as the band's Take all does
 -- (ContainerControls.lootAllFrom). Module fields, not locals: this file is near Kahlua's local limit.
 function ZeD_WorldWindow.padTakeAll(w, el)
@@ -482,59 +480,6 @@ function ZeD_WorldWindow.wheelContainer(win, content, del)
         end
     end
     return true
-end
-
-local function _gpReorderWorldContainer(win, containerIdx, dir)
-    if not win or not containerIdx then return end
-    local containers = win._containers
-    if not containers or #containers == 0 then return end
-    -- the stored order, kept the way the Character window keeps its own;
-    -- built as the identity order the first time
-    local order = win._containerOrder
-    if not order or #order == 0 then
-        order = {}
-        for i = 1, #containers do order[i] = i end
-        win._containerOrder = order
-    end
-    local srcIdx
-    for oi, ci in ipairs(order) do
-        if ci == containerIdx then srcIdx = oi; break end
-    end
-    if not srcIdx then return end
-    local target
-    if dir == "up" and srcIdx > 1 then
-        target = srcIdx - 1
-    elseif dir == "down" and srcIdx < #order then
-        target = srcIdx + 1
-    end
-    if not target then return end
-    -- Skip-floor: if the target slot holds the floor container, hop past it.
-    -- Floor is conventionally at containers[#containers] with isFloor=true;
-    -- it appears in the order array but reordering should not displace it.
-    local function isFloorAt(orderIdx)
-        local ci = order[orderIdx]
-        local cnt = ci and containers[ci]
-        return cnt and cnt.isFloor
-    end
-    if isFloorAt(target) then
-        if dir == "up" and target > 1 then target = target - 1
-        elseif dir == "down" and target < #order then target = target + 1
-        else return end
-        if isFloorAt(target) then return end
-    end
-    local val = table.remove(order, srcIdx)
-    table.insert(order, target, val)
-    win._containerSortByWT = false
-    win._containerSortMode = "dist"
-    local Focus = ZeD and ZeD.Input and ZeD.Input.Focus
-    if Focus and Focus.setRingZoneElements then
-        local newEls = _buildWorldLootFocusables(win) or {}
-        local newIdx = 1
-        for i, el in ipairs(newEls) do
-            if el.containerIdx == containerIdx then newIdx = i; break end
-        end
-        Focus.setRingZoneElements(win, "worldContainerStrip", newEls, newIdx)
-    end
 end
 
 -- The Loot strip's controller stops, one per container button.
@@ -719,17 +664,10 @@ _buildWorldLootFocusables = function(win)
                     w._viewedContainer = nil
                 end
             end,
-            -- HOLD X + D-pad UP/DOWN = reorder this container in the strip
-            -- (mouse-drag parity), the Character strip's binding mirrored.
-            -- The floor element above is deliberately NOT given this binding
-            -- — it stays pinned at top, like main on the Character window.
-            onHoldContextDrag = function(w, el, dir)
-                if dir == nil then return end
-                _gpReorderWorldContainer(w, el.containerIdx, dir)
-            end,
-            onHoldContextRelease = function(w, el)
-                -- Commit is implicit (order already updated). No rollback.
-            end,
+            -- HOLD X does nothing here: this strip has no order of the player's own (its sort is the order), and
+            -- the Character strip's drag, mirrored, moved no button and threw the chosen sort away. The binding
+            -- stays, empty, so a long X is still no tap, which takes everything. (Dec 22 2026, c43-B3)
+            onHoldContextDrag = function() end,
         }
     end
     return elements
@@ -2936,7 +2874,10 @@ local function applyWorldState(win, ws)
     local wU = math.max(CONTAINER_STRIP_W + 200 + ACTION_TAB_STRIP_W, math.min(ws.w or 464, capU))   -- design units
     local x = T.px(xU)
     local y = T.px(yU)
-    local w = T.px(wU)
+    -- (the width in the three pieces the frame measures it by: rounded as one it came out a pixel off at some scales,
+    -- the frame took that for a resize and saved it, and the window crept a pixel on every open. Dec 22 2026, c43-B1)
+    local function px3(u) return T.px(CONTAINER_STRIP_W) + T.px(u - CONTAINER_STRIP_W - ACTION_TAB_STRIP_W) + T.px(ACTION_TAB_STRIP_W) end
+    local w = px3(wU)
     local h = math.max(win.minimumHeight or T.px(220), math.min(T.px(ws.h or 600), screenH - T.px(20)))
     if y + h > screenT + screenH then y = math.max(screenT, screenT + screenH - h) end
     -- Where not even the smallest inventory fits beside a full card at the kept (left) edge, the saved 444-unit width
@@ -2950,7 +2891,7 @@ local function applyWorldState(win, ws)
             if type(freshU) == "number" and wU - CONTAINER_STRIP_W - ACTION_TAB_STRIP_W > freshU then
                 preFrom, preTo = wU - CONTAINER_STRIP_W - ACTION_TAB_STRIP_W, freshU
                 wU = CONTAINER_STRIP_W + freshU + ACTION_TAB_STRIP_W
-                w = T.px(wU)
+                w = px3(wU)
             end
         end
     end
@@ -2963,7 +2904,7 @@ local function applyWorldState(win, ws)
     if type(fitU) == "number" and wU - CONTAINER_STRIP_W - ACTION_TAB_STRIP_W > fitU then
         win._fitFromInvW, win._fitInvW = wU - CONTAINER_STRIP_W - ACTION_TAB_STRIP_W, fitU
         wU = CONTAINER_STRIP_W + fitU + ACTION_TAB_STRIP_W
-        w = T.px(wU)
+        w = px3(wU)
     end
     -- (narrowed before the clamp above: the saved width is still the one it came from) (QA B9-2)
     if preTo then win._fitFromInvW, win._fitInvW = preFrom, preTo end
@@ -3045,6 +2986,23 @@ function ZeD_WorldWindow.addStripDecorator(id, fn)
     ZeD.StripDecorators.add("world", id, fn)
 end
 
+-- A container listed for the first time is filled, as the game's page does for every one it lists (ISInventoryPage
+-- :checkExplored): the furniture, a body, a car's boxes. Only furniture was, so a fresh body could show its clothes
+-- alone until the next turn or step. (Dec 22 2026, c43-B2)
+function ZeD_WorldWindow._explore(container, playerObj)
+    if not container or container:isExplored() then return end
+    if isClient() then
+        container:requestServerItemsForContainer()
+    else
+        ItemPicker.fillContainer(container, playerObj)
+    end
+    container:setExplored(true)
+    -- (and the game's music hears of it, as from the page: the page finds it searched and says nothing then)
+    if playerObj:isLocalPlayer() then playerObj:triggerMusicIntensityEvent("SearchNewContainer") end
+end
+
+-- (Each call empties the shared Floor and fills it again, reads the nine squares and fills what is not searched yet:
+-- on a clock or on a press, never on a frame. inReach keeps its answer for that. c43-S6)
 local function buildWorldContainers(playerObj)
     local containers = {}
 
@@ -3088,6 +3046,7 @@ local function buildWorldContainers(playerObj)
                    and ((part:getId() == "TruckBed") == (pass == 2)) then
                     local pCont = part:getItemContainer()
                     local pType = tostring(pCont:getType())
+                    ZeD_WorldWindow._explore(pCont, playerObj)
                     containers[#containers + 1] = {
                         inventory = pCont,
                         name = getTextOrNull("IGUI_VehiclePart" .. pType) or part:getCategory() or "Vehicle",
@@ -3191,6 +3150,7 @@ local function buildWorldContainers(playerObj)
                                         sourceType = "corpse",
                                         sq = gs,   -- (KISS #13)
                                     }
+                                    ZeD_WorldWindow._explore(so:getContainer(), playerObj)
                                 end
                             end
                         end
@@ -3260,14 +3220,7 @@ local function buildWorldContainers(playerObj)
                                         }
 
                                         -- Request server items for unexplored containers
-                                        if not container:isExplored() then
-                                            if isClient() then
-                                                container:requestServerItemsForContainer()
-                                            else
-                                                ItemPicker.fillContainer(container, playerObj)
-                                            end
-                                            container:setExplored(true)
-                                        end
+                                        ZeD_WorldWindow._explore(container, playerObj)
                                     end
                                 end
                             end
@@ -3287,6 +3240,7 @@ local function buildWorldContainers(playerObj)
                                 local partName = getTextOrNull("IGUI_VehiclePart" .. tostring(part:getItemContainer():getType()))
                                                  or part:getCategory() or "Vehicle"
                                 local vehType = part:getCategory() or ""
+                                ZeD_WorldWindow._explore(part:getItemContainer(), playerObj)
                                 containers[#containers + 1] = {
                                     inventory = part:getItemContainer(),
                                     name = partName,
@@ -3434,33 +3388,68 @@ local function _holdWorldView(win)
     end
 end
 
-local function drawWorldContainerStrip(self, win, content)
-    local T  = ZeD.T
-    local A  = ZeD.Atoms
-    local w  = T.px(CONTAINER_STRIP_W)
-    local h  = self:getHeight()
+-- True when the main list's rows moved since the last ask: the scroll, the grid's cell and layout, the width, the view
+-- keys, the filters, the view's foot (which rows are out of it).
+function ZeD_WorldWindow._rowGeoChanged(win, c)
+    local g = win._rowGeo
+    local new = not g
+    if new then g = {}; win._rowGeo = g end
+    local a, b, d = c._scroll and c._scroll.scrollPos, c._gridCell, c._gridLayoutGen
+    local e, f = c._renderW or c:getWidth(), c._viewToggleRects and #c._viewToggleRects or 0
+    local h, i = ZeD.InventoryRenderer.filterGen(c), c._rowView and c._rowView.bottom
+    if not new and g.a == a and g.b == b and g.d == d and g.e == e and g.f == f and g.h == h and g.i == i then return false end
+    g.a, g.b, g.d, g.e, g.f, g.h, g.i = a, b, d, e, f, h, i
+    return true
+end
 
-    self:clearHitZones()
-    _holdWorldView(win)
-
-    -- The controller's focus on the strip: the button the ring focuses in this
-    -- zone, only while this window has the focus and the controller is in use
-    -- (Focus.liveZone), so nothing stays lit in the other window or under the
-    -- mouse. Its mark shows on a selected container too (selected is a 0.30 wash).
-    local gpFocusedCI = nil
-    local cuesOn = false
-    do
-        local Focus = ZeD and ZeD.Input and ZeD.Input.Focus
-        local zone = Focus and Focus.liveZone and Focus.liveZone(win)
-        if zone and zone.zone == "worldContainerStrip" then
-            local el = Focus.liveElement(win)
-            if el then gpFocusedCI = el.containerIdx end
-        end
-        cuesOn = Focus and Focus.cuesVisible and Focus.cuesVisible(win.playerNum) or false   -- (this window's player's marks)
+-- The radios and the vehicles in reach and the side strip's stops: what the container read asks for beside the list. On
+-- the frame after that read (win._sidesWait), so no one frame reads the nine squares twice and every vehicle in the
+-- cell as well; at once when another part of ZeD asked for the read (forced). (Dec 22 2026, the hunt for long frames.)
+function ZeD_WorldWindow._refreshSides(win, nowMs, plSq, forced)
+    win._sidesWait = nil
+    -- Refresh world radios in player range + clamp browse index.
+    -- Wave cache prunes against the new key set (entry.cacheKey is built
+    -- from world coords by RadioTab.buildWorldRadios — stable identity).
+    -- The radios (the same 9 squares) are read with the list while the
+    -- Radio tab is open and on every new square, else every WREF.sideMs; the vehicles (every vehicle in the cell)
+    -- while the Vehicle tab is open, else every WREF.sideMs or WREF.ms after the last on a new square. Both tabs
+    -- show only while there is one (WORLD_TABS' visible), and the vehicle read ends inspections out of reach.
+    local sideAge = nowMs - (win._sideScanAtMs or 0)
+    local sideDue = forced or sideAge >= (ZeD.Refresh and ZeD.Refresh.ms(WREF.sideMs) or WREF.sideMs)
+        or (plSq ~= win._sideScanSq and sideAge >= (ZeD.Refresh and ZeD.Refresh.ms(WREF.ms) or WREF.ms))
+    if sideDue then win._sideScanAtMs, win._sideScanSq = nowMs, plSq end
+    if sideDue or win._activeTab == "radio" or plSq ~= win._radioSq then
+        win._radioSq = plSq
+        win._radios = ZeD.RadioTab.buildWorldRadios(win._playerObj)
     end
-    local stripFocus = { win = win, zone = "worldContainerStrip" }
-    local selA = T.selectionA or 0.30
+    -- Vehicles in reach for the Vehicle tab
+    if (sideDue or win._activeTab == "vehicle") and ZeD.MechanicsTab and ZeD.MechanicsTab.refresh then
+        pcall(ZeD.MechanicsTab.refresh, win)
+    end
+    if #win._radios == 0 then
+        win._radioIdx = 1
+    elseif win._radioIdx > #win._radios then
+        win._radioIdx = #win._radios
+    end
+    -- (Nov 14 2026, punch list 207a: the side strip's stops were built once with the ring, so a tab that shows
+    -- later (Radio, Vehicle) had no stop and Down stopped at Animals. Rebuild them when the shown tabs change.)
+    local key = ""
+    if WORLD_TABS and isTabVisible then
+        for _, tab in ipairs(WORLD_TABS) do if isTabVisible(tab, win) then key = key .. tab.id .. "," end end
+    end
+    if key ~= "" and key ~= win._tabBarKey and win._focusRing and _buildWorldTabBarElements
+       and ZeD.Input and ZeD.Input.Focus then
+        win._tabBarKey = key
+        local els = _buildWorldTabBarElements(win)
+        _attachWorldTabBarCallbacks(win, els)
+        pcall(ZeD.Input.Focus.setRingZoneElementsKeepId, win, "worldTabBar", els)
+    end
+end
 
+-- The World window's container read, asked by the strip on every frame it draws. (Dec 22 2026, QA's hunt c43-S1: it was
+-- written out in drawWorldContainerStrip, which stood at 187 of the 200 locals a function may declare with -debug.
+-- Module fields, not locals: this file is near the same limit.)
+function ZeD_WorldWindow._refreshContainers(win, content)
     -- Periodic container refresh. By the clock, not the frame count (30
     -- frames would run it 2.4 times as often at 144 Hz as at 60): every WREF.ms, and
     -- sooner (WREF.soonMs after the last) when the player's square changes or a container changed (OnContainerUpdate).
@@ -3477,6 +3466,9 @@ local function drawWorldContainerStrip(self, win, content)
     end
     if not due then
         win._containerTimer = 1
+        -- (by the list read's clock, not this frame's: a frame shorter than the last one's wait would miss the second by a
+        -- millisecond and leave the vehicles to the read after)
+        if win._sidesWait then ZeD_WorldWindow._refreshSides(win, win._containerAtMs or nowMs, plSq, false) end
     else
         win._containerTimer = 0
         win._containerAtMs, win._containerDueMs = nowMs, nowMs + (ZeD.Refresh and ZeD.Refresh.ms(WREF.ms) or WREF.ms)
@@ -3586,44 +3578,41 @@ local function drawWorldContainerStrip(self, win, content)
             content._inventory = activeCnt.inventory
         end
 
-        -- Refresh world radios in player range + clamp browse index.
-        -- Wave cache prunes against the new key set (entry.cacheKey is built
-        -- from world coords by RadioTab.buildWorldRadios — stable identity).
-        -- The radios (the same 9 squares) are read with the list while the
-        -- Radio tab is open and on every new square, else every WREF.sideMs; the vehicles (every vehicle in the cell)
-        -- while the Vehicle tab is open, else every WREF.sideMs or WREF.ms after the last on a new square. Both tabs
-        -- show only while there is one (WORLD_TABS' visible), and the vehicle read ends inspections out of reach.
-        local sideAge = nowMs - (win._sideScanAtMs or 0)
-        local sideDue = forced or sideAge >= (ZeD.Refresh and ZeD.Refresh.ms(WREF.sideMs) or WREF.sideMs)
-            or (plSq ~= win._sideScanSq and sideAge >= (ZeD.Refresh and ZeD.Refresh.ms(WREF.ms) or WREF.ms))
-        if sideDue then win._sideScanAtMs, win._sideScanSq = nowMs, plSq end
-        if sideDue or win._activeTab == "radio" or plSq ~= win._radioSq then
-            win._radioSq = plSq
-            win._radios = ZeD.RadioTab.buildWorldRadios(win._playerObj)
-        end
-        -- Vehicles in reach for the Vehicle tab
-        if (sideDue or win._activeTab == "vehicle") and ZeD.MechanicsTab and ZeD.MechanicsTab.refresh then
-            pcall(ZeD.MechanicsTab.refresh, win)
-        end
-        if #win._radios == 0 then
-            win._radioIdx = 1
-        elseif win._radioIdx > #win._radios then
-            win._radioIdx = #win._radios
-        end
-        -- (Nov 14 2026, punch list 207a: the side strip's stops were built once with the ring, so a tab that shows
-        -- later (Radio, Vehicle) had no stop and Down stopped at Animals. Rebuild them when the shown tabs change.)
-        local key = ""
-        if WORLD_TABS and isTabVisible then
-            for _, tab in ipairs(WORLD_TABS) do if isTabVisible(tab, win) then key = key .. tab.id .. "," end end
-        end
-        if key ~= "" and key ~= win._tabBarKey and win._focusRing and _buildWorldTabBarElements
-           and ZeD.Input and ZeD.Input.Focus then
-            win._tabBarKey = key
-            local els = _buildWorldTabBarElements(win)
-            _attachWorldTabBarCallbacks(win, els)
-            pcall(ZeD.Input.Focus.setRingZoneElementsKeepId, win, "worldTabBar", els)
-        end
+        -- (the radios, the vehicles and the strip's stops: the next frame's work, see _refreshSides; with this one where
+        -- they still wait from the last, as frames longer than the read's own wait would put them off for good)
+        if forced or win._sidesWait then ZeD_WorldWindow._refreshSides(win, nowMs, plSq, forced) else win._sidesWait = true end
     end
+end
+
+local function drawWorldContainerStrip(self, win, content)
+    local T  = ZeD.T
+    local A  = ZeD.Atoms
+    local w  = T.px(CONTAINER_STRIP_W)
+    local h  = self:getHeight()
+
+    self:clearHitZones()
+    _holdWorldView(win)
+
+    -- The controller's focus on the strip: the button the ring focuses in this
+    -- zone, only while this window has the focus and the controller is in use
+    -- (Focus.liveZone), so nothing stays lit in the other window or under the
+    -- mouse. Its mark shows on a selected container too (selected is a 0.30 wash).
+    local gpFocusedCI = nil
+    local cuesOn = false
+    do
+        local Focus = ZeD and ZeD.Input and ZeD.Input.Focus
+        local zone = Focus and Focus.liveZone and Focus.liveZone(win)
+        if zone and zone.zone == "worldContainerStrip" then
+            local el = Focus.liveElement(win)
+            if el then gpFocusedCI = el.containerIdx end
+        end
+        cuesOn = Focus and Focus.cuesVisible and Focus.cuesVisible(win.playerNum) or false   -- (this window's player's marks)
+    end
+    local stripFocus = win._stripFocusT or { win = win, zone = "worldContainerStrip" }   -- (one table, c43-S5)
+    win._stripFocusT = stripFocus
+    local selA = T.selectionA or 0.30
+
+    ZeD_WorldWindow._refreshContainers(win, content)
 
     local containers = win._containers
     local mx, my = self:getMouseX(), self:getMouseY()
@@ -4015,13 +4004,24 @@ end
 --- Is this container in reach now? The list rebuilds as the strip draws, so a rolled window's is as old as the roll-up, and
 --- the game's transfer checks no reach of its own. Read once per drop (InventoryRenderer.handleDrop), never per frame.
 --- pn: whose window (nil: the first player's).
+--- (Dec 22 2026, QA's hunt c43-S2: a drag held over a rolled window does ask on every frame, through dragNoRoom, and
+--- each ask empties and refills the Floor and reads the nine squares. The answer stands REACH_MS while the player is
+--- on the same square and in the same seat, half as long as the strip's own list; a step asks again at once, and so does
+--- a container that changed: OnContainerUpdate, at the file's foot.)
+ZeD_WorldWindow.REACH_MS = 250
 function ZeD_WorldWindow.inReach(inv, pn)
     local win = _worldWins[pn or 0]
     if not (win and inv) then return false end
-    for _, c in ipairs(buildWorldContainers(win._playerObj)) do
-        if c.inventory == inv then return not c.locked end
+    local po, now = win._playerObj, getTimestampMs()
+    local sq, car = po:getCurrentSquare(), po:getVehicle()
+    if win._reachInv == inv and win._reachSq == sq and win._reachCar == car and now >= win._reachAt
+       and now - win._reachAt < ZeD_WorldWindow.REACH_MS then return win._reachOk end
+    local ok = false
+    for _, c in ipairs(buildWorldContainers(po)) do
+        if c.inventory == inv then ok = not c.locked; break end
     end
-    return false
+    win._reachInv, win._reachSq, win._reachCar, win._reachAt, win._reachOk = inv, sq, car, now, ok
+    return ok
 end
 
 --- Take one ground item into destInv (the player's inventory, a bag, or a
@@ -4232,10 +4232,9 @@ function ZeD_WorldWindow.toggle(playerNum)
     -- Maps tab state
     win._mapDragging        = false
     win._worldMapPanel      = nil
-    win._worldMapPanelSpare = nil   -- (the unfolded map kept between unfolds: MapsTab.lua)
     win._worldMapFailed     = false
     win._mapActiveTool      = nil
-    win._mapActiveColor     = 1
+    win._mapActiveColor     = nil   -- (none chosen: the game's order picks, the pen before the pencil; c12-B3)
     win._mapToolsExpanded   = false
     win._mapToolZones       = {}
     win._mapColorZones      = {}
@@ -5638,7 +5637,9 @@ function ZeD_WorldWindow.toggle(playerNum)
             st1.text, st1.noMark = win._titleCount, true
             win.titleStats = stats
         else
-            win.titleStats = {}
+            -- (one empty list, c43-S5)
+            win._titleStatsNone = win._titleStatsNone or {}
+            win.titleStats = win._titleStatsNone
         end
     end
 
@@ -5721,8 +5722,8 @@ function ZeD_WorldWindow.toggle(playerNum)
                         .. ":" .. tostring(stk.catDropdownOpen) .. ":" .. tostring(stk.catDropdownScroll or 0)
                         -- (the band's stops are last and never move, so the card's and the
                         -- alternatives' scroll and the band's pop-up lists key the rebuild too)
-                        .. ":" .. tostring(stk.cardScroll and stk.cardScroll.scrollPos or 0)
-                        .. ":" .. tostring(stk.altScroll and stk.altScroll.scrollPos or 0)
+                        .. ":" .. tostring(stk._cardGeo and stk._cardGeo.off) .. ":" .. tostring(stk._cardGeo and stk._cardGeo.total)
+                        .. ":" .. tostring(stk._altGeo and stk._altGeo.off)
                         .. ":" .. tostring(stk.sortMenuOpen) .. ":" .. tostring(stk.showMenuOpen)
                         -- (the band's shape, - n + or the one amount box, and the recipe it was drawn
                         -- for, both stamped by the draw that made the zones. Keyed on state.selected
@@ -5910,6 +5911,14 @@ function ZeD_WorldWindow.toggle(playerNum)
                              or (oldSnap[newN] ~= newItems[newN])
                     end
                     if not oldSnap then dirty = true end
+                    -- (and every row when the list is a new one, not on each frame: a sort that kept both ends left
+                    -- the middle rows' stops at their old places. Dec 22 2026, c43-B6)
+                    if win._lastInvRowList ~= newItems then
+                        win._lastInvRowList = newItems
+                        for si = 2, dirty and 0 or newN - 1 do
+                            if oldSnap[si] ~= newItems[si] then dirty = true; break end
+                        end
+                    end
                     -- MC state transition forces rebuild even
                     -- when item count is unchanged. The placeholder branch
                     -- (mcActive + empty mainInv) needs to fire on MC enter
@@ -5921,10 +5930,8 @@ function ZeD_WorldWindow.toggle(playerNum)
                     end
                     -- Rebuild on the rows' places too (scroll, list or grid, width)
                     -- (Nov 15 2026, add-on hooks: and an add-on layout's number, GridLayout.lua: a new layout moves the cells)
-                    local geo = tostring(self._scroll and self._scroll.scrollPos) .. ":" .. tostring(self._gridCell) .. ":" .. tostring(self._gridLayoutGen)
-                        .. ":" .. tostring(self._renderW or self:getWidth()) .. ":" .. #(self._viewToggleRects or {}) .. ":" .. ZeD.InventoryRenderer.filterGen(self)
-                        .. ":" .. tostring(self._rowView and self._rowView.bottom)   -- (the list's view: which rows are out of it)
-                    if win._lastInvRowGeo ~= geo then win._lastInvRowGeo = geo; dirty = true end
+                    -- (the parts compared one by one, not joined on every frame: c43-S4, Dec 22 2026)
+                    if ZeD_WorldWindow._rowGeoChanged(win, self) then dirty = true end
                     -- (the container shown is part of what these rows are, by the object)
                     if win._lastInvRowInv ~= self._inventory then win._lastInvRowInv = self._inventory; dirty = true end
                     local keepId = nil
@@ -6649,6 +6656,14 @@ function ZeD_WorldWindow.toggle(playerNum)
     end
 
     content.onMouseUpOutside = function(self, x, y)
+        -- (a bar let go past the list's edge: it stayed held, and the list followed the pointer with no button down.
+        -- Dec 22 2026, c24-B1)
+        if self._activeScroll then
+            self._activeScroll:handleMouseUp()
+            self._activeScroll = nil
+        end
+        self._scroll:handleMouseUp()
+
         if self._box then
             local last, bCol = ZeD.BoxSelect.finish(self)
             if last then
@@ -6699,7 +6714,9 @@ function ZeD_WorldWindow.toggle(playerNum)
         if self._box then ZeD.BoxSelect.move(self, self:getMouseX(), self:getMouseY()); return true end
         ISPanel.onMouseMove(self, dx, dy)
         local T = ZeD.T
-        self._scroll:handleMouseMove(self:getMouseY() - self._scroll.y)   -- (on the bar's own y, as its press is)
+        -- (on the bar's own y, as its press is; the bar that was pressed, not the last column's. Dec 22 2026, c24-B2)
+        local sb = self._activeScroll or self._scroll
+        sb:handleMouseMove(self:getMouseY() - sb.y)
 
         -- Column divider drag
         if self._colDrag then
@@ -7412,9 +7429,9 @@ Events.OnPlayerDeath.Add(_refitWorlds)
 end
 
 -- A container changed (an item moved, a container opened or emptied): the container list reads afresh on the next
--- frame the strip draws, WREF.soonMs after its last read at the soonest
+-- frame the strip draws, WREF.soonMs after its last read at the soonest; what is in reach is asked again too (inReach)
 if Events.OnContainerUpdate then
-    Events.OnContainerUpdate.Add(function() for _, w in pairs(_worldWins) do w._containersDirty = true end end)
+    Events.OnContainerUpdate.Add(function() for _, w in pairs(_worldWins) do w._containersDirty = true; w._reachInv = nil end end)
 end
 
 -- ----------------------------------------------------------------------------

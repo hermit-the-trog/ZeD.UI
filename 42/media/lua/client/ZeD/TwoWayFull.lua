@@ -101,6 +101,9 @@ function ZeD_TwoWayFull:yieldTop(watch)
 end
 
 function ZeD_TwoWayFull:close()
+    -- (closed while it is dragged: the release never reaches it, and the capture kept would take the next clicks anywhere
+    -- once it is out again. QA's hunt c20-B3, Dec 22 2026)
+    self:setCapture(false)
     self._press, self._drag, self._yieldTo = nil, nil, nil
     self:setVisible(false)
     self:removeFromUIManager()

@@ -182,6 +182,7 @@ function TH.adopt(el, pn, always)
             return
         end
         self._themeOn, self._themePrev = true, cur
+        if ZeD.Balloon and ZeD.Balloon.sameMeasures then ZeD.Balloon.sameMeasures(cur, P) end   -- (same faces and sizes: the kept measures stay)
         ZeD.T = P
         if f then
             local ok, err = pcall(f, self)
@@ -208,6 +209,7 @@ function TH.adopt(el, pn, always)
         self._themePrev = nil
         local S = ZeD._sharedT
         if prev and prev.themeGen ~= nil and prev.themeGen == (S and S.themeGen) then
+            if ZeD.Balloon and ZeD.Balloon.sameMeasures then ZeD.Balloon.sameMeasures(ZeD.T, prev) end
             ZeD.T = prev
         else
             ZeD.T = S or prev or ZeD.T

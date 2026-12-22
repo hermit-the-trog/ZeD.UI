@@ -204,7 +204,7 @@ do
         end
         ISTextEntryBox = { onCommandEntered = function() end, new = function(_, t) return box(t) end }
         ISPanel = { createChildren = function() end }
-        ZeD = { T = { borderS = { r = 0, g = 0, b = 0, a = 1 } } }
+        ZeD = { T = { borderS = { r = 0, g = 0, b = 0, a = 1 } }, colorSync = function(t, s) t.r, t.g, t.b, t.a = s.r, s.g, s.b, s.a end }
         ZeD_TextEntry = {}
         assert(loadstring(cc .. "\n" .. pr))()
         local function newEntry(withSubmit)

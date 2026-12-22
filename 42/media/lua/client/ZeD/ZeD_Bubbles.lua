@@ -560,13 +560,12 @@ end
 -- Same with pause.") The game's speed as a note that stays while it lasts: the speed buttons' own drawing, two bars
 -- paused, one arrow a step past normal (two, three). Nearest the head, under the other notes. 0 = paused.
 local function speedNow()
-    local paused = false
-    pcall(function() paused = isGamePaused() end)
-    if paused then return 0 end
-    local s = 1
-    pcall(function() s = getGameSpeed() end)
-    if s == 0 then return 0 end
-    return s
+    -- (the game's own functions straight into pcall: asked on every frame, so nothing is made. Dec 22 2026)
+    local ok, v = pcall(isGamePaused)
+    if ok and v then return 0 end
+    ok, v = pcall(getGameSpeed)
+    if ok then return v end
+    return 1
 end
 B.SPEED_ARROW_W, B.SPEED_GAP = 4, 1
 -- the drawing's width in units for speed s
@@ -934,13 +933,15 @@ function B.watch(pn, chr, ms)
     local t = ms - sp.ms
     if t < B.MIN_MS then return end
     local ok, v = pcall(chr.isSpeaking, chr)
-    if not (ok and v == true) or t > B.MAX_MS then sp.half = t end
+    -- (never past half of MAX_MS: read late, after a pause or a sleep, the balloon stood for as long again. QA's hunt
+    -- c23-B2, Dec 22 2026)
+    if not (ok and v == true) or t > B.MAX_MS then sp.half = math.min(t, B.MAX_MS / 2) end
 end
 function B.current(pn, chr, ms)
     local sp = B._sp[pn]
     if not sp then return nil end
     local t = ms - sp.ms
-    if not sp.half and t > B.MAX_MS then sp.half = t end
+    if not sp.half and t > B.MAX_MS then sp.half = B.MAX_MS / 2 end
     if sp.half then
         if t >= 2 * sp.half then B._sp[pn] = nil; return nil end
         if t > 1.5 * sp.half then return sp, (2 * sp.half - t) / (0.5 * sp.half) end
@@ -954,6 +955,8 @@ local function pollAll()
         if chr and chr:isLocalPlayer() and not chr:isDead() and not chr:isAsleep() then
             B.poll(pn, chr)
             B.watch(pn, chr, nowMs())
+        else
+            B._sp[pn] = nil   -- (dead or asleep: what was being said is over, never picked up again on waking)
         end
     end
 end

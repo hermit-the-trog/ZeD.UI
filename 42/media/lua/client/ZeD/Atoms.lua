@@ -137,7 +137,8 @@ end
 -- inventory row under the map still showed its card). Windows are ZeD's, the game's (ISCollapsableWindow) and its
 -- prompts (ISModalDialog); HUD layers, balloons, cards and menus are not. Read from the screen's own list, top first,
 -- down to `panel`'s window; one read per window while the pointer stays still, a fresh one every 30 ms.
-local _cov = {}
+-- (the answer is kept on the window itself, Dec 22 2026: a table of them here held every window and menu ever pointed
+-- at for the whole session)
 local function isWindow(t)
     local c = getmetatable(t)
     for _ = 1, 12 do
@@ -155,7 +156,7 @@ function ZeD.Atoms.covered(panel)
     while type(root.parent) == "table" and n < 64 do root = root.parent; n = n + 1 end
     if not (root and root.javaObject and UIManager and UIManager.getUI) then return false end
     local ax, ay, now = getMouseX(), getMouseY(), getTimestampMs()
-    local c = _cov[root]
+    local c = root._zedCov
     if c and c.x == ax and c.y == ay and now - c.t < 30 then return c.on end
     -- (the first window over the pointer above its own; its window not on the list at all: nothing said to be over it)
     local on, over, ui = false, false, UIManager.getUI()
@@ -171,7 +172,7 @@ function ZeD.Atoms.covered(panel)
             end
         end
     end
-    if not c then c = {}; _cov[root] = c end
+    if not c then c = {}; root._zedCov = c end
     c.x, c.y, c.t, c.on = ax, ay, now, on
     return on
 end
@@ -1396,7 +1397,7 @@ function ZeD.Atoms.hoverReady(st, key)
 end
 
 local _hoverReq = {}   -- [owner] = { kind, key, text, card, t, panel, rect, side, now }: this frame's request
-local _hoverSt  = {}   -- [owner] = { key, since, lastT, warm }: the delay
+-- (the delay, { key, since, lastT, warm }, is on the owner: owner._zedHoverSt; Dec 22 2026)
 
 local function hoverRequest(owner, key, panel, rect, opts)
     local r = _hoverReq[owner]
@@ -1425,7 +1426,7 @@ local function padReady(win, since, now)
 end
 ZeD.Atoms._padReady = padReady
 
-local _padHelp = {}   -- [win] = { text, panel, x, y, w, h, side, t }: the pad's help words this frame
+-- (the pad's help words this frame are on the window: win._zedPadHelp = { text, panel, x, y, w, h, side, t }; Dec 22 2026)
 
 --- The help words of the stop the controller is on (what ZeD.Help.set gives the pointer), for the pad's balloon
 --- beside it: call it each frame the stop is focused. rect = the stop in panel's space ({ x, y, w, h }; nil: the
@@ -1433,8 +1434,8 @@ local _padHelp = {}   -- [win] = { text, panel, x, y, w, h, side, t }: the pad's
 function ZeD.Atoms.padHelp(panel, text, rect, side)
     if not panel or not text or text == "" then return end
     local win = ZeD.Atoms.windowOf and ZeD.Atoms.windowOf(panel) or panel
-    local h = _padHelp[win]
-    if not h then h = {}; _padHelp[win] = h end
+    local h = win._zedPadHelp
+    if not h then h = {}; win._zedPadHelp = h end
     h.text, h.panel, h.side, h.t = tostring(text), panel, side, getTimestampMs()
     if rect then h.x, h.y, h.w, h.h = rect.x, rect.y, rect.w or 1, rect.h or rect.w or 1 else h.x = nil end
 end
@@ -1452,7 +1453,7 @@ local function autoRequest(win)
         tip = ok and v or nil
     end
     local panel, rect = win, nil
-    local h = _padHelp[win]
+    local h = win._zedPadHelp
     if (tip == nil or tip == "") and h and getTimestampMs() - (h.t or 0) <= HOVER_STALE_MS then
         tip, panel = h.text, h.panel
         if h.x then rect = h end
@@ -1534,8 +1535,8 @@ function ZeD.Atoms.drawPendingHover(ov, win, noAuto)
         end
     end
     if not r and not noAuto then r = autoRequest(win) end
-    local st = _hoverSt[win]
-    if not st then st = {}; _hoverSt[win] = st end
+    local st = win._zedHoverSt
+    if not st then st = {}; win._zedHoverSt = st end
     local now = getTimestampMs()
     local Bn = ZeD.Balloon
     if not r then
@@ -1614,11 +1615,12 @@ function ZeD.Atoms.newHintLayer(win, field)
     -- the drawer was shut)
     layer.onRightMouseDown = function() return false end
     layer.onRightMouseUp = function() return false end
+    -- (the names joined once, Dec 22 2026: this draws on every frame of every window)
+    local kf, sf, wf, hf, cf = field .. "Key", field .. "Since", field .. "Warm", field .. "Hush", field .. "C"
     layer.render = function(self)
         ZeD.Atoms.drawPendingHover(self, win, true)
         local c = win[field]
         win[field] = nil
-        local kf, sf, wf, hf = field .. "Key", field .. "Since", field .. "Warm", field .. "Hush"
         local Bn = ZeD.Balloon
         -- (hushHint: the control was clicked; its hint stays away until the pointer leaves it)
         if win[hf] and not (c and c.key == win[hf]) then win[hf] = nil end
@@ -1639,8 +1641,8 @@ function ZeD.Atoms.newHintLayer(win, field)
         a.x, a.y = win:getAbsoluteX() + (c.x or 0), win:getAbsoluteY() + (c.y or 0)
         a.w, a.h, a.below, a.noFlip = c.w or 1, c.h or 1, nil, nil
         local side = (c.side == "l") and "left" or ((c.side == "r") and "right" or (c.side or "above"))
-        local cc = win[field .. "C"]
-        if not cc or cc.title ~= c.text then cc = { kind = "plain", title = c.text }; win[field .. "C"] = cc end
+        local cc = win[cf]
+        if not cc or cc.title ~= c.text then cc = { kind = "plain", title = c.text }; win[cf] = cc end
         Bn.draw(self, cc, a, side, { key = c.key, since = win[sf], owner = self })
     end
     return layer

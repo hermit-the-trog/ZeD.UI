@@ -851,7 +851,7 @@ do
     SPEED = 1
     JoypadState.players[1] = nil
     local fm = io.open(CLIENT .. "Input/FocusManager.lua"):read("*a")
-    check("the pad's poll runs on drawn frames while paused", fm:find("if ok and sp == 0 then _onTick() end", 1, true) ~= nil)
+    check("the pad's poll runs on drawn frames while paused", fm:find("if ok and sp == 0 then _onTick(); _focusSoonTick() end", 1, true) ~= nil)
 
     -- 5. the guest window and player one's focus; a guest controller unplugged; keyboard and mouse
     local W = ZeD.MessagesWindow

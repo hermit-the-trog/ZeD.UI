@@ -86,13 +86,26 @@ local function lightOf(c)
     for k, v in pairs(LIGHT) do if src[k] == c then return v end end
     return c
 end
+-- The kept text measures and font zooms (Scale.lua) start over when ZeD.T is another table. The palette's faces and
+-- sizes are the live theme's own, so the stores are told it is the same table while it stands in. (Dec 22 2026: one
+-- balloon of several lines on the screen threw away every kept measure, wrap and shortened name of the whole
+-- interface twice a frame, so with a window open each of its words was measured by the game again on every frame.)
+local function sameMeasures(from, to)
+    local X = ZeD.Text
+    local MC, Z = X and X._measureCache, X and X._zoom
+    if MC and MC.T == from then MC.T = to end
+    if Z and Z.T == from then Z.T = to end
+end
+B.sameMeasures = sameMeasures   -- (for anything else that stands a table with the same faces and sizes in for ZeD.T)
 -- run fn with the palette in place of ZeD.T (nested calls keep the outer swap)
 local function inLight(fn, ...)
     if _live ~= nil then return fn(...) end
     _live = ZeD.T
+    sameMeasures(_live, LT)
     ZeD.T = LT
     local ok, a, b, c, d = pcall(fn, ...)
     ZeD.T = _live
+    sameMeasures(LT, _live)
     _live = nil
     if not ok then print("[ZeD] Balloon: " .. tostring(a)); return nil end
     return a, b, c, d
@@ -209,11 +222,21 @@ local function sigOf(c)
             else p[#p + 1] = "\3" .. tostring(l) end
         end
     end
-    if c.req then p[#p + 1] = "\4" .. (c.req.sig or tostring(c.req)) end
+    if c.req then
+        p[#p + 1] = "\4" .. (c.req.sig or tostring(c.req))
+        -- (a condition's own state is in the layout too: the same words can be bad now and not bad later)
+        for _, k in ipairs(c.req.conds or {}) do p[#p + 1] = k.st and ("\4" .. tostring(k.st)) or "\4" end
+    end
     if c.pic then p[#p + 1] = "\5pic" end
     if c.pads then p[#p + 1] = "\6" .. tostring(c.pads[1]) .. "+" .. tostring(c.pads[2]) end
     -- (another player's chord pictures may be another pad's: a layout of their own)
     if c.pads and type(c.pn) == "number" and c.pn ~= 0 then p[#p + 1] = "\6p" .. tostring(c.pn) end
+    -- (and whose pictures they are, which the player can change: a layout is kept for the whole session now that a
+    -- balloon no longer throws the measures away, Dec 22 2026)
+    if c.pads then
+        local PG = ZeD.PadGlyphs
+        p[#p + 1] = "\6s" .. tostring(PG and PG.set and PG.set(c.pn))
+    end
     if c.body then p[#p + 1] = "\7" .. tostring(c.body.sig or c.body) end
     return table.concat(p)
 end
@@ -735,6 +758,11 @@ function B.dismiss()
     end
 end
 
+-- the frame's number, so "drawn this frame already" is not a time: with frames under 4 ms the held balloon was missing
+-- from every other one (QA's hunt c03-B6, Dec 22 2026)
+local _frame = 0
+if Events and Events.OnPreUIDraw then Events.OnPreUIDraw.Add(function() _frame = _frame + 1 end) end
+
 local _box = { x = 0, y = 0, w = 0, h = 0 }
 B._cover = { p = nil, t = -1e9, x0 = 0, y0 = 0, x1 = 0, y1 = 0 }
 B.COVER_MS = 50   -- a cover drawn longer ago than this is from a frame before (the window's line is whole again)
@@ -781,6 +809,7 @@ function B.draw(p, c, a, pref, opts)
         S.corr = {}
     end
     S.key, S.t, S.prio, S.owner, S.content, S.pref = key, t, opts.prio or 1, opts.owner, c, pref
+    S.f = _frame
     S.box = S.box or {}
     S.box.x, S.box.y, S.box.w, S.box.h = pl.x, pl.y, lay.w, lay.h
     S.anchor = S.anchor or {}
@@ -800,7 +829,8 @@ end
 --- it (the pointer left the control for the balloon). True when it drew.
 function B.redrawHeld(owner, p)
     if S.owner ~= owner or not S.content or not B.held() then return false end
-    if now() - S.t < 4 then return true end   -- (drawn this frame already: the overlay and a hint layer both ask)
+    -- (drawn this frame already: the overlay and a hint layer both ask. The time too, for where no frame is counted)
+    if S.f == _frame and now() - S.t < 4 then return true end
     return B.draw(p, S.content, S.anchor, S.pref, { key = S.key, prio = S.prio, since = S.since, owner = owner }) ~= nil
 end
 

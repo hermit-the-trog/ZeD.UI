@@ -87,7 +87,11 @@ local function newPlayer()
     function p:getSecondaryHandItem() return nil end
     function p:isDead() return self.dead end
     function p:getVehicle() return self.vehicle end
-    function p:getWornItems() return list({}) end
+    function p:getWornItems()   -- (what he wears, as isEquipped below answers)
+        local t = {}
+        for it, on in pairs(self.worn) do if on then t[#t + 1] = { getItem = function() return it end } end end
+        return list(t)
+    end
     function p:isEquipped(it) return self.worn[it] == true end
     function p:isHandItem() return false end
     function p:getModData() return self.md end

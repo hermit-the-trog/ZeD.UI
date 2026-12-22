@@ -50,16 +50,26 @@ function ZeD.EquipmentTab.addSection(id, def)
     return ZeD.API.add(ZeD.EquipmentTab._sections, "equip section", id, def)
 end
 
+-- A section's name for the log ("equip section <id> draw"), made once: the calls below run every frame and only a
+-- failed one reads it (c06-S3, Dec 22 2026).
+local function lbl(def, what)
+    local l = def._zedLbl
+    if not l or l.id ~= def.id then l = { id = def.id }; def._zedLbl = l end
+    local s = l[what]
+    if not s then s = "equip section " .. tostring(def.id) .. " " .. what; l[what] = s end
+    return s
+end
+
 -- a section shown this frame (its visible(), pcall'd; an error hides it)
 function ZeD.EquipmentTab._shown(win, def)
     if not def.visible then return true end
-    return ZeD.API.call("equip section " .. def.id .. " visible", def.visible, win) and true or false
+    return ZeD.API.call(lbl(def, "visible"), def.visible, win) and true or false
 end
 
 --- Every section's beginFrame (the tab calls it first each frame).
 function ZeD.EquipmentTab.extBegin(win)
     for _, def in ipairs(ZeD.EquipmentTab._sections.list) do
-        if def.beginFrame then ZeD.API.call("equip section " .. def.id .. " beginFrame", def.beginFrame, win) end
+        if def.beginFrame then ZeD.API.call(lbl(def, "beginFrame"), def.beginFrame, win) end
     end
 end
 
@@ -68,7 +78,7 @@ function ZeD.EquipmentTab.extTakeover(win)
     if not win then return nil end
     for _, def in ipairs(ZeD.EquipmentTab._sections.list) do
         if def.takeover then
-            local t = ZeD.API.call("equip section " .. def.id .. " takeover", def.takeover, win)
+            local t = ZeD.API.call(lbl(def, "takeover"), def.takeover, win)
             if type(t) == "table" then t._def = def; return t end
         end
     end
@@ -80,7 +90,7 @@ function ZeD.EquipmentTab.extH(win, w)
     local h = 0
     for _, def in ipairs(ZeD.EquipmentTab._sections.list) do
         if def.h and ZeD.EquipmentTab._shown(win, def) then
-            h = h + (tonumber((ZeD.API.call("equip section " .. def.id .. " h", def.h, win, w))) or 0)
+            h = h + (tonumber((ZeD.API.call(lbl(def, "h"), def.h, win, w))) or 0)
         end
     end
     return h
@@ -91,7 +101,7 @@ function ZeD.EquipmentTab.extDraw(panel, win, x, y, w, view)
     local h = 0
     for _, def in ipairs(ZeD.EquipmentTab._sections.list) do
         if def.draw and ZeD.EquipmentTab._shown(win, def) then
-            h = h + (tonumber((ZeD.API.call("equip section " .. def.id .. " draw", def.draw, panel, win, x, y + h, w, view))) or 0)
+            h = h + (tonumber((ZeD.API.call(lbl(def, "draw"), def.draw, panel, win, x, y + h, w, view))) or 0)
         end
     end
     return h
@@ -100,7 +110,7 @@ end
 --- A press in the drawer: the takeover's (it takes every press it claims), else a section's. True when taken.
 function ZeD.EquipmentTab.extClick(win, x, y)
     for _, def in ipairs(ZeD.EquipmentTab._sections.list) do
-        if def.onClick and ZeD.API.call("equip section " .. def.id .. " onClick", def.onClick, win, x, y) then return true end
+        if def.onClick and ZeD.API.call(lbl(def, "onClick"), def.onClick, win, x, y) then return true end
     end
     return false
 end
@@ -109,11 +119,11 @@ end
 function ZeD.EquipmentTab.extFocusables(win, elements)
     for _, def in ipairs(ZeD.EquipmentTab._sections.list) do
         if def.focusables and ZeD.EquipmentTab._shown(win, def) then
-            ZeD.API.call("equip section " .. def.id .. " focusables", def.focusables, win, elements)
+            ZeD.API.call(lbl(def, "focusables"), def.focusables, win, elements)
         end
     end
     for _, def in ipairs(ZeD.EquipmentTab._sections.list) do
-        if def.land then ZeD.API.call("equip section " .. def.id .. " land", def.land, win, elements) end
+        if def.land then ZeD.API.call(lbl(def, "land"), def.land, win, elements) end
     end
 end
 
@@ -137,7 +147,7 @@ function ZeD.EquipmentTab.extScrollKey(win)
     if #list == 0 then return "" end
     local parts = {}
     for _, def in ipairs(list) do
-        if def.scrollKey then parts[#parts + 1] = tostring(ZeD.API.call("equip section " .. def.id .. " scrollKey", def.scrollKey, win) or "") end
+        if def.scrollKey then parts[#parts + 1] = tostring(ZeD.API.call(lbl(def, "scrollKey"), def.scrollKey, win) or "") end
     end
     return table.concat(parts, ";")
 end
@@ -371,10 +381,13 @@ function ZeD.EquipmentTab.openWearMenu(win, key, absX, absY)
 end
 
 --- Take a worn or held thing off: a belt thing comes off the belt, the rest by the game's Unequip.
-function ZeD.EquipmentTab.takeOff(win, item)
+--- fromHand: pressed on a hand's row or box. A weapon drawn from the belt keeps its belt slot while it is held,
+--- so there it is put away (the game hangs it back on the belt), not unhooked and left in the hand. (Dec 22 2026,
+--- c06-B2)
+function ZeD.EquipmentTab.takeOff(win, item, fromHand)
     if not (win and item) then return end
     local pn = win.playerNum or 0
-    if (ZeD.Atoms.safeGet(item, "getAttachedSlot") or -1) > -1 and ZeD.Belt and ZeD.Belt.detach then
+    if not fromHand and (ZeD.Atoms.safeGet(item, "getAttachedSlot") or -1) > -1 and ZeD.Belt and ZeD.Belt.detach then
         ZeD.Belt.detach(pn, item)
     elseif ISInventoryPaneContextMenu.unequipItem then
         ISInventoryPaneContextMenu.unequipItem(item, pn)
@@ -778,6 +791,7 @@ function ZeD.EquipmentTab.gatherData(playerObj)
     -- first item a slot takes is its outermost layer (a jacket over a sweater shows the jacket), as
     -- the doll (EquipDoll.gather) leads with it.
     local wornItems = character:getWornItems()
+    local others = nil
     if wornItems then
         for i = wornItems:size(), 1, -1 do
             local wornItem = wornItems:get(i - 1)
@@ -816,6 +830,16 @@ function ZeD.EquipmentTab.gatherData(playerObj)
                                 attach = getAttachCount(item), prot = getProtection(item),
                             }
                         end
+                    elseif not safeGet(item, "isHidden") then
+                        -- A place no slot lists (a mod's own, or the game's unused Legs5): a row of its own at the
+                        -- foot of the torso, so nothing worn is missing from the tab. The game's hidden pieces
+                        -- (bandages, wounds, make-up) stay out. (Dec 22 2026, c06-B1)
+                        others = others or {}
+                        others[#others + 1] = {
+                            type = "OTH#" .. (#others + 1), layerOf = "OTH", key = "UI_ZeD_Doll_Torso",
+                            item = item, cond = condRatio(item), tex = getItemTexture(item),
+                            attach = getAttachCount(item), prot = getProtection(item),
+                        }
                     end
                 end
             end
@@ -858,6 +882,11 @@ function ZeD.EquipmentTab.gatherData(playerObj)
                 s.layers = nil
             end
             g.slots = rows
+        end
+    end
+    if others then
+        for _, g in ipairs(groups) do
+            if g.id == "torso" then for _, o in ipairs(others) do g.slots[#g.slots + 1] = o end end
         end
     end
 
@@ -1269,6 +1298,9 @@ local function _beltSlots(win, expanded)
     for _, s in ipairs(slots) do
         local prov = s.slot and B.provider and B.provider(player, s.slot.slotType)
         s.from = prov and ZeD.tr("UI_ZeD_Equip_BeltFrom", safeGet(prov, "getDisplayName") or "") or ZeD.tr("UI_ZeD_Equip_BeltAlways")
+        -- (the row's id and its second line are made with the slots too, not on every frame: c06-S2, Dec 22 2026)
+        s.fid = "belt:" .. tostring(s.i)
+        s.sub = B.slotName and s.slot and (ZeD.textCase(B.slotName(s.slot)) .. " | " .. s.from) or nil
     end
     win._equipBelt, win._equipBeltFor = slots, data
     -- every slot, the empty ones too, open or folded: an empty slot is where a thing can go (the director's
@@ -1317,7 +1349,7 @@ local function _drawBeltRows(panel, win, slots, x, y, w, zones)
     local keyH = f1h + T.px(4)
     for ri, s in ipairs(slots) do
         if ri % 2 == 1 then local st = T.stripe; panel:drawRect(x, y, w, rowH, st.a, st.r, st.g, st.b) end
-        local fid = "belt:" .. tostring(s.i)
+        local fid = s.fid or ("belt:" .. tostring(s.i))
         -- the pointer's hover wash, then the controller's focus mark (the row is one stop: A runs its verb)
         local rowHover = eqHover(panel, win, x, y, w, rowH)
         if rowHover then
@@ -1376,8 +1408,8 @@ local function _drawBeltRows(panel, win, slots, x, y, w, zones)
             local dc = washB and T.textOnFocus or T.textDim
             panel:drawText(ZeD.tr("UI_ZeD_Equip_Empty"), tx, ty, dc.r, dc.g, dc.b, dc.a or 1, f2)
         end
-        local from = s.from or ZeD.tr("UI_ZeD_Equip_BeltAlways")   -- (read with the slots: _beltSlots)
-        local sub = ZeD.textCase(B.slotName(s.slot)) .. DOT .. from
+        -- (the slot and what gives it, read with the slots: _beltSlots)
+        local sub = s.sub or (ZeD.textCase(B.slotName(s.slot)) .. DOT .. (s.from or ZeD.tr("UI_ZeD_Equip_BeltAlways")))
         local th = washB and T.textOnFocus or T.toneHi
         panel:drawText(A.truncateText(sub, f1, subW), tx, ty + f2h + T.px(2), th.r, th.g, th.b, th.a or 0.9, f1)
         -- the item's one bar, in the COND column level with the name: its condition or how full it is, as the belt
@@ -1403,6 +1435,7 @@ local function _drawBeltRows(panel, win, slots, x, y, w, zones)
         zones[#zones + 1] = { x = x, y = y, w = w, h = rowH, i = s.i, item = s.item, action = action,
                               btn = { x = bx, y = by, w = bw, h = bh }, fid = fid }
         win._equipSlotYMap[fid] = y
+        win._equipSlotHMap[fid] = rowH
         A.drawDividerH(panel, x, y + rowH - T.px(1), w, false)
         y = y + rowH
     end
@@ -1663,7 +1696,7 @@ function ZeD.EquipmentTab.dragRelease(win, panel)
             local w1 = win._equipClickWait
             if w1 and w1.item == zone.item and now - w1.t <= ZeD.EquipmentTab.DOUBLE_MS then
                 win._equipClickWait = nil
-                ZeD.EquipmentTab.takeOff(win, zone.item)
+                ZeD.EquipmentTab.takeOff(win, zone.item, (ZeD.EquipmentTab.handOf(zone.type)))
             else
                 win._equipClickWait = { type = zone.type, item = zone.item, t = now }
             end
@@ -1947,24 +1980,36 @@ function ZeD.EquipmentTab.render(panel, win, x, y, w, h)
     -- stamped absolute Y from _equipSlotYMap (populated inside the slot loop
     -- below). One-frame lag is imperceptible; matches InventoryRenderer's
     -- pattern. Disclosure is in the pinned header (always visible), so skip.
-    if needsScroll
-       and win._gpFocusedEquipSlot
-       and win._gpFocusedEquipSlot ~= "__disclosure" then
+    -- Once for each move of the focus, as Health and Skills do: the wheel and the scrollbar then go past the
+    -- focused row without being pulled back to it. (Dec 22 2026, c06-B3)
+    local foc = win._gpFocusedEquipSlot
+    if foc == nil or foc == "__disclosure" then
+        win._lastPinnedEquipFoc = nil
+    elseif needsScroll and foc ~= win._lastPinnedEquipFoc then
         local yMap = win._equipSlotYMap
-        local focAbsY = yMap and yMap[win._gpFocusedEquipSlot]
+        local focAbsY = yMap and yMap[foc]
         if focAbsY then
+            win._lastPinnedEquipFoc = foc
+            local focH   = win._equipSlotHMap and win._equipSlotHMap[foc] or T.rowH   -- (belt rows and doll boxes are higher)
             local span   = math.max(1, totalH - scrollH)
             local oldOff = math.floor(scroll.scrollPos * span)
             local logicalY = focAbsY - scrollY + oldOff
             if logicalY < oldOff then
                 scroll:setScrollPos(logicalY / span)
-            elseif logicalY + T.rowH > oldOff + scrollH then
-                scroll:setScrollPos((logicalY + T.rowH - scrollH) / span)
+            elseif logicalY + focH > oldOff + scrollH then
+                scroll:setScrollPos((logicalY + focH - scrollH) / span)
             end
         end
     end
+    -- (a group the controller opens or folds changes the height the scroll is a share of, and the heading just pressed
+    -- slid out of view: its row is brought in again on the next frame, which has its new place. Dec 22 2026, c06-B3)
+    if totalH ~= win._equipPinH then
+        if win._equipPinH and eqFocus(win, foc) then win._lastPinnedEquipFoc = nil end
+        win._equipPinH = totalH
+    end
     -- Fresh map for this frame's stamps (cleared each frame so stale rows don't linger)
     win._equipSlotYMap = {}
+    win._equipSlotHMap = win._equipSlotHMap or {}   -- (only the stops higher than a row; read beside a fresh y)
 
     local scrollOff = 0
     if needsScroll then

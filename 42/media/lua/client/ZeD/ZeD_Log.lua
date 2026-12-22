@@ -45,9 +45,11 @@ function Lm.ask(q, cb)
     if Lm.qaHold then return end
     Lm.lastQ, Lm.lastCb = q, cb       -- (asked again when the join rules are answered: the gate refused it until then)
     Lm.qid = Lm.qid + 1
+    local mine = Lm.qid
     Lm.waiting = true
     C.requestOn(Lg.MOD, "l_query", { qid = Lm.qid, kind = q.kind, who = q.who, when = q.when, find = q.find, codes = Lm.findCodes(q.find), page = q.page, around = q.around }, function(a)
-        if a.ok == false then
+        -- (only this read's own refusal: one that comes late, after a newer read went out, is old news. QA's hunt c29-B5)
+        if a.ok == false and mine == Lm.qid then
             Lm.waiting = nil
             Lm.bump()
             if cb then cb(a) end

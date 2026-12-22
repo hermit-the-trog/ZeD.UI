@@ -269,7 +269,11 @@ end
 
 local function getBodyHairName(char)
     local idx = char:getHumanVisual():getBodyHairIndex()
-    if not idx or idx <= 0 then return getText("IGUI_None") end
+    -- (the game's index is -1 for none and 0 for the one body hair it has, the Chest hair box of the character's
+    -- making: 0 read as None. Higher ones are a mod's. Dec 22 2026, c08-B2)
+    if not idx or idx < 0 then return getText("IGUI_None") end
+    -- (a man's box ticked and the character then made a woman keeps the 0, and the game draws none on her)
+    if idx == 0 then return getText(char:isFemale() and "IGUI_None" or "UI_Yes") end
     if idx == 1 then return ZeD.tr("UI_ZeD_Identity_BodyHairLight") end
     if idx == 2 then return ZeD.tr("UI_ZeD_Identity_BodyHairNormal") end
     if idx == 3 then return ZeD.tr("UI_ZeD_Identity_BodyHairHeavy") end
@@ -937,14 +941,15 @@ local function tallLabel(i)
 end
 
 -- the widest field label (F1), kept per scale, font and language
-local _lblNeed, _lblSig = nil, nil
+local _lblNeed, _lblSig = nil, {}
 local function labelNeed()
     local T = ZeD.T
-    local sig = tostring(T.scale) .. tostring(T.fontF1) .. ((ZeD.trTestOn and ZeD.trTestOn()) and "t" or "")
-    if _lblNeed and _lblSig == sig then return _lblNeed end
+    local test = (ZeD.trTestOn and ZeD.trTestOn()) and true or false
+    local s = _lblSig   -- (the parts compared one by one: asked every frame, c08-S4)
+    if _lblNeed and s.scale == T.scale and s.f1 == T.fontF1 and s.test == test and s.gen == ZeD._trGen then return _lblNeed end
     local m = 0
     for i = 1, #TALL_LABELS do m = math.max(m, ZeD.TM:MeasureStringX(T.fontF1, tallLabel(i))) end
-    _lblNeed, _lblSig = m, sig
+    _lblNeed, s.scale, s.f1, s.test, s.gen = m, T.scale, T.fontF1, test, ZeD._trGen
     return m
 end
 
@@ -978,12 +983,15 @@ local TALL_SMALL = {
 -- is 44% of the width and 3:4, stretched to the column beside it when that is taller, up to
 -- 1:2, the model's own shape (renderLicenseTall). On the half card what a wider card sets on
 -- one line stacks when it won't fit: ISS and EXP over their dates, the small rows' pairs one
--- to a row. One table, refilled at each call.
-local _tm = {}
+-- to a row. Kept with the data (made anew every 500 ms, as simpleRows') while the width, the
+-- words and the measures hold: three asks a frame, thirty measures each time (c08-S4, Dec 22 2026).
 local function tallMetrics(data, w)
     local T, tm = ZeD.T, ZeD.TM
+    local ep = ZeD.Text.wordsEpoch and ZeD.Text.wordsEpoch() or nil
+    local m = data._tall
+    if m and ep ~= nil and m.ep == ep and m.w == w then return m end
+    m = { ep = ep, w = w }
     local sec, head = ZeD.Font.sdf.sec, ZeD.Font.sdf.head
-    local m = _tm
     local lblH = tm:getFontHeight(T.fontF1)
     local dw = w - T.px(CARD_PAD) * 2 - T.px(LAMINATE_W) * 2 - T.px(TALL_PAD) * 2
     local photoW = math.floor(dw * 0.44)
@@ -1024,6 +1032,7 @@ local function tallMetrics(data, w)
     m.footH = math.max(T.px(SEAL_TALL), donorScale() * 10)
     m.bodyH = T.px(10) + m.rowH + T.px(10) + m.surH + m.foreH + T.px(8)
         + m.smallTotal + T.px(8) + m.footH + T.px(BODY_BOT)
+    data._tall = m
     return m
 end
 

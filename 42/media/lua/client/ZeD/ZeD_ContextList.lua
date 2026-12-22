@@ -166,8 +166,12 @@ function ZeD_ContextList:open()
     self:_noteShown()
     -- (the director, Dec 1 2026: some menus showed a blank heading row: a target with no name to give gets no heading)
     local headOn = not self.noHead
+    self._headName, self._headTex = nil, nil
     if headOn and not self.headText then
-        local ok, name = pcall(function() return (ZeD.ContextMenu.Registry.getTargetDisplay(self._ctx.target, self._ctx.actions)) end)
+        -- (kept for prerender, Dec 22 2026: on a world menu the name is found by a scan of every object near the
+        -- target, too much to do again on every frame the list is up)
+        local ok, name, tex = pcall(ZeD.ContextMenu.Registry.getTargetDisplay, self._ctx.target, self._ctx.actions)
+        self._headName, self._headTex = ok and name or nil, ok and tex or nil
         name = ok and name and tostring(name):gsub("^%s+", ""):gsub("%s+$", "") or ""
         if name == "" then headOn = false end
     end
@@ -337,6 +341,11 @@ function ZeD_ContextList:refreshTree(tree, target)
     local R = ZeD.ContextMenu.Registry
     local old, lit = self._levels, self._hlDef
     self._ctx.actions, self._ctx.target = tree, target
+    if not self.noHead and not self.headText then
+        -- (the heading is worked out again only here and in :open, where its target and actions are set)
+        local ok, name, tex = pcall(R.getTargetDisplay, target, tree)
+        self._headName, self._headTex = ok and name or nil, ok and tex or nil
+    end
     self._relightDef = nil
     local levels, items, parentRow = {}, tree, nil
     for li, lv in ipairs(old) do
@@ -403,6 +412,7 @@ function ZeD_ContextList:prerender()
     local nav = self._nav
     local balloon = nil
     local topLi = self:_levelAt(mx, my)   -- the one level the pointer is on
+    local below = self.height or getCore():getScreenHeight()   -- (the list covers the screen: a row from here down is not seen)
     for li, lv in ipairs(self._levels) do
         local x, y, w, h = lv.x, lv.y, lv.w, lv.h
         lv.inkRow = nil
@@ -411,7 +421,7 @@ function ZeD_ContextList:prerender()
         local cy = y + padY
         -- the top level names what it acts on (the strip's target card, as a heading)
         if lv.head then
-            local name, tex = ZeD.ContextMenu.Registry.getTargetDisplay(self._ctx.target, self._ctx.actions)
+            local name, tex = self._headName, self._headTex
             -- a menu of its own may name itself (the mark strip's "Crowbar in lists", its icon)
             if self.headText then name, tex = self.headText, nil end
             local d = T.text   -- (the heading in the rows' own text color, every theme: the director, Nov 22 2026, "match the rows")
@@ -442,6 +452,11 @@ function ZeD_ContextList:prerender()
                 self:drawText(A.truncateText(A.textCase(tostring(r.def.name or "")), f1, w - padX * 2), x + padX,
                     cy + math.floor((rowH - (T.fontF1H or tm:getFontHeight(f1))) / 2), d.r, d.g, d.b, d.a or 1, f1)
                 self:addHitZone("row:" .. li .. ":" .. ri, x, cy, w, rowH)
+                cy = cy + rowH
+            elseif cy >= below and lv.sel ~= ri and not (self._levels[li + 1] and self._levels[li + 1].parentRow == ri) then
+                -- (a level taller than the screen, a recipe book's "Use in crafting" with 1,000 rows: the rows past the
+                -- screen's edge are placed, never drawn. Dec 22 2026)
+                r.y = cy - y
                 cy = cy + rowH
             else
                 local def = r.def
@@ -748,7 +763,9 @@ function ZeD_ContextList.onAnyPress(button, x, y)
     l:close()
 end
 function ZeD_ContextList:onRightMouseUp(x, y) return true end
-function ZeD_ContextList:onMouseWheel(del) self:move(del > 0 and 1 or -1); return true end
+-- (as an arrow key: the wheel's row is lit though the pointer rests on another, until the mouse moves; nothing was lit
+-- after a notch. Dec 22 2026)
+function ZeD_ContextList:onMouseWheel(del) self._nav = "key"; self:move(del > 0 and 1 or -1); return true end
 
 -- ----------------------------------------------------------------------------
 -- controller and keyboard

@@ -304,8 +304,13 @@ end
 -- ---------------------------------------------------------------------------
 local _cookTracked = {}   -- item -> last reported mode ("active"/"danger") while we report it
 
+-- (Dec 22 2026, QA's hunt c09-S4: one list, filled again at each poll, and with no card open and nothing followed the
+-- poll ends there: it made its tables on every tick)
+local _carded = {}
+local _cookAny = false    -- (true while _cookTracked may hold something)
 local function _cardedItems()
-    local out = {}
+    local out = _carded
+    for i = #out, 1, -1 do out[i] = nil end
     -- every local player's pair (split view: up to four); one player: only player 1's windows exist
     for pn = 0, 3 do
         local cw = ZeD_CharacterWindow and ZeD_CharacterWindow.getWindow and ZeD_CharacterWindow.getWindow(pn)
@@ -324,8 +329,10 @@ local function _heatActive(item)
 end
 
 local function _pollCooking()
+    local cards = _cardedItems()
+    if #cards == 0 and not _cookAny then return end
     local seen = {}
-    for _, item in ipairs(_cardedItems()) do
+    for _, item in ipairs(cards) do
         if item and not seen[item] and instanceof and instanceof(item, "Food") then
             seen[item] = true
             local okC, cookable = pcall(item.isCookable, item)
@@ -352,7 +359,7 @@ local function _pollCooking()
                     end
                     local desc = { kind = "cooking", label = label, mode = mode, percent = percent, timeStr = timeStr, _action = nil }
                     if not _cookTracked[item] then
-                        _safeNotify(item, "start", desc); _cookTracked[item] = mode
+                        _safeNotify(item, "start", desc); _cookTracked[item] = mode; _cookAny = true
                     elseif _cookTracked[item] ~= mode then
                         _safeNotify(item, "danger", desc); _cookTracked[item] = mode
                     else
@@ -368,6 +375,7 @@ local function _pollCooking()
     for item, _ in pairs(_cookTracked) do
         if not seen[item] then _safeNotify(item, "complete", nil); _cookTracked[item] = nil end
     end
+    if #cards == 0 then _cookAny = false end   -- (all closed out just now)
 end
 
 -- The queue poll above is already registered; swap it for a wrapper that

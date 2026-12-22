@@ -439,6 +439,18 @@ function Focus.isRegistered(w)
     return w ~= nil and _indexOf(w) ~= nil
 end
 
+--- The A, X and bumper presses under way go without firing: their window let go of the pad, or something else holds it.
+--- One still down fired later, on a window that no longer had the pad (a row's card opened on a window the right
+--- stick's aim had rolled up) or on whatever was focused once a menu closed. (Dec 22 2026; on Focus, not a file local:
+--- this file is large)
+function Focus._dropPress(s)
+    if s.aWin then s.aWin._gpPaint = nil end
+    s.aHeld, s.aUsed, s.aWin = false, false, nil
+    s.xHeld, s.xUsed, s.xWin, s.xEl = false, false, nil, nil
+    if s.xDrag then s.xDrag = nil; if ZeD.GridLayout then ZeD.GridLayout.padCancel(s.pn) end end
+    s.bHeld, s.bLast, s.bCancel = nil, 0, false
+end
+
 --- Add w to the windows the pad can reach (once; a second call does nothing).
 function Focus.registerWindow(w)
     if not w then return end
@@ -477,6 +489,7 @@ function Focus.unregisterWindow(w)
         if (pn ~= 0 and p == nil) or (p ~= nil and p:isDead()) then
             s.win = nil
             s.dDir = nil
+            Focus._dropPress(s)
             _setBumperChordEnabled(true, pn)
             print("[ZeD.Input] Focus: release: " .. _label(old) .. " -> nil" .. _who(pn))
             triggerEvent("ZeD_FocusChanged", nil, old, pn)
@@ -487,6 +500,9 @@ function Focus.unregisterWindow(w)
     local nextW = _lastOf(pn)
     s.win  = nextW
     s.dDir = nil
+    -- (whether another window takes the pad or none does: a button held as this one shut still pressed its row when it
+    -- came up, on a window that was gone. Dec 22 2026)
+    Focus._dropPress(s)
 
     if nextW then
         print("[ZeD.Input] Focus: transfer: " .. _label(old)
@@ -571,7 +587,11 @@ function Focus.held(pn)
     -- window and left the dialog up with nothing on it)
     local P = JoypadState and JoypadState.players
     if P then
-        for i = 1, 4 do
+        -- (that player's pad only, when one is named: player 2 answering a question kept player 1's A, X, Y and
+        -- bumpers from working in their own windows. Dec 22 2026)
+        local from, to = 1, 4
+        if type(pn) == "number" then from, to = pn + 1, pn + 1 end
+        for i = from, to do
             local f = P[i] and P[i].focus
             if f and f.Type == "ZeD_Prompt" then
                 local ok, vis = pcall(function() return f:isReallyVisible() end)
@@ -630,6 +650,7 @@ function Focus.releaseFocus(pn)
     local old = s.win
     s.win  = nil
     s.dDir = nil
+    Focus._dropPress(s)
 
     -- (Nov 14 2026, punch list 228b: the engine's focus clears only when it is not on something else that holds the
     -- pad, a prompt, the keyboard, the oven's pop-out: clearing it left them up with no pad)
@@ -1280,6 +1301,19 @@ end
 -- Writes back to both w._focusIdx (zone) and the destination zone's
 -- focusedElementIdx (intra-zone position). Fires onFocus on landing element.
 -- If we crossed a zone boundary, also fires window's onFocusZoneChanged hook.
+-- (Focus._entryIdx: where a move to flat position toIdx really lands, the zone's entry stop when it comes in from
+-- another zone, so the dry run and the way back name the stop that has the focus. Dec 22 2026. On Focus, not a file
+-- local: this file is large.)
+function Focus._entryIdx(w, locator, fromIdx, toIdx)
+    local fl, tl = fromIdx and locator[fromIdx], locator[toIdx]
+    local tz = tl and w._focusRing[tl.zoneIdx]
+    local en = tz and tz.entryElementIdx
+    if not en or not tz.elements[en] or (fl and fl.zoneIdx == tl.zoneIdx) then return toIdx end
+    for fi = 1, #locator do
+        if locator[fi].zoneIdx == tl.zoneIdx and locator[fi].elementIdx == en then return fi end
+    end
+    return toIdx
+end
 local function _applyFlatLanding(w, locator, oldFlatIdx, newFlatIdx)
     local newLoc = locator[newFlatIdx]
     if not newLoc then return end
@@ -1297,7 +1331,7 @@ local function _applyFlatLanding(w, locator, oldFlatIdx, newFlatIdx)
     w._focusIdx               = newZoneIdx
     w._focusPendingEntry      = nil   -- the player put focus somewhere: no entry seed after this
 
-    local newEl = newZone.elements[newLoc.elementIdx]
+    local newEl = newZone.elements[newZone.focusedElementIdx]   -- (the entry stop's, when the zone named one)
     if newEl then   -- (every landing, a handler or not: the landing note, punch list 228k)
         _fireCb("element.onFocus", newEl.onFocus, w, newEl)
     end
@@ -1901,6 +1935,10 @@ function Focus._lootAllWrap(w, locator, fromFlat, toFlat)
     local fz = ring[fl.zoneIdx]
     local fe = fz and fz.elements and fz.elements[fl.elementIdx]
     if not fe or fe.isViewToggle or not fe.item or Focus._BAND_ZONES[fz.zone] then return nil end
+    -- (a list's own row: the lowest worn slot of the Equip tab and Craft's "this very item" rows carry an item too, and
+    -- Down past them jumped to Transfer all in the list beside them. Dec 22 2026)
+    local zn = tostring(fz.zone)
+    if not (zn:find("MainInv$") or zn:find("MC%d+$")) then return nil end
     -- a row of a Loot column (fe.colIdx): its own column's Take all, matched by the toggle's key
     local key
     local cnt = w._mainContent
@@ -2074,6 +2112,8 @@ local function _handleSpatialNav(w, dir)
             local z = w._focusRing[loc.zoneIdx]
             local e = z and z.elements and z.elements[loc.elementIdx]
             if z and e and z.zone == last.fromZone and e.id == last.fromId then
+                i = Focus._entryIdx(w, locator, fromIdx, i)
+                e = z.elements[locator[i].elementIdx]
                 if _preview then
                     _preview.zone, _preview.id, _preview.pass = z.zone, e.id, "back"
                     _preview.el = e
@@ -2411,6 +2451,7 @@ local function _handleSpatialNav(w, dir)
         local wrap = Focus._bandWrap(w, locator, logFromIdx, newFlatIdx, dir)
         if wrap then newFlatIdx, pass = wrap, "wrap" end
     end
+    newFlatIdx = Focus._entryIdx(w, locator, logFromIdx, newFlatIdx)
     if _preview then
         local z = w._focusRing[locator[newFlatIdx].zoneIdx]
         local e = z and z.elements and z.elements[locator[newFlatIdx].elementIdx]
@@ -3005,6 +3046,7 @@ local function _holdTicks(s, jid, pn)
     if Focus.held(pn) or (not s.win and Focus.gameCursor(pn)) then
         s.yHeld, s.yUsed = false, false
         s.prevY = _btnDown("Y", jid, s)
+        Focus._dropPress(s)
         return
     end
     if not s.win then
@@ -3373,7 +3415,9 @@ Focus.tick = _onTick
 if Events.OnRenderTick then
     Events.OnRenderTick.Add(function()
         local ok, sp = pcall(getGameSpeed)
-        if ok and sp == 0 then _onTick() end
+        -- (and the focus asked for a tick later, Dec 22 2026: a window shut while paused left the pad on it until the
+        -- game ran again)
+        if ok and sp == 0 then _onTick(); _focusSoonTick() end
     end)
 end
 if Events.OnRenderTick then Events.OnRenderTick.Add(_watchCueMouse) end

@@ -77,7 +77,7 @@ end
 -- MENU -----------------------------------------------------------------------
 do
     local src = read(Z .. "Overrides/ContextMenu.lua")
-    local body = cut(src, "local origWorldCreateMenu = V.worldCreateMenu", "-- ---------------------------------------------------------------------------\n-- INVENTORY RMB PATH")
+    local body = cut(src, "local worldUnder, worldDepth = { V.worldCreateMenu }", "-- ---------------------------------------------------------------------------\n-- INVENTORY RMB PATH")
     local pre = "local V = ...\nlocal function _isGamepadActive() return false end\nlocal function _dragCancelEats() return false end\nlocal function _playerScreenAnchor() end\n"
     getMouseX, getMouseY = function() return 7 end, function() return 8 end
     local calls

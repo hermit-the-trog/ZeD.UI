@@ -99,7 +99,7 @@ ok(#EX == 12 and EX[11] == "stretching", "1: one gone from the game: gone from t
 FitnessExercises = nil
 ZeD.HealthTab.refreshExercises()
 ok(#EX == 7, "1: no game list: ZeD's seven")
-ok(SRC:find("#EXERCISES,\n        ZeD.tr(\"UI_ZeD_Health_ExercisePick\"", 1, true) ~= nil, "1: the pop-up's width measured again when the list grows")
+ok(SRC:find("nk.n ~= #EXERCISES or", 1, true) ~= nil and SRC:find("n = #EXERCISES, pick = natPick }", 1, true) ~= nil, "1: the pop-up's width measured again when the list grows")
 
 -- ---------------------------------------------------------------------------
 -- 2. Limber Up's moodle

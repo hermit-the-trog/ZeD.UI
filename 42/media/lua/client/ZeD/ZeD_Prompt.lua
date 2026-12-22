@@ -696,6 +696,9 @@ function ZeD_Prompt:padPrompts()
     local ok = ZeD.btnCase(ZeD.upper(ZeD.tr("UI_Ok")))
     local press, cancel = ZeD.tr("UI_ZeD_Prompt_Press"), ZeD.tr("UI_Cancel")
     local move, moveStep = padNote(ZeD.tr("UI_ZeD_Prompt_DPadMove")), padNote(ZeD.tr("UI_ZeD_Prompt_DPadMoveStep"))
+    -- (words too tall for the screen scroll: layout)
+    local scrolls = self._maxScroll and self._maxScroll > 0 and padNote(ZeD.tr("UI_ZeD_Prompt_DPadScroll")) or nil
+    if K == "note" and scrolls then return { scrolls, { glyph = "A", label = ok }, { glyph = "B", label = ok } } end
     if K == "note" then return { { glyph = "A", label = ok }, { glyph = "B", label = ok } } end
     if K == "rich" then
         local list = {}
@@ -715,6 +718,7 @@ function ZeD_Prompt:padPrompts()
     end
     if K == "alarm" then return { moveStep, { glyph = "A", label = press }, { glyph = "B", label = ZeD.tr("UI_ZeD_Close") } } end
     if K == "timer" then return { moveStep, { glyph = "A", label = press }, { glyph = "B", label = cancel } } end
+    if scrolls then return { scrolls, move, { glyph = "A", label = press }, { glyph = "B", label = noWord } } end
     return { move, { glyph = "A", label = press }, { glyph = "B", label = noWord } }
 end
 
@@ -812,7 +816,27 @@ function ZeD_Prompt:layout()
                      or (P.isCostly(self.onclick) and "stop" or "question")
         g.mark = { kind = mark, x = padL, y = tbH + padT, sz = markSz }
         local my = tbH + padT + math.max(0, math.floor((markSz - msgH) / 2))
-        g.msg = { x = padL + markSz + T.px(U.MARK_GAP), y = my, lines = lines, lh = lh, font = font }
+        -- (words taller than the screen scroll in a view of their own, as a long note's: a mod's wall of text put the
+        -- answers below the screen's edge. Dec 22 2026)
+        local room = math.max(T.px(40), sh - tbH - footH - helpH - T.px(U.MARGIN) * 2 - padT - padB)
+        self._maxScroll = 0
+        if msgH > room then
+            local sbW = T.sp.scrollbarW
+            local mx, cw = padL + markSz + T.px(U.MARK_GAP), msgW - sbW
+            local key = text .. "|" .. cw .. "|" .. T.scale
+            if self._richKey ~= key then
+                self._richKey = key
+                self._blocks = { { kind = "para", text = text } }
+                self._contentH = layoutRich(self._blocks, cw)
+            end
+            msgH = room
+            self._maxScroll = math.max(0, self._contentH - msgH)
+            self._scroll = clamp(self._scroll or 0, 0, self._maxScroll)
+            g.rich = { x = mx, y = tbH + padT, w = cw, h = msgH }
+            g.sb = { x = w - padR - sbW, y = tbH + padT, w = sbW, h = msgH }
+        else
+            g.msg = { x = padL + markSz + T.px(U.MARK_GAP), y = my, lines = lines, lh = lh, font = font }
+        end
         bodyH = padT + math.max(markSz, msgH) + padB
         g.costly = mark == "stop"
     elseif K == "rich" then
@@ -1437,14 +1461,14 @@ local function moveFocus(self, dr, dc)
 end
 
 function ZeD_Prompt:onJoypadDirUp(joypadData)
-    if self.kind == "rich" and self._maxScroll and self._maxScroll > 0 then
+    if self._g and self._g.rich and self._maxScroll and self._maxScroll > 0 then
         self._scroll = clamp((self._scroll or 0) - ZeD.T.px(40), 0, self._maxScroll); return
     end
     moveFocus(self, -1, 0)
 end
 
 function ZeD_Prompt:onJoypadDirDown(joypadData)
-    if self.kind == "rich" and self._maxScroll and self._maxScroll > 0 and (self._scroll or 0) < self._maxScroll then
+    if self._g and self._g.rich and self._maxScroll and self._maxScroll > 0 and (self._scroll or 0) < self._maxScroll then
         self._scroll = clamp((self._scroll or 0) + ZeD.T.px(40), 0, self._maxScroll); return
     end
     moveFocus(self, 1, 0)

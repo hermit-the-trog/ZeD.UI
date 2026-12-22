@@ -91,10 +91,12 @@ end
 G.nameIs = nameIs
 
 -- Rows that drop, destroy or throw away: never guessed, never remembered
+-- (not ContextMenu_Remove_GroundItem, "Remove %1": the game shows no such row, and its first word marked every other
+-- "Remove ..." row, a flashlight's Remove Battery too, so that pick was never remembered. Dec 22 2026)
 G.DANGER = { "ContextMenu_Drop", "ContextMenu_DropNamedItem", "ContextMenu_Drop_Corpse", "ContextMenu_Destroy",
     "ContextMenu_DestroyFloor", "ContextMenu_DestroyForFuel", "ContextMenu_Disassemble", "ContextMenu_Dismantle",
     "ContextMenu_Delete", "ContextMenu_Delete_OneItem", "ContextMenu_Delete_Selection", "ContextMenu_Discard_Bait",
-    "ContextMenu_Empty", "ContextMenu_Pour_on_Ground", "ContextMenu_RemoveAllPatches", "ContextMenu_Remove_GroundItem",
+    "ContextMenu_Empty", "ContextMenu_Pour_on_Ground", "ContextMenu_RemoveAllPatches",
     "ContextMenu_Smash_window", "ContextMenu_Vehicle_Smashwindow", "ContextMenu_ThrowCorpseOverFence",
     "ContextMenu_ThrowCorpseThroughWindow" }
 function G.isDanger(def) return def ~= nil and nameIs(def.name, G.DANGER) end
@@ -127,14 +129,16 @@ end
 -- The top-level index of the first row test(def) accepts: the top rows first, then the rows one submenu down (the
 -- guess lands on their parent). Greyed and danger rows never count.
 local function find(tree, target, test)
+    -- (the test first, Dec 22 2026: it is a few text compares and lets one row in hundreds through; landable asks each
+    -- row against every danger word, and a mod collection's crafting submenu holds 1,000 rows)
     for i, def in ipairs(tree) do
-        if landable(def, target) and test(def) then return i end
+        if test(def) and landable(def, target) then return i end
     end
     for i, def in ipairs(tree) do
         local kids = kidsOf(def)
         if kids and not greyed(def, target) and not G.isDanger(def) then
             for _, k in ipairs(kids) do
-                if not kidsOf(k) and landable(k, target) and test(k) then return i end
+                if not kidsOf(k) and test(k) and landable(k, target) then return i end
             end
         end
     end

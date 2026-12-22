@@ -19,7 +19,8 @@ local SRC = slurp("42/media/lua/client/ZeD/ContextMenuRegistry.lua")
 local pass, fail = 0, 0
 local function ok(c, name) if c then pass = pass + 1 else fail = fail + 1; print("FAIL " .. name) end end
 
-local safeCall = assert(loadstring(cut(SRC, "local function safeCall(") .. "\nreturn safeCall"))()
+-- (its field reader stands on the line above it since Dec 22 2026)
+local safeCall = assert(loadstring(cut(SRC, "local function getField(") .. "\nreturn safeCall"))()
 
 -- a Java object Lua can't index: every lookup throws, as Kahlua does
 local classObj = setmetatable({}, { __index = function(_, k) error("attempted index: " .. k .. " of non-table") end })

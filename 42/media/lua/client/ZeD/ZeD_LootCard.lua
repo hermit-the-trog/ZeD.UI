@@ -76,7 +76,8 @@ function LC.facts(item, chr)
     local food = isA(item, "Food")
     if food then
         if safe(item, "isRotten") then tags[#tags + 1] = { label("Tooltip_food_Rotten"), "bad" }
-        elseif safe(item, "isFresh") then tags[#tags + 1] = { label("Tooltip_food_Fresh"), "good" }
+        -- (food that never goes off is "fresh" for good: no tag, as the game's own name for it; c30-B2)
+        elseif safe(item, "isFresh") and (safe(item, "getOffAge") or 0) < 1000000000 then tags[#tags + 1] = { label("Tooltip_food_Fresh"), "good" }
         elseif (safe(item, "getOffAge") or 0) > 0 and (safe(item, "getOffAgeMax") or 0) < 1000000000 then
             tags[#tags + 1] = { label("Tooltip_food_Stale"), "warn" }
         end

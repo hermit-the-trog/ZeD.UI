@@ -47,7 +47,7 @@ end
 function def.refresh(t, player)
     t.verbs = t.verbs or {}
     t.d = true
-    if t.s and t.s.open then t.s:rebuild() end
+    if t.s and t.s.open then t.s:regroup() end
 end
 
 local function otherName(s) return OC.call(s.other, "getDisguisedDisplayName") or "?" end

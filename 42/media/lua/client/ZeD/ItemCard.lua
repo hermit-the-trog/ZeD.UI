@@ -226,10 +226,12 @@ local function formatFirearm(item)
 end
 local function formatFood(item)
     local T=ZeD.T; local s={}
+    -- (0.5 added before each floor: the game hands -0.15 over as -0.15000000596, which showed as -16. Dec 22 2026, c10-B5)
     -- Player-affecting stats only — nutrition (calories/carbs/proteins/fat) is the nutrition label's job
-    local h=safeGet(item,"getHungerChange"); if h and h~=0 then local v=math.floor(h*100); table.insert(s,{label="Hunger",value=string.format("%+d",v),color=v<0 and T.positive or T.warning}) end
-    local t=safeGet(item,"getThirstChange"); if t and t~=0 then local v=math.floor(t*100); table.insert(s,{label="Thirst",value=string.format("%+d",v),color=v<0 and T.positive or T.warning}) end
-    local b=safeGet(item,"getUnhappyChange") or safeGet(item,"getBoredomChange"); if b and b~=0 then local v=math.floor(b); table.insert(s,{label="Boredom",value=string.format("%+d",v),color=v<0 and T.positive or T.warning}) end
+    local h=safeGet(item,"getHungerChange"); if h and h~=0 then local v=math.floor(h*100+0.5); table.insert(s,{label="Hunger",value=string.format("%+d",v),color=v<0 and T.positive or T.warning}) end
+    local t=safeGet(item,"getThirstChange"); if t and t~=0 then local v=math.floor(t*100+0.5); table.insert(s,{label="Thirst",value=string.format("%+d",v),color=v<0 and T.positive or T.warning}) end
+    local u=safeGet(item,"getUnhappyChange"); if u and u~=0 then local v=math.floor(u+0.5); table.insert(s,{label="Unhappiness",value=string.format("%+d",v),color=v<0 and T.positive or T.warning}) end
+    local b=safeGet(item,"getBoredomChange"); if b and b~=0 then local v=math.floor(b+0.5); table.insert(s,{label="Boredom",value=string.format("%+d",v),color=v<0 and T.positive or T.warning}) end
     local alc=safeGet(item,"getAlcoholPower"); if alc and alc>0 then table.insert(s,{label="Alcohol",value=string.format("%.1f",alc),color=T.warning}) end
     -- (no Poison row: the game's food tooltip never shows poison power; QA K3, Nov 25 2026)
     local heat=safeGet(item,"getHeat")
@@ -259,9 +261,9 @@ local function formatFluid(item)
     if amt and cap and cap>0 then local str=cap<1 and string.format("%.0f / %.0f mL",amt*1000,cap*1000) or string.format("%.1f / %.1f L",amt,cap); table.insert(s,{label="Amount",value=str}) end
     local props=safeGet(fc,"getProperties")
     if props then
-        local fH=safeGet(props,"getHungerChange"); if fH and fH~=0 then local v=math.floor(fH*100); table.insert(s,{label="Hunger",value=string.format("%+d",v),color=v<0 and T.positive or T.warning}) end
-        local fT=safeGet(props,"getThirstChange"); if fT and fT~=0 then local v=math.floor(fT*100); table.insert(s,{label="Thirst",value=string.format("%+d",v),color=v<0 and T.positive or T.warning}) end
-        local fU=safeGet(props,"getUnhappyChange"); if fU and fU~=0 then local v=math.floor(fU); table.insert(s,{label="Boredom",value=string.format("%+d",v),color=v<0 and T.positive or T.warning}) end
+        local fH=safeGet(props,"getHungerChange"); if fH and fH~=0 then local v=math.floor(fH*100+0.5); table.insert(s,{label="Hunger",value=string.format("%+d",v),color=v<0 and T.positive or T.warning}) end
+        local fT=safeGet(props,"getThirstChange"); if fT and fT~=0 then local v=math.floor(fT*100+0.5); table.insert(s,{label="Thirst",value=string.format("%+d",v),color=v<0 and T.positive or T.warning}) end
+        local fU=safeGet(props,"getUnhappyChange"); if fU and fU~=0 then local v=math.floor(fU+0.5); table.insert(s,{label="Unhappiness",value=string.format("%+d",v),color=v<0 and T.positive or T.warning}) end
         local fA=safeGet(props,"getAlcohol"); if fA and fA>0 then table.insert(s,{label="Alcohol",value=string.format("%.2f",fA),color=T.warning}) end
         local fC=safeGet(props,"getCalories"); if fC and fC>0 then table.insert(s,{label="Calories",value=string.format("%.0f",fC)}) end
         local fP=safeGet(props,"getProteins"); if fP and fP>0 then table.insert(s,{label="Proteins",value=string.format("%.1f",fP)}) end
@@ -270,10 +272,10 @@ local function formatFluid(item)
     end
     local hu=safeGet(item,"getHungerChange")
     if hu and hu~=0 then local has=false; for _,x in ipairs(s) do if x.label=="Hunger" then has=true break end end
-        if not has then local v=math.floor(hu*100); table.insert(s,{label="Hunger",value=string.format("%+d",v),color=v<0 and T.positive or T.warning}) end end
+        if not has then local v=math.floor(hu*100+0.5); table.insert(s,{label="Hunger",value=string.format("%+d",v),color=v<0 and T.positive or T.warning}) end end
     local th=safeGet(item,"getThirstChange")
     if th and th~=0 then local has=false; for _,x in ipairs(s) do if x.label=="Thirst" then has=true break end end
-        if not has then local v=math.floor(th*100); table.insert(s,{label="Thirst",value=string.format("%+d",v),color=v<0 and T.positive or T.warning}) end end
+        if not has then local v=math.floor(th*100+0.5); table.insert(s,{label="Thirst",value=string.format("%+d",v),color=v<0 and T.positive or T.warning}) end end
     if safeGet(fc,"isTainted") then table.insert(s,{label="Quality",value="Tainted",color=T.danger}) end
     local tk=safeGet(fc,"isTaintedStatusKnown"); if tk==false then table.insert(s,{label="Quality",value="Unknown"}) end
     return s
@@ -291,7 +293,9 @@ local function formatLiterature(item)
 end
 local function formatDrainable(item)
     local s={}; local u=safeGet(item,"getCurrentUsesFloat"); local d=safeGet(item,"getUseDelta")
-    if u and d and d>0 then table.insert(s,{label="Uses",value=math.floor(u/d).."/"..math.floor(1/d)}) end; return s
+    -- (a use of 0.1 comes over as 0.10000000149, and a full one read 9/9: what is left rounded, the most it holds as the
+    -- game counts it. Dec 22 2026, c10-B5)
+    if u and d and d>0 then table.insert(s,{label="Uses",value=math.floor(u/d+0.5).."/"..(safeGet(item,"getMaxUses") or math.floor(1/d+0.001))}) end; return s
 end
 local function formatKey(item)
     local s={}; local k=safeGet(item,"getKeyId"); if k and k>=0 then table.insert(s,{label="Key ID",value=k}) end; return s
@@ -322,7 +326,35 @@ local function getBarsForItem(item)
 end
 -- the facts, bars and kind of an item another surface shows without holding it (the recipe
 -- preview: the item you would craft, and the one of yours it upgrades)
-ZeD.itemFacts = function(item) return getStatsForItem(item), getBarsForItem(item), getItemCategory(item) end
+-- (Dec 22 2026, c10-B5: the rows above are written in English and went to the screen so in every language. Each word
+-- that the game or ZeD already has is said in the player's: labels by FACT_LABELS, plain words by FACT_VALUES. A word
+-- with no entry stays as written.)
+ZeD.ItemCard.FACT_LABELS = {
+    Damage = "Tooltip_weapon_Damage", Speed = "IGUI_BulletTracerEffect_Speed", Range = "Tooltip_weapon_Range",
+    Crit = "UI_ZeD_Card_CritPct", Ammo = "Tooltip_weapon_Ammo", Status = "UI_ZeD_Adm_Status",
+    Hunger = "Tooltip_food_Hunger", Thirst = "Tooltip_food_Thirst", Boredom = "Tooltip_food_Boredom",
+    Unhappiness = "Tooltip_food_Unhappiness", Alcohol = "Fluid_Prop_Alcohol", Temp = "IGUI_Temperature",
+    Note = "UI_ZeD_Map_NoteDefault", ["Bite def."] = "Tooltip_BiteDefense", Scratch = "Tooltip_ScratchDefense",
+    ["Move pen."] = "Tooltip_CombatSpeedModifier", Fabric = "UI_ZeD_Card_Fabric", Wetness = "Tooltip_Wetness",
+    Amount = "Fluid_Amount", Calories = "Fluid_Prop_Calories", Proteins = "Fluid_Prop_Proteins",
+    Carbs = "Fluid_Prop_Carbohydrates", Fat = "Tooltip_food_Fat", Quality = "Attributes_Type_Quality",
+    Capacity = "Tooltip_container_Capacity", Skill = "IGUI_Skill", Level = "UI_ZeD_Card_Level",
+    Pages = "UI_ZeD_Loot_Pages", Brightness = "UI_characreation_colorpicker_brightness",
+}
+ZeD.ItemCard.FACT_VALUES = {
+    Fast = "Sandbox_AnimalSpeed_option3", Normal = "IGUI_ItemType_Normal", Slow = "Sandbox_AnimalSpeed_option5",
+    Hot = "IGUI_Temp_Hot", Cold = "IGUI_Temp_Cold", ["Better hot"] = "Tooltip_food_BetterHot",
+    Cooked = "Tooltip_food_Cooked", Tainted = "Tooltip_tainted", Unknown = "Fluid_Unknown", On = "UI_On", Off = "UI_Off",
+}
+ZeD.itemFacts = function(item)
+    local facts = getStatsForItem(item)
+    local L, V = ZeD.ItemCard.FACT_LABELS, ZeD.ItemCard.FACT_VALUES
+    for _, f in ipairs(facts) do
+        if L[f.label] then f.label = ZeD.tr(L[f.label]) end
+        if V[f.value] then f.value = ZeD.tr(V[f.value]) end
+    end
+    return facts, getBarsForItem(item), getItemCategory(item)
+end
 
 local function getNutritionForItem(item, playerNum)
     if not instanceof(item, "Food") then return {} end
@@ -563,6 +595,9 @@ VERB_DISPATCH.wash = function(card)
     if not (player and card.item) then return end
     local best = waterInReach(player, card.item)
     if not best then note(player, ZeD.tr("UI_ZeD_Card_NoWaterInReach")); return end
+    -- (a garment in a bag, a crate or on the floor is brought over first: the game washes only what is in the main
+    -- inventory, so the character walked to the water and nothing more. Dec 22 2026, c10-B2)
+    ISInventoryPaneContextMenu.transferIfNeeded(player, card.item)
     local soap = player:getInventory():getSoapList(nil, true)
     ISWorldObjectContextMenu.onWashClothing(player, best, soap, nil, card.item)
 end
@@ -650,18 +685,24 @@ local function workOutAbility(card, key)
 end
 
 --- The care verb's ability now ({ canDo, sensible, needs, hint, label }), kept a second.
+--- (Dec 22 2026: each verb on a second of its own. They shared one, so the bag walks, the water's 25 squares and the
+--- whetstone's recipe check all fell on the same frame, once a second. Verbs worked out together come due a quarter
+--- of the period apart, sooner and never later, so from then on each has a frame to itself.)
 function ZeD_ItemCard:verbAbility(key)
     local now = getTimestampMs()
+    local period = ZeD.Refresh and ZeD.Refresh.ms(ABILITY_MS) or ABILITY_MS
     local c = self._abil
-    if not c or c.item ~= self.item or now - (c.t or 0) > (ZeD.Refresh and ZeD.Refresh.ms(ABILITY_MS) or ABILITY_MS) then
-        c = { item = self.item, t = now }
+    if not c or c.item ~= self.item then
+        c = { item = self.item, a = {}, due = {}, last = 0, n = 0 }
         self._abil = c
     end
-    local a = c[key]
-    if a == nil then
+    local a, due = c.a[key], c.due[key]
+    if a == nil or now > due or due - now > period then
+        c.n = (now - c.last < 50 and now >= c.last) and math.min(3, c.n + 1) or 0
+        c.last = now
         local ok, r = pcall(workOutAbility, self, key)
         a = ok and r or { canDo = true, sensible = true }
-        c[key] = a
+        c.a[key], c.due[key] = a, now + period * (1 - c.n / 4)
     end
     return a
 end
@@ -932,7 +973,8 @@ function ZeD_ItemCard:_onZonePress(zoneIdx, zone, rect)
         local needle = inv:getFirstTagRecurse(ItemTag.SEWING_NEEDLE)
                     or inv:getItemFromType("Needle", true, true)
         if needle then
-            ISTimedActionQueue.add(ISRemovePatch:new(player, item, part, needle))
+            -- (the game's own, which brings the needle and the garment out of bags first; Dec 22 2026, c10-B9)
+            ISInventoryPaneContextMenu.removePatch(player, item, part, needle)
         end
     end
 end
@@ -1245,6 +1287,7 @@ function ZeD_ItemCard:_loadFoldStates()
         clothing_zones_uniform = foldDefault("clothing_zones_uniform", false),
         food_nutrition     = foldDefault("food_nutrition",   true),
         food_ingredients   = foldDefault("food_ingredients", false),
+        facts_defense      = foldDefault("facts_defense",    true),   -- (missing here: the first click did nothing; c10-B4)
     }
 end
 
@@ -1440,8 +1483,63 @@ local function leftDown(owner, key)
     return isMouseButtonDown(0)
 end
 
+-- Does the pointer reach this window? pointerOn says no under anything that stands there, a see-through layer over the
+-- whole screen too (the first tour's, whose steps ask for a click on this card; a mod's overlay), and the card was dead
+-- under it. The engine hands a click on past those, so they are passed over here. (Dec 22 2026, c10-B3)
+local function pointerReaches(win)
+    if not (win and win.pointerOn) or win:pointerOn() then return true end
+    local me, ui = win.javaObject, UIManager.getUI()
+    local mx, my = getMouseX(), getMouseY()
+    for i = ui:size() - 1, 0, -1 do   -- (the last is drawn on top)
+        local el = ui:get(i)
+        if el == me then return true end
+        if el:isVisible() then
+            local x, y = mx - el:getX(), my - el:getY()
+            local h, most = el:getHeight(), el:getMaxDrawHeight()   -- (-1: drawn whole)
+            if most >= 0 and most < h then h = most end
+            -- (one with parts of its own may take the click with them: it counts as standing there)
+            if x >= 0 and y >= 0 and x < el:getWidth() and y < h
+                and not (el.isConsumeMouseEvents and not el:isConsumeMouseEvents() and el:getControls():size() == 0) then
+                return false
+            end
+        end
+    end
+    return false
+end
+
 function ZeD_ItemCard:_pointer()
     if not self.item then return end
+
+    -- A press is the card's only when it began on the card with nothing over it: a window, a prompt or a menu that
+    -- stands there takes it (the engine's own picking, as the window's close box asks), and so does the list a drag
+    -- began in. Without this a click on a window over the card's Eat ate the food. (Dec 22 2026, c10-B3)
+    do
+        local win  = ZeD.Atoms.windowOf(self)
+        local held = leftDown(self, "_tapSeen")
+        local lx, ly = getMouseX() - self:getAbsoluteX(), getMouseY() - self:getAbsoluteY()
+        local on = lx >= 0 and ly >= 0 and lx < self:getWidth() and ly < self:getHeight()
+            and pointerReaches(win)
+        if held and self._ptrDown == false then self._ptrOwn = on end
+        if not held then self._ptrDown = false elseif self._ptrDown == false then self._ptrDown = true end
+        if not on or (held and not self._ptrOwn) then
+            self._backWasDown, self._nameWasDown, self._cancelWasDown, self._headerVerbWasDown = false, false, false, false
+            self.toggleWasDown, self.verbWasDown, self._moreWasDown, self._foldWasDown = false, false, false, false
+            self._zoneDockWasDown, self._makeWasDown, self._watchWasDown, self._markWasDown = false, false, false, nil
+            self.toggleHover, self.verbHover = nil, nil
+            -- (a tap on what stood over the card is not read later as one on the card; the notes are kept and
+            -- emptied, not made anew on every frame)
+            local a, b, c = self._tapSeenA, self._tapSeenB, self._tapSeen
+            if a then a.at = nil end
+            if b then b.at = nil end
+            if c and not on then c.at = nil end
+            local sb = self._sb
+            if sb and sb.visible then
+                if sb.dragging then sb:handleMouseMove(ly - sb.y)
+                else sb.upHover, sb.downHover, sb.thumbHover = false, false, false end
+            end
+            return
+        end
+    end
 
     -- Back-bar click dispatch. _backBarRects is stamped by renderBody each
     -- frame: .back = the back key's rect (the card's X), .verbs[i] matches
@@ -1574,18 +1672,20 @@ function ZeD_ItemCard:_pointer()
         end
         self._moreWasDown = down and (hitMore ~= nil)
     end
+    local overFold, overDock = false, false   -- (a press armed on a heading or a dock, not anywhere on the card)
     for _, rect in ipairs(self._foldHitRects) do
         local absRectY = rect.y
         -- Only clickable if visible in viewport
         if absRectY + rect.h > bodyTop and absRectY < bodyBot then
             local inRect = mx >= rect.x and mx < rect.x + rect.w
                        and my >= absRectY and my < absRectY + rect.h
+            if inRect then overFold = true end
             if self._foldWasDown and not down and inRect then
                 self:_toggleFold(rect.key)
             end
         end
     end
-    self._foldWasDown = down
+    self._foldWasDown = down and overFold
 
     -- Zone dock click detection (clothing disclosure: the repair / remove-patch docks)
     for _, rect in ipairs(self._zoneDockRects) do
@@ -1593,12 +1693,13 @@ function ZeD_ItemCard:_pointer()
         if absRectY + rect.h > bodyTop and absRectY < bodyBot then
             local inRect = mx >= rect.x and mx < rect.x + rect.w
                        and my >= absRectY and my < absRectY + rect.h
+            if inRect then overDock = true end
             if self._zoneDockWasDown and not down and inRect then
                 self:_onZonePress(rect.zoneIdx, rect.zone, rect)
             end
         end
     end
-    self._zoneDockWasDown = down
+    self._zoneDockWasDown = down and overDock
 
     -- The recipes it makes: released on a row, that recipe in the Craft tab
     do
@@ -2263,7 +2364,8 @@ function ZeD.ItemDetail.dispatchZoneAction(player, item, part, action)
         local needle = inv:getFirstTagRecurse(ItemTag.SEWING_NEEDLE)
                     or inv:getItemFromType("Needle", true, true)
         if needle then
-            ISTimedActionQueue.add(ISRemovePatch:new(player, item, part, needle))
+            -- (the game's own, which brings the needle and the garment out of bags first; Dec 22 2026, c10-B9)
+            ISInventoryPaneContextMenu.removePatch(player, item, part, needle)
         end
     end
 end

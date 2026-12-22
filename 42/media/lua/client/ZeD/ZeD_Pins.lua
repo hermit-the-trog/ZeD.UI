@@ -150,7 +150,8 @@ function P.toggle(p, k, id, name)
         if it then pcall(function() ft = it:getFullType() end) end
     end
     -- (a pin made again starts from fresh words)
-    entryCache[k .. tostring(id)] = nil
+    local pk = p:getPlayerNum()
+    entryCache[k .. tostring(id) .. (pk > 0 and (":" .. pk) or "")] = nil
     -- (an item pin made now is by id only, never moved to another item of its kind after a load) (QA B6-10)
     L[#L + 1] = { k = k, id = id, name = (k ~= "skill") and name or nil, ft = ft, byId = (k ~= "skill") or nil,
         perk = perk }
@@ -211,10 +212,15 @@ local function pinForm(mode, pd, key, a1, a2, n)
 end
 
 -- an item pin's numbers: key, a1, a2, color (key nil: a kind with none); run guarded, as an item may lack a part
-local function itemLine(k, it, T)
+local function itemLine(k, it, T, p)
     local key, a1, a2, color
     if k == "book" then
-        local n, r = it:getNumberOfPages() or 0, it:getAlreadyReadPages() or 0
+        -- (what this character has read of it, as the lists and the card ask, not this copy's own count: a second
+        -- copy of a book read to the end showed 0; Dec 22 2026, c37-B4)
+        local RM = ZeD.ReadMarks
+        local n, r = it:getNumberOfPages() or 0, nil
+        if p then r = RM and RM.pagesRead and RM.pagesRead(p, it) or p:getAlreadyReadPages(it:getFullType()) end
+        r = r or it:getAlreadyReadPages() or 0
         key, a1, a2 = "UI_ZeD_Pin_Of", r, n
         color = (n > 0 and r >= n) and T.positive or T.accent
     elseif k == "fluid" then
@@ -247,6 +253,8 @@ function P.stats(p)
     if entryGen ~= ZeD._trGen or entryTest ~= trOn then
         entryCache, entryGen, entryTest = {}, ZeD._trGen, trOn
     end
+    local pk = p and p:getPlayerNum() or 0
+    pk = pk > 0 and (":" .. pk) or ""
     for _, e in ipairs(list(p)) do
         -- the pin's words with its name, then with the name cut shorter (alts): the title bar fits the whole row
         -- in the longest forms it can, and drops a pin rather than show numbers with no word to them
@@ -267,7 +275,7 @@ function P.stats(p)
             local it = itemOf(p, e.id, e)
             if it then
                 full = it:getDisplayName()
-                local ok, k1, b1, b2, c1 = pcall(itemLine, e.k, it, T)
+                local ok, k1, b1, b2, c1 = pcall(itemLine, e.k, it, T, p)
                 if ok and k1 then mode, key, a1, a2, color = "item", k1, b1, b2, c1 end
             end
         end
@@ -276,7 +284,7 @@ function P.stats(p)
             -- frame and the numbers change a few times a minute. Module-local, keyed by kind and id, never saved.
             local v1, v2, v3 = a1, a2, nil
             if mode == "level" then v1, v2, v3 = pd.level, pd.xpInLevel, pd.xpForLevel end
-            local ck = e.k .. tostring(e.id)
+            local ck = e.k .. tostring(e.id) .. pk   -- (the player too: two of them can pin the same skill, c37-S1)
             local c = entryCache[ck]
             if c and c.mode == mode and c.full == full and c.key == key and c.v1 == v1 and c.v2 == v2
                 and c.v3 == v3 and c.color == color then

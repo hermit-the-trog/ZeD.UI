@@ -40,7 +40,7 @@ local D = ZeD.DpadWheels
 local W = ZeD.Wheel
 local G = ZeD.WheelGesture
 
-local MAX_INNER = 11                      -- an inner wheel's items (Back is the 12th; there is no paging)
+local MAX_INNER = 11                      -- an inner wheel's items (Back is the 12th; with more, the last is More: fitRing)
 D.MAX_INNER = MAX_INNER                   -- (an add-on's inner ring keeps to it too: addSlice below)
 
 -- ============================================================================
@@ -198,10 +198,13 @@ function D.pathOf(st, i, e)
     for k = 2, #st.path do
         local lv = st.path[k]
         local id = lv.key or lv.at
-        if lv.fill or id == nil then return nil end
-        parts[#parts + 1] = tostring(id)
+        if not lv.more then   -- (the More wheel holds the rest of the level above: no step of its own)
+            if lv.fill or id == nil then return nil end
+            parts[#parts + 1] = tostring(id)
+        end
     end
-    parts[#parts + 1] = tostring((e and e.key) or i)
+    if e and e.more then return nil end
+    parts[#parts + 1] = tostring((e and (e.key or e.at)) or i)
     return table.concat(parts, ":")
 end
 
@@ -280,12 +283,36 @@ local function addEntry(menu, pn, e, st, n)
     end
 end
 
+-- An inner wheel's entries as the ring takes them (Dec 22 2026: the Tabs ring dropped every tab past the eleventh
+-- without a word, and mods' tabs push ZeD's own Radio and Cooking there): past MAX_INNER the ones that can do nothing
+-- now are left out first, then the last slice is More, with the rest on a wheel of its own. e.at: its place in the
+-- whole list, which a quick action chord's path names (D.pathOf).
+local function fitRing(entries)
+    if #entries <= MAX_INNER then return entries end
+    local live = {}
+    for i, e in ipairs(entries) do
+        if not e.more then
+            e.at = e.at or i
+            if not e.off then live[#live + 1] = e end
+        end
+    end
+    if #live == 0 then live = entries end
+    if #live <= MAX_INNER then return live end
+    local out, rest = {}, {}
+    for i, e in ipairs(live) do
+        if i < MAX_INNER then out[i] = e else rest[#rest + 1] = e end
+    end
+    out[MAX_INNER] = { name = getText("ContextMenu_More"), icon = "view_list", more = true, sub = function() return rest end }
+    return out
+end
+
 -- a level of ZeD's own entries (with Back last when it is an inner wheel)
 local function showLevel(pn, st)
     local lv = st.path[#st.path]
     local menu = st.menu
     menu:clear()
     local n = 0
+    if #st.path > 1 and lv.entries then lv.entries = fitRing(lv.entries) end
     for _, e in ipairs(lv.entries or {}) do
         n = n + 1
         if #st.path > 1 and n > MAX_INNER then break end
@@ -349,8 +376,8 @@ function D.enter(pn, e)
     -- (where it sits in the level above, for a quick action chord assigned from the wheel: ZeD_QuickChords)
     local above = st.path[#st.path]
     local at = nil
-    for i, x in ipairs(above and above.entries or {}) do if x == e then at = i; break end end
-    local lv = { title = e.crumb or e.name, fill = e.fill, at = at, key = e.key }
+    for i, x in ipairs(above and above.entries or {}) do if x == e then at = e.at or i; break end end
+    local lv = { title = e.crumb or e.name, fill = e.fill, at = at, key = e.key, more = e.more }
     if e.sub then
         local entries = safe(e.sub, p, pn) or {}
         lv.entries = entries
@@ -821,7 +848,13 @@ function H.charTab(p, pn, id)
         if win and win._activeTab == id and win._drawerOpen ~= false then done = true
         elseif strip and strip._hitZones then
             for _, z in ipairs(strip._hitZones) do
-                if z.id == "tab:" .. id then strip:onMouseDown(z.x + 2, z.y + 2); done = true; break end
+                if z.id == "tab:" .. id then
+                    -- (inside pcall, Dec 22 2026: an error here would leave this running on every tick)
+                    local ok, err = pcall(strip.onMouseDown, strip, z.x + 2, z.y + 2)
+                    if not ok then ZeD.logOnce("wheel tab", err) end
+                    done = true
+                    break
+                end
             end
         end
         if done or tries >= 30 then
@@ -883,11 +916,19 @@ function H.quick(p, gid)
     return out
 end
 
+--- Is there anything in that list (H.quick(p, gid) not empty)? list: Q.carried, read once for several asks.
+function H.hasQuick(p, gid, list)
+    local Q = ZeD.QuickWheel
+    local g = Q and Q.group and Q.group(gid)
+    if not g then return false end
+    return Q.any(p, g, list)
+end
+
 -- the bubble's second line for a thing you carry: where it is, how fresh, how much
 function H.itemDetail(p, item, gid)
     if gid == "eat" then
         if safe(function() return item:isRotten() end) then return getText("Tooltip_food_Rotten") end
-        if safe(function() return item:isFresh() end) then return getText("Tooltip_food_Fresh") end
+        if safe(function() return item:isFresh() and item:getOffAge() < 1e6 end) then return getText("Tooltip_food_Fresh") end   -- (not on what never goes off; c30-B2)
         if safe(function() return item:getOffAge() and item:getOffAge() < 1e6 end) then return getText("Tooltip_food_Stale") end
         return nil
     elseif gid == "drink" then
@@ -904,6 +945,16 @@ function H.itemDetail(p, item, gid)
     return nil
 end
 
+-- a weapon you carry that is not broken (H.weapons not empty)
+function H.hasWeapon(p)
+    local items = p:getInventory():getItems()
+    for i = 0, items:size() - 1 do
+        local it = items:get(i)
+        if instanceof(it, "HandWeapon") and it:getCondition() > 0 then return true end
+    end
+    return false
+end
+
 -- the weapons you carry (vanilla's D-pad Left list: the main inventory), one per kind, best condition first
 function H.weapons(p)
     local kinds, order = {}, {}
@@ -916,7 +967,8 @@ function H.weapons(p)
             local k = kinds[ft]
             if not k then k = { item = it, n = 0 }; kinds[ft] = k; order[#order + 1] = k end
             k.n = k.n + 1
-            if p:isEquipped(it) or it:getCondition() > k.item:getCondition() then k.item = it end
+            -- (the one in hand stands for its kind wherever it is in the bag: a better one after it took its place)
+            if p:isEquipped(it) or (not p:isEquipped(k.item) and it:getCondition() > k.item:getCondition()) then k.item = it end
         end
     end
     -- best condition first (its share of the most it can have), as the comment above and both specs
@@ -1088,15 +1140,16 @@ function C.clothing(p, pn)
 end
 
 function C.use(p, pn)
-    local smoke, read = H.quick(p, "smoke"), H.quick(p, "read")
+    local all = ZeD.QuickWheel and ZeD.QuickWheel.carried and ZeD.QuickWheel.carried(p) or nil
+    local smoke, read = H.hasQuick(p, "smoke", all), H.hasQuick(p, "read", all)
     local watch, radio = ask("watch", p, pn), ask("radio", p, pn)
     local readOff = nil
-    if #read == 0 then
+    if not read then
         readOff = safe(function() return p:tooDarkToRead() end) and getText("ContextMenu_TooDark") or tr("UI_ZeD_Wheel_NothingToRead")
     end
     return {
         { name = getText("ContextMenu_Smoke"), icon = "cigarette", best = true, sub = function() return H.quick(p, "smoke") end,
-          off = (#smoke == 0) and tr("UI_ZeD_Wheel_NothingToSmoke") or nil },
+          off = (not smoke) and tr("UI_ZeD_Wheel_NothingToSmoke") or nil },
         { name = getText("ContextMenu_Read"), icon = "book", best = true, sub = function() return H.quick(p, "read") end, off = readOff },
         { name = tr("UI_ZeD_Wheel_Watch"), icon = "watch", sub = function() return ask("watch", p, pn) or {} end,
           off = not (watch and #watch > 0) and tr("UI_ZeD_Wheel_NoWatch") or nil },
@@ -1106,22 +1159,25 @@ function C.use(p, pn)
 end
 
 D.B.character = function(p, pn)
-    local weapons, eat, drink = H.weapons(p), H.quick(p, "eat"), H.quick(p, "drink")
-    local pills = H.quick(p, "pills")
+    -- (only whether there is any of each, over one read of what you carry: the rings work their lists out when they
+    -- open. Dec 22 2026)
+    local all = ZeD.QuickWheel and ZeD.QuickWheel.carried and ZeD.QuickWheel.carried(p) or nil
+    local weapons, eat, drink = H.hasWeapon(p), H.hasQuick(p, "eat", all), H.hasQuick(p, "drink", all)
+    local pills = H.hasQuick(p, "pills", all)
     local treat = ask("treatments", p, pn) or {}
     local sleep = ask("sleep", p, pn) or { off = tr("UI_ZeD_Wheel_NotNow") }
     local clothing = ask("clothing", p, pn) or {}
     local hurt = ZeD.QuickWheel and ZeD.QuickWheel.hurt and ZeD.QuickWheel.hurt(p)
     local ring = {
         { name = tr("UI_ZeD_Wheel_Tabs"), tab = "loot-tab-white", detail = tr("UI_ZeD_Wheel_CharacterWindow"), sub = C.tabs },
-        { name = tr("UI_ZeD_Wheel_Weapons"), icon = "r_weapons", best = true, sub = C.weapons, pick = C.weaponsPick, off = (#weapons == 0) and tr("UI_ZeD_Wheel_NoWeapon") or nil },
+        { name = tr("UI_ZeD_Wheel_Weapons"), icon = "r_weapons", best = true, sub = C.weapons, pick = C.weaponsPick, off = (not weapons) and tr("UI_ZeD_Wheel_NoWeapon") or nil },
         { name = getText("ContextMenu_Eat"), icon = "apple", best = true, sub = function() return H.quick(p, "eat") end,
-          off = (#eat == 0) and ((ZeD.QuickWheel.tooFull and ZeD.QuickWheel.tooFull(p)) and getText("Tooltip_CantEatMore")
+          off = (not eat) and ((ZeD.QuickWheel.tooFull and ZeD.QuickWheel.tooFull(p)) and getText("Tooltip_CantEatMore")
               or tr("UI_ZeD_Wheel_NothingToEat")) or nil },
         { name = getText("ContextMenu_Drink"), icon = "r_drink", best = true, sub = function() return H.quick(p, "drink") end,
-          off = (#drink == 0) and tr("UI_ZeD_Wheel_NothingToDrink") or nil },
+          off = (not drink) and tr("UI_ZeD_Wheel_NothingToDrink") or nil },
         { name = tr("UI_ZeD_Wheel_Medicine"), icon = "r_medkit", sub = C.medicine, pick = C.medicinePick,
-          off = (#pills == 0 and #treat == 0 and not hurt) and tr("UI_ZeD_Wheel_NothingToTreat") or nil },
+          off = (not pills and #treat == 0 and not hurt) and tr("UI_ZeD_Wheel_NothingToTreat") or nil },
         { name = getText("ContextMenu_Sleep"), icon = "r_sleep", detail = sleep.detail, off = sleep.off, run = sleep.run },
         { name = tr("UI_ZeD_Wheel_Clothing"), icon = "shirt", sub = C.clothing,
           off = (#clothing == 0) and tr("UI_ZeD_Wheel_NothingToChange") or nil },
@@ -1260,7 +1316,8 @@ local EMOTE_GROUPS = {
 -- a server-only slice: off in single player, else the helper's run / reason
 local function serverSlice(name, icon, h)
     local e = { name = name, icon = icon, detail = h and h.detail, run = h and h.run }
-    if not isClient() then e.off = tr("UI_ZeD_Wheel_ServerOnly")
+    -- (h.here: a slice that works with no server too, the split screen's PvP switch, H.safety)
+    if not isClient() and not (h and h.here and h.run) then e.off = tr("UI_ZeD_Wheel_ServerOnly")
     elseif not e.run then e.off = (h and h.off) or tr("UI_ZeD_Wheel_NotNow") end
     return e
 end
@@ -1858,7 +1915,7 @@ function H.safety(p, pn)
         if not safe(function() return Player.canToggleSafety() end) then return { off = tr("UI_ZeD_Wheel_NoSafetyHere") } end
         if not isClient() then
             local pvp = safe(function() return IsoPlayer.getCoopPVP() end)
-            return { detail = getText(pvp and "UI_Off" or "UI_On"), run = function() Player.toggleSafety() end }
+            return { detail = getText(pvp and "UI_Off" or "UI_On"), run = function() Player.toggleSafety() end, here = true }
         end
         local s = p:getSafety()
         local allowed = safe(function() return s:isToggleAllowed() end)

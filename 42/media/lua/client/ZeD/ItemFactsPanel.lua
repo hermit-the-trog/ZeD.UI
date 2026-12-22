@@ -263,7 +263,7 @@ function M.NutritionFacts(item, playerNum)
         }
         if safeGet(item, "isRotten") then
             rows[#rows + 1] = {label = getText("Tooltip_food_Fresh"), value = getText("Tooltip_food_Rotten"), valueClass = "bad"}
-        elseif safeGet(item, "isFresh") then
+        elseif safeGet(item, "isFresh") and (safeGet(item, "getOffAge") or 0) < 1000000000 then   -- (not on what never goes off; c30-B2)
             rows[#rows + 1] = {label = getText("Tooltip_food_Fresh"), value = getText("Tooltip_food_Fresh"), valueClass = "good"}
         elseif (safeGet(item, "getOffAge") or 0) > 0 and (safeGet(item, "getOffAgeMax") or 0) < 1000000000 then
             -- neither fresh nor rotten: stale, as the loot card says (QA B10-3)
@@ -419,7 +419,7 @@ end
 -- capacity; "Empty" or "Unknown" (the game's words) where so. The water card's rules (ObjectCardFluid.lua,
 -- ZeD.Fluid). First in the list, so a saucepan of water shows its water, then its combat facts below.
 -- ---------------------------------------------------------------------------
-function M.LiquidFacts(item)
+function M.LiquidFacts(item, playerNum)
     if not item then return nil end
     local fc = ZeD.ItemMeter and ZeD.ItemMeter.fluidOf(item) or safeGet(item, "getFluidContainer")
     if not fc then return nil end
@@ -461,7 +461,7 @@ function M.LiquidFacts(item)
     if tainted then g2.rows[#g2.rows + 1] = { label = word("Tooltip_tainted", "Tainted"), value = "", valueClass = "bad" } end
     panel.groups[#panel.groups + 1] = g2
     -- (a pot or a bottle swung is a weapon too: its combat facts follow)
-    local combat = M.CombatFacts and M.CombatFacts(item)
+    local combat = M.CombatFacts and M.CombatFacts(item, playerNum)   -- (its wear rows are this player's; c10-B8)
     if combat then for _, g in ipairs(combat.groups or {}) do panel.groups[#panel.groups + 1] = g end end
     return panel
 end
@@ -547,7 +547,8 @@ end
 function M.UsesFacts(item)
     if not item then return nil end
     if not (instanceof and instanceof(item, "DrainableComboItem")) then return nil end
-    local used = safeGet(item, "getUsedDelta")
+    -- (a drainable's getter on 42.23, as ItemMeter reads it; getUsedDelta is a garment's. Dec 22 2026, c10-B1)
+    local used = safeGet(item, "getCurrentUsesFloat") or safeGet(item, "getUsedDelta")
     if not used then return nil end
     local r = math.max(0, math.min(1, used))
     return {
@@ -585,7 +586,10 @@ function M.factsFor(item, playerNum)
     if not item then return nil end
     local panel = nil
     for _, entry in ipairs(M._registry) do
-        panel = entry.factory(item, playerNum)
+        -- (guarded: an add-on's factory that throws took the card down on every frame; Dec 22 2026, c10-B7)
+        local ok, p = pcall(entry.factory, item, playerNum)
+        if not ok and ZeD.logOnce then ZeD.logOnce("item facts " .. tostring(entry.key), p) end
+        panel = ok and p or nil
         if panel then
             panel._key = entry.key
             break
