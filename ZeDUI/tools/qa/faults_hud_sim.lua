@@ -121,6 +121,21 @@ both("MESSAGES: Copy bug report holds them", function(root)
     local text, n = W.M.reportAll()
     return n == 1 and has(text, "X: 1 errors") and has(W.M.report("X"), "Thing.lua") and W.M.reportOne("X", 1) ~= "", n
 end)
+-- the marker that stands in for the game's error box, and the notice: an error is counted whatever the mod's line began as
+local function marked(root, note)
+    local W = messages(root)
+    W.load(C .. "ZeD_ErrorBox.lua")
+    W.Z.Belt = { isZeDSource = function() return false end }
+    local E = W.Z.ErrorBox
+    if note then W.answer("X") end
+    local a0 = E.arrivals()
+    W.throw("X"); W.look(); W.throw("X"); W.look()
+    local _, others = E.errorTotals()
+    local _, red = W.M.unread()
+    return others == 2 and E.errorsBySource().X == 2 and E.arrivals() == a0 + 3 and red == true, others .. " " .. tostring(red)
+end
+both("MESSAGES: errors after a note bring the marker up", function(root) return marked(root, true) end)
+same("MESSAGES: errors with no note too", function(root) return marked(root, false) end)
 both("MESSAGES: a second controller lands on its note's button", function(root)
     local W = messages(root)
     W.M.add("Controllers", "mods", { k = "pad", head = "Plugged in", text = "Play with it?", padButtons = { { label = "Join", run = noop } } })
@@ -250,6 +265,28 @@ both("BELT: a click on the empty main hand leaves the off hand alone", function(
     return a == "", a
 end)
 
+-- what each hand's box draws: the real frame, its boxes' own drawing left out
+local function hands(root, pri, sec)
+    local W = belt(root)
+    W.pri, W.sec = pri and { name = pri }, sec and { name = sec }
+    if pri == sec then W.sec = W.pri end
+    local h, t = W.h, {}
+    local B = W.Z.Belt
+    h.wanted, h.boxAt = function() return true end, noop
+    B.slots = function() return W.slots end
+    W.base.getPlayerContextMenu, W.Z.Focus = noop, W.Z.Focus or { drawOverlay = noop }
+    h._drawStrap, h._drawBuckle, h._drawButton, h._tooltip, h._drawPadList = noop, noop, noop, noop, noop
+    h._drawBox = function(_, b, o) if b.kind == "hand" then t[b.which] = o.item and o.item.name or "empty" end end
+    for _, k in ipairs({ "getX", "getY", "getWidth", "getHeight", "getMouseX", "getMouseY" }) do h[k] = function() return -1 end end
+    for _, k in ipairs({ "setX", "setY", "setWidth", "setHeight" }) do h[k] = noop end
+    W.frame(); h:_prerender()
+    return tostring(t.p) .. " " .. tostring(t.s)
+end
+both("BELT: an empty main hand's box is drawn empty", function(root) local s = hands(root, nil, "flashlight"); return s == "empty flashlight", s end)
+same("BELT: each hand's box draws its own", function(root) local s = hands(root, "axe", "flashlight"); return s == "axe flashlight", s end)
+same("BELT: an empty off hand's too", function(root) local s = hands(root, "axe", nil); return s == "axe empty", s end)
+same("BELT: one thing in both hands is drawn in the main hand", function(root) local s = hands(root, "axe", "axe"); return s == "axe empty" or s == "axe nil", s end)
+
 -- ---------------------------------------------------------------------------------------------------------------
 -- THE CAR RADIO'S MARK (c23-B1), A FACE CLOSED IN A DRAG (c20-B3)
 -- ---------------------------------------------------------------------------------------------------------------
@@ -356,8 +393,12 @@ local function chat(root)
         focus = function(s) s.focused = true end, unfocus = function(s) s.focused = false end }
     W.win = setmetatable({ playerNum = 0, input = W.input, zone = "input", scroll = 0 }, { __index = W.env.ZeD_ChatWindow })
     -- ZeD's keyboard: its accept puts it away (the field gets the caret back), then tells the opener
-    W.base.OnScreenKeyboard = { Show = function(_, box) W.kb = { textEntryBox = box }; return W.kb end }
+    W.base.OnScreenKeyboard = { Show = function(_, box) W.kb = setmetatable({ textEntryBox = box }, { __index = W.base.ZeD_Keyboard }); return W.kb end }
     function W.accept() W.input.focused = true; local f = W.kb.onAccept; W.kb.onAccept = nil; if f then f(W.kb) end end
+    -- a key of it pressed, with A or the pointer: the keyboard's own function, read out of its file
+    W.base.ZeD_Keyboard = { accept = W.accept, enter = W.accept }
+    run(setmetatable({ ZeD_Keyboard = W.base.ZeD_Keyboard, sound = noop, Keyboard = {} }, { __index = _G }), cut(root, "ZeD_Keyboard.lua", "function ZeD_Keyboard:pressKey(k)"))
+    function W.key(id) local f = W.kb.pressKey or W.base.ZeD_Keyboard.pressKey; f(W.kb, { id = id }) end
     return W
 end
 both("CHAT: a controller's typed line is sent with RT or Enter", function(root)
@@ -373,6 +414,25 @@ same("CHAT: B keeps the words in the line and sends nothing", function(root)
     W.input.text = "hi"
     W.bDown = true; W.accept()
     return #W.sent == 0 and W.input.text == "hi"
+end)
+both("CHAT: the keyboard's Enter key sends the line", function(root)
+    local W = chat(root)
+    W.win:onJoypadDown("A", { id = 0 })
+    W.input.text = "hi"
+    W.key("accept")
+    return #W.sent == 1 and W.input.text == "", #W.sent
+end)
+same("CHAT: its Back key keeps the words and sends nothing", function(root)
+    local W = chat(root)
+    W.win:onJoypadDown("A", { id = 0 })
+    W.input.text = "hi"
+    W.key("back")
+    local kept = #W.sent == 0 and W.input.text == "hi"
+    -- (another field's opening after it, on the same keyboard: that field's own answer is heard)
+    local heard = false
+    W.kb.onAccept = function() heard = true end
+    W.key("back")
+    return kept and heard, #W.sent
 end)
 same("CHAT: an empty line sends nothing", function(root)
     local W = chat(root)
@@ -527,6 +587,29 @@ same("ERROR BOX: the game's box is clipped all the while", function(root)
     for _ = 1, 40 do W.frame(16); if W.last() then n = n + 1 end end
     return n == 40 and #W.handlers.OnPostUIDraw == had, n .. " " .. #W.handlers.OnPostUIDraw   -- (moved, never added twice)
 end)
+
+-- the marker in the box's place, frame by frame (c36-B2's other half: the mod's line began as a note)
+local function marker(root, kind)
+    local W = errorBox(root)
+    local E, it = W.Z.ErrorBox, { k = "err", count = 1, read = false }
+    W.Z.Messages.sources.X = { name = "X", kind = kind, items = { { k = "ask", text = "Go on?", read = true }, it } }
+    W.frame(16)
+    local was = E._mk.count or 0
+    it.count = 3
+    W.frame(16)
+    return E._mk.count - was == 2 and E._mk.phase == "up" and E._mk.src[1] == "X", E._mk.count
+end
+both("ERROR BOX: the marker comes up for a mod that asked something first", function(root) return marker(root, "mods") end)
+same("ERROR BOX: and for one that did not", function(root) return marker(root, "err") end)
+for _, k in ipairs({ "mods", "err" }) do
+    (k == "mods" and both or same)("ERROR BOX: an unread error is an error's tone, " .. k, function(root)
+        local W = belt(root)
+        W.Z.Messages = { sources = { X = { kind = k, items = { { k = "err", count = 1 }, { k = "ask", read = true } } } } }
+        local a = W.Z.Belt.lampTone()
+        W.Z.Messages.sources.X.kind, W.Z.Messages.sources.X.items[2].read = "mods", false
+        return a == "others" and W.Z.Belt.lampTone() == "note", a
+    end)
+end
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- THE GAME'S CORNER PROMPTS (c29-B2), THE LOG'S LATE REFUSAL (c29-B5)
@@ -692,6 +775,8 @@ local function trade(root, pn)
         closeObjectCard = function(n) W.closed[#W.closed + 1] = n or 0; W.cards[n or 0] = nil end }
     W.load(C .. "ZeD_Trade.lua")
     W.Z.ObjectCards = { kinds = { trade = {} } }
+    W.split = pn > 0
+    W.Z.windowsFor = function(n) return n == nil or n == 0 or W.split end   -- (Atoms.lua's: the others' only in a split view that fits)
     W.other = J({ getX = 0, getY = 0, getOnlineID = 7 })
     W.p = J({ getIndex = pn, getPlayerNum = pn, isDead = function() return W.dead == true end, getX = 0, getY = 0 })
     local TR = W.Z.Trade
@@ -721,6 +806,13 @@ both("TRADE: in a split view the first player's window does not end the second's
     local on = W.s.open
     W.s:cancel()
     return on and W.closed[1] == 1, tostring(on) .. " " .. tostring(W.closed[1])
+end)
+same("TRADE: a split player's ends once their windows are the game's", function(root)
+    local W = trade(root, 1)
+    W.wins[0] = { _playerObj = {} }
+    W.split = false
+    W.s:update()
+    return W.s.open == false and W.Z.Trade.canOpen(W.p) == false
 end)
 
 -- ---------------------------------------------------------------------------------------------------------------
