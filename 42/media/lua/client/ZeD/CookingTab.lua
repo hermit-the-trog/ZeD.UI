@@ -369,21 +369,22 @@ local function scan(s, chr, force, stop)
     table.sort(dishes, function(a, b) return (C.dishes[a].label or a) < (C.dishes[b].label or b) end)
     s.bases, s.dishList = bases, dishes
     s.ingCache = nil
-    -- (the base the player chose keeps its place by the item: a pot picked up sorts first, and the number alone then
-    -- named another pot, which Make cooked in. Gone from reach: the first one again. Dec 22 2026)
+    -- (the base the player chose keeps its place by the item's id: a pot picked up sorts first, and the number alone
+    -- then named another pot, which Make cooked in. By the id, for on a server a moved item comes back as another
+    -- object. Gone from reach: the first one again. Dec 22 2026)
     local l = s.dish and bases[s.dish]
-    if l and s.baseItem then
+    if l and s.baseId then
         local at = nil
-        for i, o in ipairs(l) do if o.item == s.baseItem then at = i; break end end
+        for i, o in ipairs(l) do if o.item:getID() == s.baseId then at = i; break end end
         s.baseIdx = at or 1
-        if not at then s.baseItem = nil end
+        if not at then s.baseId = nil end
     end
 end
--- The base chosen now is the one s.baseIdx names: its item is kept (scan finds it again).
+-- The base chosen now is the one s.baseIdx names: its item's id is kept (scan finds it again).
 local function keepBase(s)
     local l = s.dish and s.bases and s.bases[s.dish]
     local o = l and l[s.baseIdx]
-    s.baseItem = o and o.item or nil
+    s.baseId = o and o.item:getID() or nil
 end
 
 local function curBase(s)
@@ -1057,11 +1058,10 @@ local function savedLabel(d)
     return s
 end
 local function loadSaved(s, chr, d)
-    s.dish, s.baseIdx, s.plan = d.dish, 1, {}
+    s.dish, s.baseIdx, s.plan, s.baseId = d.dish, 1, {}, nil
     for i, o in ipairs((s.bases and s.bases[d.dish]) or {}) do
-        if o.item:getFullType() == d.base and o.ok then s.baseIdx = i; break end
+        if o.item:getFullType() == d.base and o.ok then s.baseIdx = i; keepBase(s); break end   -- (none of its kind: the first, not a choice)
     end
-    keepBase(s)
     for i, e in ipairs(d.items) do s.plan[i] = { ft = e.ft, spice = e.spice, name = e.name, base = e.base } end
     s.qty, s.dishScroll = 1, 0
 end
@@ -1584,7 +1584,7 @@ local function renderPopup(panel, s, chr)
                 if d then loadSaved(s, chr, d) end
             else
                 local key = string.sub(id, 6)
-                if key ~= s.dish then s.dish, s.baseIdx, s.plan, s.qty, s.ingCache, s.baseItem = key, 1, {}, 1, nil, nil end
+                if key ~= s.dish then s.dish, s.baseIdx, s.plan, s.qty, s.ingCache, s.baseId = key, 1, {}, 1, nil, nil end
             end
             s.popup = nil
 
@@ -1635,7 +1635,7 @@ function CK.render(panel, win, x, y, w, h)
     -- the dish: kept while a base for it is in reach, else the first one something in reach goes into
     -- (the one that put the tab up), else the first there is
     if not (s.dish and s.bases and s.bases[s.dish]) then
-        s.dish, s.baseIdx, s.plan, s.qty, s.baseItem = CK.firstDish(s, chr), 1, {}, 1, nil
+        s.dish, s.baseIdx, s.plan, s.qty, s.baseId = CK.firstDish(s, chr), 1, {}, 1, nil
     end
     local CC = ZeD.CraftingCore
     local headH = renderHeader(panel, s, x, y, w, chr)

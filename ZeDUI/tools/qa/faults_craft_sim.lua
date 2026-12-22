@@ -267,8 +267,12 @@ do
         c.getItemsFromFullType = function(_, ft) local o = {}; for _, it in ipairs(c.items) do if it._ft == ft then o[#o + 1] = it end end return list(o) end
         return c
     end
+    local IDS = 0
     local function put(c, ft, name, o)
         o = o or {}
+        IDS = IDS + 1
+        local id = IDS
+        o.getID = function() return id end
         o._ft, o._cont, o._cls = ft, c, o.food and "Food" or "x"
         for _, k in ipairs({ "getTex", "isRotten", "isCooked", "isBurnt", "isFrozen", "isSpice", "isNoRecipes", "haveExtraItems", "getExtraItems", "getFluidContainer" }) do o[k] = noop end
         o.getFullType = function(s) return s._ft end
@@ -346,8 +350,30 @@ do
     both("  ... the bucket carried off", function(r)
         return pots(r, function(W) pickPot(W); put(W.floor, "Base.Can", "Zinc can"); table.remove(W.floor.items, 1); W.wait(1200) end)
     end, is("another"), is("pot"))
+    -- on a server a moved item comes back as another object with the same id (AddInventoryItemToContainerPacket)
+    local function pickUpServer(W)
+        local was = W.pot
+        W.pot = {}
+        for k, v in pairs(was) do W.pot[k] = v end
+        table.remove(W.floor.items, 2)
+        W.me.items[#W.me.items + 1] = W.pot; W.pot._cont = W.me
+    end
+    both("  ... picked up on a server, two other pots carried", function(r)
+        return pots(r, function(W)
+            pickPot(W); put(W.me, "Base.Can", "A can"); put(W.me, "Base.Can", "A tin"); pickUpServer(W); W.wait(1200)
+        end)
+    end, is("another"), is("pot"))
     check("the pot chosen, then out of reach: the first one", pots(ROOT, function(W)
-        pickPot(W); table.remove(W.floor.items, 2); W.wait(1200); assert(W.win._cook.baseItem == nil) end) == "bucket")
+        pickPot(W); table.remove(W.floor.items, 2); W.wait(1200); assert(W.win._cook.baseId == nil) end) == "bucket")
+    both("a saved dish whose own kind of pot is not here: no choice, the first of the list, as before", function(r)
+        return pots(r, function(W)
+            W.md[assert(string.match(read(r .. LUA .. "CookingTab.lua"), 'MD_KEY%s*=%s*"([^"]+)"'), "the saved dishes' key")] =
+                { { dish = "Stew", base = "Base.Can", items = { { ft = "Base.Carrot", name = "Carrot", base = "Carrot" } } } }
+            W.click("cook:dish"); W.click("cook:pop:saved:1")
+            assert(#W.win._cook.plan == 1, "loaded")
+            pickUp(W); W.wait(1200)
+        end)
+    end, is("pot"), is("pot"))
     both("none chosen: the first of the list, as before", function(r) return pots(r, function(W) pickUp(W); W.wait(1200) end) end, is("pot"), is("pot"))
     both("the pot chosen, nothing moved: the pot, as before", function(r) return pots(r, function(W) pickPot(W); W.wait(5000) end) end, is("pot"), is("pot"))
 
