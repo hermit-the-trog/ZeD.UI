@@ -120,14 +120,18 @@ W.register { plate = "timez_camper",  items = both("ClassicMilitary") }
 W.register { plate = "expensive",     items = both("Expensive") }
 
 -- the registration for a worn item (an unknown one borrows a CaZio)
--- (the last watch's own is kept: the watch and the belt ask three times a frame, and an item's type never changes.
+-- (the last few watches' own are kept: the watch and the belt ask three times a frame, and an item's type never
+-- changes. A few, so a second player's watch, or one looked at on its card, does not throw the worn one's out in turn.
 -- An add-on registering a watch starts it over. QA's hunt c42-S2, Dec 22 2026)
 local _fallbackDefs = {}
-local _dfItem, _dfDef = nil, nil
+local DF_KEEP = 6
+local _dfItem, _dfDef, _dfAt = {}, {}, 0
 local function _fullType(item) return tostring(item:getFullType()) end
 local function _digital(item) return item:isDigital() end
 local function _defFor(item)
-    if item ~= nil and item == _dfItem and _dfDef then return _dfDef end
+    if item ~= nil then
+        for i = 1, DF_KEEP do if _dfItem[i] == item then return _dfDef[i] end end
+    end
     local okT, ft = pcall(_fullType, item)
     local def = okT and W.watches[ft] or nil
     if not def then
@@ -136,10 +140,13 @@ local function _defFor(item)
         def = _fallbackDefs[which]
         if not def then def = { plate = W.fallback[which] }; _fallbackDefs[which] = def end
     end
-    _dfItem, _dfDef = item, def
+    if item ~= nil then
+        _dfAt = _dfAt % DF_KEEP + 1
+        _dfItem[_dfAt], _dfDef[_dfAt] = item, def
+    end
     return def
 end
-W._defForget = function() _dfItem, _dfDef = nil, nil end
+W._defForget = function() _dfItem, _dfDef, _dfAt = {}, {}, 0 end
 
 -- a registration's plate data and its picture lookup (made once per registration)
 local function _plateOf(def)
