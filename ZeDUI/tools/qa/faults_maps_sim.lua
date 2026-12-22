@@ -455,16 +455,24 @@ local function fishing(root)
     local L = ZeD.FishingLog
     L.tackle = function() return nil end
     L.install()
-    local man = { md = {}, getModData = function(s) return s.md end, getPerkLevel = function() return 0 end, getOnlineID = function() return 7 end }
+    local function person(pn, id)
+        return { md = {}, getModData = function(s) return s.md end, getPerkLevel = function() return 0 end, getPlayerNum = function() return pn end,
+                 getUsername = function() return "one" .. pn end, getOnlineID = function() return id end }
+    end
+    local man, second = person(0, 7), person(1, 9)
     local rod = { md = {}, getModData = function(s) return s.md end, getScriptItem = function() return { getDisplayName = function() return "Rod" end } end }
     local fish = { getFullType = function() return "Base.Pike" end, getName = function() return "Pike" end, getActualWeight = function() return 1 end, getModData = function() return {} end }
     local mgr = { player = man, fishingRod = { rodItem = rod, bobber = { getX = function() return 1 end, getY = function() return 1 end, fish = { fishItem = fish } } } }
-    local function land(used)
+    local function land(used, two)
+        mgr.player = two and second or man
         rod.md.fishing_Lure, mgr.fishingRod.bobber.lure, lost = "Base.Worm", "Base.Worm", used
         Fishing.States.PickupFish.start({ manager = mgr })
     end
-    local function worms() return L.data(man).trip.baits["Base.Worm"] or 0 end
-    return worms, land, function() Fishing.States.Cast.start({ manager = mgr }) end
+    local function worms(two)
+        local tr = L.data(two and second or man).trip
+        return tr and tr.baits["Base.Worm"] or 0
+    end
+    return worms, land, function(two) mgr.player = two and second or man; Fishing.States.Cast.start({ manager = mgr }) end
 end
 both("the bait used", function(root)
     CLIENT = false
@@ -481,6 +489,12 @@ both("the bait used", function(root)
     r[3] = { "a second word with no catch counts nothing", worms() <= 1, false, worms() }
     cast(); land(false); word(8); cast(); word(7)
     r[4] = { "another player's word, or one after the next cast, counts nothing", worms() <= 1, false, worms() }
+    -- (split screen on a server: both land, and one casts again, before the server's words come)
+    worms, land, cast = fishing(root)
+    cast(); cast(true); land(false); land(false, true); word(7); word(9)
+    r[5] = { "two players land together: each one's bait is counted", worms() == 1 and worms(true) == 1, true, worms() .. " " .. worms(true) }
+    cast(); land(false); cast(true); word(7)
+    r[6] = { "the second player's cast leaves the first one's bait to be counted", worms() == 2, true, worms() }
     CLIENT = false
     return r
 end)
@@ -585,8 +599,22 @@ end)
 -- c11-B3: the Survey map on another world
 -- ---------------------------------------------------------------------------
 both("the Survey map", function(root)
+    -- (42.23's IsoMetaGrid: the world's map name, a list split at each ";", or one map and all its map.info's lots name;
+    -- a folder with no map.info is left out of one map's)
     local world, drew
+    local LOTS = { ["Muldraugh, KY"] = {}, ["Riverside, KY"] = { "Muldraugh, KY" }, ["Another County, OH"] = {} }
     function getWorld() return { getMap = function() return world end } end
+    function getLotDirectories()
+        local dirs = {}
+        local function add(m)
+            for _, d in ipairs(dirs) do if d == m then return end end
+            if not LOTS[m] then return end
+            dirs[#dirs + 1] = m
+            for _, l in ipairs(LOTS[m]) do add(l) end
+        end
+        if string.find(world, ";", 1, true) then for m in string.gmatch(world, "[^;]+") do dirs[#dirs + 1] = m end else add(world) end
+        return { contains = function(_, m) for _, d in ipairs(dirs) do if d == m then return true end end return false end }
+    end
     ZeD = { MapsSurveyData = { lakes = { { tex = "l", x1 = 0, y1 = 0, x2 = 1, y2 = 1 } } } }
     DREW = function(k) return function() drew[k] = true end end
     local src = read(root, "MapsSurvey.lua")
@@ -617,8 +645,10 @@ both("the Survey map", function(root)
     end
     return { { "Knox County: its lakes, towns, grid and edge", (show("Muldraugh, KY")), false },
              { "... with a map mod beside it", (show("SomeTown;Muldraugh, KY")), false },
+             { "... from a town's map that brings it in", (show("Riverside, KY")), false },
              { "... and when the game has no answer", (show(nil)), false },
-             { "another world: none of them, the scale bar stays", select(2, show("Another County, OH")), true } }
+             { "another world: none of them, the scale bar stays", select(2, show("Another County, OH")), true },
+             { "... two of them as well", select(2, show("Another County, OH;Its Harbor")), true } }
 end)
 
 -- ---------------------------------------------------------------------------
@@ -639,7 +669,7 @@ both("looks at cars", function(root)
         function MT.buildVehicles() return {} end
         function MT.modClose() end
         ]] .. cut(src, "local function endInspection(vid, chr, gone)") .. cut(src, "function MT.endLooks(chr)")
-        .. cut(src, "function MT.refresh(win)") .. cut(src, "function MT.openFromAction(chr, vehicle, usedHood)") .. "return MT, INSP", "MechanicsTab.lua (cut)")
+        .. cut(src, "function MT.closeHoodLook(chr, vehicle, part)") .. cut(src, "function MT.refresh(win)") .. cut(src, "function MT.openFromAction(chr, vehicle, usedHood)") .. "return MT, INSP", "MechanicsTab.lua (cut)")
     local one = { x = 0, getPlayerNum = function() return 0 end }
     local two = { x = 50, getPlayerNum = function() return 1 end }
     local function car(id, x) return { x = x, getId = function() return id end } end
@@ -661,6 +691,15 @@ both("looks at cars", function(root)
     one.x = 20
     MT.refresh(win)
     r[6] = { "walked away: his own look ends", INSP[1] == nil and mine.open == false, false }
+    -- E at the open hood of a car that is looked at
+    local hood = { getDoor = function() return { isOpen = function() return true end } end }
+    one.x = 0
+    MT.openFromAction(one, mine)
+    r[7] = { "the second player's E at the hood is the game's, the first one's look goes on",
+             MT.closeHoodLook(two, mine, hood) == false and INSP[1] ~= nil and mine.open == true, true }
+    if not INSP[1] then MT.openFromAction(one, mine) end
+    r[8] = { "his own E ends it", MT.closeHoodLook(one, mine, hood) == true and INSP[1] == nil and mine.open == false, false }
+    r[9] = { "a car nobody looks at: the game's", MT.closeHoodLook(one, mine, hood) == false, false }
     return r
 end)
 
