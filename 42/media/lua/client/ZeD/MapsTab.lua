@@ -780,6 +780,13 @@ function ZeD.MapsTab.setStyle(win, style)
     pcall(function() ZeD.uiSound("UIActivateTab") end)
 end
 
+--- The note box's words; an empty box places the default word, so the preview shows that word too (QA's hunt c12-B7).
+function ZeD.MapsTab.noteWords(win)
+    local t = win._mapTextEntry and win._mapTextEntry:getText()
+    if t and t ~= "" then return t end
+    return ZeD.tr("UI_ZeD_Map_NoteDefault")
+end
+
 -- Shared annotation placement — used by both mouse LMB and gamepad A-press.
 -- uiX / uiY are panel-local pixel coordinates inside the map panel. Returns
 -- true when an annotation was placed/edited, false when no tool was active
@@ -810,11 +817,7 @@ local function _placeAnnotationAt(mp, uiX, uiY)
     -- into vanilla's store, through vanilla's calls (MapNotes.lua)
     local done = false
     if toolId == "text" then
-        local noteText = ZeD.tr("UI_ZeD_Map_NoteDefault")
-        if win._mapTextEntry then
-            local t = win._mapTextEntry:getText()
-            if t and t ~= "" then noteText = t end
-        end
+        local noteText = ZeD.MapsTab.noteWords(win)
 
         -- Editing a note (right-click > Edit note): new words on the same
         -- note, then out of text mode.
@@ -1364,8 +1367,7 @@ function ZeD_WorldMap:renderToolCursor()
     if win._mapEdit then return end   -- (rewording a note: the next click puts the words on it)
 
     local c = ZeD.MapNotes.inksOn(self)[_inkShown(win) or 1]
-    local previewText = (win._mapTextEntry and win._mapTextEntry:getText()) or ZeD.tr("UI_ZeD_Map_NoteDefault")
-    _previewMark(self, win._mapActiveTool, mx, my, c, 0.5, previewText)
+    _previewMark(self, win._mapActiveTool, mx, my, c, 0.5, ZeD.MapsTab.noteWords(win))
 end
 
 -- Lazy-seed the gamepad cursor to panel center on first focus. Stored on the
@@ -1411,8 +1413,7 @@ function ZeD_WorldMap:renderGamepadCursor()
     -- A-press will place. Mirrors renderToolCursor's mouse-preview styling.
     if win._mapActiveTool and not win._mapEdit then
         local c = ZeD.MapNotes.inksOn(self)[_inkShown(win) or 1]
-        local previewText = (win._mapTextEntry and win._mapTextEntry:getText()) or ZeD.tr("UI_ZeD_Map_NoteDefault")
-        _previewMark(self, win._mapActiveTool, cx, cy, c, 0.5, previewText)
+        _previewMark(self, win._mapActiveTool, cx, cy, c, 0.5, ZeD.MapsTab.noteWords(win))
     end
 end
 
