@@ -966,7 +966,14 @@ function ZeD_MMMods:drawTurnOff(d, ix, iw, cy, vy, vh)
     cy = cy + T.px(5)
     local save = self:saveName()
     cy = self:paneText(save and ZeD.tr("UI_ZeD_Mods_OffForSave", save) or ZeD.tr("UI_ZeD_Mods_OffForMain"), ix, cy, iw, f3, dim) + T.px(4)
-    local a = SF.forTurnOff(m, d)
+    -- (kept while the mod, the scan and the list stay the same: the game makes a new table of conflicts on every
+    -- change of what is on; Dec 22 2026, c33-S2)
+    local c = self._offC
+    if not (c and c.id == d.modId and c.done == MS.res.done and c.inc ~= nil and c.inc == m.incompatibles) then
+        c = { id = d.modId, done = MS.res.done, inc = m.incompatibles, a = SF.forTurnOff(m, d) }
+        self._offC = c
+    end
+    local a = c.a
     local dsz = T.px(9)
     ZeD.Atoms.drawStatusDot(self, ix, cy + math.floor((MM.fontH(f2) - dsz) / 2), gradeColor(a.grade), dsz)
     cy = self:paneText(SF.headline(a.grade), ix + dsz + T.px(7), cy, iw - dsz - T.px(7), f2, T.textHead) + T.px(3)
