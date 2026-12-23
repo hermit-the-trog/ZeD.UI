@@ -1895,12 +1895,10 @@ function Focus.stampView(win, field, sc, y, h, off, total)
     v.sc, v.y, v.h, v.off, v.span = sc, y, h, off, math.max(0, total - h)
 end
 
---- win[field] while it scrolls, else nil (Focus.tagScroll takes either).
-function Focus.viewOf(win, field)
-    local v = win and win[field]
-    if v and v.span > 0.5 then return v end
-    return nil
-end
+--- win[field] once a draw has stamped it, else nil (Focus.tagScroll takes either). A list that is too short to scroll
+--- has it too: the table is kept, so its stops follow when it grows. (Dec 23 2026: they were left without, and Down did
+--- not read an oven's list that filled up while it was open. QA's ctl-1)
+function Focus.viewOf(win, field) return win and win[field] or nil end
 
 -- the step of a view: its own, else 60 (scaled), never more than half the view
 local function _scrollStep(v)
@@ -1936,14 +1934,14 @@ function Focus.padScroll(v, dir, tv, tr)
     return true
 end
 
--- a stop's scrollView, read (a function gives it fresh)
+-- a stop's scrollView, read (a function gives it fresh); nil while it does not scroll
 local function _viewOf(w, el)
     local v = el and el.scrollView
     if type(v) == "function" then
         local ok, r = pcall(v, w, el)
         v = ok and r or nil
     end
-    if type(v) == "table" then return v end
+    if type(v) == "table" and (v.span == nil or v.span > 0.5) then return v end
     return nil
 end
 

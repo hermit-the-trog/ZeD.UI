@@ -5496,3 +5496,12 @@ items marked "confirmed" in the code. "Check in game" means the code reads that 
     - A way back held under a question is dropped when the window opens fresh.
     - Map: a trigger's zoom, or A held with the Draw On The Map eraser, shows the controller's cross again after the mouse was moved (from 341's mend).
     - Craft tab: with an oven in its own window, Up from Bring it back goes to the Station box (from 338's mend).
+
+345. **BUILT Dec 23, sims pass (`menu_leave_sim.lua`, `pad_scroll_sim.lua`, `v12_whole_sim.lua`). In 1.1.9 and 1.2.5.** **What QA's read of 1.1.9 and 1.2.5 found, beside its release test (leave-1 to leave-7, ctl-1, rest-1), and what a second read of the mends found (Build, Dec 23 2026).**
+    - **After Options was left with Escape or Start, a quick action set from the controller's wheel was gone at the next pause.** Options went on holding them for its Apply in play. The hold ends with the pause screen, and so does the button map's live test, which kept the controller to itself.
+    - "Restart the game to apply": Escape, B, the close box, Start and a move at the main menu are its OK. A move at the main menu, or Options picked again, dropped the reload that a new font or language waits for.
+    - A controller in one of ZeD's windows while Escape opened the pause screen: its Start brought the question, and it could not answer it. It comes to the question and stands on an answer.
+    - Options: Discard after an Apply puts the volumes, rain speed and view cone back to what was applied. They went back to what they were when Options opened.
+    - Escape's way back to the game uses the Main menu key as it is after Apply; with no key set it is Escape. An Apply that fails leaves no way back waiting.
+    - Controller: a list too short to scroll that fills up while it is open is read by Down.
+    - The Shortcut (1.2 only): its bar follows the moodles when they are put at the bottom in play, and goes above a second row of them. The mod does not keep the place ZeD gives it; a place it kept from 1.2.4 is taken up. A dragged bar stays the player's.

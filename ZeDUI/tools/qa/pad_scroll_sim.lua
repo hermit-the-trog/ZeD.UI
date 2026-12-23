@@ -178,8 +178,18 @@ if Focus and Focus.scrollView and Focus.padScroll and Focus.dispatchJoypadDir th
         end
         check("Up through a scrolled list under a pinned heading: every row, then the heading at the list's top",
             #seen == 20 and cur == "head" and sc.p < 0.01, table.concat(seen, " ") .. ", " .. cur .. ", at " .. tostring(sc.p) .. ", " .. presses .. " presses")
-        Focus.stampView(win, "_skillsView", sc, 100, 200, 0, 150)
-        check("a list that does not scroll has no view", Focus.viewOf(win, "_skillsView") == nil and Focus.viewOf({}, "_skillsView") == nil)
+        -- (Dec 23 2026, QA's ctl-1: the stops were made while the list was short, and it filled up under them)
+        win = {}
+        check("a list not drawn yet has no view", Focus.viewOf(win, "_ovenView") == nil and Focus.viewOf(nil, "_ovenView") == nil)
+        sc.p = 0
+        Focus.stampView(win, "_ovenView", sc, 100, 200, 0, 150)
+        local els = Focus.tagScroll({ { id = "set", x = 0, y = 120, w = 100, h = 25 }, { id = "low", x = 0, y = 320, w = 100, h = 25, scrollView = false } }, Focus.viewOf(win, "_ovenView"))
+        local w3 = { _zedLabel = "sim", _focusIdx = 1, _tabPanel = panel(0, 0, 400, 400), _focusRing = { { zone = "charTabContent", focusable = true, elements = els, focusedElementIdx = 1 } } }
+        check("a list too short to scroll: Down moves on", press(w3, "set", "down") == "low" and sc.p == 0, at(w3) .. " " .. sc.p)
+        Focus.stampView(win, "_ovenView", sc, 100, 200, 0, 800)
+        check("... it fills up with the same stops: Down reads it", press(w3, "set", "down") == "set" and sc.p > 0, at(w3) .. " " .. sc.p)
+        Focus.stampView(win, "_ovenView", sc, 100, 200, 0, 150); sc.p = 0
+        check("... and it empties again", press(w3, "set", "down") == "low" and sc.p == 0, at(w3) .. " " .. sc.p)
     end
     -- a stop fixed outside the view that reads it (scrollFixed: a band's verb) moves from where it is
     w, v = makeWin(400, { 0, 40 })

@@ -760,18 +760,33 @@ function ZeD_MMOptions:onShow()
     self.scroll = 0
     self.focusId = nil
     self:snapshot()
-    -- (QA OP24, Nov 27 2026: the chords wait for Apply while the window is shown; Discard brings them back. The hold
-    -- lives until the window, once seen, is no longer shown: onShow runs a frame before the desk shows it.)
-    local Qc = ZeD.QuickChords
-    if Qc and Qc.hold then
-        self._chordSeen = false
-        Qc.hold(function()
-            if self:isVisible() then self._chordSeen = true; return true end
-            return not self._chordSeen
-        end)
-    end
+    self:holdChords()
 end
-function ZeD_MMOptions:onEnterFromGame() if self:isVisible() then self:onShow() end end
+-- (QA OP24, Nov 27 2026: the chords wait for Apply while the window is shown; Discard brings them back. The hold lives
+-- until the window, once seen, is no longer shown: onShow runs a frame before the desk shows it.)
+-- (Dec 23 2026: really shown. Its own flag stays up when the pause screen is shut over it, and the hold went on in play:
+-- a chord picked from the wheel then was never written, and gone at the next pause. QA's leave-1. A mod's own sound screen
+-- over it is still Options.)
+function ZeD_MMOptions:holdChords()
+    local Qc = ZeD.QuickChords
+    if not (Qc and Qc.hold) then return end
+    self._chordSeen = false
+    Qc.hold(function()
+        local m = self._handed and ms()
+        if self:isReallyVisible() or (m and m:isVisible()) then self._chordSeen = true; return true end
+        return not self._chordSeen
+    end)
+end
+-- (the flag stays up after Discard or Apply went straight back to the game too: only the window that is the view opens)
+function ZeD_MMOptions:onEnterFromGame() if self:isVisible() and MM.pauseView == "options" then self:onShow() end end
+-- Back to the game with the window up (Escape, Start): nothing of its own goes on in play. The chords' hold ends, and so
+-- does the button map's live test, which kept the controller to itself until the next pause. (Dec 23 2026, QA's leave-1, 7)
+function ZeD_MMOptions:onReturnToGame()
+    if JoypadState then JoypadState.controllerTest = nil end
+    if self.stopPreview then self:stopPreview() end
+    -- (from a mod's own sound screen Options is still to come back, as it was left: _handed)
+    if ZeD.QuickChords and ZeD.QuickChords.release and not self._handed then ZeD.QuickChords.release() end
+end
 
 function ZeD_MMOptions:snapshot()
     self.snap = {}
@@ -826,6 +841,7 @@ function ZeD_MMOptions:back()
     MM.clickSound()
     -- (punch list 261: Back during "Keep these display settings?" answers No, as Escape does; the old ones come back)
     if self.confirm == "monitor" then self:answerMonitor(false); return end
+    self._leaveGo = nil   -- (a move still held after an Apply that failed: Back only goes back)
     -- (QA OP46, Nov 27 2026: the game's changed flag stays up after a change set back by hand, so Back asked
     -- "Discard 1 changes?" with nothing changed. Only rows that really differ count; with none, Back leaves without
     -- asking, through Discard so the flag and the held values are cleared too.)
@@ -896,13 +912,17 @@ function ZeD_MMOptions:apply(closeAfter)
     local o = mo()
     if not o then return end
     MM.clickSound()
-    local go = self._leaveGo
+    local go = closeAfter and self._leaveGo or nil
     self:setConfirm(false)
-    if closeAfter then self._leaveGo = go end   -- (Back's question answered Apply: finish goes on with the move)
+    self._leaveGo = go   -- (Back's question answered Apply: finish goes on with the move)
     self._closeAfter = closeAfter
     -- (QA OP24, Nov 27 2026: Apply writes ZeD_chords.txt; until now the chord picks waited)
     if ZeD.QuickChords and ZeD.QuickChords.commit then ZeD.QuickChords.commit() end
     o:apply(closeAfter)          -- vanilla: keys, options, mod options, save, then the dialogs (ours, below)
+    -- (Dec 23 2026: the volumes, the precipitation's speed and the view cone are heard and seen as they move, and Discard
+    -- puts back what the game stored for them. It stores that only as the screen opens, so a Discard after an Apply took
+    -- them back past it. QA's leave-6)
+    if o.gameOptions.storeCurrentValues then pcall(o.gameOptions.storeCurrentValues, o.gameOptions) end
     self._groupCache, self._cache = nil, nil   -- (vanilla's apply can rewrite labels: read the pages afresh) (beast W39)
     if not closeAfter and self:isVisible() then self:snapshot() end
 end
@@ -1096,6 +1116,8 @@ end
 function ZeD_MMOptions:askLeave(go, view)
     if not optionsWin(self) then return false end
     if self.confirm == "monitor" then self:answerMonitor(false); return true end
+    -- (the note's OK, and on with the move: the reload it held back, for a font or a language, still comes)
+    if self.confirm == "restart" then self._leaveGo, self._closeAfter = go, true; self:answerRestart(); return true end
     if self.confirm == "text" then self:commitText() end   -- (a value typed in the band is a change too)
     if self.confirm == "key" then self:setConfirm(false) end   -- (no key is waited for over the next window)
     if not self:anyChanged() then return false end
@@ -2571,6 +2593,7 @@ function ZeD_MMOptions:joyB()
     -- (punch list 261: B answers "Keep these display settings?" No, as Escape does: the old settings come back.
     -- It used to fall through to Back, which skipped the question and kept the new ones.)
     if self.confirm == "monitor" then MM.clickSound(); self:answerMonitor(false); return end
+    if self.confirm == "restart" then MM.clickSound(); self:answerRestart(); return end
     if self.confirm then self:setConfirm(false); return end
     self:back()
 end
@@ -2627,6 +2650,9 @@ end
 function ZeD_MMOptions:keyEscape()
     if self._palette then self._palette = nil; return true end
     if self.confirm == "monitor" then self:answerMonitor(false); return true end
+    -- ("Restart the game to apply" has one answer. Dec 23 2026: Escape, B and the close box only took the note away: the
+    -- window stayed though it was to close, with its rows marked changed. QA's leave-2)
+    if self.confirm == "restart" then self:answerRestart(); return true end
     if self.confirm then self:setConfirm(false); return true end
     if self.find:isFocused() then self.find:unfocus(); return true end
     self:back()
@@ -2643,6 +2669,7 @@ end
 
 -- (Dec 22 2026: the close box under a question closes the question, as Escape and B do)
 function ZeD_MMOptions:close()
+    if self.confirm == "restart" then MM.clickSound(); self:answerRestart(); return end
     if self.confirm and self.confirm ~= "monitor" then MM.clickSound(); self:setConfirm(false); return end
     self:back()
 end
@@ -2683,6 +2710,9 @@ function MM.openOptions()
         -- (Dec 22 2026: Options picked again while it is up with changes waiting: they stay, as the Mods screen's do. It
         -- read the game's values afresh and the changes were gone)
         local up = MM.view == "options" and MM.root and MM.root.optsWin
+        -- (the restart note is answered: the reload it held back comes. "Keep these display settings?" stays, its time running)
+        if up and MM.isUp(m) and up.confirm == "restart" then up:answerRestart(); return end
+        if up and MM.isUp(m) and up.confirm == "monitor" then return end
         if up and MM.isUp(m) and up:anyChanged() then return end
         MM.showView("options")
     end

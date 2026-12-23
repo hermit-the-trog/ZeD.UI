@@ -494,7 +494,7 @@ function ZeD_MMSandboxIG:onShow()
     self:refreshDiff(true)
 end
 -- Escape out of the game and back: the window opens fresh (as Options does)
-function ZeD_MMSandboxIG:onEnterFromGame() if self:isVisible() then self:onShow() end end
+function ZeD_MMSandboxIG:onEnterFromGame() if self:isVisible() and MM.pauseView == "sandbox" then self:onShow() end end
 
 function ZeD_MMSandboxIG:finish()
     if self.find:isFocused() then self.find:unfocus() end

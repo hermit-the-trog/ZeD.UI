@@ -226,6 +226,7 @@ do
     w.snapshot = noop
     local visible = false
     w.isVisible = function() return visible end
+    w.isReallyVisible = w.isVisible
     w:onShow()
     check("onShow holds the chords", Qc.held())
     check("nothing changed: anyChanged is false", w:anyChanged() == false)

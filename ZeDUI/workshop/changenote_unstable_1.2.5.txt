@@ -9,6 +9,7 @@
 - Cars: Open window and Close window are gone from a window's card. They were always gray.
 - Survival guide: the infection odds page is open from First Aid 10 on. By then no First Aid book can be read any more.
 - Controller, Craft tab: the Station list opens with the highlight in it. Up on a long craft card goes row by row. The highlight stays in place when X pins a recipe. A full oven's list scrolls to its end.
+- Controller: once you had been in Options, a quick action you set from the wheel was gone at the next pause. It stays now.
 - The Shortcut: with the moodles at the bottom of the screen, its bar stands above them. It was under them.
 - Tabs: when another mod opens a tab that is scrolled out of sight, the tab opens. It could stay shut.
 - Servers: on a small screen the typing boxes for tickets, rules and news show their last line whole. Role names in the Admin tab are easy to read in the Light theme.

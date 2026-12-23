@@ -192,7 +192,7 @@ local function onKey(key)
     -- (Options with changes not applied asks before the pause screen shuts)
     local MM = ZeD.MainMenu
     if pauseUp and not dragUp and isEscape(key) and MM and MM.pauseHolds
-        and MM.pauseHolds(function() previousToggle(key) end) then return end
+        and MM.pauseHolds(function() ZeD.openPauseScreen() end) then return end   -- (by the key as it is then: Apply may have changed it)
     return previousToggle(key)
 end
 
@@ -201,6 +201,7 @@ end
 -- pause screen itself, as the game opens it, with nothing of ZeD's in between: for a menu choice, not a key.
 function ZeD.openPauseScreen()
     local key = getCore():getKey(KeybindId.MAIN_MENU)
+    if key == 0 then key = Keyboard.KEY_ESCAPE end   -- (no key set for it: the game takes Escape then)
     if previousToggle then return previousToggle(key) end
     if ToggleEscapeMenu then return ToggleEscapeMenu(key) end
 end
@@ -231,7 +232,22 @@ local function hookStart()
         if MM and MM.pauseHolds and not ZeD.Safe.on() then
             -- (the controller may be gone by the time the question is answered with the mouse: Escape's way then)
             local go = function() if self.joypad then orig(self) else ZeD.openPauseScreen() end end
-            if MM.pauseHolds(go, true) then return end
+            if MM.pauseHolds(go, true) then
+                -- (Dec 23 2026: Escape opens the pause screen for the keyboard, and a controller that was in a window of
+                -- ZeD's stays there: its Start brought a question it could not answer. It comes to the pause screen, as
+                -- the one that opened it does, unless another controller has it. QA's leave-3. Not when that Start was the
+                -- answer and the pause screen is shut by now; and the answer it stands on stays the one it stands on)
+                local jd, m = self.joypad, MainScreen and MainScreen.instance
+                if jd and m and m:isVisible() and not (JoypadState.getMainMenuJoypad and JoypadState.getMainMenuJoypad()) then
+                    local w = MM.window and MM.window(m)
+                    local on = w and w.focusId
+                    jd.inMainMenu = true
+                    jd.focus = m
+                    updateJoypadFocus(jd)
+                    if w then w.focusId = on end
+                end
+                return
+            end
         end
         return orig(self)
     end

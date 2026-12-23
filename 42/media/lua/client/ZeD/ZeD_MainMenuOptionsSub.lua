@@ -226,6 +226,8 @@ function O:onShow()
         local m = ms()
         local jd = m and m.inGame and JoypadState and JoypadState.getMainMenuJoypad and JoypadState.getMainMenuJoypad()
         if jd then jd.focus = m; updateJoypadFocus(jd) end
+        local Qc = ZeD.QuickChords
+        if Qc and Qc.held and not Qc.held() then self:holdChords() end   -- (dropped by a look at them in play meanwhile)
         return
     end
     if self.sub then self:closeSub() end   -- (left with Escape in game: the volumes are saved now)

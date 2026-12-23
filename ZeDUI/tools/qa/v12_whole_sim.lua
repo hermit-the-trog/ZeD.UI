@@ -211,9 +211,9 @@ end
 -- SHORT ----------------------------------------------------------------------
 if has("ModSupport/TheShortcut.lua") then
     getCore = function() return { getScreenWidth = function() return 3840 end, getScreenHeight = function() return 2160 end } end
-    local function bar(x, y)
-        return { x = x, y = y, getX = function(s) return s.x end, getY = function(s) return s.y end, setY = function(s, v) s.y = v end,
-            getWidth = function() return 312 end, getHeight = function() return 80 end, controlWidget = { n = 0, updatePosition = function(s) s.n = s.n + 1 end } }
+    local function bar(x, y, w, h)
+        return { x = x, y = y, setX = function(s, v) s.x = v end, getX = function(s) return s.x end, getY = function(s) return s.y end, setY = function(s, v) s.y = math.max(0, v) end,   -- (the game lets no panel above the screen)
+            getWidth = function() return w or 312 end, getHeight = function() return h or 80 end, controlWidget = { n = 0, updatePosition = function(s) s.n = s.n + 1 end } }
     end
     support("TheShortcut.lua", { "TheShortcut" })
     local belt, T0 = ZeD.Belt, ZeD.T
@@ -231,6 +231,46 @@ if has("ModSupport/TheShortcut.lua") then
     check("SHORT the player's saved place stays", Shortcut.panel.y == 1980)
     SAFE.belt = true; Shortcut.panel = bar(1764, 1980); Events.OnTick.fire()
     check("SHORT safe mode: the mod's place", Shortcut.panel.y == 1980); SAFE.belt = nil
+    -- (Dec 23 2026, QA's rest-1) the moodles at the bottom, before and during play, in one row and two
+    local mood, saved, m0 = "bottom", { x = 1, y = 1 }, ZeD.Moodles
+    local rect = nil
+    ZeD.Moodles = { place = function() return mood end, size = function() return 64 end, rect = function() return rect end }
+    Shortcut = { panel = bar(1764, 1980), setPanelPosition = function(x, y) saved = { x = x, y = y } end }
+    Events.OnGameStart.fire(); Events.OnGameStart.fire(); Events.OnTick.fire()
+    check("SHORT above the moodles at the bottom", Shortcut.panel.y == 1948 - 64 - 12, Shortcut.panel.y)
+    rect = { place = "bottom", rows = 2, perRow = 20 }; Events.OnTick.fire()
+    check("SHORT ... and above two rows of them", Shortcut.panel.y == 1948 - 128 - 10 - 12, Shortcut.panel.y)
+    rect, mood = nil, "right"; Events.OnTick.fire()
+    check("SHORT the moodles moved to the side in play: down on the belt", Shortcut.panel.y == 1948, Shortcut.panel.y)
+    mood = "bottom"; Events.OnTick.fire()
+    check("SHORT ... and up again", Shortcut.panel.y == 1872, Shortcut.panel.y)
+    -- the mod keeps its place at a death and at its settings: not one ZeD gave it
+    Shortcut.setPanelPosition(1764, 1872)
+    check("SHORT a place ZeD gave it is not kept", saved.x == nil and saved.y == nil, saved.y)
+    Shortcut.panel = bar(1764, 1948); Events.OnTick.fire()
+    check("SHORT one 1.2.4 left kept above the belt goes up too", Shortcut.panel.y == 1872, Shortcut.panel.y)
+    Shortcut.panel.moving = true; Shortcut.panel.x, Shortcut.panel.y = 1500, 900; Events.OnTick.fire()
+    Shortcut.setPanelPosition(1500, 900); Shortcut.panel.moving = false; Events.OnTick.fire()
+    check("SHORT a drag stays and is kept", Shortcut.panel.y == 900 and saved.x == 1500 and saved.y == 900, Shortcut.panel.y)
+    mood = "right"; Events.OnTick.fire()
+    check("SHORT ... whatever the moodles do", Shortcut.panel.y == 900, Shortcut.panel.y)
+    -- two of the mod's settings changed while the game is paused (no tick between), and what 1.2.4 left kept of a bar
+    -- that was made bigger after
+    mood, saved = "right", { x = 1, y = 1 }
+    Shortcut.panel = bar(1764, 1980); Events.OnTick.fire()
+    Shortcut.setPanelPosition(1764, 1948); Shortcut.panel = bar(1734, 1980, 372)
+    Shortcut.setPanelPosition(1734, 1980)
+    check("SHORT two settings changed while paused: the mod's first place is not kept", saved.x == nil and saved.y == nil, saved.y)
+    Shortcut.panel = bar(1704, 1980, 432); Events.OnTick.fire()
+    check("SHORT ... and it goes above the belt after", Shortcut.panel.x == 1704 and Shortcut.panel.y == 1948, Shortcut.panel.y)
+    Shortcut.panel = bar(1764, 1948, 312, 144); Events.OnTick.fire()
+    check("SHORT kept by 1.2.4, two rows since: above the belt", Shortcut.panel.y == 1884, Shortcut.panel.y)
+    Shortcut.panel = bar(1764, 1948, 492); mood = "bottom"; Events.OnTick.fire()
+    check("SHORT kept by 1.2.4, eight columns since: in the middle and above the moodles", Shortcut.panel.x == 1674 and Shortcut.panel.y == 1872, Shortcut.panel.x .. " " .. Shortcut.panel.y)
+    Shortcut.panel = bar(1764, 2160 - 2000 - 100, 312, 2000); Events.OnTick.fire(); Events.OnTick.fire()
+    Shortcut.setPanelPosition(1764, 0)
+    check("SHORT too tall for the room: at the top, and still not the player's place", Shortcut.panel.y == 0 and saved.y == nil, Shortcut.panel.y .. " " .. tostring(saved.y))
+    ZeD.Moodles = m0
     -- its slots: the mod asks for a tab with no recipe, then looks for the recipe in the game's window
     local asked, plain = {}, 0
     local e0, r0, mm0 = ISEntityUI, require, ZeD.MainMenu
