@@ -248,7 +248,7 @@ local function keptMaps()
     local src = read(ROOT, "MapsTab.lua")
     local step = run("local MAP_RETRY_MS = 1000\n"
         .. "local Ext = { isPopout = function(w, p) return p.pop == true end, mapMade = function() end, mapGone = function(m) GONE(m) end }\n"
-        .. "ZeD.MapsTab._spare, ZeD.MapsTab._drawerMap = {}, {}\n"
+        .. "ZeD.MapsTab._spare, ZeD.MapsTab._drawerMap, ZeD.MapsTab._ready = {}, {}, {}\n"
         .. cut(src, "function ZeD.MapsTab.closePopout(win, keepWorld)", "\nend\n", "closePopout")
         .. "return function(win, panel)\nlocal x, mapY, w, mapH = 0, 0, 10, 10\n"
         .. cut(src, "    local retry = win._worldMapFailed",
@@ -303,6 +303,31 @@ local function keptMaps()
     step(w6, drawer())
     check("the other player's window has its own", made == 6 and w6._worldMapPanel ~= w5._worldMapPanel)
 
+    do
+    -- (the drop hunt, Dec 22 2026) the map made as the game started: whichever opens first takes it, once
+    local function ready(p) local m = ZeD_WorldMap:new(0, 0, 9, 9, p); m._zedReady = true; ZeD.MapsTab._ready[0] = m; return m end
+    ZeD.MapsTab._spare, ZeD.MapsTab._drawerMap = {}, {}
+    local r1, n0 = ready(who), made
+    local w6 = { _playerObj = who }
+    step(w6, drawer())
+    check("the tab takes the map made ahead", made == n0 and w6._worldMapPanel == r1 and r1.reopened == 1 and ZeD.MapsTab._ready[0] == nil)
+    check("and keeps it for the next World window", ZeD.MapsTab._drawerMap[0] == r1 and not r1._isPopoutMap)
+    unfold(w6)
+    check("the unfolded map is then its own", made == n0 + 1 and w6._worldMapPanel ~= r1)
+    ZeD.MapsTab._spare, ZeD.MapsTab._drawerMap = {}, {}
+    local r2, n1 = ready(who), made
+    local w7 = { _playerObj = who }
+    unfold(w7)
+    check("the unfolded map takes it when it opens first", made == n1 and w7._worldMapPanel == r2 and r2._isPopoutMap == true)
+    ZeD.MapsTab.closePopout(w7, true)
+    check("and keeps it between unfolds", ZeD.MapsTab._spare[0] == r2 and ZeD.MapsTab._drawerMap[0] == nil)
+    ZeD.MapsTab._spare, ZeD.MapsTab._drawerMap = {}, {}
+    ready({})
+    local n2 = made
+    local w8 = { _playerObj = who }
+    step(w8, drawer())
+    check("not another character's", made == n2 + 1 and not w8._worldMapPanel._zedReady and ZeD.MapsTab._ready[0] == nil)
+    end
     ZeD_WorldMap.new = function() made = made + 1; error("no map") end
     local w7, tries = { _playerObj = who, playerNum = 2 }, {}
     made = 0
