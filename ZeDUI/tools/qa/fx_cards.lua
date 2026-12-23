@@ -3,7 +3,7 @@
 -- the belt, the dash, the car radio, the seat picker, the watch and the two-way radio (lots cards and hud1).
 -- Ids: c06-B1 c06-B2 c08-B2 c10-B1 c10-B2 c10-B3 c10-B4 c10-B5 c12-B3 c18-B2 c20-B3 c21-S1 c22-B1 c23-B1 c27-B1 c27-B2
 -- c27-B3 c27-S2 c30-B2 c36-B2 c37-B4 c38-B3 c39-B1 c42-B3 c43-B1 c43-B2 c43-S1 c43-S2; to_see_in_game 20, 27, 47, 48, 72.
--- Not mended when this was written, so they fail until Build mends them: cards-1 cards-2 cards-3 cards-4 cards-5 hud1-1 hud1-2.
+-- Found by the read of the fixes, mended since (what 1.1.8 still has is in ZeDUI/qa/CHECK_release_1_1_8_20261222.md): cards-1 cards-2 cards-3 cards-4 cards-5 hud1-1 hud1-2.
 -- Puts back: the windows, tabs, hands, clothes, belt, pins, pages read, a recipe learned, body hair, ZeD's options, the scale, the
 -- watch's place, the Defense fold, the list's stacks and scroll, his place. What it places (a rain collector, a fridge, a bag,
 -- a body, a police car) and what it gives him goes again. No pictures.

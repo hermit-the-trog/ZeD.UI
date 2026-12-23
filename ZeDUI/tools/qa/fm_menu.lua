@@ -6,7 +6,7 @@
 -- D-pad on the public list), In Memoriam, the desk notes and Documents, Sandbox (Find, a new preset's name), Options (a
 -- mod key thrown away, Find, a held arrow, the button map), the Desktop window, the keyboard map, the description
 -- editor, the Lua console's scratchpad, the game's file list, Back in traits and spawn, the server settings.
--- OPEN FINDINGS, written for the mended behavior, so they fail until Build mends them: menu1-1, menu1-3, menu1-4,
+-- Found by the read of the fixes, mended since (what 1.1.8 still has is in ZeDUI/qa/CHECK_release_1_1_8_20261222.md): menu1-1, menu1-3, menu1-4,
 -- menu2-1, menu2-2, menu2-5, menu2-6, menu2-9.
 -- NO SAVE CAN GO: the game's own Yes and the global delete are held by a stand-in that only writes down which save it was
 -- asked for. Notes, reports and console files are kept in memory. The game's list of public servers is not asked for.

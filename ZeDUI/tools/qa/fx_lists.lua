@@ -4,7 +4,7 @@
 --   (c24-B1, c24-B2), the stops that wait for the controller (c24-S1), a bag dragged on the strip (c24-B3), two crates on
 --   one square (c09-B2), the window halves under another window (N8), the Equip list under its heading and the doll (c06-S1),
 --   Y on the game's prompts (c24-B5), New marks read a slice at a time (1.2), a window kept through six openings (c43-B1).
---   Findings of the read of the fixes, not mended yet when this was written: lists-1 to lists-8. They fail until they are.
+--   Findings of the read of the fixes, lists-1 to lists-8: mended since (what 1.1.8 still has is in ZeDUI/qa/CHECK_release_1_1_8_20261222.md).
 -- It holds two school bags, puts test things in them, in the main inventory and in two crates beside the character.
 -- It puts back: the hands, every thing and both crates, the columns, sorts, folds and open stacks, the grid choices, the
 -- strip's order, the New marks' record, the input mode, the halves' pins, the Equip tab's view, the UI scale, the windows'

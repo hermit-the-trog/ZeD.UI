@@ -2,7 +2,7 @@
 -- Everything ZeD keeps gets a value here that is neither its default nor what was there, by the press a player makes;
 -- the runner then quits by the game's own menu, which saves. keep_b.lua runs in the next start on the same save and
 -- looks for each of them where a player would see it. What must not come back (a window left open, a search word, a
--- question, a sort) is left up on purpose at the end. Takes the place of zedqa_reload_a.lua / _b.lua.
+-- question, a sort) is left up on purpose at the end. Takes the place of the older zedqa_reload_a and _b (removed Dec 22 2026).
 --   keep_a.txt: zedqa_prelude.lua, rt_kit.lua, this. stage_branch_run.ps1 -Manifest keep_a.txt -Then keep_b.txt.
 --   Between the two the runner leaves the game folder as it is (ZEDQA_LEAVE, set by -Then).
 -- The values go to keep_b in Lua/zedqa_keep_expect.txt (key=value) and, the same, in the save (the character's

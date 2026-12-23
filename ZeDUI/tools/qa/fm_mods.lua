@@ -2,7 +2,7 @@
 -- Presses the fixes of Dec 22 2026 in the Mods screen (the lot mods: c32, c33, c36 and c37): the scan, the list, Sort by
 -- kind, a folder's box, the color palette by controller, the Sandbox tab, a pasted profile, the load order page, a save's and
 -- a new game's list, file picks. Each check begins with its id; the line over it says what the old code did.
--- Two checks (mods-1 and mods-2) are of findings not mended yet: they fail until Build mends them.
+-- Two checks (mods-1 and mods-2) are of findings of the read of the fixes, mended since.
 -- Run: zedqa_menu_mods_run.ps1 -ModList zed_only_mods.txt -Script fm_mods.lua -Tag fm_mods ; grep "ZEDQA fm_mods".
 -- It wants ZeD-GUI alone on, and a few more mods installed and off (it finds them itself).
 -- Accept is stood in for through the whole run, so no list, save or server is written. Puts back: the mods that are on and

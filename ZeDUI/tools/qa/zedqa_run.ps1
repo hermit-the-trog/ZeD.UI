@@ -451,7 +451,7 @@ function Read-Manifest([string]$Path) {
             if ($p -match '^timeout\s*=\s*(\d+)$') { $timeout = [int]$Matches[1] }
             elseif ($p -match '^end\s*=\s*(.+)$') { $end = $Matches[1].Trim() }
             elseif ($p -match '^expect\s*=\s*(.+)$') { $expect = $Matches[1].Trim() }
-            elseif ($p -eq 'noreset') { $noReset = $true }   # the windows stay where the save left them (zedqa_reload_b.lua)
+            elseif ($p -eq 'noreset') { $noReset = $true }   # the windows stay where the save left them (keep_b.lua)
             elseif ($i -eq 1 -and $p -match '^\w+$') { $tag = $p }
             elseif ($p -ne "") { $problems.Add("line ${no}: '$p' is not a tag, timeout=, end=, expect= or noreset") }
         }

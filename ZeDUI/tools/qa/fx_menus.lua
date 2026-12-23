@@ -2,7 +2,7 @@
 -- Presses the fixes of Dec 22 2026 in the right-click menu (the list, the strip, the game's own when ZeD's fails), the
 -- questions, the controller's focus and wheels, the lists' bars and boxes, the button band, errors, Messages, the balloons
 -- and the hints: the lots menus and hud2. Each check begins with its id; the line over it says what the old code did.
--- Two checks (menus-1) and one (menus-2) are of findings not mended yet: they fail until Build mends them.
+-- Two checks (menus-1) and one (menus-2) are of findings of the read of the fixes, mended since (what 1.1.8 still has is in ZeDUI/qa/CHECK_release_1_1_8_20261222.md).
 -- Puts back: the settings, the hands, the marks, the tabs and windows, the pages, the theme, the game's speed, the pad's
 -- mode, every function stood in for, the things given. Writes no file: the hints' file and the clipboard are stood in for.
 -- Copy to Zomboid/Lua/ after rt_kit.lua; grep "ZEDQA fx_menus".
@@ -664,9 +664,9 @@ function H.partWheels()
         check(slice.item == a and slice.detail == ZeD.tr("UI_ZeD_Wheel_InYourHands"), "c28-B4 the weapon in hand stands for its kind on the wheel, a better one in the bag or not",
             ft .. ": " .. tostring(slice.detail) .. ", the one in hand " .. tostring(slice.item == a))
         -- before the fix of c28-B4 the chord took the fresh one; since then it takes another kind or says "In your hands"
-        check(none.item == b and none.off == nil, "menus-1 the weapon chord takes the fresh one when the one in hand is worn (not mended yet: a fail is right)",
+        check(none.item == b and none.off == nil, "menus-1 the weapon chord takes the fresh one when the one in hand is worn",
             "takes " .. tostring(said[1]) .. ", the fresh one is at " .. b:getCondition())
-        check(withKnife.item == b and withKnife.off == nil, "menus-1 the same with a knife half worn in the bag too (not mended yet: a fail is right)",
+        check(withKnife.item == b and withKnife.off == nil, "menus-1 the same with a knife half worn in the bag too",
             "takes " .. tostring(said[2]) .. ", the fresh one is at " .. b:getCondition())
     end)
     step(2, function()
@@ -1028,7 +1028,7 @@ function H.partBand()
         for _, e in ipairs(z and z.elements or {}) do if e.ccKey == "xfer" then word = e.promptA end end
         if not need(hint ~= nil and string.find(hint, "2", 1, true) ~= nil, "menus-2 set-up: the button under the list names the two marks", tostring(hint)) then return end
         -- before and now: the stops are made anew only when a button moves, so the line keeps the first mark's words
-        check(word ~= nil and word == hint, "menus-2 with two things marked the controller's line names two, as the button does (not mended yet: a fail is right)",
+        check(word ~= nil and word == hint, "menus-2 with two things marked the controller's line names two, as the button does",
             "the line: " .. tostring(word) .. "; the button: " .. tostring(hint))
         H.back("marks")
     end)

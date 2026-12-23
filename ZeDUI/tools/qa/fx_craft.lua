@@ -1,7 +1,7 @@
 -- ZeDUI/tools/qa/fx_craft.lua  (Dec 22 2026, QA; tag fx_craft): IN GAME, single player, after zedqa_prelude.lua and rt_kit.lua.
 -- Presses the Craft and Build tabs, the Journal's Recipes page, the Cooking tab, a campfire's card and the Thermal tab.
 -- Mended today: c05-B1 to c05-B6, c05-S2, c05-S3, p6-S1, c03-B1, c04-B1, c04-B2, c04-B3, c04-S3, c20-B1 and two inputs of one name.
--- Found by the read, not mended yet (they fail until then): craft1-1 to craft1-7, craft2-1, craft2-2, craft2-3.
+-- Found by the read, mended since (what 1.1.8 still has is in ZeDUI/qa/CHECK_release_1_1_8_20261222.md): craft1-1 to craft1-7, craft2-1 to craft2-3.
 -- Puts back: his own things, hands, skills, place, the time of day, the cheats, pins, counts and saved dishes, the input
 -- lock, the windows' places; every thing and object it made is taken away.
 

@@ -7,8 +7,8 @@
 -- c11-B2 and 35, 40, 74 (marks and notes on a paper map), c28-B3 and 29 (Cut hair, Stop, Done), c25-B1, c25-B2, c25-B5, c25-S1
 -- and 61 (the chat line), c25-B7 (the console's command line), c30-B1, c30-B3 and 28, c30-B4, c30-S7, c51-B1 (letters),
 -- c51-B2 (the log's ring), c52-B3 (no PZAPI on a server), c22-S2, c22-S3, c22-B3, c21-S4, c01-S1, c28-S7 (the belt and the
--- admin cards), c41-S1 (a trade window), c07-B1 and 41 (the bait of a rod). One finding is not mended yet and fails until it
--- is: hud1-1.
+-- admin cards), c41-S1 (a trade window), c07-B1 and 41 (the bait of a rod). And hud1-1, found by the read of the
+-- fixes, mended since.
 -- What it puts back: the letters it wrote, the away player "qabob", every function it stood in for, the pad's lock, the
 -- windows, the chat line, the character seen again. The things asked for stay in the inventory: fx_mpb.lua needs them, and
 -- the world is thrown away after the run.
@@ -290,7 +290,7 @@ end)
 Q.step(10, function()
     if not S.watch then return end
     local it = S.byId(S.watch)
-    -- (not mended yet.) before, and now: armed at -1:-1, a time the clock never shows
+    -- before its mend: armed at -1:-1, a time the clock never shows
     Q.check(it:isAlarmSet() and it:getHour() >= 0 and it:getMinute() >= 0, "hud1-1 the Alarm key on a watch with hands nobody has set arms it at a time that comes",
         "it was " .. S.was .. ", now " .. S.watchWords() .. " (" .. S.how .. ")")
     S.watchPress("alarm")

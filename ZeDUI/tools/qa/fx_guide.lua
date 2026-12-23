@@ -3,10 +3,10 @@
 -- changes: panels at rest that play their last drawing back, and clicks that reach a window under a see-through layer.
 --   A  panels at rest (1.2 only: DrawTape.lua's DT.still): the belt, both tab strips, both container strips and the
 --      controller's help line are drawn for real a few times a second, still take each click, and show each change in time.
---      Findings still-1 and still-2 (not mended when this was written: they fail until they are).
---   B  the see-through layer (ZeD_Window:pointerOn): c10-B3 and c16-B1 again, and findings click-1 and click-2 (not mended yet).
+--      Findings still-1 and still-2 (mended since).
+--   B  the see-through layer (ZeD_Window:pointerOn): c10-B3 and c16-B1 again, and findings click-1 and click-2 (mended since).
 --   C  the studio and the guide: c39-B2, c40-S1, c40-S2, c40-B2.
---   D  Hair and beard: c28-B3, c28-S4 and finding guide-1 (not mended yet).
+--   D  Hair and beard: c28-B3, c28-S4 and finding guide-1 (mended since).
 --   E  mail, one zone rule, the kept server notes, whose a function is: c30-S7, c30-B1, c30-B3, c30-B4, c22-B3, c25-B6, c39-S1.
 --      These need a server in play, so the functions are asked with stand-ins. No file is read or written.
 --   F  the Ranch page with two zones of one name: c01-B2. (On the stable line Check zone is not mended: that check fails there.)
@@ -593,7 +593,7 @@ A.step(1, function()
             .. (S.walked ~= "" and S.walked or "none") .. "; not drawn by the other: " .. (miss ~= "" and miss or "none")))
 end)
 
--- finding still-1 (fails until it is mended). Before today the words stood still. A menu hangs over the World strip: the strip
+-- finding still-1 (mended since). Before today the words stood still. A menu hangs over the World strip: the strip
 -- itself is not under the pointer for the game, but the pointer lies inside its place
 A.step(5, function()
     local strip = RT.ww()._actionTabStrip
@@ -847,7 +847,7 @@ B.wait(1, 60, function() local w = RT.ww(); return not (w and w:isVisible()) end
     RT.charTab("loot")
 end)
 
--- finding click-2 (fails until it is mended; the tour before today did it too): a row picked up and let go where it was
+-- finding click-2 (mended since; the tour before today did it too): a row picked up and let go where it was
 B.wait(40, 300, function() return H.seekRow(H.rowOf(S.hammer)) end, function() end)
 B.step(3, function()
     local c, inv = H.cc(), S.p:getInventory()
@@ -871,7 +871,7 @@ B.step(3, function()
     H.layerOff()
 end)
 
--- finding click-1 (fails until it is mended). before: a hidden window was not under the pointer for the game, so it took nothing
+-- finding click-1 (mended since). before: a hidden window was not under the pointer for the game, so it took nothing
 B.step(5, function()
     local w, c = RT.cw(), H.cc()
     c._selectedItems, c._lastClickedItem = {}, nil
@@ -1062,7 +1062,7 @@ D.wait(5, 600, function() return H.hbZone("parts") ~= nil and H.hb().av ~= nil a
     if broken then broken:setConditionNoSound(0) end   -- (no condition left: the game marks it broken)
 end)
 
--- finding guide-1 (fails until it is mended; what c28-S2 left). The game's menu asks for unbroken scissors once a style. before:
+-- finding guide-1 (mended since; what c28-S2 left). The game's menu asks for unbroken scissors once a style. before:
 -- the asking went to the game and came back into Lua for each thing with that tag; now each question tests each of them again
 D.step(20, function()
     local was = ISCharacterScreen.hairMenu
