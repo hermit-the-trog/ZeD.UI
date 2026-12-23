@@ -10,7 +10,7 @@
 - Lists: while you leave them alone, the item lists draw faster than in 1.2.3, also with bags or containers side by side.
 - Menus, maps, cards and other mods' support: many small speed fixes, for a steadier frame rate.
 - Notebooks: what you typed is kept when you lock one, open another paper or get interrupted.
-- Tickets, letters, options and server settings: leaving one keeps your changes or asks you first.
+- Tickets, letters and the main menu's Options and server settings: leaving one keeps your changes or asks you first.
 - Animals: Create makes one zone and closes the question. A trailer's animal card no longer sets off safe mode.
 - Mouse: it works in the Messages window, the survival guide's window, the map's Sharing card and the admin's Edit item card.
 - Item lists: Take, Move and Drop move the whole of every closed stack you marked. The scroll bars in Craft, Build and the Journal's recipes answer a press.

@@ -5,7 +5,7 @@
 - Keyboard map: keys you set there are kept after a restart.
 - Load game: Enter no longer says yes to deleting a save.
 - See-through: it works in Light and High contrast too, and the HUD has its own setting.
-- Tickets, letters and interrupted notebooks keep what you typed. Options ask before you lose changes.
+- Tickets, letters and interrupted notebooks keep what you typed.
 - Item lists: while you leave them alone, they draw faster than in 1.2.3.
 - Updated for the newest Last Ones Standing, The Shortcut, You Are Here, A-Life and Lifestyle: Hobbies.
 
