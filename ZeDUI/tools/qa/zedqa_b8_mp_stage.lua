@@ -80,7 +80,7 @@ add(300, function()
     give("Base.Bandage", 1)
     for _, ft in ipairs({ "Base.Pop", "Base.Banana", "Base.Spoon" }) do SendCommandToServer('/additem "bob" "' .. ft .. '" 1') end
 end)
-waitFor(15000, function() return firstOf("Apple") and firstOf("HuntingKnife") and firstOf("Bag_Schoolbag") and firstOf("WristWatch_Left_DigitalBlack") and firstOf("Jacket_Black") end, function(to)
+waitFor(15000, function() return firstOf("Apple") and firstOf("HuntingKnife") and firstOf("Bag_Schoolbag") and firstOf("WristWatch_Left_DigitalBlack") and firstOf("Jacket_Black") and countOf("Nails") >= 1 and countOf("Pencil") >= 20 end, function(to)
     check(not to, "the server's items arrived on the admin client", to and "timed out" or nil)
     check(firstOf("Apple") ~= nil, "an apple")
     check(countOf("Nails") >= 1, "nails", countOf("Nails"))
