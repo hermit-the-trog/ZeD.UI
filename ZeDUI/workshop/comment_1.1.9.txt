@@ -3,10 +3,10 @@
 - Options and Sandbox options in a running game: Escape and a controller's Start ask before changes you had not applied are dropped.
 - Filter: it stays only on the crates you filtered.
 - Item lists: a list you scrolled down no longer jumps to its top when the first thing in it leaves.
-- Map: with the mouse alone the controller's cross is gone from the middle.
-- Windows: a very narrow one keeps its width when you open it again.
+- Map: the controller's cross goes when you go back to the mouse.
+- Character and World windows: a very narrow list keeps its width when you open it again.
 - Animals: while you make a zone, dragging a small window or an item off the belt no longer starts one.
-- Controller: Up in the Skills and Equipment tabs goes row by row. In the Craft tab the Station list opens with the highlight in it.
+- Controller: Up in the Skills and Equipment tabs goes row by row. In the Crafting tab the Station list opens with the highlight in it.
 - Servers: typing boxes show their last line whole on a small screen.
 
 Full change notes: https://steamcommunity.com/sharedfiles/filedetails/changelog/3848838351
