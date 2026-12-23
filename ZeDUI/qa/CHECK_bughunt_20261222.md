@@ -92,7 +92,7 @@ Counted by the ids your commits, comments and sims name, on bridges-12 with the 
 - The mod, top two grades: only the five above. p6-B2 is for 1.1.x alone and is on punch-nov30 now.
 - The mod, grade C: N11 (Looks: Save outfit writes over a saved outfit with no question), c01-B3, c04-B4, c07-B3, c08-B3, c13-B4, c17-B1, c17-B2, c27-B2, c29-B3, c35-B4, c39-S8, c43-B4, c48-B7, c53-O3.
 - The mod, S2: c19-S1, c26-S1, c34-S2. S3: 49 of them, none of which has to be done.
-- The send tools and the written steps (all of p1 but the visibility fault): yours. p1-B4 is done (8e4974b65).
+- The send tools and the written steps (all of p1 but the visibility fault): yours, **with a tried version ready to put in**: bughunt_20261222/tried_send_tools.patch and the note beside it. p1-B4 is done (8e4974b65).
 - The runner, the kit, the release test and the other test scripts (p2, p3, p4, p5): done by QA, see above. whole_run.py (p2-B3), QABridge.lua (p2-S5, p2-B11) and the send tools stay yours.
 
 ## What was done
@@ -188,6 +188,8 @@ c31-S1 is worse than the reader said: `#getServerList()` runs twice a frame on t
 Already done today: the visibility fault (p1-B1), in 5b52ccc68. Thank you.
 
 The frame readout in QA's pictures and reports now counts the game's own frames (your find): zedqa_run.ps1 on main has it, and whole_run.py works with it as it stands. Your own patch of that line in stage() can go whenever you like: a line already changed is left as it is. The Mac runner has it too.
+
+Points 1 to 3 are written and tried (Dec 22, 17:10): bughunt_20261222/tried_send_tools.md says what is in it and how to put it in. Before the next send, please.
 
 In this order:
 

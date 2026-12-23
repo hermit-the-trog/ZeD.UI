@@ -1,0 +1,1656 @@
+diff --git a/DEVELOPING.md b/DEVELOPING.md
+index 634a2d32b..ef52d433e 100644
+--- a/DEVELOPING.md
++++ b/DEVELOPING.md
+@@ -146,178 +146,61 @@ how to run it; none is needed to run the mod, only to change its pictures.
+ 
+ ## How a build goes to the Workshop
+ 
+-Builds now go up by "The stable item" and "The Unstable item" below. The numbered
+-steps here are how the betas from 0.3.0-beta12 to 0.3.0-beta21c went up, as updates of
+-the beta item; version 1.0 went up a different way (also below).
+-`ZeDUI/tools/release/RELEASE_CHECKLIST.md` is the older, longer list, kept as the
+-betas' history; where the two differ, follow this page.
+-
+-1. Open the cycle. Set `modversion=` in `42/mod.info` to the new version and the
+-   five corkboard lines in `42/media/lua/client/ZeD/MenuNote.lua` (ten characters
+-   each, capitals), and show both to the maintainer before committing. The
+-   corkboard's heading reads the version from `mod.info`.
+-2. Write the change note (`ZeDUI/workshop/tester_changenote_<version>.txt`, what
+-   changed since the last upload) and the page
+-   (`ZeDUI/workshop/tester_description_<version>.bbcode`, started from the last
+-   one). Steam refuses a page over 8,000 bytes; the release tools stop at 7,940.
+-3. Run the release test at both sizes (above): all PASS. Commit everything that
+-   should go up; the stage script copies files as they are on disk.
+-4. Stage. `pwsh -File ZeDUI/tools/release/stage_workshop.ps1 -DryRun` lists what
+-   would go up and what is left out; then run it with `-Version <version>`. It
+-   rebuilds `Zomboid/Workshop/ZeD-UI/Contents`, leaves out tools, notes, test art
+-   and the bridge, and copies `LICENSE` in as `42/media/LICENSE.txt`.
+-   `Zomboid/Workshop/ZeD-UI/workshop.txt` holds the item id: never delete it.
+-5. Test the staged copy from its own cache folder (`-cachedir` pointing at a
+-   `ZomboidStaged` folder): in the normal cache folder the dev copy in
+-   `Zomboid/mods` wins over the staged one, since both have the same mod id.
+-6. Upload with SteamCMD. `py ZeDUI/tools/release/make_vdf.py <version>` writes
+-   `%TEMP%\zed_upload_3824968485.vdf` with the page, the change note, the staged
+-   `Contents` and the animated cover
+-   (`ZeDUI/workshop/thumbnail/year_1993_dark_animated.gif`). The maintainer runs
+-   `steamcmd +login <account> +workshop_build_item <that file> +quit` on their own
+-   go. SteamCMD's login signs the Steam app out on that PC; sign it back in before
+-   using the Workshop page.
+-7. Afterwards: remove `Contents` (the staged copy shadows the dev mod), tag the
+-   commit (`git tag -a v<version> -m "<version>, uploaded <date>"`) and push the
+-   tag.
++There are two items. The stable one, ZeD-GUI (3848838351), goes up from the checkout
++on `main`. ZeD-GUI [UNSTABLE] (3824968485) goes up from the checkout on the branch
++that holds the next version (`bridges-12` while that is 1.2). A stable build does not
++go to Unstable: that item holds the next version. `ZeDUI/tools/release/release_1_0.py`
++has the one table of items (ids, branches, pages, who sees them) and every check
++below; `py ZeDUI/tools/release/release_test.py` tries them without Steam.
++
++1. Write what players read, and show it to Hermit: the five corkboard lines in
++   `42/media/lua/client/ZeD/MenuNote.lua` (ten characters each, capitals; before every
++   upload, Hermit, Dec 8 2026) and the change note, `ZeDUI/workshop/changenote_<version>.txt`
++   (`changenote_unstable_<version>.txt` for Unstable), whose first line starts with
++   `<version>:`. No double quotes: SteamCMD cuts a text at one. A version is numbers and
++   dots only (Hermit, Dec 1 2026).
++2. Freeze and commit. QA runs the release test on it once: blockers only.
++3. Stage it, from the checkout it ships from:
++   `pwsh -File ZeDUI/tools/release/stage_workshop.ps1 -ItemFolder ZeD-GUI -Version <version>`
++   (`-ItemFolder ZeD-GUI-Unstable` for Unstable; `-DryRun` only lists). It leaves out
++   tools, notes, test art and the bridge, stamps the version, and refuses changes that
++   are in no commit. To try the staged copy itself, start the game with a `-cachedir` of
++   its own: in the normal one the working copy wins, both have the same mod id.
++4. `py ZeDUI/tools/release/send_stable.py <change note file> <version>` (or
++   `send_unstable.py`) shows the plan. It stops when the staged copy is another item's,
++   branch's or version's, or not whole, and when a text is too long or holds a double
++   quote. On Hermit's own go, with the game and the Steam app closed, `--go` sends it.
++   One Steam shutdown does for both items.
++5. After a good send the tool takes the staged copy away, waits until Steam shows the new
++   version, and prints the line that tags the commit. Push the tag, and set `42/mod.info`'s
++   `modversion=` to the next number.
++
++The page on Steam stays as it is, only its Version row says the new version: Hermit
++edits the pages on Steam himself (Dec 17 2026). To change a page, change the saved one
++(`description_1.0_v4.bbcode`, `unstable_1.0.bbcode`, an add-on's
++`workshop/description.bbcode`) and send it alone:
++`py ZeDUI/tools/release/send_page.py stable` (or `unstable`, `loadouts`, `quickloot`,
++`multislot`, `casualties`, `dishes`, `lc93`). It stops and shows every line of the live
++page that would be lost: bring Hermit's words into the saved page first, or say
++`--page-reviewed` when each change is meant. The stable title is Hermit's
++(`retitle_stable.py`); Unstable's carries the version and goes up with each build.
++
++`py ZeDUI/tools/release/release_1_0.py verify` looks at Steam's own public record of
++every item: seen by everyone, its page the saved one. Just after a send Steam can need
++a minute or two.
++
++A new item is made through the game's own Upload, Hidden, because SteamCMD can't set a
++new item's tags. SteamCMD signs the Steam app out on this PC. Every SteamCMD item file
++states who sees the item: one without that row flipped three Hidden items Public and the
++public beta Hidden on Nov 30 2026.
+ 
+ Gallery pictures go up by hand on the item page (Add/edit images). Steam adds new
+ pictures after the old ones, so to change the order, clear them and add them again
+ in order. Steam refuses a gallery picture over 2 MB, so a 4K capture goes up as a
+ 1920x1080 256-color PNG (Lua Console 93's six, Dec 2, came to 0.45 to 1.33 MB).
+ 
+-### Version 1.0
+-
+-1.0 went up on Nov 30 2026 as three Workshop items together: ZeD-GUI 1.0 (3848838351)
+-and ZeD-GUI: Loadouts (3848812318) as new items, and ZeD-GUI: Multi-Slot as an update
+-of its item (3841153250). The beta item, 3824968485, stayed up as the Unstable channel,
+-"ZeD-GUI [UNSTABLE]", with the same build: players can subscribe to both but turn on
+-only one in a playthrough, and new betas go to it first (The Unstable item, below).
+-`ZeDUI/tools/release/RELEASE_1_0_MAP.md` is the step order, with who does each step
+-and how it is checked. `ZeDUI/tools/release/release_1_0.py` does the work that isn't
+-a click on Steam; only its two SteamCMD commands, given `--go`, upload anything:
+-
+-- `check`, the dry run: the mods, the three repositories, the pages, the pictures,
+-  the covers, the galleries and the threads. It must say READY.
+-- `stage`: ZeD-GUI into `Zomboid/Workshop/ZeD-GUI` (`stage_workshop.ps1 -ItemFolder`)
+-  and Loadouts into `Zomboid/Workshop/ZeD-Loadouts` (Loadouts' own
+-  `tools/stage_workshop.py`), both Hidden, with the change notes in
+-  `Zomboid/Lua/ZeD_workshop.txt`.
+-- `ids`, after the first Upload of each new item: fills the new numbers into every
+-  page and thread (`ZEDGUI_ID`, `ZEDGUI_LINK` and the Loadouts ones), points each
+-  staged `mod.info`'s `url=` at its own item, re-stages Multi-Slot and writes the
+-  finished pages to `ZeDUI/workshop/release_1_0/`.
+-- `steam-final`, while the items are still Hidden: sends the final files and covers
+-  of ZeD-GUI (with the animated cover), Loadouts and Multi-Slot through SteamCMD.
+-- `steam-golive`, once the gallery, threads and pages are on: turns the three items
+-  Public and gives the beta item the same 1.0 build, the title "ZeD-GUI [UNSTABLE]"
+-  and its own short page, `unstable_1.0.bbcode`, in place of the beta page.
+-- `verify`, after the items go Public: reads Steam's public record of all four items.
+-
+-`steam-final` and `steam-golive` only print their plan unless given `--go`.
+-
+-A new item is made through the game's own Upload, Hidden, because SteamCMD can't set a
+-new item's tags; Loadouts and ZeD-GUI 1.0 were both made that way. The game's uploader
+-reads the page text when the game starts, so after `ids` the pages with the real
+-numbers are pasted on Steam. SteamCMD never sends the three items' page text (a double
+-quote would cut it). On release day `steam-final` ran right after `ids`, so the
+-animated cover went on first; then ZeD-GUI's gallery and threads went on while it was
+-Hidden, then the pages were pasted, then `steam-golive`, with the required items set
+-by hand once the items were Public. SteamCMD signs Steam out on this PC, so the game and
+-Steam are closed first. `make_vdf.py` is for the beta item only (it writes in the
+-beta's number and the `tester_*` files).
+-
+-Every SteamCMD item file must state the item's visibility. On release day, item files
+-without a visibility row flipped the Hidden items Public and the public beta Hidden;
+-`release_1_0.py` now always writes the row (860aabec1), and so does `make_vdf.py`,
+-which the beta steps use: visibility 0, Public, in the full and the note-only file
+-(53c8f0656).
+-
+-The 1.0 texts: ZeD-GUI's page `ZeDUI/workshop/description_1.0_v3.bbcode` and change
+-note `changenote_1.0.0.txt`; Loadouts' change note
+-`ZeDUI/workshop/addons/loadouts_changenote_1.0.0.txt`, with its page, gallery and
+-Bug reports thread in the ZeD-Loadouts repository's `workshop/`; Multi-Slot's page in
+-the ZeD-MultiSlot repository's `workshop/description.bbcode`; ZeD-GUI's discussion
+-threads in `ZeDUI/workshop/steam_threads_1.0/`; and the Unstable item's page
+-`ZeDUI/workshop/unstable_1.0.bbcode`.
+-
+-### The stable item
+-
+-Updates to the stable item, 3848838351, go up with `ZeDUI/tools/release/send_stable.py`.
+-The first was 1.0.17 on Dec 3 2026. Since Dec 5 every stable build also goes to the
+-Unstable item under the same number, so Unstable is never behind stable (Hermit); a
+-build may go to Unstable alone. Hermit sets the stable item's title on Steam himself
+-(since Dec 4, "ZeD-GUI - UI Overhaul [42.22 & 42.23]"), and `send_stable.py` doesn't
+-send one.
+-
+-1. Update the corkboard note before every upload, stable, Unstable or hotfix (Hermit,
+-   Dec 8 2026): the five lines in `42/media/lua/client/ZeD/MenuNote.lua`, ten
+-   characters each in capitals, name the mods supported since 1.0 with the newest
+-   first. Hermit approves the lines, asked as choices. Write the change note,
+-   `ZeDUI/workshop/changenote_<version>.txt`, with no double quotes. Hermit approves it.
+-2. Freeze the code. QA runs one final test on it (the release test at 4K and at
+-   1280x800, and the checks for what is new): blockers only, no fix-retest loops.
+-3. Stage from the main checkout: `pwsh -File ZeDUI/tools/release/stage_workshop.ps1
+-   -ItemFolder ZeD-GUI -Version <version>` (and `-ItemFolder ZeD-GUI-Unstable` when
+-   Unstable gets the same build).
+-4. `py ZeDUI/tools/release/send_stable.py <change note file> <version>` prints the plan:
+-   the staged files and the page `ZeDUI/workshop/description_1.0_v4.bbcode` with the
+-   Version line set. It stops on a version that isn't numbers and dots, a staged
+-   `mod.info` with another version, or a page over 7,940 bytes. With `--go`, on Hermit's
+-   own go and with the game and Steam closed, it sends through SteamCMD. Send Unstable
+-   the same way (below), with one Steam shutdown for both.
+-5. Afterwards: `release_1_0.py verify` should say ALL PUBLIC AND RIGHT. It compares each
+-   item with the page its `ITEMS` entry names (stable: `description_1.0_v4.bbcode`) and
+-   takes the Unlisted Unstable item's "result 9" as meant (0c7e32113, on main since
+-   Dec 6). Remove the staged `Contents`; tag the commit
+-   `v<version>` and push the tag; set `42/mod.info`'s `modversion=` to the next number.
+-
+-`py ZeDUI/tools/release/send_page_stable.py` sends only the stable page text (no files,
+-cover, title or change note), with the same byte and double-quote checks; `--go` on
+-Hermit's go. Just after a send, Steam's page can read "marked as hidden" for a minute:
+-check Steam's public record (visibility 0 is public) before worrying.
+-
+-`py ZeDUI/tools/release/send_page.py unstable <version>` and `py ZeDUI/tools/release/send_page.py lc93`
+-send only the Unstable item's or Lua Console 93's page text the same way (9bab9f5e2, Dec 8);
+-`send_page.py quickloot`, `dishes`, `multislot` and `loadouts` do the same for the add-ons, reading each page
+-from its own repository (ec4343476). The vdf states each item's visibility, Public for
+-all of them, because a vdf without it changes it. Without `--go` it only shows the plan; with `--go` the game and the Steam app must be closed.
+-
+-### The Unstable item
+-
+-Builds for ZeD-GUI [UNSTABLE] (3824968485) go up with
+-`ZeDUI/tools/release/send_unstable.py`. The first was 1.0.11, the build for the game's
+-42.23 Pre-Release, on Nov 30 2026 (tag `v1.0.1-unstable1`, 6af28e5ea). Hermit made the
+-item public again on Dec 17 2026. From Dec 4 to then it was
+-Unlisted, out of Workshop searches and Steam's public record.
+-
+-A version is numbers and dots only, such as 1.0.14, never words like "1.0.1 Unstable 3"
+-(Hermit, Dec 1 2026). The same number goes in `-Version`, the change note's name and
+-first line, the tag (`v1.0.14`) and the item's title, ZeD-GUI [UNSTABLE] [v<version>],
+-which `send_unstable.py` builds from the version. The first three Unstable builds, sent as
+-"1.0.1 Unstable 1" to "3", are 1.0.11 to 1.0.13 (Hermit); their tags
+-`v1.0.1-unstable1` to `v1.0.1-unstable3` stay as they are. `ZeDUI/tools/release/retitle.py`
+-changes only titles (no files, page or cover); the stable title is Hermit's (above).
+-
+-1. Update the corkboard note, as for stable (above): before every upload (Hermit, Dec 8
+-   2026). Write the change note, `ZeDUI/workshop/changenote_unstable_<version>.txt`, with no
+-   double quotes (SteamCMD cuts the text at one; use single quotes), and
+-   update the page's "It contains" line in `ZeDUI/workshop/unstable_1.0.bbcode` if
+-   the build is for something new.
+-2. QA runs the release test; commit everything that should go up.
+-3. Stage: `pwsh -File ZeDUI/tools/release/stage_workshop.ps1 -ItemFolder
+-   ZeD-GUI-Unstable -Version <version>` fills `Zomboid/Workshop/ZeD-GUI-Unstable/Contents`.
+-   `-Version` stamps `modversion=` in the staged `mod.info`; the repository's
+-   `42/mod.info` already reads the build being made (the next number is set after each
+-   send).
+-4. `py ZeDUI/tools/release/send_unstable.py <change note file> <version>` prints the
+-   plan; with `--go`, and the game and Steam closed, it sends the staged files, the
+-   UNSTABLE animated cover, the Unstable page with its link to 1.0 filled in, the title
+-   with the version, the change note and visibility 0, Public, through SteamCMD. A
+-   version that isn't numbers and dots stops it.
+-5. Afterwards: `verify` (above); move the stage out
+-   of `Zomboid/Workshop` (the game lists anything there as a mod, and QA's runner
+-   won't start while it is there); tag the commit `v<version>` and push the tag.
++How 1.0 went up on Nov 30 2026, and the betas before it, is in the history: DEVELOPING.md,
++RELEASE_1_0_MAP.md and RELEASE_CHECKLIST.md at tag `v1.1.7`.
+ 
+ ## Habits that keep the project safe
+ 
+diff --git a/ZeDUI/tools/release/release_1_0.py b/ZeDUI/tools/release/release_1_0.py
+index 9dea766e2..94ffb6167 100644
+--- a/ZeDUI/tools/release/release_1_0.py
++++ b/ZeDUI/tools/release/release_1_0.py
+@@ -1,32 +1,24 @@
+-"""The 1.0 release, three Workshop items together (Nov 30 2026; the director, Nov 29: "Everybody gets a 1.0", all
+-three go up together, only on his go).
+-
+-    ZeD-GUI 1.0          a NEW item (the beta, 3824968485, stays up as the Unstable channel)
+-    ZeD-GUI: Loadouts    a NEW item
+-    ZeD-GUI: Multi-Slot  an update of 3841153250 ([BETA] dropped); its own repo stages it
+-
+-usage (from the ZeD-UI mod folder, main checked out):
+-    py ZeDUI/tools/release/release_1_0.py check          the dry run: every page, picture and file checked, nothing written
+-    py ZeDUI/tools/release/release_1_0.py stage          stage ZeD-GUI and Loadouts (Hidden), each with its workshop.txt
+-    py ZeDUI/tools/release/release_1_0.py ids            after each Upload: read the new ids, fill them into every page,
+-                                                          re-stage Multi-Slot with ZeD-GUI's id, write the paste-ready pages
+-    py ZeDUI/tools/release/release_1_0.py verify         after going public: Steam's public record of all four items
+-    py ZeDUI/tools/release/release_1_0.py steam-final [--go]   while Hidden: the final files and covers through SteamCMD
+-    py ZeDUI/tools/release/release_1_0.py steam-golive [--go]  release day: all three Public, the beta retitled Unstable
+-
+-The order, and who does what, is RELEASE_1_0_MAP.md beside this file. Only steam-final and steam-golive upload, and only with --go (SteamCMD with its kept login).
+-
+-Why the game's Upload makes the two new items: SteamCMD cannot set a new item's tags, the game's upload does. The
+-game adds its own "Workshop ID" and "Mod ID" lines at the foot of the page; our top line names the Workshop ID too,
+-so it says ZEDGUI_ID until the item exists, and the finished page (with the id) goes in after: `ids` writes it.
++"""What the send tools share (send_stable.py, send_unstable.py, send_page.py, retitle_stable.py), and the look at Steam's
++own record of our items:
++
++    py ZeDUI/tools/release/release_1_0.py verify            every item, as Steam shows it to everyone
++    py ZeDUI/tools/release/release_1_0.py verify stable     one of them (the names: ITEM, below)
++
++It ends with 0 when all is right, with 1 when not. release_test.py beside this file tries all of it without Steam.
++
++What no send gets past: a staged copy that is another item's, another version's, not whole or not committed; a checkout on
++another branch than the item ships from; a page over Steam's limit, with a double quote or a word left to fill; words
++Hermit put on the live page that would be lost (he edits the pages on Steam himself, Dec 17 2026).
++(Dec 22 2026: the steps of the 1.0 day are gone, git has them at v1.0.0. The file keeps its name, the tools import it.)
+ """
+-import hashlib
++import difflib
+ import json
+ import os
+ import re
+ import shutil
+ import subprocess
+ import sys
++import time
+ import urllib.parse
+ import urllib.request
+ 
+@@ -34,474 +26,298 @@ HERE = os.path.dirname(os.path.abspath(__file__))
+ REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))           # the ZeD-UI mod folder
+ ZOMBOID = os.path.join(os.path.expanduser("~"), "Zomboid")                # (not from REPO: a worktree sits elsewhere)
+ WS = os.path.join(ZOMBOID, "Workshop")
+-MODS = os.path.join(ZOMBOID, "mods")
+ WSD = os.path.join(REPO, "ZeDUI", "workshop")
+-OUT = os.path.join(WSD, "release_1_0")                                  # the paste-ready pages, written by `ids`
+-MS_REPO = os.path.join(ZOMBOID, "ZeD-MultiSlot")
+-LIMIT = 8000 - 60                                                        # Steam's 8,000 BYTES less the game's own foot lines
+-# (Steamworks: k_cchPublishedDocumentDescriptionMax, "the maximum size in bytes"; an emoji or a Thai, Russian or Chinese
+-# letter is two to four bytes in UTF-8, so a page is measured with nbytes, not len: Dec 4 2026)
+-def nbytes(text):
+-    return len(text.encode("utf-8"))
+-
+-
+-BETA_ID = "3824968485"
+-MS_ID = "3841153250"
++STEAM_MAX = 8000                                                         # Steam's limit for a text, in BYTES (Dec 4 2026)
++LIMIT = STEAM_MAX - 60                                                   # ... less the foot lines the game's own upload adds
+ LINK = "https://steamcommunity.com/sharedfiles/filedetails/?id="
+ 
+-ITEMS = {
+-    "zed": dict(folder="ZeD-GUI", title="ZeD-GUI [STABLE] [v1.0]", tags="Build 42;Interface;QoL",
+-                page=os.path.join(WSD, "description_1.0_v4.bbcode"),   # (Dec 4 2026: the Add-ons row; v3 was the page live until v4 is sent)
+-                preview=os.path.join(WSD, "thumbnail", "year_1993_dark_512.png"),
+-                gif=os.path.join(WSD, "thumbnail", "year_1993_dark_animated.gif"),
+-                gallery=os.path.join(WSD, "gallery", "upload_1_0")),
+-    "loadouts": dict(folder="ZeD-Loadouts", title="ZeD-GUI: Loadouts", tags="Build 42;Interface;QoL",
+-                     page=os.path.join(WSD, "addons", "loadouts_description_1.0.bbcode"),
+-                     preview=os.path.join(WSD, "thumbnail", "addons", "loadouts_512.png"),
+-                     src=os.path.join(MODS, "ZeD-Loadouts"),
+-                     # the Loadouts session owns its gallery and threads (Nov 30 2026: full game screens, no book page)
+-                     gallery=os.path.join(MODS, "ZeD-Loadouts", "workshop", "gallery"),
+-                     threads=os.path.join(MODS, "ZeD-Loadouts", "workshop", "threads")),
+-    "multislot": dict(folder="ZeD-MultiSlot", title="ZeD-GUI: Multi-Slot",
+-                      page=os.path.join(MS_REPO, "workshop", "description.bbcode"),   # its own repo owns it (Nov 30)
+-                      preview=os.path.join(WSD, "thumbnail", "addons", "multislot_512.png")),
+-}
+ 
+-problems, notes = [], []
++def addon(item_id, *folder):
++    return dict(id=item_id, page=os.path.join(ZOMBOID, *folder, "workshop", "description.bbcode"))
++
++
++# Every item of ours, in one place: its id, its saved page, and for the two ZeD-GUI items the folder in Workshop, the
++# branch it ships from and its cover. All are Public; one that is not gets vis="3" (Unlisted) or "2" (Hidden) here.
++# When 1.2 is the stable line, the branches change here and nowhere else.
++ITEM = {
++    "stable": dict(id="3848838351", folder="ZeD-GUI", branch="main", page=os.path.join(WSD, "description_1.0_v4.bbcode"),
++                   gif=os.path.join(WSD, "thumbnail", "year_1993_dark_animated.gif")),
++    "unstable": dict(id="3824968485", folder="ZeD-GUI-Unstable", branch="bridges-12", page=os.path.join(WSD, "unstable_1.0.bbcode"),
++                     gif=os.path.join(WSD, "thumbnail", "year_1993_dark_unstable_animated.gif"), title="ZeD-GUI [UNSTABLE] [v%s]"),
++    "loadouts": addon("3848812318", "mods", "ZeD-Loadouts"),
++    "multislot": addon("3841153250", "ZeD-MultiSlot"),
++    "quickloot": addon("3852772195", "mods", "ZeD-QuickLoot"),
++    "casualties": addon("3853741437", "mods", "ZeD-Casualties"),
++    "dishes": addon("3841270009", "Dishes"),
++    "lc93": dict(id="3839217454", page=os.path.join(REPO, "products", "LuaConsole93", "workshop_description.bbcode")),
++}
++WORDS = {"ZEDGUI_LINK": LINK + ITEM["stable"]["id"], "ZEDGUI_ID": ITEM["stable"]["id"],      # what a saved page leaves to fill
++         "LOADOUTS_LINK": LINK + ITEM["loadouts"]["id"], "LOADOUTS_ID": ITEM["loadouts"]["id"],
++         "QUICKLOOT_ID": ITEM["quickloot"]["id"]}
++VERSION_ROW = r"Version: \[b\]([^\[]*)\[/b\]"
+ 
+ 
+-def bad(msg):
+-    problems.append(msg)
+-    print("  PROBLEM " + msg)
++def stop(*lines):
++    raise SystemExit("STOP: " + "\n  ".join(lines))
+ 
+ 
+-def ok(msg):
+-    print("  ok      " + msg)
++def nbytes(text):
++    return len(text.encode("utf-8"))
+ 
+ 
+ def read(p):
+-    return open(p, encoding="utf8").read().replace("\r\n", "\n").strip()
+-
+-
+-def ws_id(folder):
+-    p = os.path.join(WS, folder, "workshop.txt")
+-    if os.path.isfile(p):
+-        for line in open(p, encoding="utf8"):
+-            if line.startswith("id="):
+-                return line.strip()[3:]
+-    return None
+-
+-
+-def fill(text, zed_id, lo_id):
+-    """The placeholders, filled as far as the ids are known."""
+-    if zed_id:
+-        text = text.replace("ZEDGUI_LINK", LINK + zed_id).replace("ZEDGUI_ID", zed_id)
+-    if lo_id:
+-        text = text.replace("LOADOUTS_LINK", LINK + lo_id).replace("LOADOUTS_ID", lo_id)
+-    return text
+-
+-
+-def placeholders(text):
+-    found = set(re.findall(r"\b(ZEDGUI_(?:LINK|ID)|LOADOUTS_(?:LINK|ID))\b", text))
+-    found |= set(re.findall(r"\[KEY\]|\bTODO\b|\bTBD\b", text))      # words the writer left to fill
+-    return sorted(found)
+-
+-
+-# ---------------------------------------------------------------------------------------------------------------- check
+-def check_page(key, zed_id, lo_id):
+-    it = ITEMS[key]
+-    text = read(it["page"])
+-    full = fill(text, zed_id or "3999999999", lo_id or "3999999998")     # a stand-in id the length of a real one
+-    left = placeholders(full)
+-    if left:
+-        bad("%s page: placeholders with no id to fill: %s" % (key, ", ".join(left)))
+-    if nbytes(full) > LIMIT:
+-        bad("%s page: %d bytes with the ids filled, over %d" % (key, nbytes(full), LIMIT))
+-    else:
+-        ok("%s page: %d bytes with the ids filled (limit %d); waits for %s" % (
+-            key, nbytes(full), LIMIT, ", ".join(placeholders(text)) or "nothing"))
+-    for url in re.findall(r"\[img\]([^\[]+)\[/img\]", text):
+-        m = re.search(r"/ZeD\.UI/main/(.+)$", url)
+-        if not m:
+-            bad("%s page: a picture not from the repo: %s" % (key, url)); continue
+-        rel = m.group(1)
+-        pushed = subprocess.run(["git", "-C", REPO, "cat-file", "-e", "origin/main:" + rel],
+-                                capture_output=True).returncode == 0
+-        (ok if pushed else bad)("%s page picture %s %s" % (key, rel, "is on GitHub" if pushed else "is NOT on GitHub's main"))
+-    for bit in ("·",):
+-        if bit in text:
+-            bad("%s page: a middle dot" % key)
+-    return full
+-
+-
+-def check_preview(key):
+-    from PIL import Image
+-    p = ITEMS[key]["preview"]
+-    if not os.path.isfile(p):
+-        bad("%s preview missing: %s" % (key, p)); return
+-    im = Image.open(p)
+-    good = im.size in ((512, 512), (256, 256)) and os.path.getsize(p) < 1_000_000
+-    (ok if good else bad)("%s preview %s %dx%d %d KB" % (key, os.path.basename(p), im.size[0], im.size[1], os.path.getsize(p) // 1024))
+-    g = ITEMS[key].get("gif")
+-    if g:
+-        sz = os.path.getsize(g)
+-        (ok if sz < 1_000_000 else bad)("%s animated preview %s %d KB (set after the upload, set_preview_gif.ps1)" % (key, os.path.basename(g), sz // 1024))
+-
+-
+-def check_gallery(key):
+-    from PIL import Image
+-    g = ITEMS[key].get("gallery")
+-    if not g:
+-        notes.append("%s: gallery unchanged (the pictures already on the page stay)" % key); return
+-    if not os.path.isdir(g):
+-        bad("%s gallery folder missing: %s" % (key, os.path.relpath(g, REPO))); return
+-    pics = sorted(f for f in os.listdir(g) if f.lower().endswith(".jpg") and f != "contact.jpg")
+-    wrong = []
+-    for f in pics:
+-        p = os.path.join(g, f)
+-        im = Image.open(p)
+-        if im.size != (1920, 1080) or os.path.getsize(p) >= 1_000_000:
+-            wrong.append("%s %dx%d %d KB" % (f, im.size[0], im.size[1], os.path.getsize(p) // 1024))
+-    if wrong:
+-        bad("%s gallery: %d pictures off size or over 1 MB: %s" % (key, len(wrong), "; ".join(wrong[:5])))
+-    elif pics:
+-        ok("%s gallery: %d pictures, all 1920x1080 and under 1 MB, upload in file-name order (%s ... %s)" % (key, len(pics), pics[0], pics[-1]))
+-    else:
+-        bad("%s gallery: no pictures in %s" % (key, os.path.relpath(g, REPO)))
+-
+-
+-def check_mod_info(path, want_name, want_version):
+-    t = read(path)
+-    name = re.search(r"(?m)^name=(.*)$", t)
+-    ver = re.search(r"(?m)^modversion=(.*)$", t)
+-    good = name and name.group(1).strip() == want_name and ver and ver.group(1).strip() == want_version
+-    (ok if good else bad)("%s: name=%s modversion=%s" % (os.path.relpath(path, ZOMBOID),
+-                          name.group(1) if name else "?", ver.group(1) if ver else "?"))
+-
+-
+-def check_git(path, label):
+-    r = subprocess.run(["git", "-C", path, "status", "--porcelain", "--", "42", "common"], capture_output=True, text=True)
+-    dirty = [l for l in r.stdout.splitlines() if l.strip()]
+-    (ok if not dirty else bad)("%s: %s" % (label, "42/ and common/ committed" if not dirty else "%d uncommitted files in 42/ or common/" % len(dirty)))
+-    r = subprocess.run(["git", "-C", path, "status", "-sb"], capture_output=True, text=True)
+-    head = r.stdout.splitlines()[0] if r.stdout else "?"
+-    (bad if "ahead" in head else ok)("%s: %s" % (label, head))
+-
+-
+-def cmd_check():
+-    zed_id, lo_id = ws_id(ITEMS["zed"]["folder"]), ws_id(ITEMS["loadouts"]["folder"])
+-    print("ids now: ZeD-GUI 1.0 %s, Loadouts %s, Multi-Slot %s, beta %s" % (zed_id or "not made yet", lo_id or "not made yet", ws_id("ZeD-MultiSlot") or "?", ws_id("ZeD-UI") or "?"))
+-    if ws_id("ZeD-UI") != BETA_ID:
+-        bad("Workshop/ZeD-UI/workshop.txt does not hold the beta's id %s" % BETA_ID)
+-    if ws_id("ZeD-MultiSlot") != MS_ID:
+-        bad("Workshop/ZeD-MultiSlot/workshop.txt does not hold Multi-Slot's id %s" % MS_ID)
+-    if zed_id == BETA_ID:
+-        bad("Workshop/ZeD-GUI holds the BETA's id: an Upload there would overwrite the beta")
+-    print("\nThe mods")
+-    check_mod_info(os.path.join(REPO, "42", "mod.info"), "ZeD-GUI", "1.0.0")
+-    check_mod_info(os.path.join(MODS, "ZeD-Loadouts", "42", "mod.info"), "ZeD-GUI: Loadouts", "1.0.0")
+-    msi = os.path.join(WS, "ZeD-MultiSlot", "Contents", "mods", "ZeD-MultiSlot", "42", "mod.info")
+-    if os.path.isfile(msi):
+-        check_mod_info(msi, "ZeD-GUI: Multi-Slot", "1.0.0")
+-    else:
+-        bad("Multi-Slot is not staged (python -I tools/stage_workshop.py in its repo)")
+-    check_git(REPO, "ZeD-GUI repo")
+-    check_git(os.path.join(MODS, "ZeD-Loadouts"), "Loadouts repo")
+-    if os.path.isdir(MS_REPO):
+-        check_git(MS_REPO, "Multi-Slot repo")
+-    print("\nThe pages")
+-    for k in ITEMS:
+-        check_page(k, zed_id, lo_id)
+-    print("\nThe covers")
+-    for k in ITEMS:
+-        check_preview(k)
+-    print("\nThe galleries")
+-    for k in ITEMS:
+-        check_gallery(k)
+-    print("\nThe threads")
+-    td = os.path.join(WSD, "steam_threads_1.0")
+-    if os.path.isdir(td):
+-        for f in sorted(os.listdir(td)):
+-            if f.endswith(".txt"):
+-                t = read(os.path.join(td, f))
+-                good = t.startswith("TITLE: ") and len(t) < 8000 and "·" not in t
+-                (ok if good else bad)("%s, %d characters%s" % (f, len(t), ", waits for " + ", ".join(placeholders(t)) if placeholders(t) else ""))
+-    else:
+-        bad("no ZeDUI/workshop/steam_threads_1.0 folder")
+-    lt = ITEMS["loadouts"]["threads"]
+-    for f in sorted(os.listdir(lt)) if os.path.isdir(lt) else []:
+-        if f.endswith(".txt"):
+-            t = read(os.path.join(lt, f))
+-            good = t.startswith("TITLE: ") and len(t) < 8000 and "·" not in t
+-            (ok if good else bad)("Loadouts %s, %d characters%s" % (f, len(t), ", waits for " + ", ".join(placeholders(t)) if placeholders(t) else ""))
+-    if not os.path.isdir(lt):
+-        bad("no Loadouts threads folder: " + lt)
+-    print("\nThe change notes")
+-    for folder, p in NOTES.items():
+-        t = read(p) if os.path.isfile(p) else ""
+-        good = t.startswith("1.0.0") and len(t) < 8000 and "·" not in t and not placeholders(t)
+-        (ok if good else bad)("%s: %s, %d characters" % (folder, os.path.basename(p), len(t)))
+-    print("\nThe staging folders")
+-    for k in ("zed", "loadouts"):
+-        d = os.path.join(WS, ITEMS[k]["folder"])
+-        c = os.path.join(d, "Contents")
+-        print("  " + ("staged  " if os.path.isdir(c) else "not yet ") + os.path.relpath(c, ZOMBOID))
+-    for n in notes:
+-        print("  note    " + n)
+-    print("\n%s" % ("READY: nothing stands in the way" if not problems else "%d PROBLEMS (above)" % len(problems)))
+-    return 1 if problems else 0
+-
+-
+-# ---------------------------------------------------------------------------------------------------------------- stage
+-def write_ws_txt(folder, title, page_text, tags, visibility):
+-    d = os.path.join(WS, folder)
+-    os.makedirs(d, exist_ok=True)
+-    keep = ws_id(folder)
+-    if keep == BETA_ID:
+-        raise SystemExit("STOP: %s holds the beta's id" % d)
+-    rows = ["version=1"] + (["id=" + keep] if keep else []) + ["title=" + title]
+-    rows += ["description=" + line for line in page_text.split("\n")]
+-    rows += ["tags=" + tags, "visibility=" + visibility]
+-    open(os.path.join(d, "workshop.txt"), "w", encoding="utf8", newline="\n").write("\n".join(rows) + "\n")
+-    return keep
+-
+-
+-NOTES = {"ZeD-GUI": os.path.join(WSD, "changenote_1.0.0.txt"),
+-         "ZeD-Loadouts": os.path.join(WSD, "addons", "loadouts_changenote_1.0.0.txt")}
+-
+-
+-def write_notes():
+-    """The game's Workshop window (ZeD's) reads each folder's change note from Zomboid/Lua/ZeD_workshop.txt:
+-    "picked=<folder>", then "note <folder>" and the note's lines, each after a "|". Other folders' notes are kept."""
+-    keep = os.path.join(ZOMBOID, "Lua", "ZeD_workshop.txt")
+-    notes, cur = {}, None
+-    if os.path.isfile(keep):
+-        for line in open(keep, encoding="utf8").read().split("\n"):
+-            if line.startswith("note "):
+-                cur = line[5:]; notes[cur] = []
+-            elif line.startswith("|") and cur:
+-                notes[cur].append(line[1:])
+-    for folder, p in NOTES.items():
+-        notes[folder] = read(p).split("\n")
+-    out = ["ZeD-UI Workshop window: the folder picked last, and the change notes not uploaded yet", "picked=ZeD-GUI"]
+-    for folder, lines in notes.items():
+-        out.append("note " + folder)
+-        out += ["|" + l for l in lines]
+-    open(keep, "w", encoding="utf8", newline="\n").write("\n".join(out) + "\n")
+-    print("change notes written for", ", ".join(NOTES))
+-
+-
+-def visibility_now(folder):
+-    p = os.path.join(WS, folder, "workshop.txt")
+-    if os.path.isfile(p):
+-        for line in open(p, encoding="utf8"):
+-            if line.startswith("visibility="):
+-                return line.strip()[11:]
+-    return "private"                                    # new items start Hidden, then go public after the check
+-
+-
+-def cmd_stage():
+-    zed_id, lo_id = ws_id("ZeD-GUI"), ws_id("ZeD-Loadouts")
+-    z = ITEMS["zed"]
+-    r = subprocess.run(["pwsh", "-File", os.path.join(HERE, "stage_workshop.ps1"), "-ItemFolder", z["folder"],
+-                        "-Version", "1.0.0", "-Preview", os.path.relpath(z["preview"], REPO)])
+-    if r.returncode:
+-        raise SystemExit("STOP: ZeD-GUI staging refused")
+-    write_ws_txt(z["folder"], z["title"], fill(read(z["page"]), zed_id, lo_id), z["tags"], visibility_now(z["folder"]))
+-    print("ZeD-GUI 1.0: workshop.txt written (%s, %s)" % (zed_id or "new item", visibility_now(z["folder"])))
+-
+-    # Loadouts stages with its own tool (the Loadouts session's; same output this script made before): Hidden first,
+-    # ZEDGUI_LINK from the ZeD-GUI id once there is one, LOADOUTS_ID on a run after its first Upload
+-    r = subprocess.run([sys.executable, "-I", os.path.join(MODS, "ZeD-Loadouts", "tools", "stage_workshop.py")]
+-                       + ([zed_id] if zed_id else []))
+-    if r.returncode:
+-        raise SystemExit("STOP: Loadouts staging refused")
+-    write_notes()                                       # both new items' change notes, for the game's Upload
+-
+-
+-# ------------------------------------------------------------------------------------------------------------------ ids
+-def cmd_ids():
+-    zed_id, lo_id = ws_id("ZeD-GUI"), ws_id("ZeD-Loadouts")
+-    print("ZeD-GUI 1.0: %s   Loadouts: %s" % (zed_id or "NOT MADE YET", lo_id or "not made yet"))
+-    if not zed_id:
+-        raise SystemExit("Upload ZeD-GUI 1.0 first: its workshop.txt has no id yet")
+-    os.makedirs(OUT, exist_ok=True)
+-    for k in ITEMS:
+-        t = fill(read(ITEMS[k]["page"]), zed_id, lo_id)
+-        open(os.path.join(OUT, k + "_page.bbcode"), "w", encoding="utf8", newline="\n").write(t + "\n")
+-        print("  %s page: %d characters, %s" % (k, len(t), "still waits for " + ", ".join(placeholders(t)) if placeholders(t) else "complete"))
+-    t = fill(read(os.path.join(WSD, "unstable_1.0.bbcode")), zed_id, lo_id)   # the Unstable channel's page
+-    open(os.path.join(OUT, "unstable_page.bbcode"), "w", encoding="utf8", newline="\n").write(t + "\n")
+-    td = os.path.join(WSD, "steam_threads_1.0")
+-    for f in sorted(os.listdir(td)) if os.path.isdir(td) else []:
+-        if f.endswith(".txt"):
+-            t = fill(read(os.path.join(td, f)), zed_id, lo_id)
+-            open(os.path.join(OUT, "thread_" + f), "w", encoding="utf8", newline="\n").write(t + "\n")
+-    lt = ITEMS["loadouts"]["threads"]
+-    for f in sorted(os.listdir(lt)) if os.path.isdir(lt) else []:
+-        if f.endswith(".txt"):
+-            t = fill(read(os.path.join(lt, f)), zed_id, lo_id)
+-            open(os.path.join(OUT, "thread_loadouts_" + f), "w", encoding="utf8", newline="\n").write(t + "\n")
+-    if lo_id:   # Loadouts' own tool fills LOADOUTS_ID into its staged page once the first Upload gave the id
+-        subprocess.run([sys.executable, "-I", os.path.join(MODS, "ZeD-Loadouts", "tools", "stage_workshop.py"), zed_id], check=True)
+-    # the staged mod.info files link to their own new items (the repo's 42/mod.info named the beta's page)
+-    for k, sub, iid in (("zed", "ZeD-UI", zed_id), ("loadouts", "ZeD-Loadouts", lo_id)):
+-        mi = os.path.join(WS, ITEMS[k]["folder"], "Contents", "mods", sub, "42", "mod.info")
+-        if iid and os.path.isfile(mi):
+-            t = open(mi, encoding="utf8").read()
+-            t2 = re.sub(r"(?m)^url=.*$", "url=" + LINK + iid, t) if re.search(r"(?m)^url=", t) else t.rstrip("\n") + "\nurl=" + LINK + iid + "\n"
+-            open(mi, "w", encoding="utf8", newline="").write(t2)
+-            print("  %s staged mod.info links to %s" % (k, iid))
+-    # the staged workshop.txt files take the filled pages too (so a second Upload carries them)
+-    for k in ("zed",):   # (Loadouts' workshop.txt is its own tool's)
+-        it = ITEMS[k]
+-        if os.path.isfile(os.path.join(WS, it["folder"], "workshop.txt")):
+-            write_ws_txt(it["folder"], it["title"], fill(read(it["page"]), zed_id, lo_id), it["tags"], visibility_now(it["folder"]))
+-    if os.path.isdir(MS_REPO):
+-        subprocess.run([sys.executable, "-I", os.path.join(MS_REPO, "tools", "stage_workshop.py"), zed_id], check=True)
+-    json.dump({"zed": zed_id, "loadouts": lo_id, "multislot": MS_ID, "beta": BETA_ID},
+-              open(os.path.join(OUT, "ids.json"), "w"), indent=1)
+-    print("paste-ready pages and threads in", os.path.relpath(OUT, REPO))
++    with open(p, encoding="utf8") as f:
++        return f.read().replace("\r\n", "\n").strip()
+ 
+ 
+-# --------------------------------------------------------------------------------------------------------------- verify
+-def cmd_verify():
+-    ids = json.load(open(os.path.join(OUT, "ids.json")))
++def fwd(p):
++    return p.replace("\\", "/")
++
++
++def git(*args):
++    """git in this checkout: (exit code, its answer)."""
++    r = subprocess.run(["git", "-C", REPO] + list(args), capture_output=True, text=True, encoding="utf-8")
++    return r.returncode, r.stdout.strip()
++
++
++# ------------------------------------------------------------------------------------------ the staged copy and the note
++def require_branch(key):
++    code, now = git("rev-parse", "--abbrev-ref", "HEAD")
++    if code or now != ITEM[key]["branch"]:
++        stop("this checkout is on %s, and %s ships from %s" % (now or "no branch git can name", key, ITEM[key]["branch"]))
++
++
++def require_stage(key, version):
++    """The staged Contents folder and its stamp, or a stop with everything that is wrong with it."""
++    it = ITEM[key]
++    content, stamp = (os.path.join(WS, it["folder"], n) for n in ("Contents", "stage.json"))
++    again = "stage it: pwsh -File ZeDUI/tools/release/stage_workshop.ps1 -ItemFolder %s -Version %s" % (it["folder"], version)
++    if not os.path.isdir(content) or not os.path.isfile(stamp):
++        stop("nothing staged at %s" % content, again)
++    with open(stamp, encoding="utf-8-sig") as f:
++        s = json.load(f)
++    have = [fwd(os.path.relpath(os.path.join(d, f), content)) for d, _, fs in os.walk(content) for f in fs]
++    why = []
++    if s.get("branch") != it["branch"]:
++        why.append("it was staged from %s, not %s" % (s.get("branch"), it["branch"]))
++    if s.get("version") != version:
++        why.append("it is version %s, not %s" % (s.get("version"), version))
++    if s.get("dirty"):
++        why.append("it holds changes that are in no commit (%s files)" % s["dirty"])
++    if s.get("files") != len(have):
++        why.append("it holds %d files, and the stage script wrote %s" % (len(have), s.get("files")))
++    why += ["it holds %s" % f for f in have if os.path.basename(f) in ("QABridge.lua", "TestInventory.lua")
++            or os.path.splitext(f)[1].lower() in (".py", ".ps1", ".md", ".bat", ".java", ".class", ".jar")][:8]
++    info = "mods/ZeD-UI/42/mod.info"
++    why += ["%s is missing" % f for f in (info, "mods/ZeD-UI/42/media/LICENSE.txt", "mods/ZeD_Picks/42/mod.info") if f not in have]
++    if info in have and not re.search(r"(?m)^url=.*id=%s$" % it["id"], read(os.path.join(content, info))):
++        why.append("its mod.info does not link to this item's page")
++    if why:
++        stop("the staged copy at %s can't go up:" % content, *(why + [again]))
++    print("staged copy: %s from %s, commit %s, %d files" % (version, s["branch"], s.get("commit"), len(have)))
++    return content, s
++
++
++def require_note(name, version):
++    p = os.path.join(WSD, name)
++    if not name or not os.path.isfile(p):
++        stop("no change note %r in ZeDUI/workshop" % name)
++    note = read(p)
++    if not note.startswith(version + ":"):
++        stop("the change note should start with '%s:'" % version)
++    if nbytes(note) > STEAM_MAX:
++        stop("the change note is %d bytes (Steam's limit: %d)" % (nbytes(note), STEAM_MAX))
++    return note
++
++
++# -------------------------------------------------------------------------------------------------------------- the page
++def with_version(page, version):
++    if len(re.findall(VERSION_ROW, page)) != 1:
++        stop("the page should hold one Version row, 'Version: [b]...[/b]'")
++    return re.sub(VERSION_ROW, "Version: [b]%s[/b]" % version, page)
++
++
++def fill(page):
++    for word, value in WORDS.items():
++        page = page.replace(word, value)
++    return page
++
++
++def saved_page(path):
++    """A saved page, filled: inside Steam's limit, its pictures on GitHub."""
++    page = fill(read(path))
++    if nbytes(page) > LIMIT:
++        stop("the page is %d bytes (limit %d: Steam's %d less the game's foot lines)" % (nbytes(page), LIMIT, STEAM_MAX))
++    gone = [m for m in re.findall(r"\[img\][^\[]*?/ZeD\.UI/main/([^\[]+)\[/img\]", page) if git("cat-file", "-e", "origin/main:" + m)[0]]
++    if gone:
++        stop("these pictures of the page are not on GitHub's main:", *gone)
++    return page
++
++
++def details(ids):
++    """Steam's public record of the items, by id: what everyone sees, no login."""
+     body = {"itemcount": str(len(ids))}
+-    for i, (k, v) in enumerate(ids.items()):
+-        body["publishedfileids[%d]" % i] = v
++    body.update(("publishedfileids[%d]" % i, v) for i, v in enumerate(ids))
+     req = urllib.request.Request("https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/",
+                                  data=urllib.parse.urlencode(body).encode())
+-    got = json.load(urllib.request.urlopen(req, timeout=30))["response"]["publishedfiledetails"]
+-    names = {v: k for k, v in ids.items()}
+-    for d in got:
+-        k = names.get(d.get("publishedfileid"), "?")
+-        if d.get("result") != 1:
+-            # (Dec 6 2026, Docs) the Unstable item is Unlisted on purpose (Hermit, Dec 4): Steam's public answer hides an
+-            # unlisted item the same way as a hidden one (result 9), so for it that is the expected answer, not a fault
+-            if k == "beta" and d.get("result") == 9:
+-                ok("%s %s: unlisted, as meant (Steam's public answer hides it; check it in the Steam app)" % (k, d.get("publishedfileid")))
+-                continue
+-            bad("%s %s: Steam answers result %s (hidden or missing)" % (k, d.get("publishedfileid"), d.get("result"))); continue
+-        tags = ";".join(t["tag"] for t in d.get("tags", []))
+-        line = "%s %s: %s, %.1f MB, visibility %s, tags %s" % (k, d["publishedfileid"], d["title"],
+-                                                                 int(d.get("file_size", 0)) / 1e6, d.get("visibility"), tags)
+-        if k in ("zed", "loadouts", "multislot"):
+-            # (Dec 6 2026, Docs) the page as it is now (ITEMS' page, filled with the ids), not the copy `ids` wrote on
+-            # release day: that one is the 1.0 page and has been replaced since (v4 went live Dec 4)
+-            want = fill(read(ITEMS[k]["page"]), ids.get("zed"), ids.get("loadouts"))   # (read() strips the ends)
+-            live = d.get("description", "").replace("\r\n", "\n")
+-            same = live.startswith(want) or want in live            # the game adds its own foot lines
+-            (ok if same and d.get("visibility") == 0 else bad)(line + (", page matches" if same else ", PAGE DIFFERS"))
+-        else:
+-            ok(line)
+-    print("\n%s" % ("ALL PUBLIC AND RIGHT" if not problems else "%d PROBLEMS" % len(problems)))
+-
+-
+-# ------------------------------------------------------------------------------------------------ SteamCMD: the two runs
+-# (Nov 30 2026, after the dress rehearsal; the director: "set up release day that way")
+-#   steam-final   while the items are still Hidden: the final files and covers of ZeD-GUI, Loadouts and Multi-Slot
+-#   steam-golive  release day: all three Public, and the beta retitled ZeD-GUI [UNSTABLE] with its own short page and the 1.0 build
+-# Each prints its plan and writes its SteamCMD item files; only `--go` runs SteamCMD. The page text of the three items
+-# is not sent: SteamCMD reads no escapes, so a double quote would cut it short (Nov 6 2026), and the pages are already
+-# pasted on Steam. The Unstable page is sent (it has no double quotes; vdf() refuses any).
++    with urllib.request.urlopen(req, timeout=30) as answer:
++        got = json.load(answer)["response"]["publishedfiledetails"]
++    return {d.get("publishedfileid"): d for d in got}
++
++
++def live_page(key):
++    d = details([ITEM[key]["id"]]).get(ITEM[key]["id"]) or {}
++    if d.get("result") != 1:
++        stop("Steam does not show %s (result %s), so its live page can't be read" % (key, d.get("result")))
++    return d.get("description", "").replace("\r\n", "\n").strip()
++
++
++def lines_of(page):
++    """A page's lines, to compare: whatever the version, and without the two lines the game's own upload adds."""
++    lines = (l.strip() for l in re.sub(VERSION_ROW, "Version: [b][/b]", page).split("\n"))
++    return [l for l in lines if l and not re.match(r"(Workshop ID: \d+|Mod ID: [\w-]+)$", l)]
++
++
++def require_nothing_lost(live, page, reviewed):
++    ours = lines_of(page)
++    lost = [l for l in lines_of(live) if l not in ours]
++    if lost and not reviewed:
++        say = []
++        for l in lost:
++            near = difflib.get_close_matches(l, ours, 1, 0.6)
++            say += ["on Steam:  " + l, "we'd send: " + (near[0] if near else "nothing in its place")]
++        stop("%d lines of the live page would be lost. Bring Hermit's words into the saved page first," % len(lost),
++             "or say --page-reviewed when every change below is meant.", *say)
++    print("the live page: %s" % ("%d lines change, reviewed" % len(lost) if lost else "nothing on it is lost"))
++
++
++# -------------------------------------------------------------------------------------------------------------- SteamCMD
+ STEAMCMD = r"C:\steamcmd\steamcmd.exe"
+ VDF_DIR = os.path.join(os.environ.get("TEMP", HERE), "zed_release_1_0")
+-GIF = os.path.join(WSD, "thumbnail", "year_1993_dark_animated.gif")
+ 
+ 
+ def steam_account():
+     """The account SteamCMD keeps its login for (C:/steamcmd/config/config.vdf): never written into the repo."""
+-    env = os.environ.get("ZED_STEAM_USER")
+-    if env:
+-        return env
+     p = os.path.join(os.path.dirname(STEAMCMD), "config", "config.vdf")
+-    t = open(p, encoding="utf8", errors="replace").read() if os.path.isfile(p) else ""
+-    m = re.search(r'"Accounts"\s*\{\s*"([^"]+)"', t)
+-    return m.group(1) if m else None
++    m = re.search(r'"Accounts"\s*\{\s*"([^"]+)"', open(p, encoding="utf8", errors="replace").read()) if os.path.isfile(p) else None
++    return os.environ.get("ZED_STEAM_USER") or (m and m.group(1))
+ 
+ 
+-def vdf(name, rows):
+-    os.makedirs(VDF_DIR, exist_ok=True)
++def vdf(name, key, rows):
++    """SteamCMD's item file. Who sees the item is always stated: without that row Steam changes it (Nov 30 2026)."""
++    rows = [("appid", "108600"), ("publishedfileid", ITEM[key]["id"]), ("visibility", ITEM[key].get("vis", "0"))] + rows
+     for k, v in rows:
++        left = sorted(set(re.findall(r"\b[A-Z][A-Z_]*_(?:LINK|ID|VERSION)\b|\[KEY\]|\bTODO\b|\bTBD\b", v)))
++        if left:
++            stop("the %s still holds %s" % (k, ", ".join(left)))
+         if '"' in v:
+-            raise SystemExit("STOP: a double quote in %s's %s (SteamCMD would cut it there)" % (name, k))
+-    body = '"workshopitem"\n{\n' + "".join('\t"%s"\t\t"%s"\n' % (k, v) for k, v in rows) + "}\n"
++            stop("a double quote in the %s: SteamCMD would cut it there" % k + (" (--keep-page sends a build without its page)" if k == "description" else ""))
++    os.makedirs(VDF_DIR, exist_ok=True)
+     p = os.path.join(VDF_DIR, name + ".vdf")
+-    open(p, "w", encoding="utf8", newline="\n").write(body)
++    with open(p, "w", encoding="utf8", newline="\n") as f:
++        f.write('"workshopitem"\n{\n' + "".join('\t"%s"\t\t"%s"\n' % r for r in rows) + "}\n")
+     return p
+ 
+ 
+-def fwd(p):
+-    return p.replace("\\", "/")
++def sent_ok(code, out):
++    """'Success.' on a line of its own, and no line that begins with ERROR. (The word alone proves nothing: every run
++    says 'loaded successfully', the two of Dec 1 2026 that ended in 'ERROR! Failed to update workshop item' too.)"""
++    head = r"(?m)^\s*(?:\[[^\]]*\]\s*)?"
++    return code == 0 and re.search(head + r"Success\.\s*$", out) is not None and re.search(head + r"ERROR", out) is None
+ 
+ 
+-def run_steamcmd(files, go):
+-    acct = steam_account()
+-    print("\nSteamCMD as %s; item files in %s" % ("the kept login" if acct else "NO LOGIN FOUND", VDF_DIR))
+-    for f in files:
+-        print("  " + os.path.basename(f))
++def run_steamcmd(item_file, go):
++    """True when it was sent. Without --go it only says so."""
++    print("item file: %s" % item_file)
+     if not go:
+-        print("\nPLAN ONLY. Run again with --go (the game and the Steam app closed: SteamCMD signs Steam out on this PC).")
+-        return
++        print("PLAN ONLY. Again with --go to send (the game and the Steam app closed: SteamCMD signs Steam out on this PC).")
++        return False
++    acct = steam_account()
+     if not acct:
+-        raise SystemExit("STOP: no SteamCMD login kept (log in once by hand: steamcmd +login <account>)")
+-    tl = subprocess.run(["tasklist"], capture_output=True, text=True).stdout.lower()
+-    if "projectzomboid64" in tl:
+-        raise SystemExit("STOP: the game is running")
+-    for f in files:
+-        print("\n== " + os.path.basename(f))
+-        r = subprocess.run([STEAMCMD, "+login", acct, "+workshop_build_item", f, "+quit"], capture_output=True, text=True)
+-        tail = [l for l in r.stdout.splitlines() if l.strip()][-6:]
+-        print("\n".join("  " + l for l in tail))
+-        if r.returncode or "ERROR" in r.stdout.upper() and "SUCCESS" not in r.stdout.upper():
+-            raise SystemExit("STOP after %s: SteamCMD did not report success" % os.path.basename(f))
+-
+-
+-def cmd_steam_final():
+-    zed_id, lo_id = ws_id("ZeD-GUI"), ws_id("ZeD-Loadouts")
+-    if not (zed_id and lo_id):
+-        raise SystemExit("STOP: ZeD-GUI or Loadouts has no id yet")
+-    files = []
+-    for key, iid, folder, cover in (("zed", zed_id, "ZeD-GUI", GIF), ("loadouts", lo_id, "ZeD-Loadouts", ITEMS["loadouts"]["preview"]),
+-                                    ("multislot", MS_ID, "ZeD-MultiSlot", ITEMS["multislot"]["preview"])):
+-        c = os.path.join(WS, folder, "Contents")
+-        if not os.path.isdir(c):
+-            raise SystemExit("STOP: %s is not staged" % c)
+-        if os.path.getsize(cover) >= 1_000_000:
+-            raise SystemExit("STOP: %s's cover is 1 MB or more" % key)
+-        # (release day, Nov 30: a vdf with no visibility row changed it, Hidden items went Public and the public beta
+-        # went Hidden; every run states it)
+-        rows = [("appid", "108600"), ("publishedfileid", iid), ("contentfolder", fwd(c)), ("previewfile", fwd(cover)),
+-                ("visibility", "0" if visibility_now(folder) == "public" else "2")]
+-        note = os.path.join(MS_REPO, "workshop", "changenote_1.0.0.txt") if key == "multislot" else None
+-        if note and os.path.isfile(note):
+-            rows.append(("changenote", read(note)))
+-        files.append(vdf("final_" + key, rows))
+-        print("%s %s: files from %s, cover %s%s" % (key, iid, os.path.relpath(c, ZOMBOID), os.path.basename(cover),
+-                                                   ", change note " + os.path.basename(note) if note and os.path.isfile(note) else ", no change note"))
+-    run_steamcmd(files, "--go" in sys.argv)
+-
+-
+-def cmd_steam_golive():
+-    zed_id, lo_id = ws_id("ZeD-GUI"), ws_id("ZeD-Loadouts")
+-    files = [vdf("golive_" + k, [("appid", "108600"), ("publishedfileid", iid), ("visibility", "0")])
+-             for k, iid in (("zed", zed_id), ("loadouts", lo_id), ("multislot", MS_ID))]
+-    # the beta item becomes the Unstable channel: a short page of its own and the same 1.0 build as the stable item
+-    # (Hermit, Nov 30: "We'll just put 1.0 there as well"; next week's beta goes there after)
+-    page = fill(read(os.path.join(WSD, "unstable_1.0.bbcode")), zed_id, lo_id)
+-    if placeholders(page):
+-        raise SystemExit("STOP: the Unstable page still waits for " + ", ".join(placeholders(page)))
+-    c = os.path.join(WS, "ZeD-GUI", "Contents")
+-    # (release day: the 1.0 build, title and cover went on first, before ZeD-GUI 1.0 existed; this adds the link)
+-    files.append(vdf("golive_beta", [("appid", "108600"), ("publishedfileid", BETA_ID),
+-                                     ("visibility", "0"), ("title", "ZeD-GUI [UNSTABLE]"), ("description", page)]))
+-    print("ZeD-GUI %s, Loadouts %s, Multi-Slot %s: Public. The beta %s: ZeD-GUI [UNSTABLE], the 1.0 build, page %d characters"
+-          % (zed_id, lo_id, MS_ID, BETA_ID, len(page)))
+-    run_steamcmd(files, "--go" in sys.argv)
++        stop("no SteamCMD login kept (log in once by hand: steamcmd +login <account>)")
++    running = subprocess.run(["tasklist"], capture_output=True, text=True).stdout.lower()
++    for exe, what in (("projectzomboid64.exe", "the game"), ("steam.exe", "the Steam app")):
++        if re.search(r"(?m)^" + re.escape(exe), running):
++            stop("%s is running" % what)
++    try:
++        r = subprocess.run([STEAMCMD, "+login", acct, "+workshop_build_item", item_file, "+quit"], capture_output=True, text=True,
++                           stdin=subprocess.DEVNULL, timeout=1800)
++    except subprocess.TimeoutExpired:
++        stop("SteamCMD did not end in half an hour (it may ask for a password). Look at the item on Steam before another try")
++    print("\n".join("  " + l for l in [l for l in r.stdout.splitlines() if l.strip()][-6:]))
++    if not sent_ok(r.returncode, r.stdout):
++        stop("SteamCMD did not report success (exit code %d). Look at the item on Steam before another try" % r.returncode)
++    return True
++
++
++# --------------------------------------------------------------------------------------------------------------- the send
++def send_build(key, args):
++    """send_stable.py and send_unstable.py. The page stays as it is on Steam, only its Version row says the new version;
++    --send-page sends the saved one, --keep-page sends none (the live one holds a double quote, say)."""
++    it = ITEM[key]
++    name, version = (args + ["", ""])[:2]
++    if not re.match(r"[0-9]+(\.[0-9]+)+$", version):
++        stop("say the change note's file and the version, numbers and dots, e.g. changenote_1.1.8.txt 1.1.8")
++    require_branch(key)
++    content, stamp = require_stage(key, version)
++    note = require_note(name, version)
++    rows, says = [("contentfolder", fwd(content)), ("previewfile", fwd(it["gif"])), ("changenote", note)], "left alone"
++    if "title" in it:
++        rows.append(("title", it["title"] % version))      # (stable's is Hermit's: retitle_stable.py)
++    if "--keep-page" not in args:
++        page, says = live_page(key), "as it is on Steam, with the new version"
++        if "--send-page" in args:
++            saved, says = saved_page(it["page"]), "the saved one"
++            require_nothing_lost(page, saved, "--page-reviewed" in args)
++            page = saved
++        page = with_version(page, version)
++        if nbytes(page) > STEAM_MAX:
++            stop("the page would be %d bytes (Steam's limit: %d)" % (nbytes(page), STEAM_MAX))
++        rows.append(("description", page))
++    f = vdf(key + "_build", key, rows)
++    print("%s %s: item %s, change note %s, its page %s" % (key, version, it["id"], name, says))
++    if run_steamcmd(f, "--go" in args):
++        shutil.rmtree(content)                              # (left behind, it hides the working copy from the game)
++        os.remove(os.path.join(WS, it["folder"], "stage.json"))
++        print('now the tag: git tag -a v%s%s %s -m "%s, sent"' % (version, "-unstable" if key == "unstable" else "", stamp.get("commit"), version))
++        sys.exit(verify([key], version, 9))
++
++
++# --------------------------------------------------------------------------------------------------------------- verify
++def verify(keys=None, version=None, tries=1):
++    """0 when each item stands on Steam as it should: seen by everyone, its page the saved one, the version just sent on
++    it. After a send Steam can take a minute or two (tries, 20 seconds apart)."""
++    keys = keys or list(ITEM)
++    for left in range(tries - 1, -1, -1):
++        got, say, wrong = details([ITEM[k]["id"] for k in keys]), [], 0
++        for k in keys:
++            it, d, why = ITEM[k], got.get(ITEM[k]["id"]) or {}, []
++            live = d.get("description", "")
++            if d.get("result") != 1:
++                why.append("Steam shows it to no one (result %s): hidden, unlisted or gone" % d.get("result"))
++            else:
++                if str(d.get("visibility")) != it.get("vis", "0"):
++                    why.append("visibility %s, not %s" % (d.get("visibility"), it.get("vis", "0")))
++                if "branch" in it:                          # (the page as its own branch has it, whatever this checkout is on)
++                    code, saved = git("show", "%s:%s" % (it["branch"], fwd(os.path.relpath(it["page"], REPO))))
++                else:
++                    code, saved = (0, read(it["page"])) if os.path.isfile(it["page"]) else (1, "")
++                if code:
++                    why.append("no saved page to compare with")
++                elif sorted(lines_of(live)) != sorted(lines_of(fill(saved))):
++                    why.append("its page is not the saved one")
++                if version and version not in re.findall(VERSION_ROW, live) and ("title" not in it or d.get("title") != it["title"] % version):
++                    why.append("nothing on it says %s yet" % version)
++            wrong += 1 if why else 0
++            say.append("  %-8s %-10s %s  %s" % ("PROBLEM" if why else "ok", k, it["id"], "; ".join(why) or d.get("title")))
++        if not wrong or not left:
++            break
++        time.sleep(20)
++    print("\n".join(say + ["ALL PUBLIC AND RIGHT" if not wrong else "%d of %d not right" % (wrong, len(keys))]))
++    return 1 if wrong else 0
+ 
+ 
+ if __name__ == "__main__":
+-    cmd = sys.argv[1] if len(sys.argv) > 1 else "check"
+-    sys.exit({"check": cmd_check, "stage": cmd_stage, "ids": cmd_ids, "verify": cmd_verify,
+-              "steam-final": cmd_steam_final, "steam-golive": cmd_steam_golive}[cmd]() or 0)
++    if len(sys.argv) < 2 or sys.argv[1] != "verify" or any(k not in ITEM for k in sys.argv[2:]):
++        stop("say: verify, or verify and one of %s" % ", ".join(ITEM))
++    sys.exit(verify(sys.argv[2:]))
+diff --git a/ZeDUI/tools/release/release_test.py b/ZeDUI/tools/release/release_test.py
+new file mode 100644
+index 000000000..8ceb6460f
+--- /dev/null
++++ b/ZeDUI/tools/release/release_test.py
+@@ -0,0 +1,210 @@
++"""The send tools, tried without Steam: nothing here uploads, logs in or asks Steam anything.
++
++    py ZeDUI/tools/release/release_test.py          0 when all of it passes
++
++A Workshop folder of its own (in TEMP) and answers made up here stand in for the real ones.
++"""
++import contextlib
++import io
++import json
++import os
++import shutil
++import sys
++import tempfile
++import unittest
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++sys.path.insert(0, HERE)
++import release_1_0 as R  # noqa: E402
++import send_page  # noqa: E402
++
++UNSTABLE, STABLE = R.ITEM["unstable"], R.ITEM["stable"]
++PAGE = "[h1]ZeD-GUI[/h1]\nVersion: [b]1.2.3[/b] | Workshop ID: [b]%s[/b]\nHermit's own line." % UNSTABLE["id"]
++
++
++def answer(key="unstable", page=PAGE, result=1, visibility=0):
++    return {R.ITEM[key]["id"]: {"publishedfileid": R.ITEM[key]["id"], "result": result, "visibility": visibility,
++                                "title": key, "description": page}}
++
++
++class Tools(unittest.TestCase):
++    def setUp(self):
++        self.dir = tempfile.mkdtemp(prefix="zed_release_test_")
++        self.addCleanup(shutil.rmtree, self.dir)
++        self.sent = []
++        put = dict(WS=self.dir, VDF_DIR=os.path.join(self.dir, "vdf"), WSD=os.path.join(self.dir, "notes"),
++                   git=self.git, details=lambda ids: self.steam, run_steamcmd=lambda f, go: self.sent.append(go) or False)
++        for name, new in put.items():
++            self.addCleanup(setattr, R, name, getattr(R, name))
++            setattr(R, name, new)
++        os.makedirs(R.WSD)
++        self.branch, self.steam, self.saved = "bridges-12", answer(), PAGE
++        self.write(os.path.join(R.WSD, "note.txt"), "1.2.4: Lists draw faster.")
++
++    def git(self, *args):
++        if args[0] == "rev-parse":
++            return 0, self.branch
++        if args[0] == "show":
++            return 0, self.saved
++        return (0 if "good.png" in args[-1] else 1), ""
++
++    def write(self, p, text=""):
++        os.makedirs(os.path.dirname(p), exist_ok=True)
++        with open(p, "w", encoding="utf8", newline="\n") as f:
++            f.write(text)
++
++    def stage(self, key="unstable", **over):
++        """A staged copy as stage_workshop.ps1 leaves it: its few files, then the stamp."""
++        d = os.path.join(R.WS, R.ITEM[key]["folder"])
++        c = os.path.join(d, "Contents", "mods")
++        self.write(os.path.join(c, "ZeD-UI", "42", "mod.info"), "name=ZeD\nurl=%s%s\nmodversion=1.2.4\n" % (R.LINK, R.ITEM[key]["id"]))
++        self.write(os.path.join(c, "ZeD-UI", "42", "media", "LICENSE.txt"))
++        self.write(os.path.join(c, "ZeD_Picks", "42", "mod.info"))
++        stamp = dict(branch=R.ITEM[key]["branch"], commit="abc1234", version="1.2.4", dirty=0, files=3)
++        stamp.update(over)
++        self.write(os.path.join(d, "stage.json"), json.dumps(stamp))
++        return c
++
++    def run_it(self, fn, *args):
++        out = io.StringIO()
++        with contextlib.redirect_stdout(out):
++            fn(*args)
++        return out.getvalue()
++
++    def stops(self, words, fn, *args):
++        with self.assertRaises(SystemExit) as e:
++            self.run_it(fn, *args)
++        self.assertIn("STOP", str(e.exception))
++        self.assertIn(words, str(e.exception))
++        self.assertEqual(self.sent, [])
++
++    def build(self, *more):
++        return self.run_it(R.send_build, "unstable", ["note.txt", "1.2.4"] + list(more))
++
++    def item_file(self, name):
++        with open(os.path.join(R.VDF_DIR, name + ".vdf"), encoding="utf8") as f:
++            return f.read()
++
++    # ---- a build
++    def test_a_good_plan(self):
++        self.stage()
++        self.build()
++        f = self.item_file("unstable_build")
++        self.assertIn('"visibility"\t\t"0"', f)
++        self.assertIn("Version: [b]1.2.4[/b]", f)
++        self.assertIn("Hermit's own line.", f)
++        self.assertIn("[UNSTABLE] [v1.2.4]", f)
++        self.assertEqual(self.sent, [False])
++
++    def test_a_live_page_with_a_double_quote(self):
++        self.stage()
++        self.steam = answer(page=PAGE.replace("Hermit's own line.", 'Hermit\'s "own" line.'))
++        self.stops("--keep-page", R.send_build, "unstable", ["note.txt", "1.2.4"])
++        self.build("--keep-page")
++        self.assertNotIn("description", self.item_file("unstable_build"))
++
++    def test_what_a_stage_can_have_wrong(self):
++        go = (R.send_build, "unstable", ["note.txt", "1.2.4", "--go"])
++        self.stops("nothing staged", *go)
++        for over, words in ((dict(branch="main"), "staged from main"), (dict(version="1.2.3"), "version 1.2.3"),
++                            (dict(dirty=2), "in no commit"), (dict(files=900), "holds 3 files")):
++            self.stage(**over)
++            self.stops(words, *go)
++        c = self.stage()
++        self.write(os.path.join(c, "ZeD-UI", "42", "media", "lua", "client", "ZeD", "QABridge.lua"))
++        self.stops("QABridge.lua", *go)
++        shutil.rmtree(os.path.dirname(c))
++        c = self.stage(files=2)
++        shutil.rmtree(os.path.join(c, "ZeD_Picks"))
++        self.stops("mods/ZeD_Picks/42/mod.info is missing", *go)
++        self.stage()
++        self.write(os.path.join(c, "ZeD-UI", "42", "mod.info"), "url=%s%s\n" % (R.LINK, STABLE["id"]))
++        self.stops("does not link to this item", *go)
++
++    def test_another_branch(self):
++        self.stage()
++        self.branch = "main"
++        self.stops("this checkout is on main", R.send_build, "unstable", ["note.txt", "1.2.4"])
++
++    def test_version_and_note(self):
++        self.stage()
++        self.stops("numbers and dots", R.send_build, "unstable", ["note.txt", "v1.2.4"])
++        self.stops("numbers and dots", R.send_build, "unstable", [])
++        self.stops("no change note", R.send_build, "unstable", ["other.txt", "1.2.4"])
++        self.write(os.path.join(R.WSD, "note.txt"), "1.2.3: The last one.")
++        self.stops("should start with", R.send_build, "unstable", ["note.txt", "1.2.4"])
++        self.write(os.path.join(R.WSD, "note.txt"), '1.2.4: A "quoted" word.')
++        self.stops("double quote", R.send_build, "unstable", ["note.txt", "1.2.4"])
++
++    # ---- a page
++    def page(self, text):
++        p = os.path.join(self.dir, "page.bbcode")
++        self.write(p, text)
++        self.addCleanup(UNSTABLE.__setitem__, "page", UNSTABLE["page"])
++        UNSTABLE["page"] = p
++
++    def test_a_live_line_is_not_lost_unseen(self):
++        self.page(PAGE.replace("Hermit's own line.", "An older line.").replace("1.2.3", "1.0"))
++        self.stops("Hermit's own line.", send_page.main, ["unstable"])
++        self.run_it(send_page.main, ["unstable", "--page-reviewed"])
++        self.assertIn("Version: [b]1.2.3[/b]", self.item_file("unstable_page"))       # (what is live, not the file's old one)
++        self.stage()
++        self.sent = []
++        self.stops("Hermit's own line.", R.send_build, "unstable", ["note.txt", "1.2.4", "--send-page"])
++
++    def test_a_page_with_more_goes(self):
++        self.page(PAGE + "\nA new line.")
++        self.run_it(send_page.main, ["unstable"])
++        self.assertIn("A new line.", self.item_file("unstable_page"))
++
++    def test_what_a_page_can_have_wrong(self):
++        for text, words in ((PAGE + "x" * 8000, "bytes (limit"), (PAGE + "\nSee ZEDGUI_NEW_LINK", "still holds"),
++                            (PAGE + '\nA "word".', "double quote"), (PAGE.replace("Version", "Build"), "would be lost"),
++                            (PAGE + "\n[img]https://raw.githubusercontent.com/hermit-the-trog/ZeD.UI/main/img/bad.png[/img]", "img/bad.png")):
++            self.page(text)
++            self.stops(words, send_page.main, ["unstable"])
++        self.page(PAGE + "\n[img]https://raw.githubusercontent.com/hermit-the-trog/ZeD.UI/main/img/good.png[/img]")
++        self.run_it(send_page.main, ["unstable"])
++        self.sent, self.steam = [], answer(result=9)
++        self.stops("does not show", send_page.main, ["unstable"])
++
++    # ---- SteamCMD's words, Steam's record
++    def test_sent_ok(self):
++        roaming = "[2026-12-01 17:43:10] roaming config store loaded successfully - 334 bytes.\n"
++        good = roaming + "[2026-12-22 08:36:25] Uploading content...\n[2026-12-22 08:36:25] Success.\n"
++        self.assertTrue(R.sent_ok(0, good))
++        self.assertTrue(R.sent_ok(0, "Preparing content...\r\nUploading content...\r\nSuccess.\r\n"))
++        self.assertFalse(R.sent_ok(1, good))
++        self.assertFalse(R.sent_ok(0, ""))
++        self.assertFalse(R.sent_ok(0, roaming))
++        self.assertFalse(R.sent_ok(0, roaming + "[2026-12-01 17:43:16] ERROR! Failed to update workshop item (Timeout).\n"))
++        self.assertFalse(R.sent_ok(0, "ERROR! Failed to update workshop item (Timeout).\nSuccess.\n"))
++
++    def verdict(self, *args):
++        out = io.StringIO()
++        with contextlib.redirect_stdout(out):
++            code = R.verify(*args)
++        return code, out.getvalue()
++
++    def test_verify(self):
++        self.assertEqual(self.verdict(["unstable"])[0], 0)
++        self.assertEqual(self.verdict(["unstable"], "1.2.3")[0], 0)
++        for change, words in ((dict(result=9), "to no one"), (dict(visibility=3), "visibility 3"), (dict(page=PAGE + "\nMore."), "not the saved one")):
++            self.steam = answer(**change)
++            code, said = self.verdict(["unstable"])
++            self.assertEqual((code, words in said, "1 of 1 not right" in said), (1, True, True), said)
++        self.steam = answer()
++        self.assertEqual(self.verdict(["unstable"], "1.2.4")[0], 1)
++
++    def test_one_place_for_each_id(self):
++        """No id of ours stands anywhere else in the tools (stage_workshop.ps1 has the two it stamps)."""
++        for name in os.listdir(HERE):
++            if name.endswith(".py") and name not in ("release_1_0.py", "stage_luaconsole93.py"):
++                with open(os.path.join(HERE, name), encoding="utf8") as f:
++                    code = f.read().split('"""', 2)[-1]
++                for k, it in R.ITEM.items():
++                    self.assertNotIn(it["id"], code, name)
++
++
++if __name__ == "__main__":
++    unittest.main(verbosity=1)
+diff --git a/ZeDUI/tools/release/retitle_stable.py b/ZeDUI/tools/release/retitle_stable.py
+index eb0072c04..191cf030f 100644
+--- a/ZeDUI/tools/release/retitle_stable.py
++++ b/ZeDUI/tools/release/retitle_stable.py
+@@ -1,8 +1,8 @@
+ """Changes the stable item's Steam title only (Hermit, Dec 17 2026: "ZeD-GUI - UI Overhaul"): no files, page, cover or
+-change note. Visibility 0 (Public) is stated, as every vdf must. retitle.py is the Dec 1 two-item version: it would set
+-the Unstable item public, so it is not used.
+-    py retitle_stable.py          plan only
+-    py retitle_stable.py --go     send (the game and the Steam app closed: SteamCMD signs Steam out)
++change note. (The Unstable title goes up with each build: send_unstable.py.)
++
++    py ZeDUI/tools/release/retitle_stable.py          the plan, nothing sent
++    py ZeDUI/tools/release/retitle_stable.py --go     send (the game and the Steam app closed)
+ """
+ import os
+ import sys
+@@ -11,6 +11,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+ import release_1_0 as R  # noqa: E402
+ 
+ TITLE = "ZeD-GUI - UI Overhaul"
+-f = R.vdf("retitle_stable", [("appid", "108600"), ("publishedfileid", "3848838351"), ("visibility", "0"), ("title", TITLE)])
+-print("stable title: %s" % TITLE)
+-R.run_steamcmd([f], "--go" in sys.argv[1:])
++
++if __name__ == "__main__":
++    f = R.vdf("stable_title", "stable", [("title", TITLE)])
++    print("stable, its title only: %s" % TITLE)
++    R.run_steamcmd(f, "--go" in sys.argv[1:])
+diff --git a/ZeDUI/tools/release/send_page.py b/ZeDUI/tools/release/send_page.py
+index 076255aec..4d21976a7 100644
+--- a/ZeDUI/tools/release/send_page.py
++++ b/ZeDUI/tools/release/send_page.py
+@@ -1,9 +1,10 @@
+-"""Sends only the page text of the Unstable item, Lua Console 93 or an add-on (quickloot, dishes, multislot, loadouts) with SteamCMD: no files, no cover, no title, no
+-change note (Dec 8 2026: Hermit's page review; the stable page has its own send_page_stable.py). Visibility is stated
+-as every vdf must (a vdf without it flips the item's visibility): every item is Public, Unstable too (Hermit, Dec 17 2026).
+-    py send_page.py unstable 1.0.24        plan only (the version fills the Unstable page's UNSTABLE_VERSION)
+-    py send_page.py lc93                   plan only
+-    add --go to send (the game and the Steam app closed: SteamCMD signs Steam out on this PC)
++"""Sends only the page of one of our items with SteamCMD: no files, cover, title or change note.
++
++    py ZeDUI/tools/release/send_page.py stable          the plan, nothing sent (the names: release_1_0.py, ITEM)
++    py ZeDUI/tools/release/send_page.py stable --go     send (on Hermit's go; the game and the Steam app closed)
++
++It stops when words on the live page would be lost: Hermit edits the pages on Steam himself, so bring them into the saved
++page first. --page-reviewed says that every change it lists is meant. The Version row stays what it is on Steam.
+ """
+ import os
+ import re
+@@ -12,40 +13,26 @@ import sys
+ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+ import release_1_0 as R  # noqa: E402
+ 
+-ZED_ID = "3848838351"   # ZeD-GUI, the stable item the Unstable and add-on pages link to
+-ZOMBOID = os.path.join(os.path.expanduser("~"), "Zomboid")
+-ADDONS = {   # the add-on pages (Public), each read from its own repo's workshop/description.bbcode
+-    "quickloot": (os.path.join(ZOMBOID, "mods", "ZeD-QuickLoot"), "3852772195"),
+-    "dishes": (os.path.join(ZOMBOID, "Dishes"), "3841270009"),
+-    "multislot": (os.path.join(ZOMBOID, "ZeD-MultiSlot"), "3841153250"),
+-    "loadouts": (os.path.join(ZOMBOID, "mods", "ZeD-Loadouts"), "3848812318"),
+-}
+-args = [a for a in sys.argv[1:] if a != "--go"]
+-which = args[0] if args else ""
+-if which == "unstable":
+-    version = args[1] if len(args) > 1 else ""
+-    if not re.match(r"^[0-9]+(\.[0-9]+)+$", version):
+-        raise SystemExit("STOP: give the Unstable version as numbers and dots, e.g. 1.0.24 (got %r)" % version)
+-    item, vis = "3824968485", "0"   # 0 = Public (Hermit, Dec 17 2026; from Dec 4 to then it was Unlisted, 3)
+-    page = R.fill(R.read(os.path.join(R.WSD, "unstable_1.0.bbcode")), ZED_ID, None).replace("UNSTABLE_VERSION", version)
+-elif which == "lc93":
+-    item, vis = "3839217454", "0"
+-    page = R.read(os.path.join(R.REPO, "products", "LuaConsole93", "workshop_description.bbcode"))
+-elif which in ADDONS:
+-    folder, item = ADDONS[which]
+-    vis = "0"   # the add-ons are Public
+-    page = R.fill(R.read(os.path.join(folder, "workshop", "description.bbcode")), ZED_ID, "3848812318")
+-    page = page.replace("QUICKLOOT_ID", "3852772195")
+-else:
+-    raise SystemExit("STOP: say which page: unstable <version>, lc93, " + ", ".join(ADDONS))
+-page = page.strip("\r\n").replace("\r\n", "\n")
+-left = R.placeholders(page) + [p for p in ("ZEDGUI_LINK", "UNSTABLE_VERSION", "ZEDGUI_ID", "QUICKLOOT_ID") if p in page]
+-if left:
+-    raise SystemExit("STOP: the page still holds %s" % ", ".join(sorted(set(left))))
+-if R.nbytes(page) > R.LIMIT:
+-    raise SystemExit("STOP: the page is %d bytes (limit %d)" % (R.nbytes(page), R.LIMIT))
+-if chr(34) in page:
+-    raise SystemExit("STOP: the page holds a straight double quote, where SteamCMD would cut it")
+-f = R.vdf(which + "_page", [("appid", "108600"), ("publishedfileid", item), ("visibility", vis), ("description", page)])
+-print("%s page only: item %s, visibility %s, %d bytes" % (which, item, vis, R.nbytes(page)))
+-R.run_steamcmd([f], "--go" in sys.argv[1:])
++
++def main(args):
++    key = args[0] if args else ""
++    if key not in R.ITEM:
++        R.stop("say which page: " + ", ".join(R.ITEM))
++    it = R.ITEM[key]
++    if "branch" in it:
++        R.require_branch(key)
++    page, live = R.saved_page(it["page"]), R.live_page(key)
++    if re.search(R.VERSION_ROW, page):
++        on = re.findall(R.VERSION_ROW, live)
++        if len(on) != 1:
++            R.stop("the live page should hold one Version row: the version to keep can't be read")
++        page = R.with_version(page, on[0])
++    R.require_nothing_lost(live, page, "--page-reviewed" in args)
++    f = R.vdf(key + "_page", key, [("description", page)])
++    print("%s, its page only: item %s, %d bytes" % (key, it["id"], R.nbytes(page)))
++    if R.run_steamcmd(f, "--go" in args):
++        sys.exit(R.verify([key], None, 9))
++
++
++if __name__ == "__main__":
++    main(sys.argv[1:])
+diff --git a/ZeDUI/tools/release/send_stable.py b/ZeDUI/tools/release/send_stable.py
+index 270b9a80a..482a48fe6 100644
+--- a/ZeDUI/tools/release/send_stable.py
++++ b/ZeDUI/tools/release/send_stable.py
+@@ -1,68 +1,19 @@
+-"""Sends a staged build to the stable item (ZeD-GUI [STABLE], 3848838351) with SteamCMD (Dec 3 2026: the first stable
+-update after 1.0, carrying the 42.23 work and the mod support from Unstable 1.0.1 to 1.0.16, after QA's overnight
+-stress run on frozen code). Modeled on send_unstable.py.
++"""Sends a staged build to the stable item (ZeD-GUI, 3848838351) with SteamCMD, from the checkout on main:
+ 
+-Files from Zomboid/Workshop/ZeD-GUI/Contents (stage_workshop.ps1 -ItemFolder ZeD-GUI -Version <version>), the stable
+-animated cover, the stable page (description_1.0_v4.bbcode, its id filled) with Hermit's support block brought up to
+-date, the change note named on the line, and visibility Public stated (a vdf without it flips visibility).
+-    py send_stable.py changenote_1.0.17.txt 1.0.17          plan only
+-    py send_stable.py changenote_1.0.17.txt 1.0.17 --go     send (the game and the Steam app closed; the director's go)
++    pwsh -File ZeDUI/tools/release/stage_workshop.ps1 -ItemFolder ZeD-GUI -Version 1.1.8
++    py ZeDUI/tools/release/send_stable.py changenote_1.1.8.txt 1.1.8          the plan, nothing sent
++    py ZeDUI/tools/release/send_stable.py changenote_1.1.8.txt 1.1.8 --go     send (on Hermit's go; the game and the Steam app closed)
+ 
+-The support block (Hermit, Dec 2 2026: "42.23 is the one that will change when stable updates"): the build that runs
+-on 42.23 turns its "Build 42.23 RC" row to Yes, and Version names the build. After a good send, put the same two
+-changes into description_1.0_v4.bbcode and release_1_0/zed_page.bbcode so the saved page matches the live one.
+-The version is numbers and dots only (the director, Dec 1 2026). The title is not sent: Hermit sets it on Steam (Dec 4 2026).
++Its page stays as it is on Steam, only the Version row says the new version. --send-page sends the saved page
++(description_1.0_v4.bbcode) instead, and stops when words on the live page would be lost; --page-reviewed says they are
++meant to go; --keep-page sends no page at all. The title is Hermit's (retitle_stable.py). What stops a send, and what
++comes after it: release_1_0.py.
+ """
+ import os
+-import re
+ import sys
+ 
+ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+ import release_1_0 as R  # noqa: E402
+ 
+-ZED_ID = "3848838351"   # ZeD-GUI 1.0, the stable item
+-note_name = sys.argv[1] if len(sys.argv) > 1 else ""
+-version = sys.argv[2] if len(sys.argv) > 2 else ""
+-if not re.match(r"^[0-9]+(\.[0-9]+)+$", version):
+-    raise SystemExit("STOP: give the version as numbers and dots, e.g. 1.0.17 (got %r)" % version)
+-TITLE = "ZeD-GUI stable %s (title kept as Hermit set it on Steam)" % version
+-go = "--go" in sys.argv[3:]
+-content = os.path.join(R.WS, "ZeD-GUI", "Contents")
+-if not os.path.isdir(os.path.join(content, "mods", "ZeD-UI", "42")):
+-    raise SystemExit("STOP: nothing staged at %s (stage_workshop.ps1 -ItemFolder ZeD-GUI -Version %s)" % (content, version))
+-info = os.path.join(content, "mods", "ZeD-UI", "42", "mod.info")
+-staged = re.search(r"^modversion=(.*)$", open(info, encoding="utf8").read(), re.M)
+-if not staged or staged.group(1).strip() != version:
+-    raise SystemExit("STOP: the staged mod.info says %r, not %s (stage again with -Version %s)"
+-                     % (staged and staged.group(1).strip(), version, version))
+-if ("id=" + ZED_ID) not in open(info, encoding="utf8").read():
+-    raise SystemExit("STOP: the staged mod.info's url is not the stable item's page (%s)" % ZED_ID)
+-cover = R.ITEMS["zed"]["gif"]
+-
+-
+-def swap(text, pattern, new):
+-    found = len(re.findall(pattern, text))
+-    if found != 1:
+-        raise SystemExit("STOP: the stable page should hold %r once (found %d)" % (pattern, found))
+-    return re.sub(pattern, lambda m: new, text)
+-
+-
+-# (the saved page already says Yes and 1.0.17 after the Dec 3 2026 send; any later version is named here)
+-page = R.fill(R.read(R.ITEMS["zed"]["page"]), ZED_ID, None)
+-page = swap(page, r"Build 42\.23 RC: \[b\](?:Yes|No)\[/b\]", "Build 42.23 RC: [b]Yes[/b]")
+-page = swap(page, r"Version: \[b\][0-9.]+\[/b\]", "Version: [b]%s[/b]" % version)
+-left = R.placeholders(page)
+-if left:
+-    raise SystemExit("STOP: the page still holds %s" % ", ".join(left))
+-if R.nbytes(page) > R.LIMIT:
+-    raise SystemExit("STOP: the page is %d bytes (Steam's limit less the game's foot lines: %d)" % (R.nbytes(page), R.LIMIT))
+-note = R.read(os.path.join(R.WSD, note_name))
+-if not note.startswith(version + ":"):
+-    raise SystemExit("STOP: the change note should start with '%s:'" % version)
+-f = R.vdf("stable_build", [("appid", "108600"), ("publishedfileid", ZED_ID),
+-                           ("contentfolder", R.fwd(content)), ("previewfile", R.fwd(cover)),
+-                           ("visibility", "0"),   # no title row: the title is set apart (retitle_stable.py; Dec 17 2026, "ZeD-GUI - UI Overhaul")
+-                           ("description", page), ("changenote", note)])
+-print(TITLE + ": item %s, files from %s, cover %s, page %d characters, change note %s (%d characters)"
+-      % (ZED_ID, content, os.path.basename(cover), len(page), note_name, len(note)))
+-R.run_steamcmd([f], go)
++if __name__ == "__main__":
++    R.send_build("stable", sys.argv[1:])
+diff --git a/ZeDUI/tools/release/send_unstable.py b/ZeDUI/tools/release/send_unstable.py
+index 2231504b4..389870503 100644
+--- a/ZeDUI/tools/release/send_unstable.py
++++ b/ZeDUI/tools/release/send_unstable.py
+@@ -1,45 +1,18 @@
+-"""Sends a staged build to the Unstable item (ZeD-GUI [UNSTABLE], 3824968485) with SteamCMD (Nov 30 2026: the
+-42.23 build, 1.0.1 Unstable 1). Files from Zomboid/Workshop/ZeD-GUI-Unstable/Contents (stage_workshop.ps1
+--ItemFolder ZeD-GUI-Unstable), the UNSTABLE animated cover, the Unstable page (unstable_1.0.bbcode, its 1.0 link
+-filled), the change note named on the line, and visibility Public stated (a vdf without it flips visibility; Hermit made Unstable public again, Dec 17 2026).
+-    py send_unstable.py changenote_unstable_1.0.14.txt 1.0.14          plan only
+-    py send_unstable.py changenote_unstable_1.0.14.txt 1.0.14 --go     send (the game and the Steam app closed)
+-The version is numbers and dots only (the director, Dec 1 2026); the title reads ZeD-GUI [UNSTABLE] [v<version>].
++"""Sends a staged build to the Unstable item (ZeD-GUI [UNSTABLE], 3824968485) with SteamCMD, from the checkout on the
++branch it ships from (release_1_0.py, ITEM; bridges-12 while that is 1.2's):
++
++    pwsh -File ZeDUI/tools/release/stage_workshop.ps1 -ItemFolder ZeD-GUI-Unstable -Version 1.2.4
++    py ZeDUI/tools/release/send_unstable.py changenote_unstable_1.2.4.txt 1.2.4          the plan, nothing sent
++    py ZeDUI/tools/release/send_unstable.py changenote_unstable_1.2.4.txt 1.2.4 --go     send (the game and the Steam app closed)
++
++The title reads ZeD-GUI [UNSTABLE] [v<version>]. Its page stays as it is on Steam, only the Version row says the new
++version; --send-page sends the saved one (unstable_1.0.bbcode), as in send_stable.py.
+ """
+ import os
+-import re
+ import sys
+ 
+ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+ import release_1_0 as R  # noqa: E402
+ 
+-ZED_ID = "3848838351"   # ZeD-GUI 1.0, the stable item the page links to
+-note_name = sys.argv[1]
+-version = sys.argv[2] if len(sys.argv) > 2 else ""
+-if not re.match(r"^[0-9]+(\.[0-9]+)+$", version):
+-    raise SystemExit("STOP: give the version as numbers and dots, e.g. 1.0.14 (got %r)" % version)
+-TITLE = "ZeD-GUI [UNSTABLE] [v%s]" % version
+-go = "--go" in sys.argv[3:]
+-content = os.path.join(os.path.expanduser("~"), "Zomboid", "Workshop", "ZeD-GUI-Unstable", "Contents")
+-if not os.path.isdir(os.path.join(content, "mods", "ZeD-UI", "42")):
+-    raise SystemExit("STOP: nothing staged at %s (stage_workshop.ps1 -ItemFolder ZeD-GUI-Unstable)" % content)
+-cover = os.path.join(R.WSD, "thumbnail", "year_1993_dark_unstable_animated.gif")
+-page = R.fill(R.read(os.path.join(R.WSD, "unstable_1.0.bbcode")), ZED_ID, None)
+-page = page.replace("UNSTABLE_VERSION", version)   # (the support block's Version: the build's, Hermit's block, Dec 2 2026)
+-note = R.read(os.path.join(R.WSD, note_name))
+-if "ZEDGUI_LINK" in page or "UNSTABLE_VERSION" in page:
+-    raise SystemExit("STOP: the page still holds a placeholder")
+-# --keep-page: the page as it is on Steam (Hermit edits it there himself, Dec 17 2026: "Leave it")
+-keep = "--keep-page" in sys.argv[3:]
+-rows = [("appid", "108600"), ("publishedfileid", R.BETA_ID),
+-        ("contentfolder", R.fwd(content)), ("previewfile", R.fwd(cover)),
+-        ("visibility", "0"), ("title", TITLE)]   # 0 = Public (Hermit, Dec 17 2026; Dec 4 he had made it Unlisted, 3)
+-if not keep:
+-    rows.append(("description", page))
+-rows.append(("changenote", note))
+-f = R.vdf("unstable_build", rows)
+-if keep:
+-    print("the page on Steam is left as it is")
+-print(TITLE + ": item %s, files from %s, cover %s, page %d characters, change note %s (%d characters)"
+-      % (R.BETA_ID, content, os.path.basename(cover), len(page), note_name, len(note)))
+-R.run_steamcmd([f], go)
++if __name__ == "__main__":
++    R.send_build("unstable", sys.argv[1:])
+diff --git a/ZeDUI/tools/release/stage_workshop.ps1 b/ZeDUI/tools/release/stage_workshop.ps1
+index 7371df4e8..9a8d6d159 100644
+--- a/ZeDUI/tools/release/stage_workshop.ps1
++++ b/ZeDUI/tools/release/stage_workshop.ps1
+@@ -4,10 +4,11 @@
+     Stages ZeD UI for a Steam Workshop upload (Oct 19 2026).
+ 
+ .DESCRIPTION
+-    Builds Zomboid/Workshop/ZeD-UI/ from the mod folder (Zomboid/mods/ZeD-UI):
++    Builds Zomboid/Workshop/<-ItemFolder>/ from the checkout this script is in (the mod folder or a worktree):
+ 
+-        Workshop/ZeD-UI/
++        Workshop/ZeD-GUI/
+             preview.png                 (copied from ZeDUI/tools/release/preview.png)
++            stage.json                  (what this is: branch, commit, version, how many files; the send tools read it)
+             workshop.txt                (NOT written here: ZeD's upload window writes it)
+             Contents/mods/ZeD-UI/
+                 42/...                  (the version folder, game files only)
+@@ -29,16 +30,16 @@
+     two places. A root mod.info is the Build 41 layout; adding one would make
+     Build 41 offer the mod.
+ 
+-    Mirror: Workshop/ZeD-UI/Contents/ is deleted and rebuilt on every run, so
++    Mirror: Workshop/<item>/Contents/ is deleted and rebuilt on every run, so
+     files removed from the mod do not linger. workshop.txt is kept: after the
+     first upload it holds the item's Workshop id, and without it the next
+     Upload would create a second item.
+ 
+     Refuses to run while the repo has a merge, rebase or cherry-pick in
+-    progress or conflicted files, when 42/ (or 42/mod.info) is missing, or
+-    when any .java, .class or .jar sits in 42/ or common/ (ZeD is Lua only).
+-    Warns, but stages anyway, when 42/ or common/ have uncommitted changes:
+-    the working tree is what goes up.
++    progress or conflicted files, when 42/ (or 42/mod.info) is missing, when
++    any .java, .class or .jar sits in 42/ or common/ (ZeD is Lua only), or when
++    what goes up has changes that are in no commit (-AllowDirty stages them for
++    a look of your own; the send tools do not take such a stage).
+ 
+ .PARAMETER Version
+     Stamps modversion= in the STAGED mod.info files only (the repo's 42/mod.info
+@@ -70,15 +71,12 @@
+     the game takes a square PNG of 256 or 512).
+ 
+ .PARAMETER ItemFolder
+-    The folder in Zomboid/Workshop to stage into (default ZeD-UI, the beta item 3824968485). 1.0 is a new item and
+-    stages into ZeD-GUI (Nov 30 2026), so nothing staged for 1.0 sits beside the beta's workshop.txt and its id.
++    Which item: ZeD-GUI (the stable one) or ZeD-GUI-Unstable. Always said.
+ 
+ .EXAMPLE
+-    & %USERPROFILE%/Zomboid/mods/ZeD-UI/ZeDUI/tools/release/stage_workshop.ps1 -DryRun
++    pwsh -File ZeDUI/tools/release/stage_workshop.ps1 -ItemFolder ZeD-GUI -Version 1.1.8 -DryRun
+ .EXAMPLE
+-    & %USERPROFILE%/Zomboid/mods/ZeD-UI/ZeDUI/tools/release/stage_workshop.ps1 -Version 0.2.0-test1
+-.EXAMPLE
+-    & .../stage_workshop.ps1 -Version 0.3.0-beta1 -Title "ZeD-GUI [BETA]" -Description ZeDUI/workshop/tester_description_0.3.0-beta1.bbcode -ChangeNote ZeDUI/workshop/tester_changenote_0.3.0-beta1.txt -Preview ZeDUI/workshop/gallery/thumb_512_beta.png
++    pwsh -File ZeDUI/tools/release/stage_workshop.ps1 -ItemFolder ZeD-GUI-Unstable -Version 1.2.4
+ #>
+ [CmdletBinding()]
+ param(
+@@ -89,7 +87,8 @@ param(
+     [string]$ChangeNote,
+     [string]$Title,
+     [string]$Preview,
+-    [string]$ItemFolder = 'ZeD-UI'
++    [switch]$AllowDirty,
++    [Parameter(Mandatory)][ValidateSet('ZeD-GUI', 'ZeD-GUI-Unstable')][string]$ItemFolder
+ )
+ 
+ Set-StrictMode -Version Latest
+@@ -98,12 +97,11 @@ $ErrorActionPreference = 'Stop'
+ # ---------------------------------------------------------------------------
+ # Paths
+ # ---------------------------------------------------------------------------
+-$ModRoot   = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))         # .../Zomboid/mods/ZeD-UI
+-$ModFolder = Split-Path $ModRoot -Leaf                                            # ZeD-UI
+-$Zomboid   = [IO.Path]::GetFullPath((Join-Path $ModRoot '../..'))                 # .../Zomboid
++$ModRoot   = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))         # this checkout (a worktree sits elsewhere)
++$ModFolder = 'ZeD-UI'                                                             # the mod's folder for players
++$Zomboid   = Join-Path $env:USERPROFILE 'Zomboid'                                 # (as release_1_0.py finds it)
+ $WsRoot    = Join-Path $Zomboid 'Workshop'
+-$ItemName  = $ItemFolder                                                          # 'ZeD-UI' (the beta item) or 'ZeD-GUI' (1.0)
+-if ($ItemName -notmatch '^[A-Za-z0-9._-]+$') { Write-Host "REFUSED: -ItemFolder is a folder name in Zomboid/Workshop" -ForegroundColor Red; exit 1 }
++$ItemName  = $ItemFolder
+ $Item      = Join-Path $WsRoot $ItemName
+ $Contents  = Join-Path $Item 'Contents'
+ $Stage     = Join-Path $Contents (Join-Path 'mods' $ModFolder)
+@@ -169,22 +167,23 @@ if (-not (Test-Path -LiteralPath $v42 -PathType Container)) { Fail "$v42 is miss
+ if (-not (Test-Path -LiteralPath (Join-Path $v42 'mod.info') -PathType Leaf)) { Fail "$v42/mod.info is missing" }
+ if ($Version -and $Version -notmatch '^[A-Za-z0-9._+-]+$') { Fail "-Version '$Version': use letters, digits and . _ + - only" }
+ 
+-$git = Get-Command git -ErrorAction SilentlyContinue
+-$dirty = @()
+-if ($git) {
+-    foreach ($marker in 'MERGE_HEAD', 'rebase-merge', 'rebase-apply', 'CHERRY_PICK_HEAD') {
+-        $p = (& git -C $ModRoot rev-parse --git-path $marker 2>$null)
+-        if ($LASTEXITCODE -eq 0 -and $p) {
+-            if (-not [IO.Path]::IsPathRooted($p)) { $p = Join-Path $ModRoot $p }
+-            if (Test-Path -LiteralPath $p) { Fail "the repo has a merge in progress ($marker); finish or abort it first" }
+-        }
++if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Fail 'git not found: what goes up cannot be checked' }
++foreach ($marker in 'MERGE_HEAD', 'rebase-merge', 'rebase-apply', 'CHERRY_PICK_HEAD') {
++    $p = (& git -C $ModRoot rev-parse --git-path $marker 2>$null)
++    if ($LASTEXITCODE -eq 0 -and $p) {
++        if (-not [IO.Path]::IsPathRooted($p)) { $p = Join-Path $ModRoot $p }
++        if (Test-Path -LiteralPath $p) { Fail "the repo has a merge in progress ($marker); finish or abort it first" }
+     }
+-    $unmerged = @(& git -C $ModRoot ls-files -u 2>$null)
+-    if ($unmerged.Count -gt 0) { Fail 'the repo has conflicted (unmerged) files' }
+-    $dirty = @(& git -C $ModRoot status --porcelain -- 42 common 2>$null)
+-} elseif (Test-Path -LiteralPath (Join-Path $ModRoot '.git/MERGE_HEAD')) {
+-    Fail 'the repo has a merge in progress (MERGE_HEAD); finish or abort it first'
+ }
++$unmerged = @(& git -C $ModRoot ls-files -u 2>$null)
++if ($unmerged.Count -gt 0) { Fail 'the repo has conflicted (unmerged) files' }
++$dirty = @(& git -C $ModRoot status --porcelain -- 42 common ZeDUI/picks_mod LICENSE 2>$null)
++if ($LASTEXITCODE -ne 0) { Fail 'git status failed: what goes up cannot be checked' }
++if ($dirty.Count -gt 0 -and -not $AllowDirty) {
++    foreach ($l in ($dirty | Select-Object -First 12)) { "    $l" }
++    Fail "$($dirty.Count) changes that are in no commit (another session's work, maybe): commit or set them aside first"
++}
++$branch = "$(& git -C $ModRoot rev-parse --abbrev-ref HEAD)".Trim(); $commit = "$(& git -C $ModRoot rev-parse --short HEAD)".Trim()
+ 
+ # ---------------------------------------------------------------------------
+ # Collect: the version folders and common/ from the root; nothing else there
+@@ -249,8 +248,6 @@ if ($ChangeNote) {
+     $noteText = (([IO.File]::ReadAllText($cp, [Text.Encoding]::UTF8)) -replace "`r", '').TrimEnd("`n")
+     if ($Version -and -not $noteText.Contains($Version)) { Warn "-ChangeNote does not name $Version" }
+ }
+-if ($Version -and -not $Description) { Warn 'no -Description: workshop.txt keeps the page text it has (the last build''s)' }
+-if ($Version -and -not $ChangeNote) { Warn 'no -ChangeNote: the upload window keeps the change note it has' }
+ 
+ # the preview picture: the game's uploader takes a square PNG of 256 or 512, 1000 KB at most
+ function Test-Preview([string]$path) {
+@@ -288,12 +285,7 @@ foreach ($g in ($excl | Group-Object Why | Sort-Object Name)) {
+     }
+ }
+ 
+-if ($dirty.Count -gt 0) {
+-    Write-Host ''
+-    Warn "$($dirty.Count) uncommitted change(s) under 42/ or common/: the working tree goes up as it is (another session's work included). Commit or set aside first if that is not wanted."
+-    foreach ($l in ($dirty | Select-Object -First 12)) { "    $l" }
+-    if ($dirty.Count -gt 12) { "    ... and $($dirty.Count - 12) more (git status -- 42 common)" }
+-}
++if ($dirty.Count -gt 0) { Write-Host ''; Warn "$($dirty.Count) changes that are in no commit (-AllowDirty): for a look of your own, the send tools stop at it" }
+ 
+ # ---------------------------------------------------------------------------
+ # The real run
+@@ -304,6 +296,8 @@ if (-not $DryRun) {
+     if (-not $full.StartsWith([IO.Path]::GetFullPath($WsRoot) + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
+         Fail "staging path $full is not inside $WsRoot"
+     }
++    $Stamp = Join-Path $Item 'stage.json'
++    if (Test-Path -LiteralPath $Stamp) { Remove-Item -LiteralPath $Stamp }                        # (written last: a run that stops half way leaves none)
+     if (Test-Path -LiteralPath $Contents) { Remove-Item -LiteralPath $Contents -Recurse -Force }
+     [void][IO.Directory]::CreateDirectory($Stage)
+ 
+@@ -390,6 +384,10 @@ if (-not $DryRun) {
+         foreach ($l in ($noteText -split "`n")) { $k += "|$l`n" }
+         [IO.File]::WriteAllText($KeepFile, $k, (New-Object Text.UTF8Encoding $false))
+     }
++
++    # what this is, for the send tools (release_1_0.py, require_stage)
++    $files = @(Get-ChildItem -LiteralPath $Contents -Recurse -File -Force).Count
++    [ordered]@{ branch = $branch; commit = $commit; version = $upVer; dirty = $dirty.Count; files = $files } | ConvertTo-Json | Set-Content -LiteralPath $Stamp
+ }
+ 
+ # ---------------------------------------------------------------------------
