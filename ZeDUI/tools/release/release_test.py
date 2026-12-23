@@ -59,7 +59,7 @@ class Tools(unittest.TestCase):
         c = os.path.join(d, "Contents", "mods")
         self.write(os.path.join(c, "ZeD-UI", "42", "mod.info"), "name=ZeD\nurl=%s%s\nmodversion=1.2.4\n" % (R.LINK, R.ITEM[key]["id"]))
         self.write(os.path.join(c, "ZeD-UI", "42", "media", "LICENSE.txt"))
-        self.write(os.path.join(c, "ZeD_Picks", "42", "mod.info"))
+        self.write(os.path.join(c, "ZeD_Picks", "42", "mod.info"), "url=%s%s\n" % (R.LINK, R.ITEM[key]["id"]))
         stamp = dict(branch=R.ITEM[key]["branch"], commit="abc1234", version="1.2.4", dirty=0, files=3)
         stamp.update(over)
         self.write(os.path.join(d, "stage.json"), json.dumps(stamp))
@@ -118,6 +118,8 @@ class Tools(unittest.TestCase):
         shutil.rmtree(os.path.join(c, "ZeD_Picks"))
         self.stops("mods/ZeD_Picks/42/mod.info is missing", *go)
         self.stage()
+        self.write(os.path.join(c, "ZeD_Picks", "42", "mod.info"), "url=%s%s\n" % (R.LINK, STABLE["id"]))
+        self.stops("mods/ZeD_Picks/42/mod.info does not link to this item's page", *go)
         self.write(os.path.join(c, "ZeD-UI", "42", "mod.info"), "url=%s%s\n" % (R.LINK, STABLE["id"]))
         self.stops("does not link to this item", *go)
 

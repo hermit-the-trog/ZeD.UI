@@ -108,10 +108,10 @@ def require_stage(key, version):
         why.append("it holds %d files, and the stage script wrote %s" % (len(have), s.get("files")))
     why += ["it holds %s" % f for f in have if os.path.basename(f) in ("QABridge.lua", "TestInventory.lua")
             or os.path.splitext(f)[1].lower() in (".py", ".ps1", ".md", ".bat", ".java", ".class", ".jar")][:8]
-    info = "mods/ZeD-UI/42/mod.info"
-    why += ["%s is missing" % f for f in (info, "mods/ZeD-UI/42/media/LICENSE.txt", "mods/ZeD_Picks/42/mod.info") if f not in have]
-    if info in have and not re.search(r"(?m)^url=.*id=%s$" % it["id"], read(os.path.join(content, info))):
-        why.append("its mod.info does not link to this item's page")
+    infos = ("mods/ZeD-UI/42/mod.info", "mods/ZeD_Picks/42/mod.info")
+    why += ["%s is missing" % f for f in infos + ("mods/ZeD-UI/42/media/LICENSE.txt",) if f not in have]
+    why += ["%s does not link to this item's page" % f for f in infos if f in have
+            and not re.search(r"(?m)^url=.*id=%s$" % it["id"], read(os.path.join(content, f)))]
     if why:
         stop("the staged copy at %s can't go up:" % content, *(why + [again]))
     print("staged copy: %s from %s, commit %s, %d files" % (version, s["branch"], s.get("commit"), len(have)))

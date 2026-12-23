@@ -356,6 +356,10 @@ if (-not $DryRun) {
             [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($dest))
             [IO.File]::Copy($f.FullName, $dest, $true)
         }
+        # (its Homepage opens the page of the item the folder is for, as ZeD-UI's own: menu2-8, Dec 22 2026)
+        $p = Join-Path $PicksStage '42/mod.info'
+        $t = [regex]::Replace([IO.File]::ReadAllText($p), '(?m)^url=.*?(\r?)$', { param($mm) "url=https://steamcommunity.com/sharedfiles/filedetails/?id=$pageId" + $mm.Groups[1].Value })
+        [IO.File]::WriteAllText($p, $t, [Text.UTF8Encoding]::new($false))
     } else { Warn "ZeD picks not found at $PicksSrc; the Mods screen's file picks will be off for players" }
 
     if ($previewProblem) { Warn "preview.png $previewProblem; not copied (the Workshop will not take the item without it)" }
