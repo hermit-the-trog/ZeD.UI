@@ -197,6 +197,11 @@ switch ($Case) {
         Put "options.ini" ((Get "options.ini") + "language=EN`r`n"); $before = Snap
         Run "stage_branch_run.ps1" ($a + @("-Manifest", "$T\ok.txt", "-Then", "$T\bad.txt", "-SaveAs", "ZeD-Shots-Gone", "-Language", "RU", "-Rounds", "2")); $o = [IO.File]::ReadAllText("$home1\ZomboidBranch\options.ini"); $r2 = $rep -replace '\.md$', '_after.md'
         Is "two rounds, then a second start on the same copy, in Russian: 1 (the second list fails)" "$code $((Get-Content $rep -Raw) -match 'round 2') $((Get-Content $r2 -Raw) -match 'tp_worse') $($o -match 'language=RU') $([IO.File]::ReadAllText("$home1\ZomboidBranch\console.txt") -match 'WorldDictionary: .*\\ZeD-Shots-Gone\\') [$(Diff $before (Snap))]" "1 True True True True []"
+        foreach ($d in "one\42", "[B42] two\42.15") { New-Item -ItemType Directory -Force "$home1\others\$d" | Out-Null; [IO.File]::WriteAllText("$home1\others\$d\mod.info", "id=x`n") }
+        [IO.File]::WriteAllText("$T\others.txt", "# two of them`n\Mod_one | $home1\others\one`nMod:two | $home1\others\[B42] two`n")
+        Run "stage_branch_run.ps1" ($a + @("-Manifest", "$T\ok.txt", "-ModFolders", "$T\others.txt")); $m = "$home1\ZomboidBranch\mods"; $ids = [regex]::Matches([IO.File]::ReadAllText("$home1\ZomboidBranch\Saves\Sandbox\ZeD-QA\mods.txt"), "mod = (.*),") | ForEach-Object { $_.Groups[1].Value.Trim() }
+        Is "two other mods, ZeD after them" "$code $($ids -join ' ') $(Test-Path "$m\_Mod_one\42\mod.info") $(Test-Path "$m\Mod_two\42.15\mod.info") $(Test-Path "$m\Mod_two\common") [$(Diff $before (Snap))]" "0 \Mod_one Mod:two ZeD_UI True True True []"
+        [IO.File]::WriteAllText("$T\others.txt", "Gone | $home1\others\gone`n"); Run "stage_branch_run.ps1" ($a + @("-Manifest", "$T\ok.txt", "-ModFolders", "$T\others.txt")); Is "a mod that is not there: 2, and says which" "$code $($out -match 'no mod.info for Gone')" "2 True"
         Put "Lua\zedqa.lock" "busy"; Run "stage_branch_run.ps1" ($a + @("-Manifest", "$T\ok.txt")); Is "busy: 2" "$code $(Lock)" "2 busy"
     }
     "relcheck" {
@@ -224,18 +229,22 @@ switch ($Case) {
         [IO.File]::WriteAllText("$T\mp_pin_only.txt", "zedqa_pin_windows.lua | pnw | timeout=30`n"); Script "zedqa_pin_windows.lua" "say ZEDQA pnw PASS a", "say ZEDQA pnw DONE"
         foreach ($n in "mp_newchar.lua", "mp_p2_newchar.lua") { [IO.File]::WriteAllText("$T\$n", "-- vwin(") }
         Script "tb_ok.lua" "say ZEDQA tb PASS b", "say ZEDQA tb MANUAL look at it", "say ZEDQA tb DONE"; Script "ta_long.lua" "say ZEDQA ta PASS a", "say ZEDQA ta HALF", "wait 9000", "say ZEDQA ta DONE"; Script "tk.lua" "say ZEDQA tk DONE"
-        [IO.File]::WriteAllText("$T\mp.txt", "# all kinds of steps`nserver | PVP=true;Fresh=yes`nA | tk.lua | tk | 20 | setup`nA | tp_ok.lua | tp | 20`nA+ | ta_long.lua | ta | 60`nB | tb_ok.lua | tb | 20   # bob's`nA marker | ZEDQA ta HALF | 20`nwait`nB leave`nB join`nB | tb_ok.lua | tb | 20`nA rejoin`nA | tp_ok.lua | tp | 20`n")
+        [IO.File]::WriteAllText("$T\mp.txt", "# all kinds of steps`nserver | PVP=true;Fresh=yes`nA | tk.lua | tk | 20 | setup`nA | tp_ok.lua | tp | 20`nA+ | ta_long.lua | ta | 60`nB | tb_ok.lua | tb | 20   # bob's`nA marker | ZEDQA ta HALF | 20`nwait`nB leave`nB join`nB+ | tb_ok.lua | tb | 20`nB wait`nA rejoin`nA | tp_ok.lua | tp | 20`n")
+        # (a bob who does not come back to his menu: his game is closed and started anew. Four minutes there, five seconds here)
+        [IO.File]::WriteAllText("$T\mplost.txt", "B | tb_ok.lua | tb | 20`nB menu`nB join`nB | tb_ok.lua | tb | 20`n"); $x = [IO.File]::ReadAllText("$T\mp_run.ps1"); [IO.File]::WriteAllText("$T\mp_run.ps1", $x.Replace('240 "bob back', '5 "bob back')); Is "the wait for his menu is there to shorten" ($x.Contains('240 "bob back')) "True"
         [IO.File]::WriteAllText("$T\mpbad.txt", "A | tp_bad.lua | tp | 20`nA | tk.lua | tk | 20`nA | tp_never.lua | tp | 4`nA+ | tp_ok.lua | tp | 20`nA marker | never said | 3`nserver | Fresh=yes;DoLuaChecksum=maybe`n"); [IO.File]::WriteAllText("$T\mpnone.txt", "A | not_there.lua | tp | 20`nB dance`n")
         $servers = { @(Get-Process java -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$Game*" }).Count }; $mine = { param($d) (($d -split ", ") -notmatch '^(zedqa_mp|zedqa_p2|mods\\ZeDQAShim)\\|^Lua\\zedqa_mp\.txt' | Where-Object { $_ }) -join ", " }
         $before = Snap
         Run "mp_run.ps1" @("-Steps", "mpnone.txt", "-Report", $rep, "-Check"); Is "steps that can't be: 2" "$code $($out -match 'no script not_there') $($out -match 'not a step: B dance')" "2 True True"
-        Run "mp_run.ps1" @("-Steps", "mp.txt", "-Report", $rep, "-Check"); Is "a good list: 0" "$code $($out -match '11 steps, 6 scripts')" "0 True"
+        Run "mp_run.ps1" @("-Steps", "mp.txt", "-Report", $rep, "-Check"); Is "a good list: 0" "$code $($out -match '12 steps, 6 scripts')" "0 True"
         Run "mp_run.ps1" @("-Steps", "mp.txt", "-Report", $rep); $r = [string](Get-Content $rep -Raw -ErrorAction SilentlyContinue)
         Is "all passed: 0" $code 0; Is "and says so" ($r -match "every script passed") "True"; Is "six scripts, each with its side" ([regex]::Matches($r, "(?m)^\| [AB] \| \S+ \| PASS ")).Count 6; Is "what is left to look at stands there" ($r -match "tb MANUAL look at it") "True"; Is "the list's own settings too" ($r -match "PVP=true;Fresh=yes") "True"
         Is "nothing left running" "$(@(StandIns).Count) $(& $servers)" "0 0"; Is "the lock is free" (Lock) "free"; Is "the server's settings and accounts are back" "$((Get 'zedqa_mp\Server\zedqa.ini') -match 'DoLuaChecksum=true') $(Get 'zedqa_mp\db\zedqa.db')" "True accounts"
         Is "nothing else changed" (& $mine (Diff $before (Snap))) ""; if ($code -ne 0) { $out; $r }
         Run "mp_run.ps1" @("-Steps", "mpbad.txt", "-Report", $rep, "-NewWorld"); $r = [string](Get-Content $rep -Raw -ErrorAction SilentlyContinue)
         Is "four faults: 1" "$code $($r -match 'Verdict: 4 not passed')" "1 True"; $i = Get "zedqa_mp\Server\zedqa_new.ini"; Is "a setting changed, one added" "$($i -match '(?m)^DoLuaChecksum=maybe') $($i -match '(?m)^Fresh=yes')" "True True"; Is "a fail, nothing checked, no end, a line never said" "$($r -match 'tp FAIL b') $($r -match 'nothing checked') $($r -match 'no DONE in 4 s') $($r -match 'never said')" "True True True True"; Is "nothing left running then" "$(@(StandIns).Count) $(& $servers)" "0 0"
+        Run "mp_run.ps1" @("-Steps", "mplost.txt", "-Report", $rep); $r = [string](Get-Content $rep -Raw -ErrorAction SilentlyContinue)
+        Is "bob lost: one fault, the list goes on with a new start of his game" "$code $($r -match 'Verdict: 1 not passed') $($r -match 'mplost.txt:2: FAIL bob back at his main menu') $([regex]::Matches($r, '(?m)^\| B \| \S+ \| PASS ').Count) $([regex]::Matches($r, "bob's game starts").Count)" "1 True True 2 2"; Is "nothing left running after it" "$(@(StandIns).Count) $(& $servers)" "0 0"
         Put "Lua\zedqa.lock" "busy"; Run "mp_run.ps1" @("-Steps", "mp.txt", "-Report", $rep); Is "busy: 2" "$code $(Lock)" "2 busy"
         Get-Process java -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$Game*" } | Stop-Process -Force
     }

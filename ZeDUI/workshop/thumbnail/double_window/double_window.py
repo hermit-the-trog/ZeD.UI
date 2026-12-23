@@ -4,10 +4,14 @@ Skills, Maps and Crafting. Printed in the pack's three inks (red, dark green, wh
 The map is the game's own West Point; the tab icons are the game's own tabs, redrawn on a 14 x 14 grid in one color.
 The windows come in two colors. Light, the game's Light theme with green accents, is the one he picked ("I like the light
 version better."); dark is the first version. 512 px art shown at 1024, a loop of about 10 seconds, under Steam's 1 MB.
+The Unstable item's cover is the light one with UNSTABLE where the slogan is, in white on a red strip from crease to crease
+(all his words). No caution tape: he turned that down.
 
 Usage: python west_point_map.py <folder>, once (it reads the game's own map files and writes west_point_map.pkl there)
-       python double_window.py <folder> [light or dark] (it reads that and tab_icons.txt, and writes the loop and two stills
-       there, named double_window_light_... or double_window_dark_...; light if left out)"""
+       python double_window.py <folder> [light or dark] [unstable] (it reads that and tab_icons.txt, and writes the loop
+       and two stills there, named double_window_light_..., _dark_... or _light_unstable_...; light if left out. The light
+       one comes at 200 px too, for the link on the Dishes page: img/zedgui.gif and .png, and at 256 px for the
+       game's Mods screen: 42/poster.png and the one in ZeDUI/picks_mod)"""
 import sys, os, random, pickle
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -62,7 +66,7 @@ INK2, INK3, SKIN = (30, 88, 48), (112, 146, 52), (240, 196, 160)
 # What each part of a window is printed in. The light window is a lighter print of the theme's own gray, which looked dirty
 # on the lime. On light paper the words are the same green as the lines, so they keep a pixel more room (lift), the things
 # in a list have the dark outline the game gives them, and the window stays one flat color (calm: how much wear shows on it).
-THEME = sys.argv[2] if len(sys.argv) > 2 else "light"
+THEME, UNSTABLE = "dark" if "dark" in sys.argv[2:] else "light", "unstable" in sys.argv[2:]
 PAGE, GREEN = (224, 233, 216), (20, 104, 40)
 C = {"light": dict(ground=PAGE, row=(201, 217, 190), line=(70, 130, 74), edge=INKG, head=INKG, name=INKG, num=GREEN, accent=GREEN, bar_ink=INKG, bar_mark=GREEN,
                    tab=GREEN, tab_on=GREEN, tab_on_ink=PAGE, outline=INKG, card=INKG, frame=2, lift=1, calm=0),
@@ -246,12 +250,14 @@ def world(img, x, y, w, h, tab):
     k = "loot craft build furniture maps forage animals".split(); strip(img, x + w - 21, t, k, k.index(tab))
 
 FOLD1, FOLD2, WIN, WEND = 193, 270, 286, 498          # the two box creases, and where the windows start
-def cover_b(ctab, wtab):
+def cover_b(ctab, wtab, unstable):
     img = paper(); c = 256
     for i in range(-1, 14):                 # the tear strip, across the top
         t = -16 + i * 40
         put(img, shape([(t + 35, 15), (t + 19, 3), (t + 19, 9), (t, 9), (t, 21), (t + 19, 21), (t + 19, 27)]), 0, 0, RED)
-    center(img, lettering("DOUBLE YOUR PLEASURE", 480, 26, 20, 9), c, 219, INKG)
+    if unstable:
+        ImageDraw.Draw(img).rectangle([0, FOLD1 + 1, S - 1, FOLD2 - 1], fill=RED); center(img, lettering("UNSTABLE", 280, 36, 36, 11), c, 214, WHT)
+    else: center(img, lettering("DOUBLE YOUR PLEASURE", 480, 26, 20, 9), c, 219, INKG)
     lockup(img, 5, 507, 112, 33, 55, 62, 46, 32, 25)
     character(img, 6, WIN, 248, WEND - WIN, ctab); world(img, 258, WIN, 248, WEND - WIN, wtab)
     return img
@@ -299,22 +305,42 @@ def sheen(big, pos):
     q = np.repeat(np.repeat(g, K, 0), K, 1)[..., None] * (.30 + .70 * lum)  # dark ink takes less light than the paper
     return Image.fromarray(np.clip(a + (np.array((255, 255, 232.)) - a) * q, 0, 255).astype("uint8"))
 
-NAME = "double_window_" + THEME; im = lambda a, b: up(cover_b(a, b))
+NAME = "double_window_" + THEME + ("_unstable" if UNSTABLE else ""); im = lambda a, b, u=UNSTABLE: up(cover_b(a, b, u))
 full = im("identity", "maps"); st2 = im("identity", "craft"); st3 = im("skills", "craft"); st4 = im("skills", "maps"); full.save(os.path.join(OUT, NAME + "_1024.png")); full.resize((S, S), Image.BOX).save(os.path.join(OUT, NAME + "_512.png"))
 N = 22; ease = lambda t: t * t * (3 - 2 * t) * .5 + t * .5
 seq = [(full, 900)] + [(sheen(full, ease((i + 1) / (N + 1))), 90) for i in range(N)] + [(full, 1300), (st2, 2000), (st3, 2600), (st4, 1600)]
 face = full.crop((70, 668, 172, 794)).resize((408, 504), Image.NEAREST)
 mix = Image.new("RGB", (2048, 3720))
-for k, i in enumerate((0, 8, 13, 18)): mix.paste(seq[i][0], ((k % 2) * 1024, (k // 2) * 1024))
+base = im("identity", "maps", False)        # the colors are picked from the cover with the slogan, for the Unstable one too
+for k, i in enumerate((0, 8, 13, 18)): mix.paste(sheen(base, ease(i / (N + 1))) if i else base, ((k % 2) * 1024, (k // 2) * 1024))
 for k in range(5): mix.paste(face, (k * 409, 2050))
 mix.paste(st3.crop((0, 560, 1024, 1024)), (0, 2560)); mix.paste(st2.crop((0, 560, 1024, 1024)), (1024, 2560))
 chart = full.crop((740, 652, 966, 1000)).resize((452, 696), Image.NEAREST)          # the map counts extra too: it has the most colors
 for k in range(4): mix.paste(chart if k < 3 else face.resize((452, 558), Image.NEAREST), (k * 452, 3024))
 mix = mix.crop((0, 0, 1808, 3720)); pal = mix.quantize(255, kmeans=1, dither=Image.Dither.NONE)
 idx = [np.asarray(f.quantize(palette=pal, dither=Image.Dither.NONE)) for f, _ in seq]; p = os.path.join(OUT, NAME + "_animated.gif")
-fr = []                                     # each picture after the first holds only what changed, so the file stays small
-for k, a in enumerate(idx):
-    q = a if k == 0 else np.where(a == idx[k - 1], 255, a).astype("uint8")
-    f = Image.fromarray(q, "P"); f.putpalette((pal.getpalette() + [0] * 768)[:768]); f.info["transparency"] = 255; fr.append(f)
-fr[0].save(p, save_all=True, append_images=fr[1:], duration=[t for _, t in seq], loop=0, optimize=False, disposal=1, transparency=255)
-print(sum(t for _, t in seq), "ms", os.path.getsize(p), "bytes")
+if UNSTABLE:                                # around its strip it has the very colors of the light cover; the ones left over draw the strip:
+    a, b = (FOLD1 + 1) * K, FOLD2 * K; cut = [np.asarray(f)[a:b] for f, _ in seq]                       # 16 for it at rest, 8 for the word in the light, the others for the red in the light
+    free = sorted(set(range(255)) - {int(v) for q in idx for v in np.unique(np.concatenate([q[:a], q[b:]]))}); c, n = np.unique(cut[0].reshape(-1, 3), axis=0, return_counts=True)
+    own = c[np.argsort(-n)][:16].flatten().tolist(); lit = np.concatenate(cut[1:N + 1]).reshape(-1, 3); white = lit.min(1) > 190
+    for t, k in ((lit[white], 8), (lit[~white], len(free) - 24)): own += Image.fromarray(t[:len(t) // 512 * 512].reshape(-1, 512, 3)).quantize(k, kmeans=1, dither=Image.Dither.NONE).getpalette()[:k * 3]
+    table = pal.getpalette()
+    for k, i in enumerate(free[:len(own) // 3]): table[i * 3:i * 3 + 3] = own[k * 3:k * 3 + 3]
+    pal.putpalette(table); table = np.array(table[:765]).reshape(-1, 3)
+    for k, t in enumerate(cut):
+        c, w = np.unique(t.reshape(-1, 3), axis=0, return_inverse=True); near = ((c[:, None].astype(int) - table) ** 2).sum(2).argmin(1)
+        idx[k] = np.concatenate([idx[k][:a], near[w.ravel()].reshape(t.shape[:2]).astype("uint8"), idx[k][b:]])
+def loop(p, idx, pal):                      # each picture after the first holds only what changed, so the file stays small
+    fr = []
+    for k, a in enumerate(idx):
+        q = a if k == 0 else np.where(a == idx[k - 1], 255, a).astype("uint8")
+        f = Image.fromarray(q, "P"); f.putpalette((pal.getpalette() + [0] * 768)[:768]); f.info["transparency"] = 255; fr.append(f)
+    fr[0].save(p, save_all=True, append_images=fr[1:], duration=[t for _, t in seq], loop=0, optimize=False, disposal=1, transparency=255)
+    print(os.path.basename(p), sum(t for _, t in seq), "ms", os.path.getsize(p), "bytes")
+
+loop(p, idx, pal)
+if NAME == "double_window_light":             # the game draws the Mods screen's picture at 96 to 224 px and smooths little: a bigger file comes out rough
+    full.resize((256, 256), Image.LANCZOS).save(os.path.join(OUT, NAME + "_256.png"), optimize=True)
+    small = [f.resize((200, 200), Image.LANCZOS) for f, _ in seq]; small[0].save(os.path.join(OUT, NAME + "_200.png")); mix = Image.new("RGB", (1200, 200))
+    for k, i in enumerate((0, 8, 13, 18, 24, 25)): mix.paste(small[i], (k * 200, 0))
+    pal = mix.quantize(255, kmeans=1, dither=Image.Dither.NONE); loop(os.path.join(OUT, NAME + "_200.gif"), [np.asarray(f.quantize(palette=pal, dither=Image.Dither.NONE)) for f in small], pal)

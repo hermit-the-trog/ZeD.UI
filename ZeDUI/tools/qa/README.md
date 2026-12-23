@@ -70,7 +70,7 @@ The top of the script says what each kind of step does and what is put back. Exi
 pwsh -File ZeDUI/tools/qa/stage_branch_run.ps1 -ZedDir <a branch's folder> -Manifest release_test.txt -Report <name>
 ```
 
-`-Mode windowed -Width 1280 -Height 800` for the Steam Deck's size, `-ExtraMod` and `-ExtraId` for another mod beside it. For the things a plain run never meets:
+`-Mode windowed -Width 1280 -Height 800` for the Steam Deck's size, `-ExtraMod` and `-ExtraId` for another mod beside it, `-ModFolders <file>` for many (a line each: `<mod id> | <its folder>`). For the things a plain run never meets:
 
 | Switch | What it does |
 |---|---|

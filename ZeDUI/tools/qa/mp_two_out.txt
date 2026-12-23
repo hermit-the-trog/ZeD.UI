@@ -31,11 +31,20 @@ B  | zedqa_b8_mp_bob_mail_offline.lua  | b8bmo | 400    # the letter sent while 
 wait
 A  | zedqa_b8_mp_mail_offline_read.lua | b8mor | 300
 # muted still, on a second connection
+B+ | zedqa_b8_mp_bob_leave_kick.lua    | b8bl  | 480    # (there before the kick: once he is out his game runs no new script)
 A+ | zedqa_b8_mp_mute_after.lua        | b8mua | 1500
-A marker | ZEDQA b8mua KICKING BOB | 120
-B  | zedqa_b8_mp_bob_leave_kick.lua    | b8bl  | 180
+B wait
 B menu
 A marker | ZEDQA b8mua BOB MAY JOIN AGAIN | 120
 B join
 wait
+B leave
+A+ | zedqa_b8_mp_rules_kick.lua        | b8rk  | 1100   # the rules changed; he doesn't answer: five minutes later the server owes a Kick
+A marker | ZEDQA b8rk RULES SET | 90
+B join
+B  | zedqa_b8_mp_bob_join_silent.lua   | b8bs2 | 200
+B  | zedqa_b8_mp_bob_leave_kick.lua    | b8bl  | 480
+wait
+B menu
+B join
 A  | zedqa_b8_mp_cleanup.lua           | b8cu  | 120

@@ -27,6 +27,7 @@ REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))           # the ZeD
 ZOMBOID = os.path.join(os.path.expanduser("~"), "Zomboid")                # (not from REPO: a worktree sits elsewhere)
 WS = os.path.join(ZOMBOID, "Workshop")
 WSD = os.path.join(REPO, "ZeDUI", "workshop")
+COVERS = os.path.join(WSD, "thumbnail", "double_window")                 # (Hermit's pick, Dec 22 2026)
 STEAM_MAX = 8000                                                         # Steam's limit for a text, in BYTES (Dec 4 2026)
 LIMIT = STEAM_MAX - 60                                                   # ... less the foot lines the game's own upload adds
 LINK = "https://steamcommunity.com/sharedfiles/filedetails/?id="
@@ -41,9 +42,9 @@ def addon(item_id, *folder):
 # When 1.2 is the stable line, the branches change here and nowhere else.
 ITEM = {
     "stable": dict(id="3848838351", folder="ZeD-GUI", branch="main", page=os.path.join(WSD, "description_1.0_v4.bbcode"),
-                   gif=os.path.join(WSD, "thumbnail", "year_1993_dark_animated.gif")),
+                   gif=os.path.join(COVERS, "double_window_light_animated.gif")),
     "unstable": dict(id="3824968485", folder="ZeD-GUI-Unstable", branch="bridges-12", page=os.path.join(WSD, "unstable_1.0.bbcode"),
-                     gif=os.path.join(WSD, "thumbnail", "year_1993_dark_unstable_animated.gif"), title="ZeD-GUI [UNSTABLE] [v%s]"),
+                     gif=os.path.join(COVERS, "double_window_light_unstable_animated.gif"), title="ZeD-GUI [UNSTABLE] [v%s]"),
     "loadouts": addon("3848812318", "mods", "ZeD-Loadouts"),
     "multislot": addon("3841153250", "ZeD-MultiSlot"),
     "quickloot": addon("3852772195", "mods", "ZeD-QuickLoot"),
@@ -108,10 +109,10 @@ def require_stage(key, version):
         why.append("it holds %d files, and the stage script wrote %s" % (len(have), s.get("files")))
     why += ["it holds %s" % f for f in have if os.path.basename(f) in ("QABridge.lua", "TestInventory.lua")
             or os.path.splitext(f)[1].lower() in (".py", ".ps1", ".md", ".bat", ".java", ".class", ".jar")][:8]
-    info = "mods/ZeD-UI/42/mod.info"
-    why += ["%s is missing" % f for f in (info, "mods/ZeD-UI/42/media/LICENSE.txt", "mods/ZeD_Picks/42/mod.info") if f not in have]
-    if info in have and not re.search(r"(?m)^url=.*id=%s$" % it["id"], read(os.path.join(content, info))):
-        why.append("its mod.info does not link to this item's page")
+    infos = ("mods/ZeD-UI/42/mod.info", "mods/ZeD_Picks/42/mod.info")
+    why += ["%s is missing" % f for f in infos + ("mods/ZeD-UI/42/media/LICENSE.txt",) if f not in have]
+    why += ["%s does not link to this item's page" % f for f in infos if f in have
+            and not re.search(r"(?m)^url=.*id=%s$" % it["id"], read(os.path.join(content, f)))]
     if why:
         stop("the staged copy at %s can't go up:" % content, *(why + [again]))
     print("staged copy: %s from %s, commit %s, %d files" % (version, s["branch"], s.get("commit"), len(have)))
@@ -220,10 +221,11 @@ def vdf(name, key, rows):
 
 
 def sent_ok(code, out):
-    """'Success.' on a line of its own, and no line that begins with ERROR. (The word alone proves nothing: every run
-    says 'loaded successfully', the two of Dec 1 2026 that ended in 'ERROR! Failed to update workshop item' too.)"""
-    head = r"(?m)^\s*(?:\[[^\]]*\]\s*)?"
-    return code == 0 and re.search(head + r"Success\.\s*$", out) is not None and re.search(head + r"ERROR", out) is None
+    """'Success.' at the head of a line or right after a step's three dots ('Committing update...Success.Unloading Steam
+    API...OK', Dec 22 2026), and no ERROR at either place. (The word alone proves nothing: every run says 'loaded
+    successfully', the two of Dec 1 2026 that ended in 'ERROR! Failed to update workshop item' too.)"""
+    head = r"(?m)(?:^\s*(?:\[[^\]]*\]\s*)?|\.\.\.\s*)"
+    return code == 0 and re.search(head + r"Success\.", out) is not None and re.search(head + r"ERROR", out) is None
 
 
 def run_steamcmd(item_file, go):
@@ -240,13 +242,16 @@ def run_steamcmd(item_file, go):
         if re.search(r"(?m)^" + re.escape(exe), running):
             stop("%s is running" % what)
     try:
+        # (SteamCMD brings itself up to date first, in a run of its own: it starts anew after an update and what it says
+        # then is not heard here. The stable page of Dec 22 2026 went up so, and this said it had not.)
+        subprocess.run([STEAMCMD, "+quit"], capture_output=True, stdin=subprocess.DEVNULL, timeout=600)
         r = subprocess.run([STEAMCMD, "+login", acct, "+workshop_build_item", item_file, "+quit"], capture_output=True, text=True,
                            stdin=subprocess.DEVNULL, timeout=1800)
     except subprocess.TimeoutExpired:
         stop("SteamCMD did not end in half an hour (it may ask for a password). Look at the item on Steam before another try")
     print("\n".join("  " + l for l in [l for l in r.stdout.splitlines() if l.strip()][-6:]))
     if not sent_ok(r.returncode, r.stdout):
-        stop("SteamCMD did not report success (exit code %d). Look at the item on Steam before another try" % r.returncode)
+        stop("SteamCMD did not report success (exit code %d). Look at the item on Steam and at the end of C:/steamcmd/logs/workshop_log.txt before another try" % r.returncode)
     return True
 
 
