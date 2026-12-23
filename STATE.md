@@ -17,7 +17,7 @@ is updated before every upload (Hermit; step 1 of "How a build goes to the Works
 has BUG FIXES on top; 1.2's reads BUILT FOR THE BIGGEST MOD LISTS.
 **Hermit said on Dec 9 that he was stepping away; on Dec 10 he was back directing 1.1 and set 1.2's plan.**
 **Live on the Workshop** (Steam's public record of every item read Dec 22 2026, after 1.1.8 and 1.2.4 went up: all
-public and right; those two again on Dec 23 at 06:34, unchanged):
+public and right; those two again on Dec 23 at 09:30, unchanged):
 - ZeD-GUI - UI Overhaul (Hermit's title; set Dec 17 by Build on his word, a9a0c00f2): the stable item, 3848838351,
   public, 1.1.8 (sent Dec 22 21:27; checked on Steam after: public, the page reads Version 1.1.8), 216 subscribers on
   Dec 22. https://steamcommunity.com/sharedfiles/filedetails/?id=3848838351. README links here. Hermit retitled it on
@@ -90,10 +90,10 @@ already use mod_storage and nothing is refused. They were moved with punch 314, 
   top-1,000 sweep). Their lists are in `ZeDUI/workshop/collection/` (untracked) and their covers in
   `ZeDUI/workshop/thumbnail/collections/`.
 **Last code change on main:** Dec 23 2026 at 02:52, punch 342 (3254e0847). What had waited on the branch `after-1.1.8`
-came in on Dec 22 at 22:20 (0c8ed221e), so main has punches 335 to 342 for the 1.1.x after 1.1.8, not sent. 1.2's code
-is on the branch `bridges-12` (worktree `Zomboid/wt/v12`), not on main yet; it has 337 to 342 for the 1.2.x after 1.2.4
-(180719c75, babbf56d3, 8084331f0 and f484722d1), not sent. The branch and its tags are on GitHub since Dec 22, 19:30
-(Hermit: "Yes, you can put both on GitHub.").
+came in on Dec 22 at 22:20 (0c8ed221e), so main has punches 335 to 342 for 1.1.9, not sent. 1.2's code is on the branch
+`bridges-12` (worktree `Zomboid/wt/v12`), not on main yet; it has 337 to 342 for 1.2.5 (180719c75, babbf56d3, 8084331f0
+and f484722d1), not sent. The branch and its tags are on GitHub since Dec 22, 19:30 (Hermit: "Yes, you can put both on
+GitHub.").
 
 ## Stable 1.1.8 and Unstable 1.2.4, Dec 22
 
@@ -140,8 +140,8 @@ Both notes were read line by line that evening, first against the frozen code an
 Some lines said more than the builds do and were mended before the sends (4ebd70091 and dbcf6f4cd on main; 1f59be953,
 d83b8adc6, fa9461062 and 9af923689 on `bridges-12`). Each has a version that fits a Steam comment, 1,000 characters at
 most (Hermit, Dec 22): `comment_1.1.8.txt` and `comment_unstable_1.2.4.txt`, beside the notes. Build posts each under
-its page once the build is up (Hermit told it so on Dec 22; until then he posted the notes himself). Neither was posted
-yet on the morning of Dec 23: the Steam app needs Hermit's Allow on his screen first, and Build has asked him for it.
+its page once the build is up (Hermit told it so on Dec 22; until then he posted the notes himself). It posted these two
+on Dec 23, at 09:07 and 09:08, in the Steam app, word for word as saved, and saw both on the public pages after.
 
 The simulations pass. Seen in the game before the test: 324 to 327 and the main menu's part of 328; on the 1.2 line also
 329's map and car pictures, and 330. QA tried the five fixes of 333 in the game before Build put them in. That evening
@@ -191,8 +191,8 @@ Both builds have 324 to 334, but for 330, which is 1.2's alone; 335 and 336 are 
   mods.
 - 334: what QA's read of the fixes turned up, on both lines.
 - 335 and 336: 18 small faults, 12 in the words, the lists at rest, the controller's Up in Skills and Equipment and two
-  small ones, on the map and on the car's pictures. All but the lists at rest are on main since 22:20, for stable's
-  1.1.x after 1.1.8.
+  small ones, on the map and on the car's pictures. All but the lists at rest are on main since 22:20, for 1.1.9. Until
+  then stable has the one on the car's pictures, new in 1.1.8: on a slow PC a part of the car can stay missing.
 - Stable 1.1.8 also has the 27 languages as they were proofread for 1.2, with the 70 lines they lacked (5b20b0400).
 - QA's server runs with two players on 42.23, on the 1.2 line (trades, claims, letters, the staff's cards, kicks, bans,
   the rules at joining, a mute): no fault of the mod that evening. The last ones found rate-1, and a look at some 340
@@ -414,25 +414,34 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
 
 ## Next
 
-- The builds after 1.1.8 and 1.2.4 have no date. In them so far: on main, for the next 1.1.x, punches 335 to 342; on
-  `bridges-12`, for the next 1.2.x, 337 to 342 and the mend of tab-1. 337 is the new cover on the game's Mods screen,
-  338 six small faults QA found by pressing and 341 the six of QA's part 11 (above). With 339 and 342 Escape in a
-  running game asks before changes in Options or Sandbox options are lost; with 340 Options asks again about a mod's
-  changed key. Open besides: what Build's answer lists as left (`ZeDUI/qa/bughunt_20261222/build_answer.md`).
+- The next pair is stable 1.1.9 and Unstable 1.2.5, and Build is making them ready (Hermit, Dec 23 at 09:10: "Yes, get
+  them ready"): it reviews the code since 1.1.8 and 1.2.4, writes the change notes and hands both builds to QA for the
+  release test. Nothing is frozen yet and there is no date. Nothing goes up until Hermit says so. In them so far: on
+  main, for 1.1.9, punches 335 to 342; on `bridges-12`, for 1.2.5, 337 to 342 and the mend of tab-1. Build made two more
+  for both that morning: 343, the five changes Hermit said yes to (below), and 344, what its review found, above all
+  that Start on a controller still left Options and Sandbox options without a question. 337 is the new cover on the
+  game's Mods screen, 338 six small faults QA found by pressing and 341 the six of QA's part 11 (above). With 339 and
+  342 Escape in a running game asks before changes in Options or Sandbox options are lost; with 340 Options asks again
+  about a mod's changed key. Open besides: what Build's answer lists as left
+  (`ZeDUI/qa/bughunt_20261222/build_answer.md`), but for the six small calls and 1.2's copy on GitHub, which are
+  settled.
 - What is still to press. 337 to 342 were seen right in the game on 1.2's code, but for these: the new cover for Picks
-  and on the game's own Mods screen (337); in Options, Start on a controller, Apply at the question and Escape while a
-  key is being set (339); the words for one player or one ticket, the weight box and the server's new limit, 20 commands
-  in five seconds in place of ten (341); in Sandbox options, Start on a controller and the window opened from the Admin
-  tab on a server (342). Not all of 335 and 336 has been seen either, and both are new to stable in the next 1.1.x.
-  Main's own commits since 1.1.8 have not run in the game: the next 1.1.x needs QA's release test on its own commit, and
-  Build tells QA when it is ready. QA ran all 430 sims on 1.2.4 with the game's kind of tostring, and none showed a
-  second place with the mistake behind 340 (a table's tostring used as its name).
-- Six small calls wait for Hermit. QA asked him on Dec 23 at 01:46 and recommends yes to all six (each is under its id
-  in `ZeDUI/qa/bughunt_20261222/mod_bugs_small.md`): a filter stays only on the crate it was set on (c08-B3); Open
-  window and Close window, which can never be pressed, leave the car part card (c13-B4); First Aid 10 opens the
-  infection odds page (c29-B3); the World window keeps opening on Loot, and the saved tab that nothing uses goes
-  (c43-B4); This Is Your Life's journal keeps setting normal speed when it closes, as the game's own guide does
-  (c48-B7); the right-click menu no longer sorts "Treat Problem" with Eat and "Turn Headlights on" with Use (c04-B4).
+  and on the game's own Mods screen (337); in Options, Apply at the question and Escape while a key is being set (339);
+  the words for one player or one ticket, the weight box and the server's new limit, 20 commands in five seconds in
+  place of ten (341); in Sandbox options, the window opened from the Admin tab on a server (342). 343 and 344 had not
+  been seen in the game by 09:30 on Dec 23. Start on a controller is part of 344: with 339 and 342 alone it does not
+  ask. Not all of 335 and 336 has been seen either, and both are new to stable in 1.1.9. Main's own commits since 1.1.8
+  have run in the game only in the Dishes session's tests of Dec 23, which look at Dishes alone: 1.1.9 needs QA's
+  release test on its own commit, and Build tells QA when it is ready. QA ran all 430 sims on 1.2.4 with the game's kind
+  of tostring, and none showed a second place with the mistake behind 340 (a table's tostring used as its name).
+- Hermit said yes to all six of QA's small calls on Dec 23 at 09:09 ("Yes, all six"). Five are changes for both lines,
+  which Build made that morning (punch 343): a filter stays only on the crate it was set on (c08-B3); Open window and
+  Close window, which can never be pressed, leave the car part card (c13-B4); First Aid 10 opens the infection odds page
+  (c29-B3); the World window keeps opening on Loot, and the saved tab that nothing uses goes (c43-B4); the right-click
+  menu no longer sorts "Treat Problem" with Eat (c04-B4). The sixth needs no change: This Is Your Life's journal keeps
+  setting normal speed when it closes, as the game's own guide does (c48-B7). His answers are in
+  `ZeDUI/qa/CHECK_bughunt_20261222.md`, "Hermit's answers on the six small calls" (590e929ac), with what QA looks at
+  after. QA presses the five in 1.1.9's release test.
 - Speed against the game alone (Build, Dec 23, 01:52 to 02:27): three pairs back to back on a quiet PC, at 4K with the
   frame cap at 120, without debug mode or other mods, on e410ce872 (`Zomboid/qa_whole`, ab_g1 to ab_z3). Average frames
   a second, the game alone and then with ZeD-GUI: running through town 115 and 116 with the windows shut, 113 and 112
