@@ -1,10 +1,10 @@
-"""What the game's main thread does in a scene, two runs side by side, from Java's flight recorder (Dec 23 2026, Build).
+"""What the game's own thread ("MainThread"; "main" draws what it handed over) does in a scene, two runs side by side, from Java's flight recorder (Dec 23 2026, Build).
 
     py -3 whole_run.py 0 --look look_drops --arg town --watch --jfr --nodebug [--game]
-    py -3 jfr_scenes.py <run A> <run B> [words of a scene's name] [--most N]
+    py -3 jfr_scenes.py <run A> <run B> [words of a scene's name] [--most N] [--draw]
 
 For the time a frame spends outside every Lua handler (frame_watch.lua's cuts: "OnTick>OnPostRender"): which of the
-game's own Java took it. For each scene both runs have (look_drops.lua's CLOCK lines) it counts the main thread's samples
+game's own Java took it. For each scene both runs have (look_drops.lua's CLOCK lines) it counts that thread's samples
 by every method on their stacks, once each, and lists the methods whose share of the time differs most: ms a second in A,
 in B, and the difference. A sample is taken every 10 ms at most, so a scene of 15 s tells 2 or 3 ms a second from none.
 """
@@ -22,6 +22,7 @@ if "--most" in sys.argv:
     args.remove(str(MOST))
 A, B = (os.path.expanduser(x) for x in args[:2])
 WORDS = " ".join(args[2:]).lower()
+THREAD = "main" if "--draw" in sys.argv else "MainThread"
 
 
 def scenes(run):
@@ -63,7 +64,7 @@ def count(run):
                 w = 10.0 if kind.endswith("ExecutionSample") else 20.0
                 if kind.endswith("ExecutionSample"):
                     threads[th] += w
-                if th == "main":
+                if th == THREAD:
                     for f in set(st):
                         inc[f] += w
                     if st:

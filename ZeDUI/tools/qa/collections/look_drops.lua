@@ -41,7 +41,7 @@ end
 local totals = {}
 local function label(s) say("AT " .. (S and S.name or "between") .. " / " .. s) end
 local function scene(name)
-    S = { name = name, n = 0, sum = 0, worst = 0, f17 = 0, f34 = 0, secs = 0, under = 0, low = 9999, list = {}, sn = 0, s0 = now() }
+    S = { name = name, n = 0, sum = 0, worst = 0, f17 = 0, f34 = 0, secs = 0, under = 0, low = 9999, list = {}, sn = 0, s0 = now(), t0 = now() }
     last = nil
     if ZEDQA_FW and ZEDQA_FW.uiReset then ZEDQA_FW.uiReset() end
     if ZEDQA_FW and ZEDQA_FW.scene then ZEDQA_FW.scene(name) end
@@ -51,7 +51,7 @@ local function sceneEnd()
     if not S then return end
     if ZEDQA_FW and ZEDQA_FW.scene then ZEDQA_FW.scene(nil) end
     local w1 = now()        -- (its start and end by the clock, for jfr_scenes.py: a run with --jfr)
-    say(string.format("CLOCK %d%06d %d%06d | %s", flr(S.s0 / 1000000), S.s0 % 1000000, flr(w1 / 1000000), w1 % 1000000, S.name))
+    say(string.format("CLOCK %d%06d %d%06d | %s", flr(S.t0 / 1000000), S.t0 % 1000000, flr(w1 / 1000000), w1 % 1000000, S.name))
     if S.n > 0 then
         local fps = flr(S.n * 1000 / math.max(1, S.sum) + 0.5)
         local W = ZEDQA_FW
