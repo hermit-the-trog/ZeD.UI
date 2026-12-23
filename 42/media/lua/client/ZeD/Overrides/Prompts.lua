@@ -219,6 +219,24 @@ local function hookKeys()
     Events.OnKeyPressed.Add(ToggleEscapeMenu)
 end
 
+-- (Dec 23 2026: a controller's Start never comes through onKey: the game's own pause button shuts the pause screen by
+-- itself, so changes in Options and Sandbox options still went without a word.) It asks as Escape does.
+local function hookStart()
+    local C = JoypadControllerData
+    if not (C and type(C.onPauseButtonPressed) == "function") or C._zedPauseHooked then return end
+    C._zedPauseHooked = true
+    local orig = C.onPauseButtonPressed
+    C.onPauseButtonPressed = function(self)
+        local MM = ZeD.MainMenu
+        if MM and MM.pauseHolds and not ZeD.Safe.on() then
+            -- (the controller may be gone by the time the question is answered with the mouse: Escape's way then)
+            local go = function() if self.joypad then orig(self) else ZeD.openPauseScreen() end end
+            if MM.pauseHolds(go, true) then return end
+        end
+        return orig(self)
+    end
+end
+
 -- VANILLA'S ABOUT MODS WARNING
 -- ModSelector.showNagPanel: once per game run, the first time the Mods screen (or Load
 -- Game's mods) opens, vanilla's ISModsNagPanel (a black 650x400 panel, Spiffo with his
@@ -284,6 +302,7 @@ local function apply()
     hookNew(ISBombTimerDialog, "timer", P.timer)
     hookKeyboard()
     hookKeys()
+    hookStart()
     if not _G._zedPromptsAnnounced then
         _G._zedPromptsAnnounced = true
         print("[ZeD] Overrides/Prompts: vanilla's pop-ups and keyboard open as ZeD prompts")

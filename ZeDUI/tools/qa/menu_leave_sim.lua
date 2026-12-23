@@ -7,6 +7,8 @@
 --            after a restart, and is gone once it is sent or thrown away
 --   Options  Back's question first, then Discard changes or Apply goes on with the move; Options picked again keeps the changes
 --   Server   the same for the settings and for a region's spawn points; Keep editing stays; a Lua reload is not talked over
+--            in a running game Escape and a controller's Start (the real hook, cut out of Overrides/Prompts.lua) ask first,
+--            and Apply goes on to the game with its font or display questions answered
 --   Join     the form and its words are still there on return; Cancel on a new server keeps its words, never a password
 -- What it can't show: the drawing, the game's own pages (stood in for by what their Lua does).
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/menu_leave_sim.lua   (SIM_ROOT=<another tree>/ runs it on that tree's files)
@@ -326,6 +328,91 @@ part("Options in a running game: Escape", function()
     check("the pause window itself is not held", resumed == 1, resumed)
     GO.changed = false
     M.inGame, M.isVisible, MM.pauseOpts, MM.pauseView = false, nil, nil, nil
+end)
+
+-- (Dec 23 2026: Start shut the pause screen by itself, past the key's handler)
+part("Options in a running game: Start on a controller", function()
+    local f = assert(io.open(CDIR .. "Overrides/Prompts.lua", "rb"))
+    local src = string.gsub(f:read("*a"), "\r\n", "\n"); f:close()
+    local hook = string.match(src, "\n(local function hookStart%(%).-\nend\n)")
+    check("the hook is there", hook ~= nil and string.find(src, "\n    hookStart%(%)\n") ~= nil)
+    if not hook then return end
+    local up, resumed, byKey, safe = true, 0, 0, false
+    JoypadControllerData = { onPauseButtonPressed = function(self)
+        if up then up, resumed = false, resumed + 1 else up = true end
+        self.joypad.inMainMenu = up
+    end }
+    local env = setmetatable({ ZeD = setmetatable({ MainMenu = MM, Safe = { on = function() return safe end },
+        openPauseScreen = function() up, byKey = false, byKey + 1 end }, { __index = ZeD }) }, { __index = _G })
+    local fn = assert(loadstring(hook .. "hookStart(); hookStart()", "@hookStart")); setfenv(fn, env); fn()
+    local c = setmetatable({ joypad = {} }, { __index = JoypadControllerData })
+
+    local w = ZeD_MMOptions:new(true)
+    root:addChild(w)
+    local tick = { selected = { false }, options = { "x" }, ID = "t3" }
+    w.pages = function() return { { raw = "p" } } end
+    w.rowsFor = function() return { { kind = "tick", control = tick, label = "Row" } } end
+    GO.back = function() tick.selected[1] = false end
+    local after
+    function mainOptions:close() w:finish() end
+    function mainOptions:apply(close)
+        GO.changed = false
+        self.resetLua = after == "font"
+        if after == "monitor" then w:askMonitor(close); return end
+        if close then self:close() end
+    end
+    function mainOptions:onConfirmMonitorSettingsClick(_, close) if close then self:close() end end
+    M.inGame = true
+    M.isVisible = function() return up end
+    local function open(a) tick.selected[1] = false; up, resumed, byKey, after, MM.pauseView, MM.pauseOpts = true, 0, 0, a, "options", w; w:onShow() end
+    local function change() tick.selected[1] = true; GO.changed = true end
+    local function start() c:onPauseButtonPressed() end
+
+    up = false; start()
+    check("in play Start opens the pause screen once", up == true and c.joypad.inMainMenu == true)
+    open(); start()
+    check("nothing changed: straight back to the game", resumed == 1 and not up and w.confirm == false)
+    open(); change(); start()
+    check("changed: it asks and the pause screen stays", resumed == 0 and up and w.confirm == "back" and tick.selected[1] == true, w.confirm)
+    start()
+    check("Start on the question keeps editing", resumed == 0 and up and w.confirm == false and tick.selected[1] == true, w.confirm)
+    start(); answer(w, "confirm:yes")
+    check("Discard changes goes back to the game, the controller with it", resumed == 1 and not up and tick.selected[1] == false and c.joypad.inMainMenu == false, resumed)
+    open(); change(); start(); c.joypad = nil; answer(w, "confirm:yes")
+    check("the controller gone meanwhile: Escape's way back", resumed == 0 and byKey == 1 and not up, byKey)
+    c.joypad = {}
+    open(); change(); w.confirm = "key"; start()
+    check("a key being set: Start cancels that alone", resumed == 0 and up and w.confirm == false and tick.selected[1] == true, w.confirm)
+    open(); change(); safe = true; start(); safe = false
+    check("safe mode: the game's own", resumed == 1)
+    MM.pauseView = "pause"; up, resumed = true, 0; change(); start()
+    check("the pause window itself is not held", resumed == 1)
+
+    -- what Apply asks or reloads after it does not lose the way back
+    open("font"); change(); start(); answer(w, "confirm:apply")
+    check("Apply with a font or language changed goes back to the game", resumed == 1 and not up, resumed)
+    open(); change(); start(); answer(w, "confirm:yes")
+    check("... and Discard after it", resumed == 1 and not up, resumed)
+    mainOptions.resetLua = false
+    for _, keep in ipairs({ true, false }) do
+        open("monitor"); change(); start(); answer(w, "confirm:apply")
+        check("Apply with the display changed asks to keep it", w.confirm == "monitor" and up and resumed == 0, w.confirm)
+        w:answerMonitor(keep)
+        check("... and its answer goes back to the game", resumed == 1 and not up and w.confirm == false, resumed)
+    end
+    open("monitor"); change(); start(); answer(w, "confirm:apply"); w:answerMonitor(false, true)
+    check("... but nobody there to answer: the pause screen stays", resumed == 0 and up and w._leaveGo == nil and MM.pauseView == "pause", resumed)
+    open(); change(); start(); up = false   -- (shut some other way under the question)
+    open(); w:back()
+    check("a move left over from then is not run by Back", resumed == 0 and up and MM.pauseView == "pause", resumed)
+    GO.changed = false
+    w.inGame, w._leaveGo = false, function() resumed = resumed + 1 end; w.confirm = false
+    w:askMonitor(true)
+    check("at the main menu the display question still drops the move (the game reloads its Lua)", w._leaveGo == nil)
+    w.confirm, w.inGame = false, true
+    mainOptions.close, mainOptions.onConfirmMonitorSettingsClick, mainOptions.resetLua = nil, nil, nil
+    M.inGame, M.isVisible, MM.pauseOpts, MM.pauseView = false, nil, nil, nil
+    JoypadControllerData = nil
 end)
 
 -- the game's server settings screen, as its Lua has it (Page3 the editor, Page7 the spawn points)

@@ -480,6 +480,7 @@ end
 
 function ZeD_MMSandboxIG:onShow()
     self.confirm = false
+    self._leaveGo = nil   -- (none left over from a screen that was shut under its question)
     self:endCell()
     self.field:setVisible(false)
     self.find:setText("")

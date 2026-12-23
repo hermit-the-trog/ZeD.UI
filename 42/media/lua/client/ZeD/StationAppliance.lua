@@ -1174,6 +1174,7 @@ function SA.render(panel, win, x, y, w, h, state, st, opts)
             { hover = A.mouseIn(panel, bx, by, bw, bh), focus = (fid == "craft:a:popin") or nil })
         zones[#zones + 1] = { type = "popin", fid = "craft:a:popin", x = bx, y = by, w = bw, h = bh }
         ST.drawDropdownFor(panel, state, player, fid, "craft")
+        win._ovenView = nil   -- (no list here: Up from the button is not kept for scrolling one. Dec 23 2026)
         return
     end
     local r = read(st)
