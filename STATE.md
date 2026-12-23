@@ -13,8 +13,9 @@ History lives in the change notes (`ZeDUI/workshop/tester_changenote_<version>.t
 lines go up together: stable carries the bug fixes as 1.1.x, Unstable carries 1.2. Both items are public. 1.0.0 was
 released Nov 30 2026 (tag `v1.0.0`, 860aabec1). `42/mod.info` reads `modversion=1.2` and `name=ZeD-GUI` on main, even
 at the 1.1.x tags; the send tools stamp the version into the copy that goes to Steam, and the corkboard's heading
-reads it from there. From Dec 8 the corkboard note is updated before every upload (Hermit; step 1 of both release
-lists in DEVELOPING.md). Stable's note has BUG FIXES on top; 1.2's reads BUILT FOR THE BIGGEST MOD LISTS.
+reads it from there. From Dec 8 the corkboard note is updated before every upload (Hermit; step 1 of "How a
+build goes to the Workshop" in DEVELOPING.md). Stable's note has BUG FIXES on top; 1.2's reads BUILT FOR THE BIGGEST MOD
+LISTS.
 **Hermit said on Dec 9 that he was stepping away; on Dec 10 he was back directing 1.1 and set 1.2's plan.**
 **Live on the Workshop** (checked on Steam Dec 7 2026, after the 21:31 sends; the stable item again Dec 11):
 - ZeD-GUI - UI Overhaul (Hermit's title; set Dec 17 by Build on his word, a9a0c00f2): the stable item, 3848838351, public, 1.1.7 (sent Dec 22 08:36; checked
@@ -25,14 +26,17 @@ lists in DEVELOPING.md). Stable's note has BUG FIXES on top; 1.2's reads BUILT F
   an Add-ons row and links to the three collections. Page text sent again Dec 7 at 22:37 (Hermit): the Add-ons row has
   four linked covers on one line, Loadouts, Multi-Slot, Quick Loot and Dishes (Dishes' current cover), each made at
   152 px from its original (b422c486c); checked on Steam. The page is 7,889 bytes as sent (line ends counted once,
-  ID filled in at upload), close to the 7,940 the tools allow. Since the Dec 8 page send (below, under Next) Steam holds 7,929 bytes.
+  ID filled in at upload), close to the 7,940 the tools allow. It went up again on Dec 22 at 19:36, on Hermit's word
+  that both versions are public: the License paragraph now names ZeD-GUI [UNSTABLE] beside it as the only places the mod
+  is published (3a4a70f4f). Steam holds 7,921 bytes since.
 - ZeD-GUI [UNSTABLE] [v1.2.3]: item 3824968485, public since 1.2 went up on Dec 17 (Hermit: "Keep it public"), 1.2.3
   since Dec 22 08:36, 469 subscribers on Dec 22. It was Unlisted from Dec 4 to Dec 17. It has its own
   animated cover with the UNSTABLE tape (`ZeDUI/workshop/thumbnail/unstable_cover.py`, bcee2bbc5) and its short page
   (`ZeDUI/workshop/unstable_1.0.bbcode`). Players can subscribe to both but turn on only one in a playthrough. Since
   Dec 5 every stable build also goes to Unstable under the same number, so Unstable is never behind stable (Hermit:
   "I want to keep unstable either the same or ahead"). From 1.0.25 to Dec 17 only stable went up; since 1.2, Unstable is
-  the 1.2 line and goes up with each 1.1.x.
+  the 1.2 line and goes up with each 1.1.x. The page still called itself unlisted; since Dec 22 at 19:41 it
+  says that both versions are public (3a4a70f4f on main, 7afa9dba1 on `bridges-12`; seen on Steam).
 - ZeD-GUI: Loadouts 1.0.1: item 3848812318, public, sent by Build Dec 11 at 19:54 on Hermit's own go (tag v1.0.1 on
   f2b2f1e): the red ZeD disk with a list mark as its icon (was the gray clipboard), the page with Hermit's Dec 8 reviewed
   text, Build 42.23 at Yes (Dec 14, 27f0071) and the More add-ons row with Casualties. Its own folder, `Zomboid/mods/ZeD-Loadouts`;
@@ -65,7 +69,9 @@ entries gone (Dec 14, checked on Steam). By Dec 17 the stable title had no build
 "Take it off" (Dec 17, page text only, bridges-12 73d25a70f; checked on Steam). The Unstable item is public since 1.2 (seen
 Dec 17: Steam lists it and it shows in Workshop searches); Hermit: "Keep it public", so its page went with visibility
 Public. Since Dec 22 every send tool sends it as Public, and main and bridges-12 hold the same saved copy of both pages,
-taken from Steam's live text, with "Build 42.23: Yes" (5b52ccc68 on main, d3d2db0bc on bridges-12). The history before the release:
+taken from Steam's live text, with "Build 42.23: Yes" (5b52ccc68 on main,
+d3d2db0bc on bridges-12; both pages changed and went up again that evening, 3a4a70f4f and 7afa9dba1).
+The history before the release:
 Build 42.22.2 (3d39148846) and the 42.23 Pre-Release. Steam moved the Pre-Release to 42.23 RC3 on Dec 9
 at 18:24; RC3 broke the main menu and every save load with ZeD on until punch 308, and 1.0.25 was tested on RC3 (QA
 tested on RC2 from Dec 4, 5cc3304f4, and checked 42.22.2 on Dec 3). RC4 (07fd1381b1) reached this PC on Dec 10 at
@@ -82,13 +88,26 @@ calls already use mod_storage and nothing is refused; moving them is punch 314, 
   Casualties Undead's add-on, Casualties Undead and Dishes) and Tested with ZeD-GUI (3850914061, 820 mods that load with no errors in the Nov 28
   top-1,000 sweep). Their lists are in `ZeDUI/workshop/collection/` (untracked) and their covers in
   `ZeDUI/workshop/thumbnail/collections/`.
-**Last code change on main:** Dec 22 2026 at 11:10, punches 325 and 328 (5a313d984), not sent yet. 1.2's code is
-on the branch `bridges-12` (worktree `Zomboid/wt/v12`, local only), not on main yet; it has the same changes (820771a3a).
+**Last code change on main:** Dec 22 2026 at 17:20, punches 333 and 334 (2998b1540), not sent yet; the stable line is
+frozen since b25d97a14 (17:21) for QA's release test. 1.2's code is on the branch `bridges-12` (worktree
+`Zomboid/wt/v12`), not on main yet; it is frozen at 51fed92e4 (19:24). The branch and its tags are on GitHub since Dec
+22, 19:30 (Hermit: "Yes, you can put both on GitHub.").
 
 ## Waiting for the next send, Dec 22
 
-Built after the 08:36 sends, on main for the next 1.1.x and on bridges-12 for the next 1.2.x. The simulations pass. Of
-these, only 327 has been seen in the game so far.
+Stable 1.1.8 and Unstable 1.2.4. Hermit gave his go on Dec 22: both go up as soon as the tests pass (Build's 62c1bf7ca
+on main, 063a8a02c on `bridges-12`). Both lines are frozen for QA's release test: stable since b25d97a14, and its test
+is running; 1.2 at 51fed92e4, and its test comes after. Known to fail and not new: rt_windows on stable (the
+controller's Up in Skills and Equipment, mended in 1.2.4 and on `after-1.1.8`) and rt_hud's fade lines in a run without
+-debug. What came after the freeze on either line is tools, tests, pages and pictures, no file of the mod. The change
+notes are written (`changenote_1.1.8.txt`; `changenote_unstable_1.2.4.txt` on `bridges-12`) and the new covers go up
+with them (under Next).
+
+The simulations pass. Seen in the game before the test: 324 to 327 and the main menu's part of 328; on the 1.2 line also
+329's map and car pictures, and 330. QA tried the five fixes of 333 in the game before Build put them in. The rest has
+run only in simulations.
+
+Both builds have 324 to 334, but for 330, which is 1.2's alone; 335 and 336 are in 1.2.4 only.
 - 324: the gray strip between the Character and World windows is gone (Hermit, Dec 22).
 - 325: see-through works in Light and High Contrast too (Hermit, Dec 22). Each theme keeps its own pick, and these two
   start solid. Its first version kept the settings file from loading when the game runs with -debug; fixed the same
@@ -100,18 +119,33 @@ these, only 327 has been seen in the game so far.
   the Survival Guide's window. QA saw all seven work in the game on the 1.2 line (3c46d7c45).
 - 328: typed words are kept, or asked about before they are dropped, on the Server and Admin tabs, the main menu's
   screens, the quick note, the log box and This Is Your Life's diary. The mouse works on the Sharing and Edit item cards.
-- QA's bug hunt of Dec 22 read the whole mod and the release tools: 555 findings stand after a second look, with a
-  Fix first list for the next 1.1.x. The worst can freeze the game: another mod fails, its question is answered, and it
-  fails again. Start at `ZeDUI/qa/CHECK_bughunt_20261222.md`; the exact fixes are in `ZeDUI/qa/bughunt_20261222/`.
-  Build's fixes for it are on both lines since Dec 22 (`bridges-12`, and `punch-nov30` for the next 1.1.x): the main
-  groups at 13:59, each checked by a second reader, and three small ones at 14:18 (24087f424, 68c92c53a). They mend
-  faults and speed up the drawing. Also, 32 font files that nothing loads are gone, 2 MB less for each player to
-  download (0f0dcaa64). QA reads them group by group, then runs the release test on both lines and tries the fixes in
-  the game. What is left, mostly small, is in QA's file under "What is left".
-- Five faults are still open (QA's second edition, 91482f135), all to go in before the next send. Each has a fix that worked
-  in the game: `tried_fixes_main.patch` and `tried_fixes_1.2.patch` in `ZeDUI/qa/bughunt_20261222/`. The worst is N18: the
-  settings of every mod that is off are lost when ZeD saves one of its own. N17: New game can start without the player's
-  mods. N14 to N16 are in the main menu, the server settings and the tab strip. All but N14 are in 1.1.7.
+- 329: the first map of a game and the first look at a car no longer stop the game for a moment; those frames took 261
+  and 165 ms (Hermit, Dec 22: "Catch drops over 30 frames. Smooth them out"). The map is made while the game loads, a
+  car's pictures come in one by one.
+- 330, 1.2 only: a window on which nothing changes plays back its last drawing, at a third of the cost.
+- 331 and 332: QA's bug hunt of Dec 22 read the whole mod and the release tools, and 555 findings stood after a second
+  look. Build's fixes are in, area by area, and so are the December versions of Last Ones Standing, The Shortcut, You
+  Are Here, A-Life and Lifestyle. 32 font files that nothing loads are gone, 2 MB less for each player to download
+  (0f0dcaa64). QA has read the fixes up to 2998b1540 and 67ad9a8d3, and they hold. Start at
+  `ZeDUI/qa/CHECK_bughunt_20261222.md`; Build's answer, with what is left, is
+  `ZeDUI/qa/bughunt_20261222/build_answer.md`.
+- 333: the five faults that were open, N14 to N18 (2998b1540 on main, 67ad9a8d3 on `bridges-12`). Two were serious and
+  in 1.1.7: when ZeD saved a setting of its own, the settings of every mod that was off were lost (they come back if
+  they are still in the game's file), and New game could start a world without the player's mods.
+- 334: what QA's read of the fixes turned up, on both lines.
+- 335 and 336: 18 small faults, 12 in the words, the lists at rest, the controller's Up in Skills and Equipment and two
+  small ones, on the map and on the car's pictures. All but the lists at rest wait for stable's 1.1.x after 1.1.8 on the
+  local branch `after-1.1.8` (worktree `Zomboid/wt/next-st`).
+- Stable 1.1.8 also gets the 27 languages as they were proofread for 1.2, with the 70 lines they lacked (5b20b0400).
+- QA's server runs with two players on 42.23, on the 1.2 line (trades, claims, letters, the staff's cards, kicks, bans,
+  the rules at joining, a mute): no fault of the mod.
+- The send tools are new since the evening of Dec 22 (ff63d2709 on main, 96070b4e3 on `bridges-12`): one table of the
+  items in `ZeDUI/tools/release/release_1_0.py`, a stamp on every staged copy, the page left as it is on Steam but for
+  its version, and `release_test.py`, which tries it all without Steam. The steps are in DEVELOPING.md, "How a build
+  goes to the Workshop". Gone: `retitle.py`, `make_vdf.py`, `set_preview_gif.ps1`, `send_page_stable.py`,
+  RELEASE_1_0_MAP.md and RELEASE_CHECKLIST.md (all at tag `v1.1.7`). When both pages went up that evening the tool said
+  they had not; that is mended (808340830 on main, 5d96f2227 on `bridges-12`), so bring a checkout up to date before it
+  sends.
 
 ## Stable 1.1.5 to 1.1.7 and Unstable 1.2 to 1.2.3, Dec 17 to 22
 
@@ -133,8 +167,8 @@ on both lines; the one is rt_sys's Nearby loot key row, which Build puts down to
   Lifestyle's DJ booth records loops again (50c7753e7). 1.2.3 also has what Build calls the steady frame: lists, tabs
   and the belt play back their last draw while nothing in them changes. The draw tapes 1.2 was meant to have had been
   off by mistake in 1.2.0 to 1.2.2.
-- Not yet seen in the game (Build, Dec 22): the DJ pads' fix (Lifestyle updated Dec 21, so its sims no longer load
-  the mod's files), and 1.2.3's lists, tabs and belt at rest and under the pointer.
+- Seen in the game since, on the 1.2 line (Dec 22), and all pass: every Lifestyle page, 163 checks of the DJ booth among
+  them (`ZeDUI/qa/bughunt_20261222/lifestyle.md`), and 1.2's kept drawings (34 checks; `build_answer.md` beside it).
 - Build, Dec 22: times taken with -debug are not the player's. For what players get, use
   `whole_run.py --nodebug` on bridges-12. Without debug mode, ZeD-GUI alone runs more frames a second than the game's own
   windows, and so it does with collection 6 (129 mods) on. The script takes its pictures from outside the game since
@@ -188,7 +222,7 @@ Sent by Build to the stable item only at 09:35, on Hermit's "Send it." Tag `v1.1
 42.23 Pre-Releases (309), the Host screen says when a server does not have ZeD-GUI on (310), Crafting no longer drops to
 1 fps with a big mod list (311) and QA's notes from the picture shoot (312). QA's reports:
 `ZeDUI/qa/regression/2026-12-10_host_steam_on.md` and `2026-12-10_punches_310_312.md`. The new translations are not in
-it; they come with 1.2.
+it; they came with 1.2, and stable gets them with 1.1.8.
 
 ## Stable 1.1, Dec 10
 
@@ -318,21 +352,27 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
 
 ## Next
 
-- The new Workshop cover, "Double Window": a 1980s gum wrapper opened flat, with the two windows switching tabs (Hermit,
-  Dec 22). The one to use has light windows with green accents (Hermit: "I like the light version better."):
-  `double_window_light_animated.gif` in `ZeDUI/workshop/thumbnail/double_window/`, with its stills and the script that draws
-  it (324c1629c). The dark one beside it is the first version. It is to replace "the animated poster and cover" (Hermit).
-  Nothing is on Steam yet, and each change there needs his own go. The Unstable version is the same cover with UNSTABLE
-  where the slogan is, in white on a red strip from crease to crease (Hermit: "Make the background of the unstable strip
-  red. Make the unstable text white."). It is drawn and waits for his word (`double_window_light_unstable_3.gif` in the
-  sessions' shared notes folder, `twin_cover`; the `.py` beside it draws all three covers). He turned down a draft with
-  caution tape along the foot: "I see it everywhere. It's an AI trait." The Unstable cover on Steam now has that tape.
-- Where the 1993 cover still is, for the day of the swap: the send tools name it, so the next send would bring it back
-  (`release_1_0.py` lines 55 and 56 for stable, `send_unstable.py` line 26, on main, `punch-nov30` and `bridges-12`; the
-  new files are on main only). The picture on the game's Mods screen is its still, `42/poster.png`; that one changes only
-  with a build ([check] with Hermit that "poster" means it). The still beside the item's files is
-  `ZeDUI/tools/release/preview.png`. The Dishes page shows a small copy, `img/zedgui.gif`. To change a cover alone, don't
-  use `set_preview_gif.ps1`: it picks Unstable and the old picture by itself and does not say the item is Public.
+- The new Workshop covers, "Double Window": a 1980s gum wrapper opened flat, with the two windows switching tabs
+  (Hermit, Dec 22). They go up with 1.1.8 and 1.2.4, not by themselves (Hermit, Dec 22: "it doesn't create another
+  change note on Steam by uploading it with the updates."). Stable gets the light windows with green accents (Hermit: "I
+  like the light version better."); Unstable the same cover with UNSTABLE where the slogan is, in white on a red strip
+  (Hermit: "Make the background of the unstable strip red. Make the unstable text white."). He turned down a draft with
+  caution tape: "I see it everywhere. It's an AI trait." The Unstable cover now on Steam still has that tape.
+- Where the covers are: `ZeDUI/workshop/thumbnail/double_window/`, on main and on `bridges-12`:
+  `double_window_light_animated.gif` and `double_window_light_unstable_animated.gif`, their stills, the dark first
+  version and the script that draws them all. The table in `release_1_0.py` names the two on both lines, so every build
+  takes its cover along, and `release_test.py` checks them (7dc1f6b3b, aa2acc06d). Steam plays covers as big as ours at
+  every size it shows (Dec 22, from its public pictures of other items); ours has not been seen there yet.
+- Once both builds are up: look at each cover on its page and in the Workshop's lists. Then copy
+  `double_window_light_200.gif` and `double_window_light_200.png` over `img/zedgui.gif` and `img/zedgui.png` on main and
+  mend their two lines in `img/README.md`: the Dishes page shows that small copy of ZeD-GUI's cover, straight from
+  GitHub.
+- The Mods screen still shows the old pictures: the 1993 eagle for ZeD-GUI (`42/poster.png`) and the beta cover, with
+  the word BETA on caution tape, for ZeD-GUI: Picks (`ZeDUI/picks_mod/ZeD_Picks/42/poster.png`). They are files of the
+  mod, so they stay as they are in 1.1.8 and 1.2.4, which QA is testing. Hermit was asked on Dec 22 whether the new
+  cover goes there too, in the builds after these.
+- The covers of the add-ons and of the three collections are drawn in the 1993 cover's frame (the flag, the menu bar,
+  the gray window). They stay as they are.
 - 1.2, "ZeD-GUI 1.2: Built for the biggest collections!" (Hermit, Dec 10): support every mod in the top Build 42
   collections. `mod.info` reads 1.2. The code is on `bridges-12`: instead of one fix per mod, ZeD now carries over
   what any mod adds to the game's own windows (Character window pages, the Craft and Build tabs, item tooltips,
@@ -347,21 +387,17 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   supports in the game (`ZeDUI/qa/v12_five_to_try.md` on the branch: menu icon packs, crafting mods, the place name on
   Maps, safehouse VIPs, a menu mod's background).
 - The goal is the whole collection on at once (Hermit, Dec 13: "when people download a collection, they generally
-  activate all of it"). The ten biggest are ready as whole mod lists, with the mods ZeD-GUI replaces turned off in each
-  (`ZeDUI/qa/whole/whole.md`, `ZeDUI/tools/qa/collections/whole_run.py`, both on the branch). One has played in the game
-  so far, number 7 (61 mods): ZeD loads, and Aegis Admin Panel's buttons were moved clear of the Character window
-  (57fe3d33f), but with ZeD's windows open it runs at 55 frames a second against 97 with ZeD off (Build, Dec 14). Build is looking
-  for the cause and has the ten queued behind QA.
+  activate all of it"). The ten biggest are whole mod lists, with the mods ZeD-GUI replaces turned off in each
+  (`ZeDUI/qa/whole/whole.md`, `ZeDUI/tools/qa/collections/whole_run.py`, both on the branch), and all ten have run whole
+  in the game (1.2's change note, Dec 17).
 - After 1.2: an in-game maker for players' own simple mod support, mockup first (Hermit, Dec 12). Nothing is drawn.
 - One line per collection, Dec 11 (Hermit: "Count both, say which"): for each of the 25 biggest Build 42 collections, a
   line like "ZeD-GUI does the job of 3 mods in this collection and the main job of 20 more.", with both lists under it.
   `ZeDUI/qa/audits/2026-12-11_collections_lines.md` on `bridges-12` (a77492613); 11 mods fully replaced, 50 main
   job, read from descriptions and code, not run in the game. Nothing posted; where it goes is Hermit's call.
-- 1.2's words (three corkboard choices, the change note and a page note) are drafted in the shared notes,
-  `v12_words_draft_20261210.md`, for Hermit to pick from.
-- Translations, Dec 10: all 27 languages proofread against the English (one file each, plus `apply.py` in the shared notes,
-  `translations_20261210/`), with 70 new lines each, all in on `bridges-12`. They are still machine drafts;
-  `native_checks/` lists what a native speaker should look at.
+- Translations, Dec 10: all 27 languages proofread against the English (one file each, plus `apply.py` in the shared
+  notes, `translations_20261210/`), with 70 new lines each, all in on `bridges-12` and, since Dec 22, on main
+  (5b20b0400). They are still machine drafts; `native_checks/` lists what a native speaker should look at.
 - QA's reshoots listed Dec 11: the trade and foraging clips were shot again for Jan's set (below). Not confirmed as done:
   the hunting clip, the warming-up clip and a languages clip [check].
 - Ache, Dec 11 about 4:20 PM on the stable page, after 1.1.1: hosting works now, but "as soon as I load into the server
@@ -379,8 +415,8 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   posts; the reply to Ache in Requests. Loadouts and Multi-Slot passed QA's short run
   on 42.23.0-RC4 (07fd1381b1, where the Pre-Release now stands; one machine, solo, -nosteam), and their page files say
   42.23 RC: Yes, live. Also live and checked: five moving pictures on the stable page (img/*.gif) and the gallery's
-  three rebuilt book pages. `verify` still checks Loadouts against the old
-  `ZeDUI/workshop/addons/loadouts_description_1.0.bbcode` (Build's note).
+  three rebuilt book pages. Since ff63d2709 `verify` checks each
+  add-on's page against the one in its own folder.
 - Moving gallery pictures (Hermit, Dec 10): the nine are three on Steam, checked live, each with a text box in the bottom
   left (builder in `Screenshots/gallery_clicks/_combined`). Then 32 new ones, one for every tab and pop-up: shot, built
   and approved the same day ("They are good. Please upload them to the gallery. Only replace the non-bitchin' guide.
@@ -407,13 +443,14 @@ Dec 8 notes, kept for the record:
 - New page text went up Dec 8 on Hermit's "Yes" (from the Workshop page review doc; his files, 7ebecbd85): the
   stable page (Compatibility first, Add-ons and Bugs after the features, a Performance mode bullet), the Unstable page
   (what it has over stable, a Bugs section with the testers' thread, a ratings line) and Lua Console 93's page (a
-  plain-sentence edit). Page-only sends by Build: `send_page_stable.py` for stable, the new `send_page.py` for the
-  other two (9bab9f5e2). Checked on Steam's public record: the stable and Lua Console 93 pages match their files,
-  both public. Unstable is Unlisted, so Build checked it in the Steam app (Version 1.0.24, the ratings line).
-  Page-only sends leave Steam's "updated" date alone. The four add-on pages followed the same day on Hermit's "Yes,
-  send all 4.": Quick Loot, Multi-Slot and Loadouts gained a More add-ons row (Loadouts also a new first
-  paragraph and the four-line support block), and Dishes two wording fixes (Quick Loot 030bb49, Dishes 64e0570, Multi-Slot 64dc75d, Loadouts f9470f7, each in its own repository), sent
-  with `send_page.py` (ec4343476). Checked on Steam's public record: all four match their files and are public.
+  plain-sentence edit). Page-only sends by Build: `send_page_stable.py` for stable (now `send_page.py stable`), the
+  new `send_page.py` for the other two (9bab9f5e2). Checked on Steam's public record: the stable and Lua Console 93
+  pages match their files, both public. Unstable is Unlisted, so Build checked it in the Steam app (Version 1.0.24, the
+  ratings line). Page-only sends leave Steam's "updated" date alone. The four add-on pages followed the same day on
+  Hermit's "Yes, send all 4.": Quick Loot, Multi-Slot and Loadouts gained a More add-ons row (Loadouts also a new first
+  paragraph and the four-line support block), and Dishes two wording fixes (Quick Loot 030bb49, Dishes 64e0570,
+  Multi-Slot 64dc75d, Loadouts f9470f7, each in its own repository), sent with `send_page.py` (ec4343476). Checked on
+  Steam's public record: all four match their files and are public.
 - 291 (readable key words in the hint strip), 295a (admin map switches kept) and 295c (Escape shuts a menu only) are
   fixed on `punch-nov30` (1238e0456), on main since 760c5bcb7 (Dec 8). 295b is by design
   (Survey's printed grid). 279, 280, 285, 286 and 287 are relabeled DONE in the punch list (Build, Dec 8).
@@ -639,10 +676,11 @@ replaced it on Dec 1 (above).
   `zq_strip_dug` and their reports): 2 wrecked cars, 31 bodies, 4 animals, the hutch, blood, 291 items on the ground
   and 249 dug squares. The grandstands and the map's plants stay. Hermit looked and the strip is clear, so the save
   backup from before the clearing is deleted.
-- Done Dec 1, Hermit's go: a version is numbers and dots only, never "1.0.1 Unstable 3" (DEVELOPING.md, "The Unstable
-  item"). Both titles now carry it: 3848838351 "ZeD-GUI [STABLE] [v1.0]" and 3824968485 "ZeD-GUI [UNSTABLE]
-  [v1.0.13]", a title-only update with `retitle.py` (45ba5f1e4); SteamCMD said Success and `release_1_0.py verify` reads
-  all four items Public and right with the new titles. `send_unstable.py` now takes the version and builds the title.
+- Done Dec 1, Hermit's go: a version is numbers and dots only, never "1.0.1 Unstable 3" (DEVELOPING.md, "How a build
+  goes to the Workshop"). Both titles now carry it: 3848838351 "ZeD-GUI [STABLE] [v1.0]" and 3824968485 "ZeD-GUI
+  [UNSTABLE] [v1.0.13]", a title-only update with `retitle.py` (45ba5f1e4; gone since Dec 22); SteamCMD said Success and
+  `release_1_0.py verify` reads all four items Public and right with the new titles. `send_unstable.py` now takes the
+  version and builds the title.
 
 ## What went up in 1.0
 
@@ -655,8 +693,9 @@ replaced it on Dec 1 (above).
 - Loadouts' page, 4 pictures and Bug reports thread from the ZeD-Loadouts repository's `workshop/`; Multi-Slot's page
   from the ZeD-MultiSlot repository's `workshop/description.bbcode`.
 - The last release test before it: 16/16 at 4K and at 1280x800 on Nov 30 (de570a3d8).
-- How it went up: `ZeDUI/tools/release/RELEASE_1_0_MAP.md` and `release_1_0.py`. A rehearsal ZeD-GUI item was made
-  and deleted on Hermit's word; the ZeD-GUI item that shipped was uploaded fresh on release day.
+- How it went up: RELEASE_1_0_MAP.md in `ZeDUI/tools/release/` at tag `v1.1.7` (gone from main since Dec 22) and
+  `release_1_0.py`. A rehearsal ZeD-GUI item was made and deleted on Hermit's word; the ZeD-GUI item that shipped was
+  uploaded fresh on release day.
 
 Notes:
 - Not a release item: branch `feat/heap-probe`, QA's memory probe (two QA-only files in `ZeDUI/tools/qa`, nothing
