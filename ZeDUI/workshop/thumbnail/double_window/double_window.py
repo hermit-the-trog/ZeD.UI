@@ -10,7 +10,8 @@ The Unstable item's cover is the light one with UNSTABLE where the slogan is, in
 Usage: python west_point_map.py <folder>, once (it reads the game's own map files and writes west_point_map.pkl there)
        python double_window.py <folder> [light or dark] [unstable] (it reads that and tab_icons.txt, and writes the loop
        and two stills there, named double_window_light_..., _dark_... or _light_unstable_...; light if left out. The light
-       one comes at 200 px too, for the link on the Dishes page: img/zedgui.gif and .png)"""
+       one comes at 200 px too, for the link on the Dishes page: img/zedgui.gif and .png, and at 256 px for the
+       game's Mods screen: 42/poster.png and the one in ZeDUI/picks_mod)"""
 import sys, os, random, pickle
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -338,7 +339,8 @@ def loop(p, idx, pal):                      # each picture after the first holds
     print(os.path.basename(p), sum(t for _, t in seq), "ms", os.path.getsize(p), "bytes")
 
 loop(p, idx, pal)
-if NAME == "double_window_light":
+if NAME == "double_window_light":             # the game draws the Mods screen's picture at 96 to 224 px and smooths little: a bigger file comes out rough
+    full.resize((256, 256), Image.LANCZOS).save(os.path.join(OUT, NAME + "_256.png"), optimize=True)
     small = [f.resize((200, 200), Image.LANCZOS) for f, _ in seq]; small[0].save(os.path.join(OUT, NAME + "_200.png")); mix = Image.new("RGB", (1200, 200))
     for k, i in enumerate((0, 8, 13, 18, 24, 25)): mix.paste(small[i], (k * 200, 0))
     pal = mix.quantize(255, kmeans=1, dither=Image.Dither.NONE); loop(os.path.join(OUT, NAME + "_200.gif"), [np.asarray(f.quantize(palette=pal, dither=Image.Dither.NONE)) for f in small], pal)

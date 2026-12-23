@@ -143,7 +143,10 @@ how to run it; none is needed to run the mod, only to change its pictures.
   the vehicle drawings.
 - `release/make_shots.py` draws the Workshop gallery cards from captures;
   `ZeDUI/workshop/thumbnail/double_window/double_window.py` draws the covers of both
-  items (`release_1_0.py` names the two files; every build takes its cover along).
+  items (`release_1_0.py` names the two files; every build takes its cover along) and
+  the picture on the game's Mods screen (`double_window_light_256.png`, copied to
+  `42/poster.png` and `ZeDUI/picks_mod/ZeD_Picks/42/poster.png` for the builds after
+  1.1.8 and 1.2.4).
 
 ## How a build goes to the Workshop
 
