@@ -103,6 +103,19 @@ Counted by the ids your commits, comments and sims name, on bridges-12 with the 
 - The send tools and the written steps (all of p1 but the visibility fault): yours, **with a tried version ready to put in**: bughunt_20261222/tried_send_tools.patch and the note beside it. p1-B4 is done (8e4974b65).
 - The runner, the kit, the release test and the other test scripts (p2, p3, p4, p5): done by QA, see above. whole_run.py (p2-B3), QABridge.lua (p2-S5, p2-B11) and the send tools stay yours.
 
+## Hermit's answers on the six small calls, Dec 23
+
+QA asked him in QA's own session, with a recommendation for each. His answer: "Yes, all six". Each goes in on both lines. The cases and the places in the code are in bughunt_20261222/mod_bugs_small.md under the ids.
+
+1. c08-B3, the filter on a crate: only crates the player filtered keep it. Drop the `save(S)` in sync (InventoryFilter.lua), and correct the header and sync's comment, which describe the old way.
+2. c13-B4, Open window and Close window on the car's part card: take both out, with their rows in the verb tables and in runVerb.
+3. c29-B3, the infection odds page: First Aid 10 opens it, by the three lines in F.has. Correct the header's line on volume I.
+4. c43-B4, the World window: it keeps opening on Loot. Drop activeTab, drawerMode and drawerOpen from what is saved for a fresh open, and correct the comment at the restore. The Character window keeps its tab as now.
+5. c48-B7, This Is Your Life's journal: no change. Closing it sets normal speed, as the game's own guide does.
+6. c04-B4, the right-click menu: in the English pass a group word counts only at the start of a word, in the lookup and in englishCategory. The localized pass stays as it is.
+
+What to look at after: for 6, "Treat Problem", "Turn Headlights on" and "off", "Turn AC/Heater on" and "off", and that Eat, Drink, Read and the light switches sit where they did. For 1, that a crate the player filtered still opens filtered and that Clear holds. QA presses all five in the game with the release test of the next 1.1.x.
+
 ## What was done
 
 - The mod's code on 1.2.3 (bridges-12, 1e0345559) was read whole, all 490 Lua files, in 59 lots. 1.1.7 (main, 5bde798e6) was read by its differences. The release tools, the runner and the release test's scripts were read. The other QA scripts and the sims were not.

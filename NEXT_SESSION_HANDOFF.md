@@ -13,13 +13,16 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   that: 1.1.5 and 1.2 (Dec 17), 1.2.1 (Dec 17), 1.1.6 and 1.2.2 (Dec 21), 1.1.7 and 1.2.3 (Dec 22 08:36). QA's verdicts
   on the newest two are `ZeDUI/qa/CHECK_release_1_1_8_20261222.md` and `CHECK_release_1_2_4_20261222.md`; the rest is in
   STATE.md.
-- **Nothing is frozen and nothing waits to go up** (Dec 23, 06:51). 1.1.8 has punches 324 to 334 but for 330; 1.2.4 has
-  324 to 336. For the 1.1.x after 1.1.8, main has 335 to 342; for the 1.2.x after 1.2.4, bridges-12 has 337 to 342 and
-  the mend of tab-1 (in QA's verdict on 1.2.4). 340 is the one fault known to be new in the two live builds: a mod's key
-  changed in Options and not applied goes back without a question. 341 and 342 mend older ones, among them the
-  controller's cross on the map with the mouse alone; none needs a hotfix. Left to do for this pair: Build posts each
-  change note's short version under its page (`comment_1.1.8.txt`, and `comment_unstable_1.2.4.txt` on bridges-12),
-  which waits for Hermit's Allow in the Steam app. See STATE.md, "Stable 1.1.8 and Unstable 1.2.4, Dec 22".
+- **Stable 1.1.9 and Unstable 1.2.5 are being made ready** (Dec 23, 09:30; Hermit that morning: "Yes, get them ready").
+  Build reviews the code, writes the change notes and hands both builds to QA for the release test. Nothing is frozen
+  yet, and nothing goes up until Hermit says so. 1.1.8 has punches 324 to 334 but for 330; 1.2.4 has 324 to 336. For
+  1.1.9, main has 335 to 342 so far; for 1.2.5, bridges-12 has 337 to 342 and the mend of tab-1 (in QA's verdict on
+  1.2.4). Build made 343 and 344 for both that morning. 340 is the one fault known to be new in both live builds: a
+  mod's key changed in Options and not applied goes back without a question. 1.1.8 alone has one more, which 336 mends:
+  on a slow PC a part of the car's picture can stay missing. 341 and 342 mend older ones, among them the controller's
+  cross on the map with the mouse alone; none needs a hotfix. The last step for 1.1.8 and 1.2.4 is done: Build posted
+  each change note's short version under its page on Dec 23 (`comment_1.1.8.txt`, and `comment_unstable_1.2.4.txt` on
+  bridges-12). See STATE.md, "Stable 1.1.8 and Unstable 1.2.4, Dec 22".
 - **Stable 1.1.4** (Dec 14 11:04, on Hermit's own go; tag `v1.1.4` on 4fe7cf873, note
   `ZeDUI/workshop/changenote_1.1.4.txt`): bug fixes only, punches 316 to 320.
 - **Stable 1.1.3** (Dec 11 19:57, on Hermit's own go; tag `v1.1.3` on b905ac026, note
@@ -91,9 +94,9 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   small faults more, five of them the controller's (punch 338), Escape in a running game, which leaves Options and
   Sandbox options without asking (punches 339 and 342), a mod's changed key in Options (punch 340) and the six of QA's
   last part (punch 341; `after_both_went_out.md` in the same folder). What is left is small and listed in Build's answer
-  (`ZeDUI/qa/bughunt_20261222/build_answer.md`), and six small calls wait for Hermit (STATE.md, "Next"). For stable, the
-  small faults, the wording ones and the controller's Up in Skills and Equipment are on main since Dec 22 at 22:20, for
-  the 1.1.x after 1.1.8.
+  (`ZeDUI/qa/bughunt_20261222/build_answer.md`). Hermit said yes to QA's six small calls on Dec 23, and Build made the
+  five changes among them that morning (punch 343; STATE.md, "Next"). For stable, the small faults, the wording ones and
+  the controller's Up in Skills and Equipment are on main since Dec 22 at 22:20, for 1.1.9.
 - The new Workshop covers, "Double Window" (Hermit, Dec 22), are on Steam: light windows on stable since 1.1.8 and in
   the small copy on the Dishes page, the same with UNSTABLE in white on a red strip on Unstable since 1.2.4. The send
   tools on both lines carry them. The game's Mods screen gets the light one in the builds after these (Hermit, Dec 22);
@@ -110,8 +113,8 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 - Testers report in the pinned "QA, Tester, and Bug reports" thread on the Unstable item, not as contributors
   (https://steamcommunity.com/workshop/filedetails/discussion/3824968485/574930338697167281/).
 - After 1.1.8 and 1.2.4 the builds go on in pairs, a 1.1.x for stable and a 1.2.x for Unstable. Uploads go only on
-  Hermit's own go, after QA's one final test on the frozen code (no fix-retest loops). Main's commits since 1.1.8 have
-  run in the game only as bridges-12 has them, so the next 1.1.x needs that test on its own commit; STATE.md, "Next",
+  Hermit's own go, after QA's one final test on the frozen code (no fix-retest loops). QA has tested main's commits
+  since 1.1.8 in the game only as bridges-12 has them, so 1.1.9 needs that test on its own commit; STATE.md, "Next",
   says what it has to press.
 - When Hermit edits a page on Steam, copy his text into the page file (stable: `description_1.0_v4.bbcode`) so
   `release_1_0.py verify` keeps matching. The stable page is close to the 7,940-byte limit the tools allow.
@@ -142,9 +145,11 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 - Approve pages, change notes and the corkboard; give the go for every upload.
 - Set required items on Steam (Add/Remove Required Items; the dialog doesn't open for Claude's clicks), and press
   Upload in the game's Workshop window for a new item (Claude's mouse doesn't reach the game).
-- Allow the Steam app for Build, which then posts the two short change notes, and answer QA's six small calls of Dec 23
-  (STATE.md, "Next"). QA also asks him to start the game once with the RDO mod still off: the live version then sets
-  that mod's ten settings right, which had run together in his settings file.
+- Allow the Steam app at the computer when a session has to post there, as with the short change notes after each send.
+  It takes two or three taps, for the app and for control of the full screen, and the card closes after about five
+  minutes.
+- Start the game once with the RDO mod still off (QA asked on Dec 23): the live version then sets that mod's ten
+  settings right, which had run together in his settings file.
 - Answer the open calls in `ZeDUI/RELEASE_1.0_READINESS.md` part 4.
 
 Decided: `SUCCESSORS` stays empty for 1.0 (Hermit, Nov 30). Under LICENSE section 5, an abandoned project with no one
