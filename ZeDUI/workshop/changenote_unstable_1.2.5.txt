@@ -1,0 +1,17 @@
+1.2.5: Escape asks before your changes in Options are lost. Small fixes for the lists, the map and the controller.
+
+- Options and Sandbox options in a running game: Escape, or Start on a controller, dropped changes you had not applied. It asks first now.
+- Options: in 1.2.4 a key you changed for a mod, the Nearby loot key too, was put back without a question when you left without Apply. It asks now.
+- Filter: it stays only on the crates you filtered. It was handed on to every crate shown beside them and came back after Clear.
+- Right-click menu: Treat Problem on a crop and the Create rows on food no longer stand among Eat, Drink and Read.
+- Map: with the mouse alone, the unfolded map and paper maps showed the controller's cross in the middle. A mark you had picked was shown there and not at the pointer, and Draw On The Map's eraser rubbed there too. That is fixed.
+- Character and World windows: one you made very narrow came back wider each time you opened it. It keeps its width now.
+- Cars: Open window and Close window are gone from a window's card. They were always gray.
+- Survival guide: the infection odds page is open from First Aid 10 on. By then no First Aid book can be read any more.
+- Controller, Craft tab: the Station list opens with the highlight in it. Up on a long craft card goes row by row. The highlight stays in place when X pins a recipe. A full oven's list scrolls to its end.
+- The Shortcut: with the moodles at the bottom of the screen, its bar stands above them. It was under them.
+- Tabs: when another mod opens a tab that is scrolled out of sight, the tab opens. It could stay shut.
+- Servers: on a small screen the typing boxes for tickets, rules and news show their last line whole. Role names in the Admin tab are easy to read in the Light theme.
+- The Mods screen shows ZeD-GUI's new cover.
+
+Everything in 1.2 is below in the earlier change notes: the ten biggest Build 42 collections, run in the game with ZeD-GUI.
