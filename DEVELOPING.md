@@ -3,8 +3,8 @@
 One page for whoever maintains this next. It says what the project needs, where the
 parts are, how to check a change in the game and how a build goes to the Workshop.
 It was written on October 28, 2026 against Build 42.22 and brought up to date on
-November 30, 2026, before version 1.0; the game moves, so check dates on anything
-that looks stale.
+December 22, 2026, after 1.1.8 and 1.2.4; the game moves, so check dates on
+anything that looks stale.
 
 ## What the project is
 
@@ -17,10 +17,10 @@ documents, tools, tests and the Workshop texts. The Workshop upload ships only
 
 Layout, from the root:
 
-- `42/media/lua/client/ZeD/` is the mod: about 260 files, one per window, tab, HUD
-  part or screen, with `Overrides/` holding the hooks into the game's own screens,
-  `ModSupport/` one file per supported mod and `ZeD_*` the ZeD surfaces.
-  `shared/ZeD/` holds the tokens and icon tables. `QABridge.lua` is the test
+- `42/media/lua/client/ZeD/` is the mod: about 380 files (460 on the 1.2 line), one
+  per window, tab, HUD part or screen, with `Overrides/` holding the hooks into the
+  game's own screens, `ModSupport/` one file per supported mod and `ZeD_*` the ZeD
+  surfaces. `shared/ZeD/` holds the tokens and icon tables. `QABridge.lua` is the test
   bridge (below) and is left out of uploads.
 - `42/media/textures/ZeD/` is the pixel art, `42/media/fonts/` the baked fonts.
 - `ZeDUI/tools/` are the kits that make the art and fonts, run the tests and stage
@@ -179,9 +179,10 @@ below; `py ZeDUI/tools/release/release_test.py` tries them without Steam.
    quote. On Hermit's own go, with the game and the Steam app closed, `--go` sends it.
    One Steam shutdown does for both items.
 5. After a good send the tool takes the staged copy away, waits until Steam shows the
-   new version, and prints the line that tags the commit. Push the tag, and set
-   `42/mod.info`'s `modversion=` to the next number. Then post the comment version under
-   the item's page in the Steam app, as it stands (Hermit, Dec 22 2026).
+   new version, and prints the line that tags the commit. Push the tag. `modversion=` in
+   the repository's `42/mod.info` stays at the next big version (1.2 now), because step
+   3 stamps the copy that goes up. Then post the comment version under the item's page
+   in the Steam app, as it stands (Hermit, Dec 22 2026).
 
 The page on Steam stays as it is, only its Version row says the new version: Hermit
 edits the pages on Steam himself (Dec 17 2026). To change a page, change the saved one
@@ -215,8 +216,8 @@ RELEASE_1_0_MAP.md and RELEASE_CHECKLIST.md at tag `v1.1.7`.
 - Push at the end of every session. Tag every build. Keep a dated copy of the
   things outside the repository (the Workshop item folder, the QA save, the font
   TTFs) somewhere that is not the working drive.
-- Change `42/mod.info` before every upload (name, description, author, url,
-  versionMin) and keep `modversion` in step with the tag.
+- Look over `42/mod.info` before every upload (name, description, author, versionMin).
+  Staging stamps `modversion` and `url` into the copy that goes up.
 - Never upload without the maintainer's sign-off.
 - Test at real play scale. A bug that does not show at 4K fullscreen may still show
   in a small window, and the other way round; run both before every upload.
