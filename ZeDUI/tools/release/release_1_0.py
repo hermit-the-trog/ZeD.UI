@@ -220,10 +220,11 @@ def vdf(name, key, rows):
 
 
 def sent_ok(code, out):
-    """'Success.' on a line of its own, and no line that begins with ERROR. (The word alone proves nothing: every run
-    says 'loaded successfully', the two of Dec 1 2026 that ended in 'ERROR! Failed to update workshop item' too.)"""
-    head = r"(?m)^\s*(?:\[[^\]]*\]\s*)?"
-    return code == 0 and re.search(head + r"Success\.\s*$", out) is not None and re.search(head + r"ERROR", out) is None
+    """'Success.' at the head of a line or right after a step's three dots ('Committing update...Success.Unloading Steam
+    API...OK', Dec 22 2026), and no ERROR at either place. (The word alone proves nothing: every run says 'loaded
+    successfully', the two of Dec 1 2026 that ended in 'ERROR! Failed to update workshop item' too.)"""
+    head = r"(?m)(?:^\s*(?:\[[^\]]*\]\s*)?|\.\.\.\s*)"
+    return code == 0 and re.search(head + r"Success\.", out) is not None and re.search(head + r"ERROR", out) is None
 
 
 def run_steamcmd(item_file, go):

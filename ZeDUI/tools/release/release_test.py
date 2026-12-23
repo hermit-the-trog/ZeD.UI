@@ -207,6 +207,16 @@ class Tools(unittest.TestCase):
                 for k, it in R.ITEM.items():
                     self.assertNotIn(it["id"], code, name)
 
+    def test_steamcmd_says(self):
+        """As SteamCMD wrote it: the word on a line of its own, or run on after its step (Dec 22 2026)."""
+        for out in ("Uploading content...\nCommitting update...\nSuccess.\n", "  Committing update...Success.Unloading Steam API...OK\n",
+                    "[2026-12-22 19:41:05] Success.\n"):
+            self.assertTrue(R.sent_ok(0, out), out)
+        for out in ("Loading Steam API...OK\nUpdate complete, loaded successfully\n", "Committing update...ERROR! Failed to update workshop item (Failure).\nSuccess.\n",
+                    "ERROR! Failed to update workshop item (Failure).\n", ""):
+            self.assertFalse(R.sent_ok(0, out), out)
+        self.assertFalse(R.sent_ok(5, "Success.\n"))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)
