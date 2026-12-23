@@ -6,7 +6,7 @@
 - Load game: Enter no longer says yes to deleting a save.
 - See-through: it works in Light and High contrast too, and the HUD has its own setting.
 - Tickets, letters and interrupted notebooks keep what you typed. Options ask before you lose changes.
-- Item lists: while nothing in them changes, they draw in about half the time.
+- Item lists: while you leave them alone, they draw faster than in 1.2.3.
 - Updated for the newest Last Ones Standing, The Shortcut, You Are Here, A-Life and Lifestyle: Hobbies.
 
 Full change notes: https://steamcommunity.com/sharedfiles/filedetails/changelog/3824968485
