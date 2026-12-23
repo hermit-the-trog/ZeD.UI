@@ -18,4 +18,4 @@
 - ZeD setup: loading a setup brings your Nearby loot key back too.
 - Updated for the newest versions of Last Ones Standing, The Shortcut, You Are Here, A-Life and Lifestyle: Hobbies.
 
-Everything in 1.2 is below in the earlier change notes: the ten biggest Build 42 collections run whole in the game, every mod on at once but those ZeD-GUI replaces.
+Everything in 1.2 is below in the earlier change notes: the ten biggest Build 42 collections, run in the game with ZeD-GUI.
