@@ -294,7 +294,8 @@ function K.onFillInventory(pn, context, raw)
     if not ok or type(items) ~= "table" or #items == 0 then return end
     local opt = context:addOption(ZeD.tr(K.allMine(p, items) and "UI_ZeD_Mark_Remove" or "UI_ZeD_Mark_Add"), p,
         function() K.toggle(p, items) end)
-    if opt then opt.zedPx = "flag" end
+    -- (its group by name: Mark and Unmark stand in one place, in every language)
+    if opt then opt.zedPx, opt.zedCategory = "flag", "INFO" end
 end
 
 if ZeD.PxIcon and ZeD.PxIcon.addWarm then pcall(ZeD.PxIcon.addWarm, { "flag", "sparkle" }) end
