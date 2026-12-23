@@ -15,7 +15,8 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 - **Next to go up: stable 1.1.8 and Unstable 1.2.4** (Dec 22). Hermit's go is given: as soon as the tests pass
   (62c1bf7ca on main, 063a8a02c on bridges-12). Both lines are frozen for QA's release test (b25d97a14 and 51fed92e4);
   stable's is running, 1.2's comes after. Punches 324 to 334 are in both, but for 330, which is 1.2's; 335 and 336 are
-  in 1.2.4. The new covers go up with them. See STATE.md, "Waiting for the next send".
+  in 1.2.4. The new covers go up with them, and Hermit posts each change note under its page (`comment_1.1.8.txt`, and
+  `comment_unstable_1.2.4.txt` on bridges-12). See STATE.md, "Waiting for the next send".
 - **Stable 1.1.4** (Dec 14 11:04, on Hermit's own go; tag `v1.1.4` on 4fe7cf873, note
   `ZeDUI/workshop/changenote_1.1.4.txt`): bug fixes only, punches 316 to 320.
 - **Stable 1.1.3** (Dec 11 19:57, on Hermit's own go; tag `v1.1.3` on b905ac026, note
@@ -83,8 +84,8 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   in Skills and Equipment wait on the local branch `after-1.1.8` for the 1.1.x after 1.1.8.
 - The new Workshop covers, "Double Window", go up with 1.1.8 and 1.2.4 (Hermit, Dec 22): light windows on stable, the
   same with UNSTABLE in white on a red strip on Unstable. The send tools on both lines carry them. After the sends: look
-  at both on Steam, then change the small copy the Dishes page shows. STATE.md, "Next", has the steps, and the one open
-  question, the pictures on the game's Mods screen.
+  at both on Steam, then change the small copy the Dishes page shows. The game's Mods screen gets the light one in the
+  builds after these (Hermit, Dec 22); it is on `after-1.1.8` and `after-1.2.4`. STATE.md, "Next", has the steps.
 - The joke lines in the Chinese About page stay as they are (Hermit, Dec 11).
 - Unstable is public (Hermit, Dec 17: "Keep it public"). Every send tool sends it as Public since Dec 22 (5b52ccc68).
 - Workshop page fixes (Dec 10) are live and checked: four page texts, both collections (Supported Mods 52 items,

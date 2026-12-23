@@ -100,8 +100,11 @@ on main, 063a8a02c on `bridges-12`). Both lines are frozen for QA's release test
 is running; 1.2 at 51fed92e4, and its test comes after. Known to fail and not new: rt_windows on stable (the
 controller's Up in Skills and Equipment, mended in 1.2.4 and on `after-1.1.8`) and rt_hud's fade lines in a run without
 -debug. What came after the freeze on either line is tools, tests, pages and pictures, no file of the mod. The change
-notes are written (`changenote_1.1.8.txt`; `changenote_unstable_1.2.4.txt` on `bridges-12`) and the new covers go up
-with them (under Next).
+notes are written (`changenote_1.1.8.txt`; `changenote_unstable_1.2.4.txt` on `bridges-12`). Read line by line against
+the frozen code that evening, five of their lines said more than the builds do, and they are mended (4ebd70091,
+1f59be953): stable's named three mods that only 1.2 supports. Each note has a version that fits a Steam comment, 1,000
+characters at most (Hermit, Dec 22), which Hermit posts under its page once the build is up: `comment_1.1.8.txt` and
+`comment_unstable_1.2.4.txt`, beside the notes. The new covers go up with the builds (under Next).
 
 The simulations pass. Seen in the game before the test: 324 to 327 and the main menu's part of 328; on the 1.2 line also
 329's map and car pictures, and 330. QA tried the five fixes of 333 in the game before Build put them in. The rest has
@@ -122,16 +125,19 @@ Both builds have 324 to 334, but for 330, which is 1.2's alone; 335 and 336 are 
 - 329: the first map of a game and the first look at a car no longer stop the game for a moment; those frames took 261
   and 165 ms (Hermit, Dec 22: "Catch drops over 30 frames. Smooth them out"). The map is made while the game loads, a
   car's pictures come in one by one.
-- 330, 1.2 only: a window on which nothing changes plays back its last drawing, at a third of the cost.
+- 330, 1.2 only: a window on which nothing changes plays back its last drawing. The item lists at rest take about half
+  the time they took in 1.2.3 (1.8 to 1.1 ms a redraw in one of QA's runs, 1.2 to 0.5 in another) and a third of what
+  they take with nothing kept.
 - 331 and 332: QA's bug hunt of Dec 22 read the whole mod and the release tools, and 555 findings stood after a second
-  look. Build's fixes are in, area by area, and so are the December versions of Last Ones Standing, The Shortcut, You
-  Are Here, A-Life and Lifestyle. 32 font files that nothing loads are gone, 2 MB less for each player to download
-  (0f0dcaa64). QA has read the fixes up to 2998b1540 and 67ad9a8d3, and they hold. Start at
-  `ZeDUI/qa/CHECK_bughunt_20261222.md`; Build's answer, with what is left, is
+  look. Build's fixes are in, area by area, and so are the December versions of You Are Here and Lifestyle and, on 1.2,
+  which alone supports them, of Last Ones Standing, The Shortcut and A-Life. 32 font files that nothing loads are gone,
+  2 MB less for each player to download (0f0dcaa64). QA has read the fixes up to 2998b1540 and 67ad9a8d3, and they hold.
+  Start at `ZeDUI/qa/CHECK_bughunt_20261222.md`; Build's answer, with what is left, is
   `ZeDUI/qa/bughunt_20261222/build_answer.md`.
 - 333: the five faults that were open, N14 to N18 (2998b1540 on main, 67ad9a8d3 on `bridges-12`). Two were serious and
-  in 1.1.7: when ZeD saved a setting of its own, the settings of every mod that was off were lost (they come back if
-  they are still in the game's file), and New game could start a world without the player's mods.
+  in 1.1.7: when ZeD saved a setting of its own, the settings of every mod that was off were lost (they are kept now;
+  lost ones may come back for a mod that has stayed off since), and New game could start a world without the player's
+  mods.
 - 334: what QA's read of the fixes turned up, on both lines.
 - 335 and 336: 18 small faults, 12 in the words, the lists at rest, the controller's Up in Skills and Equipment and two
   small ones, on the map and on the car's pictures. All but the lists at rest wait for stable's 1.1.x after 1.1.8 on the
@@ -367,10 +373,13 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   `double_window_light_200.gif` and `double_window_light_200.png` over `img/zedgui.gif` and `img/zedgui.png` on main and
   mend their two lines in `img/README.md`: the Dishes page shows that small copy of ZeD-GUI's cover, straight from
   GitHub.
-- The Mods screen still shows the old pictures: the 1993 eagle for ZeD-GUI (`42/poster.png`) and the beta cover, with
-  the word BETA on caution tape, for ZeD-GUI: Picks (`ZeDUI/picks_mod/ZeD_Picks/42/poster.png`). They are files of the
-  mod, so they stay as they are in 1.1.8 and 1.2.4, which QA is testing. Hermit was asked on Dec 22 whether the new
-  cover goes there too, in the builds after these.
+- The game's Mods screen gets the new cover too, for ZeD-GUI and for ZeD-GUI: Picks (Hermit's yes, Dec 22), in the
+  builds after 1.1.8 and 1.2.4. It is the light cover at 256 px (`double_window_light_256.png`, a71507254 on main,
+  04e9cbc86 on `bridges-12`), one picture for both mods and both versions, in `42/poster.png` and
+  `ZeDUI/picks_mod/ZeD_Picks/42/poster.png` on the local branches `after-1.1.8` (fbf860387) and `after-1.2.4`
+  (90ca5e62b). Until those builds the screen shows the 1993 eagle and, for Picks, the beta cover with the word BETA on
+  caution tape. Not seen in the game yet: punch 337 asks QA to look at both mods on both Mods screens. Both branches
+  have the new covers and send tools since 20:24 (Build merged main and `bridges-12` into them).
 - The covers of the add-ons and of the three collections are drawn in the 1993 cover's frame (the flag, the menu bar,
   the gray window). They stay as they are.
 - 1.2, "ZeD-GUI 1.2: Built for the biggest collections!" (Hermit, Dec 10): support every mod in the top Build 42
