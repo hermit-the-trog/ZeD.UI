@@ -96,6 +96,17 @@ class Tools(unittest.TestCase):
         self.assertIn("[UNSTABLE] [v1.2.4]", f)
         self.assertEqual(self.sent, [False])
 
+    def test_the_covers(self):
+        """Each of the two goes up with a cover of its own: in this checkout, square, moving, inside Steam's 1 MB."""
+        self.assertNotEqual(STABLE["gif"], UNSTABLE["gif"])
+        for it in (STABLE, UNSTABLE):
+            with open(it["gif"], "rb") as f:
+                b = f.read()
+            self.assertEqual((b[:6], b[6:8], b"NETSCAPE2.0" in b, len(b) < 1000000), (b"GIF89a", b[8:10], True, True), it["gif"])
+        self.stage()
+        self.build()
+        self.assertIn('"previewfile"\t\t"%s"' % R.fwd(UNSTABLE["gif"]), self.item_file("unstable_build"))
+
     def test_a_live_page_with_a_double_quote(self):
         self.stage()
         self.steam = answer(page=PAGE.replace("Hermit's own line.", 'Hermit\'s "own" line.'))
@@ -206,6 +217,16 @@ class Tools(unittest.TestCase):
                     code = f.read().split('"""', 2)[-1]
                 for k, it in R.ITEM.items():
                     self.assertNotIn(it["id"], code, name)
+
+    def test_steamcmd_says(self):
+        """As SteamCMD wrote it: the word on a line of its own, or run on after its step (Dec 22 2026)."""
+        for out in ("Uploading content...\nCommitting update...\nSuccess.\n", "  Committing update...Success.Unloading Steam API...OK\n",
+                    "[2026-12-22 19:41:05] Success.\n"):
+            self.assertTrue(R.sent_ok(0, out), out)
+        for out in ("Loading Steam API...OK\nUpdate complete, loaded successfully\n", "Committing update...ERROR! Failed to update workshop item (Failure).\nSuccess.\n",
+                    "ERROR! Failed to update workshop item (Failure).\n", ""):
+            self.assertFalse(R.sent_ok(0, out), out)
+        self.assertFalse(R.sent_ok(5, "Success.\n"))
 
 
 if __name__ == "__main__":

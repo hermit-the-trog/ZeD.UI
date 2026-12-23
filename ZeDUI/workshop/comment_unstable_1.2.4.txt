@@ -1,0 +1,12 @@
+1.2.4: Other mods keep their settings, the first map opens without a stutter and many bugs are fixed.
+
+- Mod settings: when ZeD-GUI saved its settings, every mod that was off lost its own. They are kept now. Lost ones may come back if the mod has stayed off since.
+- New game: after a look at a server's settings, a world could start without your mods. It starts with them now.
+- Keyboard map: keys you set there are kept after a restart.
+- Load game: Enter no longer says yes to deleting a save.
+- See-through: it works in Light and High contrast too, and the HUD has its own setting.
+- Tickets, letters and interrupted notebooks keep what you typed. Options ask before you lose changes.
+- Item lists: while nothing in them changes, they draw in about half the time.
+- Updated for the newest Last Ones Standing, The Shortcut, You Are Here, A-Life and Lifestyle: Hobbies.
+
+Full change notes: https://steamcommunity.com/sharedfiles/filedetails/changelog/3824968485
