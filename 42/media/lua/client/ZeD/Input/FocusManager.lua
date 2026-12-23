@@ -420,6 +420,12 @@ local function _watchCueMouse()
     end
 end
 
+--- The controller is in use though no press reached a window (the stick on the map's cursor): the marks show.
+function Focus.padUsed(pn)
+    local s = _st[pn or 0]
+    if s then _showCues(s) end
+end
+
 --- True while player pn's focus mark shows (pn missing: player 1): the last
 --- pad press that reached a ZeD window is newer than the last use of the
 --- mouse. Players 2-4 have no mouse, so theirs always show.

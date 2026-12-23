@@ -671,7 +671,7 @@ run every command twice.
 | `t_sync` | `rows` (at most 20), `top`, `done`, `reset` | staff | `AnswerTickets` | 1 per 1 s | one `t_row` count to staff; `t_syncd` on `done` |
 | `t_gamediff` | `gone`, `ans` (at most 50 each) | staff | `AnswerTickets` | 1 per 1 s | `t_row` to staff |
 
-**General limit:** 10 commands in any 5 seconds, per username, counted before anything else runs. Past that, commands are
+**General limit:** 20 commands in any 5 seconds (10 until 1.1.8; a join alone can ask ten), per username, counted before anything else runs. Past that, commands are
 dropped with no reply and a counter ticks; a line goes to the `ZeD` log once per minute for a player over it. All limits
 live in memory, in a table keyed by username, using `getTimestampMs()` for short gaps as `forageServer` does, and they are
 in one `LIMITS` table in `ZeD_TicketProto.lua` so they can become server settings later. A restart clears them, and costs

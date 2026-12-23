@@ -218,12 +218,11 @@ end
 
 -- a rule's height: its words, no spare line, and those words before its box exists, or a row would jump as it scrolled in
 function P.fieldH(win, it, w, sh)
-    local T = ZeD.T
-    local lh = ZeD.TM:getFontHeight(T.fontF2)
+    local face, lh = D.fieldFace()
     local text = D.fieldOf(win, it.key) and D.fieldText(win, it.key) or (it.seed or "")
     if text ~= it.seen or it.seenW ~= w then
         it.seen, it.seenW = text, w
-        it.count = #D.wrap(text, T.fontF2, math.max(1, w - px(16)))
+        it.count = #D.wrap(text, face, math.max(1, w - px(16)))
     end
     local h = math.max(it.rows, it.count) * lh + px(8)
     if sh then h = math.min(h, math.max(lh + px(8), sh - px(2))) end

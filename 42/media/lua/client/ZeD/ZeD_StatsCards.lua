@@ -392,7 +392,7 @@ end
 function Y.weightPart(items, win, st, card)
     F.inset(items, nil, function()
         B.label(items, getText("IGUI_char_Weight"), tr("UI_ZeD_St_WeightRange", WEIGHT_MIN, WEIGHT_MAX))
-        F.field(items, "sweight", 1, tr("UI_ZeD_St_WeightRange", WEIGHT_MIN, WEIGHT_MAX), true, 3)
+        F.field(items, "sweight", 1, getText("IGUI_char_Weight"), true, 3)
         items[#items].seed = card.seed
     end)
 end

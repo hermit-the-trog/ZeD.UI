@@ -75,5 +75,33 @@ do  -- words-12: the rows' help fills its places in every language
             , tostring(a) .. " / " .. tostring(b))
     end
 end
+do  -- map-1 (punch 341): with the mouse alone the map's own cross is not live, though the unfolded map's focus stands on it
+    local s = src("MapsTab.lua")
+    local cues, win = false, { name = "w" }
+    local cross = { id = "map:canvas", isCanvasCursor = true }
+    local Fo = { getFocusedWindow = function() return win end, isFocused = function(w) return w == win end, getFocusedElement = function() return cross end,
+        liveElement = function() return cues and cross or nil end }
+    local el, id = run("local _focusOwner = function(w) return w end\n" .. fn(s, "local function _focusedEl(win)") .. fn(s, "local function _liveFocusId(win)")
+        .. "return _focusedEl, _liveFocusId", { ZeD = { Input = { Focus = Fo } } })
+    check("MAP the mouse alone: no cross", el(win) == nil and id(win) == nil)
+    cues = true
+    check("MAP the controller in use: the cross", el(win) == cross and id(win) == "map:canvas")
+end
+
+do  -- role-1 (punch 341): a role's name reads on a light window and on a dark one
+    local t = io.open((ROOT:gsub("client/ZeD/$", "shared/ZeD/")) .. "Tokens.lua", "rb"); local tk = t:read("*a"):gsub("\r\n", "\n"); t:close()
+    local Z = { T = {} }
+    local i = tk:find("local function lin(c)", 1, true); local k = tk:find("function ZeD.legible(", i, true)
+    local _, j = tk:find("\nend\n", k, true)
+    run(tk:sub(i, j), { ZeD = Z })
+    local F, roles = {}, { user = { r = 1, g = 1, b = 1 }, moderator = { r = 1, g = 0.65, b = 0 }, admin = { r = 1, g = 0, b = 0 } }
+    run("local _ink = {}\n" .. fn(src("ZeD_AdminCards.lua"), "function F.roleColor(name)"), { F = F, ZeD = Z, M = { role = function(k) return roles[k] and { color = roles[k] } end } })
+    for _, g in ipairs({ { r = 0.93, g = 0.93, b = 0.93 }, { r = 0.13, g = 0.13, b = 0.15 } }) do
+        Z.T.surf1 = g
+        for k in pairs(roles) do local c = F.roleColor(k); check("ROLE " .. k .. " reads", Z.contrast(c, g) >= 4.45, Z.contrast(c, g)) end
+    end
+    check("ROLE no such role", F.roleColor("none") == nil)
+end
+
 print("small_faults_sim: " .. n .. " checks, " .. bad .. " failed")
 os.exit(bad == 0 and 0 or 1)

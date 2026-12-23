@@ -48,6 +48,9 @@ local function place()
     local y0 = c:getScreenHeight() - p:getHeight() - 100
     if math.abs(p:getX() - x0) > 1 or math.abs(p:getY() - y0) > 1 then return end
     local y = hud:getY() - ZeD.T.px(12) - p:getHeight()
+    -- (the moodles stand there when they are set to the bottom: above their row. QA's short-1, Dec 22 2026)
+    local M = ZeD.Moodles
+    if M and M.place and M.place() == "bottom" then y = y - M.size() - ZeD.T.px(12) end
     if y >= p:getY() then return end
     p:setY(y)
     if p.controlWidget and p.controlWidget.updatePosition then p.controlWidget:updatePosition() end

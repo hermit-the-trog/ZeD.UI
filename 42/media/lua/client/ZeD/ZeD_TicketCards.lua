@@ -553,18 +553,29 @@ function D.useField(win, key)
     if inner and box:isVisible() then inner:focus() end
 end
 
+--- The face a field's box types in, and the height of its line. The box has no zoom (ZeD.Text.entryFont): on a small
+--- screen its smallest face is larger than the card's own words, and a field measured by those cut its last line.
+function D.fieldFace()
+    local X = ZeD.Text
+    local f = X and X.entryFont and X.entryFont()
+    local lh = f and X.realTM():getFontHeight(f)
+    if lh and lh > 0 then return f, lh end
+    return ZeD.T.fontF2, ZeD.TM:getFontHeight(ZeD.T.fontF2)
+end
+
 --- A field's height: its rows, and more for the words it holds, up to the card's view (sh): a field taller than the
 --- view could never show its box.
 function D.fieldH(win, it, w, sh)
-    local T = ZeD.T
-    local lh = ZeD.TM:getFontHeight(T.fontF2)
+    local face, lh = D.fieldFace()
     if it.one then return lh + px(2 * FIELD_PAD) end
     local text = D.fieldText(win, it.key)
     if text ~= it.seen then
         it.seen = text
-        it.count = #D.wrap(text, T.fontF2, math.max(1, w - px(2 * FIELD_PAD + 8)))
+        it.count = #D.wrap(text, face, math.max(1, w - px(2 * FIELD_PAD + 8)))
     end
-    local h = math.max(it.rows, (it.count or 0) + 1) * lh + px(2 * FIELD_PAD)
+    -- (its least height by the card's own font, as the card was laid out: an empty box stays whole in a small view)
+    local least = it.rows * ZeD.TM:getFontHeight(ZeD.T.fontF2)
+    local h = math.max(least, ((it.count or 0) + 1) * lh) + px(2 * FIELD_PAD)
     if sh then h = math.min(h, math.max(lh + px(2 * FIELD_PAD), sh - px(2))) end
     return h
 end
@@ -1003,7 +1014,9 @@ end
 function D.queueHelp(t, mode, page)
     if mode == "off" then return tr("UI_ZeD_Tk_HelpFallback") end
     if t.q.status == "Spam" then return tr(D.isAdmin() and "UI_ZeD_Tk_HelpSpamAdmin" or "UI_ZeD_Tk_HelpSpamMod") end
-    return tr("UI_ZeD_Tk_HelpQueue", page and page.n or 0)
+    local many = page and page.n or 0
+    if many == 1 then return tr("UI_ZeD_Tk_HelpQueueOne") end
+    return tr("UI_ZeD_Tk_HelpQueue", many)
 end
 
 -- the lines that say something is off with this server (frozen, no saves, the game's window holding more)

@@ -691,15 +691,15 @@ do
     check("a failed handler answers fail", errOf(f) == "fail" and got(f, "t_ack").rid == 3)
     check("and writes a line", logHas("handler failed | ") and logHas("t_mine: "))
 
-    -- the general limit: 10 commands in any 5 s, then silence, one line a minute
+    -- the general limit: 20 commands in any 5 s, then silence, one line a minute
     world()
     local g = player("flood")
     local answers = 0
-    for i = 1, 30 do
+    for i = 1, 40 do
         tk(g, "t_one", { id = 1 })
         answers = answers + #g.box
     end
-    check("ten answered, twenty dropped with no reply", answers == 10, answers)
+    check("twenty answered, twenty dropped with no reply", answers == 20, answers)
     check("one line for the flood", logCount("over the general limit") == 1)
     advance(5000)
     tk(g, "t_one", { id = 1 })

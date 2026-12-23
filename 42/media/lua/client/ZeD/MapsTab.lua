@@ -1257,10 +1257,8 @@ local function _previewMark(mp, toolId, x, y, c, alpha, text)
     if tex then mp.javaObject:DrawSymbol(tex, x, y, 20, 20, 0.0, s, false, false, c.r, c.g, c.b, alpha) end
 end
 
--- Read the currently-focused ring element if focus belongs to the owning
--- window. Returns nil when another window has focus, or when the ring isn't
--- initialized yet. Used to drive controller-only overlays without leaking
--- them into mouse play.
+-- The element the controller is on now: the window that holds the map has the focus and the controller is in use
+-- (Focus.liveElement); nil otherwise, so no mark lingers in mouse use or in an unfocused window.
 -- The map can live in the World drawer OR in the unfolded pop-out window;
 -- focus-dependent paint (cursor, toolbar cues) must read whichever of the
 -- two currently owns FocusManager focus.
@@ -1273,22 +1271,18 @@ local function _focusOwner(win)
     return nil
 end
 
+-- (the map's own cursor asks this too: the unfolded map starts on it, so with the mouse alone the cross stood in the
+-- middle of the map, a mark in hand was shown there and Draw On The Map's eraser rubbed there. QA's map-1, Dec 22 2026)
 local function _focusedEl(win)
     local Focus = ZeD and ZeD.Input and ZeD.Input.Focus
     local owner = _focusOwner(win)
-    if not Focus or not owner then return nil end
-    return Focus.getFocusedElement(owner)
+    if not (Focus and Focus.liveElement and owner) then return nil end
+    return Focus.liveElement(owner)
 end
 
--- The id of the element the controller's mark shows on now, for paint only: the
--- window that holds the map has the focus and the controller is in use
--- (Focus.liveElement); nil otherwise, so no mark lingers in mouse use or in an
--- unfocused window. (The map's own cursor keeps reading _focusedEl.)
+-- its id, for paint
 local function _liveFocusId(win)
-    local Focus = ZeD and ZeD.Input and ZeD.Input.Focus
-    local owner = _focusOwner(win)
-    if not (Focus and Focus.liveElement and owner) then return nil end
-    local el = Focus.liveElement(owner)
+    local el = _focusedEl(win)
     return el and el.id or nil
 end
 
@@ -2759,6 +2753,7 @@ local function _mapPadPlayer(pn, now, dt)
     local sy = getControllerAxisValue(cid, 1) or 0
     local mag = math.sqrt(sx * sx + sy * sy)
     if mag > MAP_GP_STICK_DEAD then
+        Focus.padUsed(pn)   -- (the stick is no press: without this the mouse's last move kept the cross away while it moved)
         local k = ((math.min(1, mag) - MAP_GP_STICK_DEAD) / (1 - MAP_GP_STICK_DEAD))
         local speed = ZeD.T.px(MAP_GP_STICK_PX_S) * k * k * dt / mag
         ZeD.MapsTab.gpMoveCursor(win, sx * speed, sy * speed)
