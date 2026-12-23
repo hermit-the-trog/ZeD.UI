@@ -102,10 +102,13 @@ function Z.inPlayer(fn, ...)
     local outer = _outer
     if outer == nil then return fn(...) end
     local L = ZeD.T
+    local sm = ZeD.Balloon and ZeD.Balloon.sameMeasures
     _outer = nil
+    if sm then sm(L, outer) end   -- (same faces and sizes: the kept measures stay, as in Z.inLight. QA's compat-1)
     ZeD.T = outer
     local ok, err = pcall(fn, ...)
     _outer = outer
+    if sm then sm(outer, L) end
     ZeD.T = L
     if not ok then error(err) end
 end

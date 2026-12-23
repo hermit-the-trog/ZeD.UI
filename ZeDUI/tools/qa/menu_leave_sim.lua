@@ -230,6 +230,12 @@ part("Options: changes not applied", function()
     check("a game being joined (a Steam invite) is not held back", MM.leaveGuard(function() end, "connect") == false)
     if w.confirm then answer(w, "confirm:apply") end
     check("Apply applies, then starts the game", GO.applied == 1 and started == 1 and w.confirm == false, GO.applied .. "," .. started)
+    -- (Dec 22 2026: the move answered with Apply stayed on the window, and the next visit's Back, with nothing changed,
+    -- made that move again)
+    tick.selected[1] = false
+    MM.view = "main"; MM.showView("options"); w:back()
+    check("the next visit: Back with nothing changed starts no game", started == 1, started)
+    check("the next visit: Back with nothing changed goes to the main window", MM.view == "main", MM.view)
     -- Apply with a restart to tell of: the move waits for its OK
     tick.selected[1] = false
     MM.showView("options"); change()
@@ -241,6 +247,9 @@ part("Options: changes not applied", function()
     check("the restart note is read first", MM.view == "options" and w.confirm == "restart", tostring(w.confirm))
     if w.confirm then answer(w, "confirm:yes") end
     check("then the move goes on", MM.view == "mods", MM.view)
+    tick.selected[1] = false
+    MM.showView("options"); w:back()
+    check("the visit after that: Back goes to the main window, not to Mods", MM.view == "main", MM.view)
     -- Apply that makes the game reload its Lua: the main window, no move over the reload
     tick.selected[1] = false
     MM.showView("options"); change()

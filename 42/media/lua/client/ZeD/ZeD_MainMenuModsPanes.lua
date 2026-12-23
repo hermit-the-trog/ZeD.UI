@@ -643,19 +643,25 @@ function ZeD_MMMods:drawConflictExtra(e, i, d, ix, iw, cy, vy, vh)
 end
 
 function ZeD_MMMods:undoPicks(e)
+    -- (Dec 22 2026, c36-B4: 42.23 lets no mod write the helper's copies, so the undone picks' copies would still run after
+    -- the reload: ZeD picks goes off in this list, and load order does rule again. The pick stays kept: it is still true
+    -- in every list that has ZeD picks on, and Undo changes puts all of it back. QA's mods-1)
+    if not P.canWrite() then
+        local m = model()
+        local h = m and m.mods[P.HELPER]
+        if h and h.isActive then
+            self._picksOffWith = nil
+            m:forceActivateMods(h.modInfo, false, true)
+            self:dirty()
+        end
+        MS.dirtyCounts()
+        MM.clickSound()
+        self:say(ZeD.tr("UI_ZeD_Mods_SayPicksUndone"))
+        return
+    end
     local draft = {}
     P.commit(thingsOf(e), draft)
     self:afterPicks()
-    -- (Dec 22 2026, c36-B4: 42.23 lets no mod write the helper's copies, so the undone picks' copies would still
-    -- run after the reload: ZeD picks goes off, and load order does rule again. Not in a server's list: the helper
-    -- is never in it. The band says a mod turned off)
-    local m = model()
-    local h = m and not m.isServerSettingsMods and m.mods[P.HELPER]
-    if h and h.isActive and not P.canWrite() and P.holdsAny() then
-        self._picksOffWith = nil
-        m:forceActivateMods(h.modInfo, false, true)
-        self:dirty()
-    end
     MM.clickSound()
     self:say(ZeD.tr("UI_ZeD_Mods_SayPicksUndone"))
 end

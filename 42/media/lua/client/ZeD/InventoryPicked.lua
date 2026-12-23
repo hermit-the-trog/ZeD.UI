@@ -108,6 +108,16 @@ function P.gather(holder, cols, playerObj)
     return set, n
 end
 
+--- One list's picks handed on, to a menu: a closed stack's row is its whole stack, as the help line counts it. sel: the
+--- picked rows; cs: the column they are in, nil for the one list. A new list. (QA's lists-4)
+function P.widen(holder, cs, sel, playerObj)
+    local set, out = {}, {}
+    addList(set, 0, sel, (cs or holder)[cs and "stacks" or "_stacks"], (cs or holder)[cs and "expandedStacks" or "_expandedStacks"],
+        (cs or holder)[cs and "inventory" or "_inventory"], playerObj or holder._playerObj, holder._colStates)
+    for it in pairs(set) do out[#out + 1] = it end
+    return out
+end
+
 --- Drops the picks of things no shown list holds any more, out of the tables themselves (columns share them, so every
 --- shown list is asked). A lone clicked pick stays: its card may be open on it (a thing taken from the World window
 --- keeps its card), and the window closes the card of a thing that is gone; it is handed back so the line leaves it out.

@@ -802,6 +802,7 @@ function ZeD_MMOptions:finish()
     -- which comes back to the main window by itself)
     local go = self._leaveGo
     if go and mo() and mo().resetLua then go = nil end
+    self._leaveGo = nil   -- (used up: setConfirm below does nothing when Apply has shut the question already)
     self.firstRun = nil
     if self.find:isFocused() then self.find:unfocus() end
     self:setConfirm(false)   -- (every answer through setConfirm: _backFocus never left stale)

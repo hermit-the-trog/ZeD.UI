@@ -2820,7 +2820,8 @@ local _focusSoon = {}
 --- (an event that rebuilds a zone, like folding the map back, names where focus
 --- should land; the element appears a frame or two later). Tries for ~1 s.
 function Focus.focusByIdSoon(w, zoneName, id)
-    _focusSoon[#_focusSoon + 1] = { w = w, zone = zoneName, pred = function(e) return e.id == id end, tries = 60 }
+    _focusSoon[#_focusSoon + 1] = { w = w, zone = zoneName, pred = function(e) return e.id == id end, tries = 60,
+        till = getTimestampMs and getTimestampMs() + 1000 or nil }   -- (a second, at any frame rate)
 end
 --- The same for any test (pred(el, i)), after `delay` ticks (a view that has
 --- to draw once first, like a card swapping to another item).
@@ -2882,7 +2883,7 @@ local function _focusSoonTick()
             if pred then done = Focus.focusWhere(f.w, f.zone, pred) ~= nil end
             f.tries = f.tries - 1
         end
-        if done or f.tries <= 0 then table.remove(_focusSoon, i) end
+        if done or (f.tries <= 0 and not (f.till and getTimestampMs() < f.till)) then table.remove(_focusSoon, i) end
     end
 end
 if Events and Events.OnTick then Events.OnTick.Add(_focusSoonTick) end

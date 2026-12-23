@@ -351,7 +351,7 @@ function def.onClose(t, card)
     if t.obj then pcall(function() t.obj:setLuaHook(nil) end) end
     if card and card._hookAvatar then
         pcall(function() card._hookAvatar:setVisible(false); card:removeChild(card._hookAvatar) end)
-        card._hookAvatar = nil
+        card._hookAvatar, card._hookFor = nil, nil
     end
 end
 
@@ -364,10 +364,12 @@ local function placeAvatar(card, t, x, y, w, h)
     local br = t.bridge
     local a = t.obj:getAnimal()
     local av = card._hookAvatar
-    if br.avatarDirty or (av and av._zedAnimal ~= a) then
+    -- (_hookFor: the bridge the figure was made for. An empty hook takes the figure off; back at this one it is made
+    -- again. QA's animals1-1)
+    if br.avatarDirty or card._hookFor ~= br or (av and av._zedAnimal ~= a) then
         if av then pcall(function() av:setVisible(false); card:removeChild(av) end) end
         card._hookAvatar, av = nil, nil
-        br.avatarDirty = false
+        br.avatarDirty, card._hookFor = false, br
         if a then
             local md = a:getModData()
             local adef = AnimalAvatarDefinition and AnimalAvatarDefinition[md["AnimalType"]]

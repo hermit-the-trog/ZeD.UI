@@ -454,7 +454,11 @@ local function _actSpeed() local sp = _speed(); if sp == 0 then return end; loca
 -- keys sent it, never the worn watch's).
 local function _alarmSync(item) pcall(_invoke, item, "syncAlarmClock") end
 local function _alarmToggle(item)
-    pcall(function() item:setAlarmSet(not item:isAlarmSet()) end)
+    pcall(function()
+        -- (a watch with hands nobody has set stands at -1:-1, which never rings: QA's hud1-1)
+        if not item:isAlarmSet() and item:getHour() < 0 then item:setHour(6); item:setMinute(0) end
+        item:setAlarmSet(not item:isAlarmSet())
+    end)
     _alarmSync(item)
 end
 -- the alarm hour one step on (+1) or back (-1); between 23 and 0 sits OFF

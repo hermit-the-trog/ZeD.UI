@@ -148,7 +148,10 @@ function LC.facts(item, chr)
         if red and red > 0 then rows[#rows + 1] = { tr("UI_ZeD_Card_WeightReduce"), pct(red), nil, nil } end
     elseif isA(item, "Literature") then
         local n = safe(item, "getNumberOfPages") or 0
-        if n > 0 then rows[#rows + 1] = { tr("UI_ZeD_Loot_Pages"), tostring(safe(item, "getAlreadyReadPages") or 0) .. " / " .. n, nil, nil } end
+        -- (what this character has read, not what this copy was read to: QA's cards-3)
+        local RM = ZeD.ReadMarks
+        local rd = chr and (RM and RM.pagesRead and RM.pagesRead(chr, item) or safe(chr, "getAlreadyReadPages", safe(item, "getFullType"))) or nil
+        if n > 0 then rows[#rows + 1] = { tr("UI_ZeD_Loot_Pages"), tostring(rd or safe(item, "getAlreadyReadPages") or 0) .. " / " .. n, nil, nil } end
     end
     return f
 end

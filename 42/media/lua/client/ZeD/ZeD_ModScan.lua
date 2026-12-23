@@ -351,9 +351,9 @@ end
 --- row's grey and green tags). count / sameFor / pickedFor read one mod's
 --- numbers; dirtyCounts forgets them all after a hide or a pick.
 function MS.counts()
-    local c = MS.res.counts
-    if not c or c.done ~= MS.res.done then
-        c = { done = MS.res.done, n = {}, same = {}, picked = {} }
+    local c, on = MS.res.counts, not (ZeD.ModPicks and ZeD.ModPicks.inForce) or ZeD.ModPicks.inForce()
+    if not c or c.done ~= MS.res.done or c.on ~= on then
+        c = { done = MS.res.done, on = on, n = {}, same = {}, picked = {} }
         for mid in pairs(MS.res.byMod) do
             for _, e in ipairs(MS.forMod(mid)) do
                 local t = (e.sameAll and c.same) or (MS.isPicked(e) and c.picked) or c.n

@@ -149,7 +149,7 @@ end
 do
     local function pause(root)
         local st = { down = false, fired = 0 }
-        local wm = { _ctx = { open = false } }
+        local wm = { _ctx = { open = false }, isReallyVisible = function() return true end }
         local env = { MM = {}, ZeD = { MouseTick = { down = function() return st.down end }, WindowMenu = { current = wm } },
             blocked = function() return false end, hoverSound = nop, now = function() return now end,
             getMouseX = function() return 50 end, getMouseY = function() return 50 end }
@@ -305,7 +305,8 @@ do
     end)
     -- two saved servers on one address, an account under each
     local function join(root)
-        local function srv(id) return { getID = function() return id end, getIp = function() return "10.0.0.1" end, getPort = function() return 16261 end,
+        local function srv(id) return { mods = "Modded", desc = "Come in", getMods = function(s) return s.mods end, setMods = function(s, v) s.mods = v end,
+            getDescription = function(s) return s.desc end, setDescription = function(s, v) s.desc = v end, getID = function() return id end, getIp = function() return "10.0.0.1" end, getPort = function() return 16261 end,
             setName = nop, setIp = nop, setPort = nop, setServerPassword = nop } end
         local function acct()
             local a = { kind = 2 }
@@ -317,7 +318,7 @@ do
         end
         local s1, s2, a1, a2 = srv(1), srv(2), acct(), acct()
         local asked = {}
-        local m = { refreshList = nop, onSelectInternetServer = function(_, sv) asked[#asked + 1] = sv end, accountList = { items = {
+        local m = { refreshList = nop, onSelectInternetServer = function(_, sv) asked[#asked + 1] = sv; sv.mods, sv.desc = "", "" end, accountList = { items = {
             { item = { type = "server", server = s1 } }, { item = { type = "account", server = s1, account = a1 } },
             { item = { type = "server", server = s2 } }, { item = { type = "account", server = s2, account = a2 } } } } }
         local env = { MM = { clickSound = nop, noteServer = nop }, ZeD_MMJoin = {}, ZeD_MMWindow = { joyDir = nop }, mp = function() return m end,
@@ -325,7 +326,7 @@ do
             keyOf = function(x) return x:getIp() .. ":" .. x:getPort() end, any = function(t) for _ in pairs(t or {}) do return true end return false end,
             getSteamModeActive = function() return false end, updateServerToAccountList = nop, updateAccountToAccountList = nop }
         run(env, F, cut(root, F, "function ZeD_MMJoin:savedRows("), cut(root, F, "function ZeD_MMJoin:pickSaved("), cut(root, F, "function ZeD_MMJoin:saveServerForm("),
-            cut(root, F, "function ZeD_MMJoin:saveAccountForm("), cut(root, F, "function ZeD_MMJoin:joyDir("))
+            cut(root, F, "function ZeD_MMJoin:saveAccountForm("), (cut(root, F, "local function askDetails(") or "") .. "\n" .. cut(root, F, "function ZeD_MMJoin:joyDir("))
         local field = function(t) return { getText = function() return t end, getInternalText = function() return t end } end
         local w = setmetatable({ fName = field("n"), fAddr = field("10.0.0.1"), fPort = field("16261"), fSrvPwd = field(""), fUser = field("sam"), fPwd = field(""),
             serverProblems = function() return {} end, accountProblems = function() return {} end, closeForm = function(self) self.form = nil end, scroll = 0 }, { __index = env.ZeD_MMJoin })
@@ -384,7 +385,7 @@ do
         w.focusId, w.sel, w._list = "r2", "p1", { h = 100 }
         w._specs = { { id = "r2", rowRef = { key = "p2", kind = "public", server = o[2] }, ry = 0, rh = 10 } }
         w:joyDir("down"); w:joyDir("down")
-        return #asked == 1 and asked[1] == o[2] and w.sel == "p2"
+        return #asked == 1 and asked[1] == o[2] and w.sel == "p2" and o[2].mods == "Modded" and o[2].desc == "Come in"   -- (QA's menu1-1)
     end)
     same("c31-B5 a saved row asks for nothing", function(root)
         local w, o, asked = join(root)

@@ -575,6 +575,9 @@ function ZeD.BuildingTab.startBuild(win, state)
         -- the crate when the build ended. The craft window's rule, as CC.moveCraftInputs does for crafts: the
         -- recipe's inputs not on the player are moved into the inventory before the walk, so the build has them;
         -- the kept ones (tools) go back after it, and every moved one goes back when the walk fails (no build).
+        -- (Dec 22 2026, QA's read of the fixes, craft2-1 and craft2-3) What he carries, a worn bag's things too, goes with
+        -- him and is used from where it is, as the game does. More than he can hold together is used where it lies, as
+        -- the game does too: log stairs take 109 of weight, and the fifth log ended the queue, the build with it.
         -- (Dec 22 2026) The game's walk to a wall or to stairs clears the player's queue first (walkAdjWall, walkAdj):
         -- it threw away the moves queued just before it, so the build ran without its materials. The game queues
         -- nothing before that walk. Here the queue is cleared before the moves and the walk keeps them.
@@ -606,14 +609,20 @@ function ZeD.BuildingTab.startBuild(win, state)
                 if not data then return end
                 local items = data:getAllInputItems()
                 local back = data:getAllPutBackInputItems()
-                local inv = playerObj:getInventory()
+                local move, total = {}, 0
                 for i = 0, items:size() - 1 do
                     local it = items:get(i)
-                    if it and it:getContainer() ~= inv then
-                        ISInventoryPaneContextMenu.transferIfNeeded(playerObj, it)
-                        all[#all + 1] = it
-                        if back:contains(it) then keep[#keep + 1] = it end
+                    local c = it and it:getContainer()
+                    if c and not c:isInCharacterInventory(playerObj) then
+                        move[#move + 1] = it
+                        total = total + it:getUnequippedWeight()
                     end
+                end
+                if #move == 0 or not playerObj:getInventory():hasRoomFor(playerObj, total) then return end
+                for _, it in ipairs(move) do
+                    ISInventoryPaneContextMenu.transferIfNeeded(playerObj, it)
+                    all[#all + 1] = it
+                    if back:contains(it) then keep[#keep + 1] = it end
                 end
             end)
             local q = ISTimedActionQueue.getTimedActionQueue(playerObj)
@@ -809,10 +818,7 @@ function ZeD.BuildingTab.cardCancels(win, elements)
     for _, el in ipairs(elements) do
         if type(el) == "table" and CARD_KINDS[el.craftKind] and not el.onCancel then
             el.onCancel = function(w, e)
-                if state.altSlotName then
-                    CC.exitAltMode(state)
-                    return true
-                end
+                if state.altSlotName then return CC.padBack(state, e) end
                 local name = state.selected
                 if not name then return false end
                 CC.closeCraft(state)

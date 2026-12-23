@@ -350,7 +350,7 @@ function ZeD_MMMods:rowChips(d)
     -- (the Files tab: files switched off, and the last game's errors)
     local MF = ZeD.ModFiles
     if MF then
-        local off = #ZeD.ModPicks.offFor(d.modId)
+        local off = ZeD.ModPicks.inForce() and #ZeD.ModPicks.offFor(d.modId) or 0
         if off > 0 then out[#out + 1] = { ZeD.tr(off == 1 and "UI_ZeD_Mods_ChipFileOff" or "UI_ZeD_Mods_ChipFilesOff", off), "neutral" } end
         local ne = MF.errorCount(d.name)
         if ne > 0 then out[#out + 1] = { ZeD.tr(ne == 1 and "UI_ZeD_Mods_ChipErrorOne" or "UI_ZeD_Mods_ChipErrors", ne), "danger" } end

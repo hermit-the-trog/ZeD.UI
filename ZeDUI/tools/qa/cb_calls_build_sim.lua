@@ -173,7 +173,7 @@ end
 -- ---------------------------------------------------------------------------
 print("-- PICK (call 7): the chosen materials on the build's logic")
 ResourceType = { Item = "Item" }
-local function item(ft, cont) return { ft = ft, cont = cont, getFullType = function(s) return s.ft end, getContainer = function(s) return s.cont end } end
+local function item(ft, cont) return { ft = ft, cont = cont, getFullType = function(s) return s.ft end, getContainer = function(s) return s.cont end, getUnequippedWeight = function() return 1 end } end
 local function script(name, need, valid) return { name = name, need = need, valid = valid, getResourceType = function() return "Item" end } end
 local PLANK = script("planks", 2, { ["Base.Plank"] = true, ["Base.PlankOak"] = true })
 local NAILS = script("nails", 3, { ["Base.Nails"] = true })
@@ -249,8 +249,8 @@ local function newLogic()
 end
 
 -- the containers: the inventory and a crate, the crate holding both plank kinds, nails and the saw
-local INV = { name = "inv" }
-local CRATE = { name = "crate" }
+local INV = { name = "inv", isInCharacterInventory = function() return true end, hasRoomFor = function(_, _, w) return w < 50 end }
+local CRATE = { name = "crate", isInCharacterInventory = function() return false end }
 local invItems, crateItems = {}, {}
 INV.getItems = function() return jlist(invItems) end
 CRATE.getItems = function() return jlist(crateItems) end
@@ -318,6 +318,7 @@ do
         returnCraftInputs = function(p, list) returned = list end,
         closeCraft = function(st) st.selected = nil end,
         exitAltMode = function(st) st.altSlotName = nil end,
+        padBack = function(st) st.altSlotName = nil; return true end,   -- (its own checks: cb_craft_fixes_sim)
     }
     ZeD = { BuildingTab = {} }
     local up = cut(BT, "local _active = {}", "\nfunction ZeD.BuildingTab.buildInProgress(pn)")

@@ -2063,9 +2063,10 @@ end
 -- (Without it, at 1280x720, UI scale 2.0 and Large text, a controller moving
 -- down past Maps focuses Forage, Animals, Radio and Vehicle out of sight.)
 local function worldTabStripFollow(win, viewH, scrollOff, maxScroll, focusedId)
-    local tgt = focusedId or win._activeTab
+    -- (_tabWant: a tab a key, a wheel or a button asked for while it was scrolled out of the strip, where it has no spot to press)
+    local tgt = win._tabWant or focusedId or win._activeTab
     local isPad = focusedId ~= nil
-    if tgt == win._tabFollowId and isPad == win._tabFollowPad then return scrollOff end
+    if not win._tabWant and tgt == win._tabFollowId and isPad == win._tabFollowPad then return scrollOff end
     win._tabFollowId, win._tabFollowPad = tgt, isPad
     local T = ZeD.T
     local y, lastGroup, btn = 0, 1, T.stripH
@@ -2473,8 +2474,7 @@ local function _worldRmbMenuItems(content, x, y, colIdx, colCs)
 
     local menuItems = {}
     if not rep or not clicked then
-        for item in pairs(sel) do menuItems[#menuItems + 1] = item end
-        return menuItems, false
+        return ZeD.InventoryPicked.widen(content, colCs, sel), false   -- (closed stacks whole: QA's lists-4)
     end
 
     local selCount, clickedInSel = 0, false
@@ -2483,8 +2483,7 @@ local function _worldRmbMenuItems(content, x, y, colIdx, colCs)
         if sel[it] then clickedInSel = true; break end
     end
     if selCount > 1 and clickedInSel then
-        for item in pairs(sel) do menuItems[#menuItems + 1] = item end
-        return menuItems, false
+        return ZeD.InventoryPicked.widen(content, colCs, sel), false   -- (closed stacks whole: QA's lists-4)
     end
 
     -- Select the clicked row (same bookkeeping as a plain left-click)
@@ -5723,7 +5722,7 @@ function ZeD_WorldWindow.toggle(playerNum)
                         -- (the band's stops are last and never move, so the card's and the
                         -- alternatives' scroll and the band's pop-up lists key the rebuild too)
                         .. ":" .. tostring(stk._cardGeo and stk._cardGeo.off) .. ":" .. tostring(stk._cardGeo and stk._cardGeo.total)
-                        .. ":" .. tostring(stk._altGeo and stk._altGeo.off)
+                        .. ":" .. tostring(stk._altGeo and stk._altGeo.off) .. ":" .. tostring(stk._leftOf)
                         .. ":" .. tostring(stk.sortMenuOpen) .. ":" .. tostring(stk.showMenuOpen)
                         -- (the band's shape, - n + or the one amount box, and the recipe it was drawn
                         -- for, both stamped by the draw that made the zones. Keyed on state.selected
@@ -5858,6 +5857,7 @@ function ZeD_WorldWindow.toggle(playerNum)
     -- looked for or the stops are listed): the tab's stops, when they waited for the mouse (Focus.stopsMayWait)
     win._focusFresh = function(w)
         local Focus = ZeD.Input and ZeD.Input.Focus
+        if (w._invStopsStale or w._sideStopsStale) and Focus and w._focusRing then content._listStopsRefresh(content, Focus, false) end
         if w._tabStopsStale and Focus and w._focusRing then
             w._tabStopsStale = nil
             content._tabStopsRefresh(content, Focus)
@@ -5869,7 +5869,10 @@ function ZeD_WorldWindow.toggle(playerNum)
     -- prerender, which does not run while the content is hidden (the tab drawer takes the whole
     -- window at 1280x720, UI scale 2.0): the Craft tab's stops would stay as they were when
     -- the tab opened (no card, no amount box, no Craft). The drawer's prerender runs it then.
-    content._focusRefresh = function(self)
+    -- waits: the mouse and keyboard are in use and no mark shows (Focus.stopsMayWait), so a list that only scrolls leaves
+    -- its rows' stops at their old places until the controller asks (win._focusFresh). They were all made again on every
+    -- frame of a scroll, eleven functions a row; a row gone or come still makes them at once. (QA's lists-2)
+    content._listStopsRefresh = function(self, Focus, waits)
         local T = ZeD.T
         -- --------------------------------------------------------
         -- RING MODEL: PER-FRAME WORLDMAININV REFRESH (World Window)
@@ -5877,7 +5880,6 @@ function ZeD_WorldWindow.toggle(playerNum)
         -- on ALL tabs, mirroring Character's charMainInv. Same dirty check,
         -- identity preservation, container-change guard.
         -- --------------------------------------------------------
-        local Focus = ZeD.Input and ZeD.Input.Focus
         if Focus and win._focusRing then
             _refreshWorldStripFocus(win, Focus)   -- (the container strip's stops)
             _closeCardIfItemGone(win)
@@ -5931,7 +5933,8 @@ function ZeD_WorldWindow.toggle(playerNum)
                     -- Rebuild on the rows' places too (scroll, list or grid, width)
                     -- (Nov 15 2026, add-on hooks: and an add-on layout's number, GridLayout.lua: a new layout moves the cells)
                     -- (the parts compared one by one, not joined on every frame: c43-S4, Dec 22 2026)
-                    if ZeD_WorldWindow._rowGeoChanged(win, self) then dirty = true end
+                    if ZeD_WorldWindow._rowGeoChanged(win, self) then win._invStopsStale = true end
+                    if win._invStopsStale and not waits then dirty = true end
                     -- (the container shown is part of what these rows are, by the object)
                     if win._lastInvRowInv ~= self._inventory then win._lastInvRowInv = self._inventory; dirty = true end
                     local keepId = nil
@@ -5944,6 +5947,7 @@ function ZeD_WorldWindow.toggle(playerNum)
                     end
 
                     if dirty then
+                        win._invStopsStale = nil
                         local snap = {}
                         if newItems then
                             for si = 1, #newItems do snap[si] = newItems[si] end
@@ -6046,31 +6050,48 @@ function ZeD_WorldWindow.toggle(playerNum)
         -- the ring is restructured by _rebuildWorldMCRingZones (called from
         -- mcToggleWorldContainer / _switchWorldTabForNav via _syncWorldRingZones).
         -- --------------------------------------------------------
-        if Focus and win._focusRing and win._activeTab == "loot" then
+        if waits then
+            win._lastMCSnap = nil
+            if win._mcSelected and #win._mcSelected > 0 then win._sideStopsStale = true end
+        elseif Focus and win._focusRing and win._activeTab == "loot" then
+            win._sideStopsStale = nil
             local mcSel = win._mcSelected or {}
             for slot = 1, #mcSel do
                 -- rebuilt only when the column changed (_worldMCSlotStale)
                 if _worldMCSlotStale(win, self, slot) then
                     local zoneName = "worldMC" .. slot
                     local newEls = _buildWorldMCColumnFocusables(win, slot) or {}
-                    local preserveIdx = 1
-                    if #newEls > 0 and win._gpFocusedMCItem then
-                        for i, el in ipairs(newEls) do
-                            if el.item == win._gpFocusedMCItem then
-                                preserveIdx = i
-                                break
-                            end
+                    -- (the thing it was on has left: the row that took its place, as in the main lists. QA's lists-8)
+                    local at, found, rows = 1, false, 0
+                    for _, z in ipairs(win._focusRing or {}) do if z.zone == zoneName then at = z.focusedElementIdx or 1; break end end
+                    local preserveIdx = at
+                    for i, el in ipairs(newEls) do
+                        if el.item then
+                            rows = i
+                            if el.item == win._gpFocusedMCItem then preserveIdx, found = i, true end
                         end
                     end
+                    if not found then preserveIdx = math.min(at, math.max(1, rows)) end
                     -- (a view or Filter stop keeps the focus: a press on the Filter bar rebuilds the column)
                     preserveIdx = ZeD.InventoryRenderer.keepToggleIdx(win, zoneName, newEls, preserveIdx)
                     Focus.setRingZoneElements(win, zoneName, newEls, preserveIdx)
                     Focus.setZoneFocusable   (win, zoneName, #newEls > 0)
+                    local el, fz = newEls[preserveIdx], Focus.getFocusedZone(win)
+                    if not found and el and el.item and fz and fz.zone == zoneName then
+                        win._gpFocusedMCItem, win._mainContent._gpFocusedRowItem = el.item, el.item
+                    end
                 end
             end
         else
             win._lastMCSnap = nil  -- the zones are rebuilt on the way back to Loot
+            win._sideStopsStale = nil
         end
+    end
+
+    content._focusRefresh = function(self)
+        local T = ZeD.T
+        local Focus = ZeD.Input and ZeD.Input.Focus
+        content._listStopsRefresh(self, Focus, Focus and Focus.stopsMayWait and Focus.stopsMayWait(win) or false)
 
         -- the tab's stops (content._tabStopsRefresh, above). Rebuilt every
         -- frame they cost the most on Craft (every recipe row). With the mouse and keyboard in use, no controller mark
@@ -6387,7 +6408,10 @@ function ZeD_WorldWindow.toggle(playerNum)
                     items[#items + 1] = item
                 end
                 if #items > 0 then
+                    -- (as a drag from that column: its closed stacks go whole. QA's lists-5)
+                    self._dragSourceCol, self._dragSourceInv = srcCol, srcCs.inventory
                     handleDrop(self, items, srcCs.inventory)
+                    self._dragSourceCol, self._dragSourceInv = nil, nil
                     srcCs.selectedItems = {}
                     srcCs.lastClickedItem = nil
                 end
@@ -7352,7 +7376,7 @@ function ZeD_WorldWindow.openTab(playerNum, tabId, toggle)
         if strip and strip._hitZones then
             for _, z in ipairs(strip._hitZones) do
                 if z.id == "tab:" .. tabId then
-                    wantClick = false
+                    wantClick, win._tabWant = false, nil
                     strip:onMouseDown(z.x + 2, z.y + 2)
                     return true
                 end
@@ -7361,10 +7385,11 @@ function ZeD_WorldWindow.openTab(playerNum, tabId, toggle)
         return false
     end
     if not attempt() then
+        win._tabWant = tabId   -- (out of the strip's sight: it scrolls there on its next draw)
         local tries = 0
         local function tick()
             tries = tries + 1
-            if attempt() or tries >= 20 then Events.OnTick.Remove(tick) end
+            if attempt() or tries >= 20 then win._tabWant = nil; Events.OnTick.Remove(tick) end
         end
         Events.OnTick.Add(tick)
     end

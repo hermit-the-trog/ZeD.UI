@@ -231,7 +231,9 @@ end
 -- THE LAYER: the balloon, every frame, pointing at the step's thing
 -- ---------------------------------------------------------------------------
 local function newLayer()
-    local layer = ISPanel:new(0, 0, getCore():getScreenWidth(), getCore():getScreenHeight())
+    -- (1 x 1, as ZeD's other drawing layers: over the whole screen, a thing dragged in the tour found no window under the
+    -- pointer and went to the floor. QA's click-2)
+    local layer = ISPanel:new(0, 0, 1, 1)
     layer:initialise()
     layer:instantiate()
     layer.background = false
@@ -374,7 +376,6 @@ function TU.start(pn, mode)
         R.keys:initialise()
         R.keys:instantiate()
     end
-    R.layer:setWidth(getCore():getScreenWidth()); R.layer:setHeight(getCore():getScreenHeight())
     R.layer:addToUIManager(); R.layer:setAlwaysOnTop(true)
     R.keys:addToUIManager(); R.keys:setAlwaysOnTop(true); R.keys:setVisible(false)
     -- (KISS #51: the game pauses while a tour balloon is up, as the guide pauses it; the speed it had comes back at

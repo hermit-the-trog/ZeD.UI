@@ -634,7 +634,7 @@ do
     local function arms(src)
         local e = env({ H = {}, tr = px, safe = safeCall, instanceof = function() return true end, ISDPadWheels = {} })
         e.ZeD = {}
-        run(cut(src, "function H.weapons(p)"), e, "weapons")
+        run(cut(src, "function H.weapons(p"), e, "weapons")
         local function gun(kind, cond) return { getCondition = function() return cond end, getConditionMax = function() return 10 end, getFullType = function() return kind end,
             getDisplayName = function() return kind end, getTex = noop, cond = cond } end
         return function(list, hand)

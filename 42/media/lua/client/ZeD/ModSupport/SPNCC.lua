@@ -1251,8 +1251,10 @@ function S.openTab(playerNum)
                     break
                 end
             end
+            if not done then win._tabWant = TAB_ID end   -- (out of the strip's sight: it scrolls there on its next draw)
         end
         if done or tries >= 60 then
+            if win then win._tabWant = nil end
             Events.OnPreUIDraw.Remove(tick)
             local F = ZeD.Input and ZeD.Input.Focus
             if win and F and F.claimFocus and JoypadState.players[playerNum + 1] then pcall(F.claimFocus, win) end

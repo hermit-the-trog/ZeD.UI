@@ -116,6 +116,15 @@ function P.mayOff(modId) return modId ~= nil and modId ~= ZED_ID and modId ~= P.
 --- Files tab's switches are not offered; copies the helper already holds stay as they are and still run.
 function P.canWrite() return getModFileWriter ~= nil end
 
+--- Do the picks count in the list on screen? Where no copy can be written (42.23) only while ZeD picks is on there: the
+--- screens went on saying Picked, and that a file is off, once it had been turned off. (QA's mods-1, mods-2)
+function P.inForce()
+    if P.canWrite() then return true end
+    local m = ModSelector and ModSelector.instance and ModSelector.instance.model
+    local h = m and m.mods and m.mods[P.HELPER]
+    return h ~= nil and h.isActive == true
+end
+
 --- Switch these paths of modId off (off = true) or back on, and keep the list. A path the
 --- helper never held before is held from now on (a copy can never be deleted from Lua).
 --- A mod whose files may not be switched off (P.mayOff) is only ever switched back on.
@@ -180,6 +189,7 @@ end
 -- how many of these paths are picked, and from which mod (the first one met)
 function P.countIn(paths)
     if not picks then load() end
+    if not P.inForce() then return 0, nil end
     local n, from = 0, nil
     for _, path in ipairs(paths) do
         if picks[path] then n = n + 1; from = from or picks[path] end

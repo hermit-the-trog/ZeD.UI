@@ -652,8 +652,7 @@ local function _rmbMenuItems(content, x, y, colIdx, colCs)
 
     local menuItems = {}
     if not rep or not clicked then
-        for item in pairs(sel) do menuItems[#menuItems + 1] = item end
-        return menuItems, false
+        return ZeD.InventoryPicked.widen(content, colCs, sel), false   -- (closed stacks whole: QA's lists-4)
     end
 
     local selCount, clickedInSel = 0, false
@@ -662,8 +661,7 @@ local function _rmbMenuItems(content, x, y, colIdx, colCs)
         if sel[it] then clickedInSel = true; break end
     end
     if selCount > 1 and clickedInSel then
-        for item in pairs(sel) do menuItems[#menuItems + 1] = item end
-        return menuItems, false
+        return ZeD.InventoryPicked.widen(content, colCs, sel), false   -- (closed stacks whole: QA's lists-4)
     end
 
     -- Select the clicked row (same bookkeeping as a plain left-click)
@@ -2343,18 +2341,24 @@ local function _refreshCharMCZones(win, Focus, waits)
             local was = nil
             for _, z in ipairs(win._focusRing or {}) do if z.zone == zoneName then was = z.elements; break end end
             local newEls = _buildCharacterMCColumnFocusables(win, slot, was) or {}
-            local preserveIdx = 1
-            if #newEls > 0 and win._gpFocusedMCItem then
-                for i, el in ipairs(newEls) do
-                    if el.item == win._gpFocusedMCItem then
-                        preserveIdx = i
-                        break
-                    end
+            -- (the thing it was on has left: the row that took its place, as in the main lists. QA's lists-8)
+            local at, found, rows = 1, false, 0
+            for _, z in ipairs(win._focusRing or {}) do if z.zone == zoneName then at = z.focusedElementIdx or 1; break end end
+            local preserveIdx = at
+            for i, el in ipairs(newEls) do
+                if el.item then
+                    rows = i
+                    if el.item == win._gpFocusedMCItem then preserveIdx, found = i, true end
                 end
             end
+            if not found then preserveIdx = math.min(at, math.max(1, rows)) end
             preserveIdx = ZeD.InventoryRenderer.keepToggleIdx(win, zoneName, newEls, preserveIdx)
             Focus.setRingZoneElements(win, zoneName, newEls, preserveIdx)
             Focus.setZoneFocusable   (win, zoneName, #newEls > 0)
+            local el, fz = newEls[preserveIdx], Focus.getFocusedZone(win)
+            if not found and el and el.item and fz and fz.zone == zoneName then
+                win._gpFocusedMCItem, win._mainContent._gpFocusedRowItem = el.item, el.item
+            end
         end
     end
 end
@@ -3954,9 +3958,10 @@ local TAB_ARROW_ROW_H = 16  -- height of the bottom [^ v] scroll row
 -- (At 1280x720, UI scale 2.0 and Large text the strip scrolls; without this a controller
 -- moving down past Identity focused Journal, Skills and Radio out of sight.)
 local function tabStripFollow(win, viewH, scrollOff, maxScroll, focusedId)
-    local tgt = focusedId or win._activeTab
+    -- (_tabWant: a tab a key, a wheel or a button asked for while it was scrolled out of the strip, where it has no spot to press)
+    local tgt = win._tabWant or focusedId or win._activeTab
     local isPad = focusedId ~= nil
-    if tgt == win._tabFollowId and isPad == win._tabFollowPad then return scrollOff end
+    if not win._tabWant and tgt == win._tabFollowId and isPad == win._tabFollowPad then return scrollOff end
     win._tabFollowId, win._tabFollowPad = tgt, isPad
     local T = ZeD.T
     local y, lastGroup, btn = 0, 1, T.stripH
@@ -7300,6 +7305,8 @@ function ZeD_CharacterWindow.toggle(playerNum)
                         .. ":" .. tostring(stk._cardGeo and stk._cardGeo.off) .. ":" .. tostring(stk._cardGeo and stk._cardGeo.total)
                         .. ":" .. tostring(stk._altGeo and stk._altGeo.off)
                         .. ":" .. tostring(stk.sortMenuOpen) .. ":" .. tostring(stk.showMenuOpen)
+                        -- (the recipe on the card, whose choices stand beside it and the list itself: QA's craft1-5)
+                        .. ":" .. tostring(stk._selEntry) .. ":" .. tostring(stk._leftOf) .. ":" .. tostring(stk._sections)
                     if not dirty and snap and snap.scrollKey ~= scrollKey then dirty = true end
                 end
             end
@@ -7639,7 +7646,10 @@ function ZeD_CharacterWindow.toggle(playerNum)
                     items[#items + 1] = item
                 end
                 if #items > 0 then
+                    -- (as a drag from that column: its closed stacks go whole. QA's lists-5)
+                    self._dragSourceCol, self._dragSourceInv = srcCol, srcCs.inventory
                     handleDrop(self, items, srcCs.inventory)
+                    self._dragSourceCol, self._dragSourceInv = nil, nil
                     local was = srcCs.selectedItems
                     srcCs.selectedItems = {}
                     srcCs.lastClickedItem = nil
