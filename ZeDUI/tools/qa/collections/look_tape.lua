@@ -87,7 +87,7 @@ local function drawOn(panel, f, off)
     end
     return out
 end
-local LATE = 450               -- (ms: a kept thing's life, a quarter to a third of a second, and the wait for its turn)
+local LATE = 1000              -- (ms: a row that came out the same is kept up to 680, waits its turn, and its side is played 240 more. Seen: 485)
 local late, since = 0, {}      -- (the longest a panel was unlike, this scene; since when each is)
 local function compare(panel, f)
     local t = clock()
