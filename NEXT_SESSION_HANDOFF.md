@@ -79,7 +79,9 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   collections, and the add-on guide's new section (`addon_guide_audit_20261210.md`, B4). The 62 new English lines are in
   all 27 languages since Dec 22 (09ad8aea8). Casualties Undead 0.4.0, which 1.2 needs, went up Dec 11.
 - QA's bug hunt of Dec 22 (`ZeDUI/qa/CHECK_bughunt_20261222.md`): Build's fixes are in on both lines, N14 to N18 with
-  them, and QA has read them up to 2998b1540 and 67ad9a8d3. What is left is small and listed in Build's answer
+  them. QA has read them up to 2998b1540 and 67ad9a8d3 and has pressed them in the running game
+  (`pressed_in_the_game.md`): nothing found holds 1.1.8 or 1.2.4 back, and six small faults more, five of them the
+  controller's, go into the versions after. What is left is small and listed in Build's answer
   (`ZeDUI/qa/bughunt_20261222/build_answer.md`). For stable, the small faults, the wording ones and the controller's Up
   in Skills and Equipment wait on the local branch `after-1.1.8` for the 1.1.x after 1.1.8.
 - The new Workshop covers, "Double Window", go up with 1.1.8 and 1.2.4 (Hermit, Dec 22): light windows on stable, the

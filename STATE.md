@@ -107,8 +107,13 @@ characters at most (Hermit, Dec 22), which Hermit posts under its page once the 
 `comment_unstable_1.2.4.txt`, beside the notes. The new covers go up with the builds (under Next).
 
 The simulations pass. Seen in the game before the test: 324 to 327 and the main menu's part of 328; on the 1.2 line also
-329's map and car pictures, and 330. QA tried the five fixes of 333 in the game before Build put them in. The rest has
-run only in simulations.
+329's map and car pictures, and 330. QA tried the five fixes of 333 in the game before Build put them in. That evening
+QA pressed the fixes in the running game on both lines (part 10 of the hunt,
+`ZeDUI/qa/bughunt_20261222/pressed_in_the_game.md`, a505aed09), also after a second start, in the main menu and with
+twenty other mods on: every one a script can press holds on 1.2; on 1.1.8, 282 checks right and 17 not, two of them the
+script's own and 15 smaller faults, mended since for the version after or among six new to the list. Nothing found holds
+1.1.8 or 1.2.4 back. The six are on both lines and older than the hunt, five of them the controller's; they go into the
+versions after, with QA's tried mends (`tried_fixes_pressed.patch`, beside it).
 
 Both builds have 324 to 334, but for 330, which is 1.2's alone; 335 and 336 are in 1.2.4 only.
 - 324: the gray strip between the Character and World windows is gone (Hermit, Dec 22).
