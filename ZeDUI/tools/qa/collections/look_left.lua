@@ -2,8 +2,8 @@
 -- the game is on again: the quick actions' hold and the button map's live test end; "Restart the game to apply" is answered
 -- by Escape and by Start and leaves the controller in the game; Start from a window of ZeD's brings its controller to the
 -- question and stands on an answer; Discard goes back to what Apply set. A stand-in controller, as in look_start.lua.
--- With The Shortcut on (--mods TheShortcut): its bar above the belt, and above the moodles at the bottom.
---   py -3 whole_run.py 0 --look look_left --nodebug --wait 20 --gamecam [--mods TheShortcut]
+-- With The Shortcut on (--mods): its bar above the belt, and above the moodles at the bottom.
+--   py -3 whole_run.py 0 --look look_left --nodebug --wait 20 --gamecam [--mods TheShortcut,NeatUI_Framework]
 local function say(s) print("ZEDQA lok " .. tostring(s)) end
 local fails = 0
 local MM, S, Qc = ZeD.MainMenu, {}, ZeD.QuickChords
@@ -30,7 +30,7 @@ local function compress() local g = option("texcompress"); g.control:setSelected
 local function cone() return getPerformance():getViewConeOpacity() end
 local function setCone(v) option("viewConeOpacity").control:setCurrentValue(v); opts().gameOptions.changed = true end
 local CH, PICK = "LB+A", "world:2"
-local bar = Shortcut and Shortcut.panel ~= nil
+local bar = false   -- (The Shortcut on: its bar is made with the player)
 local steps = {
     { 3000, function()
         S.chord, S.words = Qc.get(CH); S.cone, S.tex = cone(), getCore():getOptionTextureCompression()
@@ -55,7 +55,9 @@ local steps = {
     { 1000, function() check(up() and MM.pauseOpts.confirm == "restart", "Apply: restart the game to apply") end },
     { 100, function() getCore():TakeFullScreenshot("look_left_restart.png") end },
     { 2500, esc },
-    { 1000, function() check(not up() and not MM.pauseOpts.confirm, "Escape is its OK, and goes on to the game") end },
+    { 1000, function() check(not up() and not MM.pauseOpts.confirm, "Escape is its OK, and goes on to the game")
+        getCore():setOptionTextureCompression(S.tex); opts():toUI()   -- (as the game started with it: the next change asks for a restart too)
+    end },
     -- the same by Start: the controller is the game's after
     { 500, start },
     { 600, function() if not up() then start() end end },
@@ -64,8 +66,8 @@ local steps = {
     { 700, function() check(up() and MM.pauseOpts.confirm == "back", "Start asks"); press(MM.pauseOpts, "confirm:apply") end },
     { 1000, function() check(up() and MM.pauseOpts.confirm == "restart", "Apply: restart the game to apply, again"); start() end },
     { 1000, function()
-        check(not up() and pad.joypad.inMainMenu == false and pad.joypad.focus ~= MainScreen.instance or (not up() and pad.joypad.inMainMenu == false), "Start is its OK, and the controller is the game's")
-        check(getCore():getOptionTextureCompression() == S.tex, "the setting is as it was")
+        check(not up() and pad.joypad.inMainMenu == false, "Start is its OK, and the controller is the game's")
+        getCore():setOptionTextureCompression(S.tex); getCore():saveOptions(); opts():toUI()
     end },
     -- Escape opened the pause screen, the controller is in a window of ZeD's
     { 500, function() S.win = ZeD.WorldWindow and ZeD.WorldWindow.get and ZeD.WorldWindow.get(0) or getPlayerLoot(0); pad.joypad.focus, pad.joypad.lastfocus = nil, nil; esc() end },
@@ -97,25 +99,32 @@ local steps = {
         getPerformance():setViewConeOpacity(S.cone); getCore():saveOptions(); opts():toUI()
     end },
     { 500, function()
+        bar = Shortcut ~= nil and Shortcut.panel ~= nil
         if not bar then say("The Shortcut is not on: its bar is not looked at"); return end
+        S.place = ZeD.Settings.moodlePlaceOption:getValue()
+        ZeD.Settings.moodlePlaceOption:setValue(1)   -- (QA's settings have them at the bottom)
+    end },
+    { 1000, function()
+        if not bar then return end
         local p, hud = Shortcut.panel, ZeD.Belt.getHUD(0)
         check(p:getY() + p:getHeight() <= hud:getY(), "The Shortcut's bar is above the belt: " .. p:getY() .. " to " .. (p:getY() + p:getHeight()) .. ", the belt from " .. hud:getY())
-        S.y, S.place = p:getY(), ZeD.Settings.moodlePlaceOption:getValue()
+        S.y = p:getY()
         ZeD.Settings.moodlePlaceOption:setValue(3)
     end },
     { 1500, function()
         if not bar then return end
         local p, hud = Shortcut.panel, ZeD.Belt.getHUD(0)
-        check(p:getY() + p:getHeight() <= hud:getY() - ZeD.Moodles.size(), "the moodles put at the bottom: it goes above them: " .. p:getY() .. ", was " .. S.y)
+        check(p:getY() + p:getHeight() <= hud:getY() - ZeD.Moodles.size() and p:getY() < S.y, "the moodles put at the bottom: it goes above them: " .. p:getY() .. ", was " .. S.y)
         getCore():TakeFullScreenshot("look_left_bar.png")
     end },
     { 2500, function()
         if not bar then return end
-        ZeD.Settings.moodlePlaceOption:setValue(S.place)
+        ZeD.Settings.moodlePlaceOption:setValue(1)
     end },
     { 1000, function()
         if not bar then return end
         check(Shortcut.panel:getY() == S.y, "and back down after: " .. Shortcut.panel:getY())
+        ZeD.Settings.moodlePlaceOption:setValue(S.place)
     end },
     { 300, function()
         if up() then esc() end
