@@ -103,5 +103,31 @@ do  -- role-1 (punch 341): a role's name reads on a light window and on a dark o
     check("ROLE no such role", F.roleColor("none") == nil)
 end
 
+do  -- punch 342: Escape in a running game with changes in Sandbox options asks first
+    local s, m = src("ZeD_SandboxInGame.lua"), src("ZeD_MainMenu.lua")
+    local W, MM = {}, { ctx = {}, pauseView = "sandbox" }
+    local back, server, quiet = 0, 0, function() end
+    run(fn(s, "function ZeD_MMSandboxIG:finish()") .. fn(s, "function ZeD_MMSandboxIG:askLeave(go)") .. fn(s, "function ZeD_MMSandboxIG:setConfirm(mode)"),
+        { ZeD_MMSandboxIG = W, MM = MM })
+    run(fn(m, "function MM.pauseHolds(go)"), { MM = MM, ms = function() return { inGame = true, isVisible = function() return true end } end })
+    MM.act = { resume = function() server = server + 1 end }
+    W.find, W.endCell, W.commitCell = { isFocused = function() return false end }, quiet, quiet
+    W.anyChanged = function(w) return w.dirty end
+    W.keyEscape = function(w) w:setConfirm(false); return true end
+    MM.pauseSandbox = W
+    local function go() back = back + 1 end
+    W.confirm = false
+    check("SANDBOX nothing changed: Escape goes back at once", MM.pauseHolds(go) == false and W.confirm == false)
+    W.dirty = true
+    check("SANDBOX a change: asked first", MM.pauseHolds(go) == true and W.confirm == "close" and back == 0)
+    check("SANDBOX Escape again keeps editing", MM.pauseHolds(go) == true and W.confirm == false and W._leaveGo == nil and back == 0)
+    MM.pauseHolds(go); W:finish()
+    check("SANDBOX Discard changes goes on to the game", back == 1 and W.confirm == false and MM.pauseView == "pause")
+    MM.pauseView = "sandbox"; W:setConfirm("close"); W:finish()
+    check("SANDBOX Close and Discard stays on the pause screen", back == 1 and MM.pauseView == "pause")
+    MM.pauseView, W.server = "sandbox", true; MM.pauseHolds(go); W:finish()
+    check("SANDBOX a server's goes back once", back == 1 and server == 1 and W.server == false)
+end
+
 print("small_faults_sim: " .. n .. " checks, " .. bad .. " failed")
 os.exit(bad == 0 and 0 or 1)

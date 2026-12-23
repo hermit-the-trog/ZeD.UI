@@ -499,12 +499,26 @@ function ZeD_MMSandboxIG:finish()
     if self.find:isFocused() then self.find:unfocus() end
     self:endCell()
     self.confirm = false
+    local go = self._leaveGo
+    self._leaveGo = nil
     MM.pauseView = "pause"
     -- (opened from the Admin tab on a server: Close goes back to the game, where the tab is)
     if self.server then
         self.server = false
         if MM.act and MM.act.resume then pcall(MM.act.resume) end
+    elseif go then
+        go()      -- (Escape's way back to the game, held by askLeave: Discard changes was the answer)
     end
+end
+
+-- Escape or a controller's Start, back to the game, with changes not applied: Close's question first (MM.pauseHolds asks).
+-- The window opens fresh the next time, so they were gone without a word. (Dec 23 2026)
+function ZeD_MMSandboxIG:askLeave(go)
+    self:commitCell()
+    if not self:anyChanged() then return false end
+    self:setConfirm("close")
+    self._leaveGo = go
+    return true
 end
 
 -- Close: changes not applied ask first
@@ -527,6 +541,7 @@ end
 function ZeD_MMSandboxIG:setConfirm(mode)
     if self.confirm == mode then return end
     self:commitCell()
+    self._leaveGo = nil      -- (a move held back by askLeave goes with its question)
     self.confirm = mode
     MM.ctx.open = nil
     self.focusId = mode and "confirm:yes" or self.focusId
