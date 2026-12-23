@@ -28,7 +28,10 @@
 -- (Nov 23 2026, QA: the Loadouts split moves the "loadouts" option to the add-on ZeD-GUI: Loadouts, PZAPI.ModOptions
 -- "ZeDLoadouts", its preset key "ZeDLoadouts.loadouts". The Lite pick's check reads it there where the add-on's
 -- options are loaded, else ZeD's own; the add-on's combo boxes are kept and put back with ZeD's, S.keyOpt.)
+if not RT then error("rt_pad.lua: the kit (rt_kit.lua) is not loaded") end   -- (the bridge says so at once; a DONE printed here is not counted)
 local Q = RT.make("rt_pad")
+-- the checks this script may leave out, each with its reason in the game's setup; any other skip is a FAIL (rt_kit.lua)
+Q.maySkip = { "down: Sit, Crouch and Auto walk off", "chord: on a slice that is off it says why" }
 local S = { p = RT.p, pn = RT.pn, back = {}, extra = {} }
 -- an option by its keep key: "<id>" is ZeD's (ZeD_UI), "ZeDLoadouts.<id>" the add-on's (nil when it is not loaded)
 function S.keyOpt(k)
@@ -143,16 +146,15 @@ Q.step(30, function()
     local w = RT.cw()
     if not Q.check(w ~= nil and w:isVisible(), "focus: the windows open for the pad") then return end
     if w._activeTab ~= "loot" then Q.say("focus: the window opened on " .. tostring(w._activeTab) .. "; Loot picked"); pcall(CW.openTab, S.pn, "loot") end
-    if F.getFocusedWindow(S.pn) ~= w then
-        Q.say("focus: the open left the pad elsewhere (" .. tostring(F.getFocusedWindow(S.pn)) .. "); claimed for the Character window")
-        F.claimFocus(w)
-    end
+    -- (Dec 22 2026, the bug hunt p4-B6: this claimed the pad when the open had not and then checked its own claim)
+    local fw = F.getFocusedWindow(S.pn)
+    Q.check(fw == w, "focus: opening for the pad gives the Character window the pad", (fw == nil) and "no window has it" or tostring(fw.Type))
+    if fw ~= w then F.claimFocus(w) end   -- (so the checks below still run)
 end)
 Q.step(10, function()
     local w = RT.cw()
     local z, el = F.getFocusedZone(w), F.getFocusedElement(w)
     local fi = S.firstItem(z)
-    Q.check(F.getFocusedWindow(S.pn) == w, "focus: the Character window has the pad")
     Q.check(z ~= nil and z.zone == "charMainInv" and el ~= nil and el.item ~= nil and z.focusedElementIdx == fi,
         "focus: it lands on the list's first item", tostring(z and z.zone) .. " " .. tostring(z and z.focusedElementIdx) .. " " .. S.nm(el and el.item))
     S.item0, S.idx0 = el and el.item, z and z.focusedElementIdx
@@ -165,6 +167,8 @@ Q.step(10, function()
     Q.check(el3 ~= nil and S.item0 ~= nil and el3.item == S.item0, "focus: D-pad Up moves back", S.nm(el3 and el3.item))
     RT.bounds(Q, "windows on the pad")
 end)
+-- the whole list walked Down and Up again: every row landed on, in turn (the kit's pad walk)
+RT.padWalk(Q, RT.cw, "charMainInv", { label = "focus: the bag's rows", only = function(s) return s.el ~= nil and s.el.item ~= nil end })
 -- (Nov 18 2026, the ledger: Inventory grid view by pad) R3 on the list turns the container on show between List and
 -- Grid (InventoryRenderer.padView); in the grid every item has its x in _itemRenderXMap. R3 again puts it back.
 function S.gridState()
@@ -264,7 +268,7 @@ Q.waitFor(1, 300, function() return S.m == nil or S.m.done end, function(ok)
     for _, r in ipairs(m.results) do if r then good = good + 1 end end
     Q.check(ok and #m.results > 0 and good == #m.results,
         "card: on the landed item by frame 2 on every move, never the item before, no flicker", good .. " of " .. #m.results)
-    RT.bounds(Q, "the pad's item card")
+    RT.bounds(Q, "the pad's item card", function() local B = Z.Balloon; return B.up() and B._slot.box or nil end)
     S.m = nil
 end)
 Q.step(2, function()
@@ -289,7 +293,7 @@ Q.step(5, function()
     local st = D.state[S.pn]
     if not Q.check(st ~= nil and st.dir == "left" and st.menu and st.menu:isReallyVisible(), "left: the Character wheel opens") then return end
     Q.check(#(st.menu.slices or {}) >= 8, "left: the wheel has its slices", #(st.menu.slices or {}))
-    RT.bounds(Q, "Character wheel")
+    RT.bounds(Q, "Character wheel", st.menu)
     local tabs = S.entry(1, S.byName(Z.tr("UI_ZeD_Wheel_Tabs")))
     if not Q.check(tabs ~= nil, "left: Tabs is there") then return end
     D.enter(S.pn, tabs)
@@ -334,7 +338,7 @@ end)
 Q.step(5, function()
     local st = D.state[S.pn]
     if not Q.check(st ~= nil and st.dir == "right" and st.menu and st.menu:isReallyVisible(), "right: the World wheel opens") then return end
-    RT.bounds(Q, "World wheel")
+    RT.bounds(Q, "World wheel", st.menu)
     -- (the eight slices in their order; Vehicle and Animal off with their reason when none is in reach)
     local okN, got = S.namesAre({ Z.tr("UI_ZeD_Wheel_Tabs"), Z.tr("UI_ZeD_Wheel_Map"), Z.tr("UI_ZeD_Wheel_Vehicle"),
         Z.tr("UI_ZeD_Wheel_Animal"), Z.tr("UI_ZeD_Wheel_CraftBuild"), Z.tr("UI_ZeD_Wheel_Search"),
@@ -370,7 +374,7 @@ end)
 Q.step(5, function()
     local st = D.state[S.pn]
     if Q.check(st ~= nil and st.dir == "up" and st.menu and st.menu:isReallyVisible(), "up: the Social wheel opens") then
-        RT.bounds(Q, "Social wheel")
+        RT.bounds(Q, "Social wheel", st.menu)
         local e = S.entry(1, S.byName(getText("IGUI_Emote_Shout")))
         if Q.check(e ~= nil and not e.off, "up: Shout is live") then D.take(S.pn, e) end
     end
@@ -392,7 +396,7 @@ end)
 Q.step(5, function()
     local st = D.state[S.pn]
     if not Q.check(st ~= nil and st.dir == "down" and st.menu and st.menu:isReallyVisible(), "down: the Here and now wheel opens") then return end
-    RT.bounds(Q, "Here and now wheel")
+    RT.bounds(Q, "Here and now wheel", st.menu)
     -- (Sit to Help by name, then the light: its own name when one is in reach; Last Stand adds a ninth)
     local okN, got = S.namesAre({ Z.tr("UI_ZeD_Wheel_Sit"), Z.tr("UI_ZeD_Wheel_Crouch"), Z.tr("UI_ZeD_Wheel_AutoWalk"),
         Z.tr("UI_ZeD_Wheel_GameSpeed"), Z.tr("UI_ZeD_Wheel_Zoom"), Z.tr("UI_ZeD_Wheel_View"), Z.tr("UI_ZeD_Wheel_Help"), false })
@@ -731,17 +735,38 @@ Q.step(5, function()
     S.ptr.calls = {}
     Det.setLockedMode("kbm")
 end)
--- (a pointer already shown, the mouse moved earlier, gets no call: then only "no hide" can be read)
-Q.step(30, function()
+-- (Dec 22 2026, the bug hunt p4-B8: the first flip to the mouse finds the pointer hidden or not, as the scripts before left
+-- it, and one already shown gets no call; that passed as "it shows". So the first flip only settles it: the pad hides it,
+-- which is checked, and then the flip to the mouse has to show it. The detector takes a switch 200 ms after the last.)
+Q.waitMs(300)
+Q.step(1, function()
     if not S.back.ptr then return end
-    Q.check(#S.ptr.calls == 0 or S.ptrLast() == S.ptrShow, "pointer: on the mouse it shows (as Display cursor has it)",
-        (#S.ptr.calls == 0) and "already shown" or tostring(S.ptrLast()))
     S.ptr.calls = {}
     Det.setLockedMode("gamepad")
 end)
 Q.waitFor(1, 90, function() return not S.back.ptr or #S.ptr.calls > 0 end, function(ok)
     if not S.back.ptr then return end
     Q.check(ok and S.ptrLast() == false, "pointer: back on the pad it hides", tostring(S.ptrLast()))
+end)
+Q.waitMs(300)
+Q.step(1, function()
+    if not S.back.ptr then return end
+    S.ptr.calls = {}
+    Det.setLockedMode("kbm")
+end)
+Q.waitFor(1, 90, function() return not S.back.ptr or #S.ptr.calls > 0 end, function()
+    if not S.back.ptr then return end
+    Q.check(#S.ptr.calls > 0 and S.ptrLast() == S.ptrShow, "pointer: on the mouse it shows (as Display cursor has it)",
+        (#S.ptr.calls == 0) and "no call" or tostring(S.ptrLast()))
+end)
+Q.waitMs(300)
+Q.step(1, function()
+    if not S.back.ptr then return end
+    S.ptr.calls = {}
+    Det.setLockedMode("gamepad")
+end)
+Q.waitFor(1, 90, function() return not S.back.ptr or #S.ptr.calls > 0 end, function()
+    if not S.back.ptr then return end
     S.ptr.calls = {}
     -- (Nov 18 2026, run r5: Mouse.setXY did not move the pointer (getMouseX read the old spot; rt_media saw the same),
     -- so the move is read back, and when it did not move the globals getMouseX / getMouseY that _watchPointer reads
@@ -842,7 +867,7 @@ Q.waitFor(1, 60, function() return RT.isOpen() or (ZeD_WorldWindow.isOpen and Ze
     pcall(CW.ensureBothOpenForGamepad, S.pn)   -- (the pair opened as the pad's Y, LB or RB opens it)
 end)
 Q.waitFor(1, 120, function() local w = RT.ww(); return RT.isOpen() and w ~= nil and w:isVisible() end, function(ok)
-    Q.check(ok, "flip: then the pad opens the Character and World windows (ensureBothOpenForGamepad, as Y, LB or RB)")
+    Q.check(ok, "flip: ensureBothOpenForGamepad opens the Character and World windows (what Y, LB and RB call)")
     local w = RT.cw()
     if w and w:isVisible() then
         if F.getFocusedWindow(S.pn) ~= w then F.claimFocus(w) end
@@ -1383,18 +1408,30 @@ end
 Q.step(10, function()
     S.mug = RT.give("Base.Mugl")
     if not S.mug then return end
-    S.mouseWas = { getMouseX(), getMouseY() }
+    -- (the spot: a free square beside the character with nothing between. The game takes the real pointer's when no real
+    -- pad is there, and a script cannot move that one: with a hand on the mouse the mug went across the yard, Dec 22 2026.
+    -- So while the cursor is up the pointer is this square's middle, and the square asked about is this one)
+    local cur = S.p:getCurrentSquare()
+    for _, d in ipairs({ IsoDirections.E, IsoDirections.S, IsoDirections.W, IsoDirections.N }) do
+        local sq = cur and cur:getAdjacentSquare(d)
+        if sq and sq:isFree(false) and not cur:isBlockedTo(sq) and not cur:isWallTo(sq) then S.placeSq = sq; break end
+    end
+    if not Q.check(S.placeSq ~= nil, "place: a free square beside the character") then return end
     S.back.place = true
-    local x, y, z = S.p:getX(), S.p:getY(), S.p:getZ()
-    pcall(function() Mouse.setXY(math.floor(isoToScreenX(S.pn, x + 1.5, y + 0.5, z)), math.floor(isoToScreenY(S.pn, x + 1.5, y + 0.5, z))) end)
+    local sx, sy, sz = S.placeSq:getX() + 0.5, S.placeSq:getY() + 0.5, S.placeSq:getZ()
+    S.placePtr = { getMouseX, getMouseY }
+    getMouseX = function() return isoToScreenX(S.pn, sx, sy, sz) end
+    getMouseY = function() return isoToScreenY(S.pn, sx, sy, sz) end
     S.cursor = ISPlace3DItemCursor:new(S.p, { S.mug })
+    S.cursor.isValid = function(self) return ISPlace3DItemCursor.isValid(self, S.placeSq) end
     getCell():setDrag(S.cursor, S.pn)
     Q.check(ISPlace3DItemCursor._zedPadA == true, "place: ZeD's A on the Place Item cursor is on")
 end)
 Q.waitFor(2, 180, function() return S.cursor ~= nil and S.cursor.canBeBuild == true end, function(ok)
     if not S.cursor then return end
     if not ok then
-        Q.skip("place: A places the item", "the cursor found no free spot under the pointer next to the character")
+        Q.check(false, "place: A places the item", "the cursor calls the free square beside the character no spot")
+        S.putPlace()
         return
     end
     S.cursor:onJoypadPressButton(0, S.jd, Joypad.AButton)
@@ -1403,12 +1440,16 @@ Q.waitFor(2, 180, function() return S.cursor ~= nil and S.cursor.canBeBuild == t
 end)
 Q.waitFor(2, 1200, function() return not S.placing or (S.mug and S.mug:getWorldItem() ~= nil) end, function(ok)
     if not S.placing then return end
-    Q.check(ok and S.mug:getWorldItem() ~= nil, "place: the item is placed in the world")
+    local wi = S.mug:getWorldItem()
+    local at = wi and wi:getSquare()
+    Q.check(ok and at ~= nil and at == S.placeSq, "place: the item is placed in the world",
+        at and (at:getX() .. "," .. at:getY() .. ", want " .. S.placeSq:getX() .. "," .. S.placeSq:getY()) or "nowhere")
     S.putPlace()
 end)
 function S.putPlace()
     if not S.back.place then return end
     S.back.place = nil
+    if S.placePtr then getMouseX, getMouseY = S.placePtr[1], S.placePtr[2]; S.placePtr = nil end
     pcall(function() if getCell():getDrag(S.pn) then getCell():setDrag(nil, S.pn) end end)
     pcall(function()
         local wi = S.mug and S.mug:getWorldItem()
@@ -1419,7 +1460,6 @@ function S.putPlace()
             pcall(function() wi:removeFromWorld() end)
         end
     end)
-    pcall(function() Mouse.setXY(S.mouseWas[1], S.mouseWas[2]) end)
 end
 
 -- ===================================================================== the Controller map draws the pad
@@ -1513,7 +1553,7 @@ Q.step(5, function()
 end)
 Q.step(10, function()
     Q.check(F.getFocusedWindow(S.pn) == nil or S.pairWas, "put back: the pad is the game's again")
-    Q.check(Z.Balloon.draw == S.drawWas and ISDPadWheels.onShout == S.shoutWas
+    Q.check(Z.Balloon.draw == S.drawWas and (S.shoutWas == nil or ISDPadWheels.onShout == S.shoutWas)
         and (S.hlMarkWas == nil or (Z.Focus.mark == S.hlMarkWas and Z.Focus.drawOverlay == S.hlOvWas))
         and (S.haloWas == nil or HaloTextHelper.addBadText == S.haloWas) and D.qaSettings == nil
         and (S.fish == nil or Z.FishRod.draw == S.fish.drawWas),

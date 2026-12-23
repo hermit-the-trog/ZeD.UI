@@ -20,12 +20,13 @@ pat = re.compile(r"(?<![\w.:])(%s)\s*\(" % "|".join(MISSING))
 MULTI = re.compile(r"(?<![\w.:])tonumber\s*\(\s*(ZeD\.API|API)\.call\s*\(")   # functions that return two values
 MADE = re.compile(r"^([A-Za-z_][\w.]*)\s*=\s*(?!nil\b)\S")   # a table made at the file's top level
 METHOD = re.compile(r"^function\s+([A-Za-z_][\w.]*)[:.]\w+\s*\(")
-bad = []
+bad, seen = [], 0
 for d, _, fs in os.walk(ROOT):
     for f in fs:
         if not f.endswith(".lua"):
             continue
         p = os.path.join(d, f)
+        seen += 1
         # A method on a table the file makes further down: the file stops at that line in game, and a sim that
         # stubs the table never sees it (QA, Dec 11 2026: ZeD_MMServer:fillWorkshop above its derive, an all-black
         # Manage settings screen).
@@ -47,5 +48,6 @@ for d, _, fs in os.walk(ROOT):
                 bad.append("%s:%d: %s" % (os.path.relpath(p, ROOT), n, line.strip()))
 for b in bad:
     print("KAHLUA:", b)
-print("RESULT:", "FAIL" if bad else "PASS")
-sys.exit(1 if bad else 0)
+print("kahlua_guard: %d files, %d lines the game's Lua can't run" % (seen, len(bad)))
+print("RESULT:", "FAIL" if bad or not seen else "PASS")      # (Dec 22 2026: a folder with no Lua in it passed)
+sys.exit(1 if bad or not seen else 0)

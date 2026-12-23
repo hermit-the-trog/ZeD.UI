@@ -30,8 +30,8 @@
 --   (Between 1 and its sweep: the Character window opened over the booth. At 4K it covers the booth; at the
 --   screen's foot the booth stays on top. Each place the booth takes is checked for its on-top state, and at the
 --   foot for anything the game draws over it.)
---   4. Safe mode for windows gives back the mod's deck (its art, its size) and the booth comes back after it; when
---      the playing stops the booth goes.
+--   4. Safe mode for windows gives back the mod's deck (its art, its size, every button inside its window) and the
+--      booth comes back after it; when the playing stops the booth goes.
 -- What it places it takes away (the booth, the floor, the Music level, the windows switch, the zoom).
 -- Pictures lsdz_NN_<what>.png. grep "ZEDQA lsd".
 local TAG = "lsd"
@@ -1074,6 +1074,9 @@ H.tempo("speed_down", function(sp)
     return sp
 end, "T5. TEMPO down from 1 (the house mix)")
 -- TRACK: forward on the left half, then again during the mod's rest; back on the right half
+-- (Dec 22 2026: the prelude's character is invisible, and the game starts no sound for an invisible character, so the
+-- mod's gameSound stayed 0 and K1 and K3 failed with the booth fine. Visible for these steps, then back; no zombie attacks)
+step(1, function() if S.ok and p:isInvisible() then S.unhid = true; p:setInvisible(false) end end)
 H.track("track_0_next", 1, 2, "K1. TRACK forward on the left CD half")
 step(1, function()
     local d = H.need("K2"); if not d then return end
@@ -1092,6 +1095,7 @@ step(1, function()
         .. (same and "stayed" or "changed") .. ", the left half reads " .. tostring(S.k2half) .. "; " .. H.fmt(S.k2))
 end)
 H.track("track_1_prev", 2, 9, "K3. TRACK back on the right CD half", "tracks")
+step(1, function() if S.unhid then S.unhid = nil; p:setInvisible(true) end end)
 -- a miss: the mod's own fail flag (its dice set it now and then for Music 5 or less), set by QA
 step(3, function()
     if not S.ok then return end
@@ -1280,16 +1284,18 @@ step(3, function()
         if win == d then S.overlays = S.overlays + 1 end
         return ov(win, ...)
     end
-    S.markAt, S.markTick = 1, 0
+    S.markAt, S.markTick, S.markSeen = 1, 0, S.overlays
     d._zedFoc = 1
 end)
 step(2, function()
     if not S.ok then return end
     local d = H.deck()
     if not d then return end
+    -- (waits for two redraws of the booth, not for two game frames: the interface is drawn less often than the game's
+    -- frames, and one control of 41 went by between two redraws; Dec 22 2026)
     S.markTick = S.markTick + 1
-    if S.markTick < 2 then return "wait" end
-    S.markTick = 0
+    if S.overlays < S.markSeen + 2 and S.markTick < 60 then return "wait" end
+    S.markTick, S.markSeen = 0, S.overlays
     if S.markAt < #S.st then
         S.markAt = S.markAt + 1
         d._zedFoc = S.markAt
@@ -1417,10 +1423,23 @@ step(15, function()
     local img = false
     pcall(function() img = d.DJSoundboardOverlayImage:isVisible() end)
     local f = math.floor
-    check(S.safeOn and n > 50 and vis == n and img and f(d:getWidth()) == 860 and f(d:getHeight()) == DJ.DECK_H,
+    -- (Dec 22 2026: Lifestyle 0.4.1.1 scales its deck and everything on it, d.lsS; before that there is no lsS. Its own
+    -- size is 860 x DECK_H times that, and a button past the window's edge can not be clicked)
+    local k = tonumber(d.lsS) or 1
+    local dw, dh = d:getWidth(), d:getHeight()
+    check(S.safeOn and n > 50 and vis == n and img and math.abs(dw - 860 * k) <= 2 and math.abs(dh - DJ.DECK_H * k) <= 2,
         "Z1. safe mode for windows gives back the mod's deck: all its pictures and buttons, its own size",
-        "switch " .. tostring(S.winOpt and S.winOpt:getValue()) .. "; " .. vis .. " of " .. n .. " shown; " .. f(d:getWidth()) .. "x" .. f(d:getHeight())
-        .. " at " .. f(d:getX()) .. "," .. f(d:getY()))
+        "switch " .. tostring(S.winOpt and S.winOpt:getValue()) .. "; " .. vis .. " of " .. n .. " shown; " .. f(dw) .. "x" .. f(dh)
+        .. " at " .. f(d:getX()) .. "," .. f(d:getY()) .. "; the mod's scale " .. string.format("%.2f", k))
+    local out, btns = {}, 0
+    for _, c in pairs(d:getChildren() or {}) do
+        if c.internal and c:isVisible() then
+            btns = btns + 1
+            if c:getX() + c:getWidth() / 2 >= dw or c:getY() + c:getHeight() / 2 >= dh then out[#out + 1] = c.internal end
+        end
+    end
+    check(btns > 0 and #out == 0, "Z1. every button of the mod's deck is inside its window (Close is one)",
+        btns .. " buttons; outside: " .. H.join(out))
     -- (Build 519ffcb1e: in safe mode the mod's deck is an ordinary window, as the mod made it)
     local top = nil
     pcall(function() top = d.javaObject:isAlwaysOnTop() end)
@@ -1458,6 +1477,7 @@ end)
 
 -- the end (always: the hooks off, the booth and the floor away, the Music level and the windows switch back)
 step(10, function()
+    if S.unhid then S.unhid = nil; p:setInvisible(true) end
     H.catchOff()
     if S.markOrig then ZeD.Focus.mark = S.markOrig end
     if S.ovOrig then ZeD.Focus.drawOverlay = S.ovOrig end

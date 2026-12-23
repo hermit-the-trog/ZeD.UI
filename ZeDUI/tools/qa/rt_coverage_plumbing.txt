@@ -30,3 +30,16 @@ MapsSurveyData.lua              # generated data (ZeDUI/tools/map/make_survey_da
 shared/GameCompat.lua           # game version checks (42.22 vs 42.23); the Radio, Nutrition and video rows test what uses them
 ZeD_SaveAccess.lua              # the save calls 42.23 refuses to mods, through the game's Load screen; the Load and Continue rows test it
 ZeD_GameCall.lua                # 42.23: runs the game's own save calls on the game's stack (no feature of its own; the 308 menu runs test it)
+# the server's side (Dec 22 2026: read since then). It runs on a server only, so the release test, a save of one's own, can't;
+# the multiplayer runs do (batch_b8_mp.ps1, gallery_v1_mp_run.ps1: mp_*.lua), and a sim each outside the game
+server/ZeD_ServerCore.lua       # who may do what, the rate limits, the store: every mp_ script goes through it
+server/ZeD_ServerAdmin.lua      # the admin tools' powers (mp_admin.lua, mp_two_admin.lua, mp_two_plain.lua; admin_sim)
+server/ZeD_ServerClaims.lua     # safehouses and factions (mp_claims.lua; claims_sim)
+server/ZeD_ServerCommunity.lua  # the message of the day, the rules, the news (mp_community.lua; community_sim)
+server/ZeD_ServerDash.lua       # the odometer and the ash tray (mp_b7_dash_*.lua; dash_odo_sim)
+server/ZeD_ServerExtras.lua     # the server extras, off until the owner turns them on (mp_extras.lua; extras_sim)
+server/ZeD_ServerHelper.lua     # the host helper's files, off by default (b9_helper_role_run.ps1)
+server/ZeD_ServerLog.lua        # the Log view's ring and file (mp_log.lua; log_sim)
+server/ZeD_ServerMail.lua       # the letters on their way (mail_sim)
+server/ZeD_ServerTickets.lua    # the tickets (mp_tickets.lua, mp_tk_*.lua)
+server/Items/ZeD_WatchLoot.lua  # the loot tables' lines for ZeD's watches (data)

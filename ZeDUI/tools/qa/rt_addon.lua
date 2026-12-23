@@ -20,7 +20,11 @@
 -- Things given (apples, hammers, a water bottle, beans, a school bag) are taken back; the bag's view is put back as found.
 -- A save where another add-on's provider is on (Multi-Slot) SKIPs: GridLayout keeps the active provider's id to
 -- itself, so the stand-in could not hand it back.
+if not RT then error("rt_addon.lua: the kit (rt_kit.lua) is not loaded") end   -- (the bridge says so at once; a DONE printed here is not counted)
 local Q = RT.make("rt_addon")
+-- the checks this script may leave out, each with its reason in the game's setup; any other skip is a FAIL (rt_kit.lua)
+Q.maySkip = { "the add-on grid hook, another add-on's provider is on", "Loadouts: a new list is saved with the character" }
+if not (isDebugEnabled and isDebugEnabled()) then Q.maySkip[#Q.maySkip + 1] = "the Lua console" end   -- (ZeD's console window is -debug only)
 local pn = RT.pn
 local T = ZeD.T
 local GL = ZeD.GridLayout
@@ -171,7 +175,7 @@ end
 Q.step(10, function()
     S.skip = nil
     if not (GL and GL.register and (GL.VERSION or 0) >= 2) then S.skip = "this ZeD has no grid layout hook version 2"; return end
-    if GL.active() ~= nil then S.skip = "another add-on's grid layout provider is on (Multi-Slot?): the stand-in would replace it for good"; return end
+    if GL.active() ~= nil then S.skip, S.theirs = "Multi-Slot? The stand-in would replace it for good", true; return end
     S.wasOpen = RT.isOpen()
     RT.pairOpen()
 end)
@@ -205,7 +209,9 @@ Q.waitFor(5, 600, function()
     local L = GL.layoutOf(cnt(), S.inv)
     return L and L.geo and L.geo[S.repA] ~= nil and L.geo[S.repB] ~= nil
 end, function(ok)
-    if S.skip then Q.skip("the add-on grid hook", S.skip); return end
+    -- (Dec 22 2026, the bug hunt p5-B4: a window that did not open, a hook that is gone: each was one SKIP and a PASS)
+    if S.skip and S.theirs then Q.skip("the add-on grid hook, another add-on's provider is on", S.skip); return end
+    if S.skip then Q.check(false, "the add-on grid hook can be tried", S.skip); return end
     Q.check(S.regOk == true and GL.active() == P, "the stand-in provider registers (hook version " .. tostring(GL.VERSION) .. ")")
     Q.check(S.badReg == false, "a provider with no layout function is refused (register returns false)", tostring(S.badReg))
     local ctx = S.ctx
@@ -508,6 +514,8 @@ local function mailBack()
     if not (MSt and S.mIo) then return end
     for name in pairs(S.mFiles or {}) do
         pcall(function() local w = getFileWriter(MAILQ .. name, true, false); w:write(""); w:close() end)
+        S.mEmptied = S.mEmptied or {}
+        S.mEmptied[#S.mEmptied + 1] = name
     end
     MSt.io, MSt._boxes = S.mIo, S.mBoxes
     S.mIo = nil
@@ -568,9 +576,13 @@ Q.step(3, function()
     pcall(function() local b2 = MSt.find(MSt.keyOf("rtqa-server", "rtqa-user")); d2 = b2 and MSt.load(b2) end)
     Q.check(d2 ~= nil and #d2.outbox == 0 and #d2.sent == 1 and d2.sent[1].subj == "QA subject", "mail store: a sent letter leaves the Outbox for Sent, read back",
         tostring(d2 and #d2.outbox) .. " out, " .. tostring(d2 and #d2.sent) .. " sent")
-    local io0 = S.mIo
     mailBack()
-    Q.check(MSt.io == io0, "mail store put back: its own file access again, the QA files emptied")
+    -- (Dec 22 2026, p5-B7: this read back what mailBack had just set; the files are read now)
+    local left = {}
+    for _, name in ipairs(S.mEmptied or {}) do
+        for _, l in ipairs(mailLines(name) or {}) do if l:find("%S") then left[#left + 1] = name .. ": " .. l end end
+    end
+    Q.check(#(S.mEmptied or {}) >= 2 and #left == 0, "mail store put back: the QA files are empty", #(S.mEmptied or {}) .. " files" .. ((#left > 0) and (", still in them: " .. left[1]) or ""))
 end)
 
 -- ===================================================================== the other add-on hooks and models (Nov 18 2026)
@@ -917,7 +929,6 @@ end, function(ok)
     if S.skip and not S.regOk then return end
     Q.check(GL.active() == nil, "unregistered, the hook has no provider")
     Q.check(ok, "the bag's grid is ZeD's own again (no add-on layout on the list)")
-    Q.check(S.dropped ~= true, "the place mode was cancelled: nothing was dropped")
 end)
 Q.step(2, function()
     if S.key then

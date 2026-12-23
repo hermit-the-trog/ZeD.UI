@@ -821,3 +821,209 @@ Graded down from B because the contrast with the game is weaker than claimed. Lo
 The game behaves the same: its dialog offers the picked user preset's name, or "New", and overwrites. So this is no worse than the game, and saving over the preset you picked is often what is wanted. The case that can surprise: with a built-in preset picked, ZeD always offers the same default name (UI_ZeD_Sandbox_NewPresetName), so accepting it twice replaces the first preset. The note that Save as preset "loses nothing" is wrong for a name in use.
 - On the fix: Check s.presets for an entry with p.userDefined and that name; a built-in of the same name must not ask. Server and the in-game Sandbox derive from this window, so check that they do not reach savePreset, or that their bands know the new "replace" question. A smaller fix for the surprising case is to number the default name past the ones in use, as Traits does.
 
+
+### N14 (C, both, new with punch 328) Options: a move answered with Apply is made again by the next visit's Back
+
+- Where: 42/media/lua/client/ZeD/ZeD_MainMenuOptions.lua:785-801 (finish), 863-876 (apply), 896-902 (answerRestart), 1038-1040 (setConfirm). Came in with 5a313d984 on main and 820771a3a on bridges-12. Not in 1.1.7 or 1.2.3.
+- Case: At the main menu change a setting, pick Mods from the menu bar and answer Apply. Mods opens, as it should. Open Options again, change nothing and press Back: Mods opens once more, not the main window. When the first move was Quit, Back asks about quitting.
+- Why: apply(true) shuts the question and then puts the held move back on the window (line 869; line 900 after the restart note). finish() reads it, but its own setConfirm(false) returns at once because the question is already shut, so the move is never cleared. onShow does not clear it either.
+- Fix: in finish(), right after the line `if go and mo() and mo().resetLua then go = nil end`:
+
+```lua
+    self._leaveGo = nil   -- (used up: setConfirm below does nothing when Apply has shut the question already)
+```
+
+- In the game (d9a51de3f, main menu, a setting changed, Mods picked from the bar, Apply): Options opened again and Back brought up Mods. With the fix Back goes to the main window: 12 checks, all pass. The script is ZeDUI/tools/qa/mu_optback.lua (tag optb).
+- sims/menu_leave_sim.lua beside this file is your check with three more lines for the next visit: 74 checks, 3 failed on today's code, 0 failed with the fix. Copy it over ZeDUI/tools/qa with the fix.
+- Looked at and right: after "Keep these screen settings?" the held move is dropped and the main window comes. The game starts its Lua again there (MainOptions.lua:3373), so a move made first would be lost anyway.
+
+### N15 (B, both, and in 1.1.7) A tab scrolled out of the strip's sight can't be opened by its key, by the wheel or by a button
+
+- Where: 42/media/lua/client/ZeD/Overrides/CharacterInfo.lua:61-123 (openTab), ZeD_WorldWindow.lua:7362-7413 (openTab), ZeD_DpadWheels.lua:887-911 (the wheels' charTab), ModSupport/SPNCC.lua:1187-1212 (openTab). The strips: ZeD_CharacterWindow.lua:3725-3748 and 3938, ZeD_WorldWindow.lua:2140-2160 and 2307. Line numbers are 1.2's; the code is the same on main and in 1.1.7.
+- Case: A strip scrolls when its window is short, or when it holds more tabs than fit. At the default size about nine fit. The Character window has seven, and Radio, Cooking, Server and any page a mod adds come on top; the World window has seven, and Vehicle, Fishing, Admin and the rest come on top. Then the game's own Skills, Health, Info and Protection keys, the wheel on the controller, the HUD's Health button and every "Open" button in ZeD do nothing for a tab that is out of sight. Seen in the game at 4K with both windows dragged to their shortest (five tabs in sight): the Skills key, the wheel's Skills and openTab for Animals all did nothing.
+- Why: each of these presses the tab through its spot on the strip, and the strip gives a spot only to tabs in sight. After 20 frames it stops trying. openTab has already answered true, so the game's own page does not come either.
+- It is also behind the failed Skills and Radio lines in your noon release test (00_rt_nodebug_watch: rt_win, rt_inv, rt_cards, rt_hud, rt_media, rt_tour). The frame catcher gave the Character window four extra pages, so Skills was out of sight. e0d1be875 stops the catcher doing that, so those lines will pass again without this fault being fixed.
+- Fix, tried in the game: tell the strip which tab is wanted, and it scrolls there on its next draw. Five files, the same words on both lines (on bridges-12 from dec6085dd on, the lines around the wheels' one and SPNCC.lua's one have changed; tried_fixes_1.2.patch has them in the right places):
+
+```diff
+ZeD_CharacterWindow.lua
+@@ -3725,5 +3725,6 @@
+ local function tabStripFollow(win, viewH, scrollOff, maxScroll, focusedId)
+-    local tgt = focusedId or win._activeTab
++    -- (_tabWant: a tab a key, a wheel or a button asked for while it was scrolled out of the strip, where it has no spot to press)
++    local tgt = win._tabWant or focusedId or win._activeTab
+     local isPad = focusedId ~= nil
+-    if tgt == win._tabFollowId and isPad == win._tabFollowPad then return scrollOff end
++    if not win._tabWant and tgt == win._tabFollowId and isPad == win._tabFollowPad then return scrollOff end
+     win._tabFollowId, win._tabFollowPad = tgt, isPad
+ZeD_WorldWindow.lua
+@@ -2140,5 +2140,6 @@
+ local function worldTabStripFollow(win, viewH, scrollOff, maxScroll, focusedId)
+-    local tgt = focusedId or win._activeTab
++    -- (_tabWant: a tab a key, a wheel or a button asked for while it was scrolled out of the strip, where it has no spot to press)
++    local tgt = win._tabWant or focusedId or win._activeTab
+     local isPad = focusedId ~= nil
+-    if tgt == win._tabFollowId and isPad == win._tabFollowPad then return scrollOff end
++    if not win._tabWant and tgt == win._tabFollowId and isPad == win._tabFollowPad then return scrollOff end
+     win._tabFollowId, win._tabFollowPad = tgt, isPad
+@@ -7393,3 +7394,3 @@
+                 if z.id == "tab:" .. tabId then
+-                    wantClick = false
++                    wantClick, win._tabWant = false, nil
+                     strip:onMouseDown(z.x + 2, z.y + 2)
+@@ -7402,2 +7403,3 @@
+     if not attempt() then
++        win._tabWant = tabId   -- (out of the strip's sight: it scrolls there on its next draw)
+         local tries = 0
+@@ -7405,3 +7407,3 @@
+             tries = tries + 1
+-            if attempt() or tries >= 20 then Events.OnTick.Remove(tick) end
++            if attempt() or tries >= 20 then win._tabWant = nil; Events.OnTick.Remove(tick) end
+         end
+Overrides/CharacterInfo.lua
+@@ -101,3 +101,3 @@
+             if z.id == "tab:" .. tabId then
+-                pending = false
++                pending, win._tabWant = false, nil
+                 strip:onMouseDown(z.x + 2, z.y + 2)
+@@ -112,2 +112,3 @@
+         local ev = Events.OnRenderTick or Events.OnTick
++        win._tabWant = tabId   -- (out of the strip's sight: it scrolls there on its next draw)
+         local tries = 0
+@@ -115,3 +116,3 @@
+             tries = tries + 1
+-            if attempt() or tries >= 20 then ev.Remove(tick) end
++            if attempt() or tries >= 20 then win._tabWant = nil; ev.Remove(tick) end
+         end
+ZeD_DpadWheels.lua
+@@ -903,4 +903,6 @@
+             end
++            if not done then win._tabWant = id end   -- (out of the strip's sight: it scrolls there on its next draw)
+         end
+         if done or tries >= 30 then
++            if win then win._tabWant = nil end
+             Events.OnTick.Remove(tick)
+ModSupport/SPNCC.lua
+@@ -1202,4 +1202,6 @@
+             end
++            if not done then win._tabWant = TAB_ID end   -- (out of the strip's sight: it scrolls there on its next draw)
+         end
+         if done or tries >= 60 then
++            if win then win._tabWant = nil end
+             Events.OnPreUIDraw.Remove(tick)
+```
+
+- Tried: in the game with the fix, the Skills key, the wheel and the World window's openTab all open their tab in the shortest window; a tab that is not there (Radio with no radio) still opens nothing and leaves nothing waiting. The key also folds the open Skills tab when it has been wheeled out of sight. With both windows at their shortest (five tabs in sight): on today's code 5 checks pass and 3 fail, with the fix 10 pass and 0 fail (two more were added for the fold and for a tab that is not there).
+- Your 45 sims that read these files give the same results with the fix as without it.
+- The check: ZeDUI/tools/qa/ig_tabkey.lua (tag tbk). On today's code three of its lines fail and one more for the fold; with the fix all pass.
+
+### N16 (B, both, and in 1.1.7) New server settings are lost, and every mod goes off, when ZeD is not among the mods picked for the server
+
+- Where: 42/media/lua/client/ZeD/ZeD_MainMenuServer.lua:85-94 (modsNext) and 101-129 (newAfterReload).
+- Case: Host, Manage settings, New, a name, Next. A new server starts with no mods. Press Next again, or pick mods without ZeD. The game loads its Lua again with only the server's mods, so ZeD goes away too: the game's own Manage server settings screen comes up, its list is empty and the new settings are gone. Anyone with ZeD and one more mod on meets it.
+- Seen in the game on d9a51de3f: after Next, ZeD and Lifestyle are both off and the list has 0 servers. Back, and Back again, end at the game's own main menu with both still off. They come back when a save is loaded, or by New game and its Back.
+- It is the other half of punch 315, which makes the new settings again after that reload but can only do so when ZeD is loaded after it. The game does the same without ZeD. ZeD stands in for this screen, so it can hold it together.
+- With the fix, in the game: one reload, then ZeD's editor on the new settings under the name given, the server's own list of mods empty as picked, and Cancel comes back to ZeD's list with both mods on again. No server file is written before Save.
+- Fix, tried in the game: ZeD stays on through that one reload, and the mods picked are kept beside it. The same lines fit both branches and 1.1.7.
+
+```diff
+@@ -82,12 +82,29 @@
+     for i = 1, #a do if a[i] ~= b[i] then return false end end
+     return true
+ end
++-- PICKED: the mods picked for new settings and, in its other list, the settings' name, kept through that reload
++-- (one of the game's own lists, ActiveMods.getById makes it; it outlives the reload and is never written to disk).
++local PICKED = "ZeD_newServer"
+ local function modsNext(cw)
+     local ids = {}
+     for _, it in ipairs(cw.listbox.items) do ids[#ids + 1] = it.item.modID end
+-    if not onlyZeDDiffers(ids) then byGame(cw, cw.onButtonNext); return end
+     local orig = ActiveMods.requiresResetLua
+     local keep = function() return false end
++    if not onlyZeDDiffers(ids) then
++        local name, mgr = cw.settings:getName(), getServerSettingsManager()
++        if not mgr:isValidNewName(name) then byGame(cw, cw.onButtonNext); return end   -- saved: the game reopens it
++        -- (QA, Dec 22 2026: new settings with ZeD not among the mods picked, or with none picked. The reload put ZeD
++        -- away as well, so the game's own empty list came up and the new settings were gone.) ZeD stays on through
++        -- the reload; the server's own list of mods stays as picked.
++        local am = ActiveMods.getById(PICKED)
++        am:clear()
++        for _, id in ipairs(ids) do am:getMods():add(id) end
++        am:getMapOrder():add(name)
++        keep = function(list)
++            if not list:isModActive(ZED_ID) then list:setModActive(ZED_ID, true) end
++            return orig(list)
++        end
++    end
+     ActiveMods.requiresResetLua = keep
+     local ran = byGame(cw, cw.onButtonNext, function() if ActiveMods.requiresResetLua == keep then ActiveMods.requiresResetLua = orig end end)
+     if not ran then ActiveMods.requiresResetLua = orig end
+@@ -109,11 +126,12 @@
+     if S.pageEdit:getIsVisible() then return false end
+     local mgr = getServerSettingsManager and getServerSettingsManager()
+     if not (mgr and mgr:isValidNewName(name)) then return false end   -- saved: the game reopened it
+-    local am = ActiveMods.getById("serversettings")
+-    local list = am and am:getMods()
++    local am = ActiveMods.getById(PICKED)
++    local list, whose = am:getMods(), am:getMapOrder()
++    if whose:size() ~= 1 or whose:get(0) ~= name then return false end
+     local mods = {}
+-    for i = 0, (list and list:size() or 0) - 1 do mods[#mods + 1] = list:get(i) end
+-    if #mods == 0 then return false end
++    for i = 0, list:size() - 1 do mods[#mods + 1] = list:get(i) end
++    am:clear()
+     if S.pageStart then S.pageStart:setVisible(false) end
+     S.pageNew:aboutToShow()
+     S.pageNew.entry:setText(name)
+```
+
+- sims/server_new_reload_sim.lua beside this file runs the real modsNext and newAfterReload through the whole way: 35 checks, 18 failed on today's code (9 for the fault itself, the rest because the picks are kept in another place now), 0 failed with the fix on 1.2, on main and on 1.1.7. Copy it over ZeDUI/tools/qa with the fix. gamecall_sim, menu_leave_sim, newgame_menu_fixes_sim and start_mods_sim give the same results with it.
+- Saved settings are left to the game, as in punch 315: Edit on a server without ZeD still opens in the game's own editor, and nothing is lost there.
+- The in-game check: ZeDUI/tools/qa/mu_newserver.lua (tag nsv), then mu_newserver2.lua (tag nsw) after the reload.
+
+### N17 (A, both, and in 1.1.7) New game can start a world without the player's mods
+
+- Where: 42/media/lua/client/ZeD/ZeD_MainMenu.lua:1028-1036 (MM.act.newGame). The way there: ZeD_MainMenuServer.lua, askLeave, which lets an editor with nothing changed go.
+- Case: Host, Manage settings, and open a server (or a new one) whose mods are not the ones on at the menu. The game loads its Lua again with the server's mods, as it does without ZeD. Look around, change nothing, then pick New game from the menu bar or an icon. The game itself has only Cancel and Save there, and both bring the player's mods back. ZeD's menu bar goes past them, so the server's mods stay loaded.
+- Why it matters: the game starts a new world with whatever is loaded, and only writes the player's list into the save's mods.txt (GameLoadingState.enter; it never compares the two). So the first sitting of that world runs without the player's mods, and the parts of the map made in it never get what a map mod would have put there. Nothing says so. Rare, but it can't be put right afterwards.
+- Continue, Load and Tutorial compare the lists themselves and are right.
+- In the game (24c751a91, 42.23.0, ZeD and Lifestyle on, a throwaway save): New, a name, Next with no mods picked, then New game from the menu bar. New game opened with ZeD alone loaded, the world started, and inside it ZeD was the only mod; its mods.txt lists both. With the fix the game loads its Lua again, New game opens with both mods loaded, and both are on in the world.
+- Fix, tried in the game: the game's own reload for a new game's mods (the one its mod picker uses). It comes back to New game by itself.
+
+```diff
+@@ -1030,7 +1030,20 @@ MM.act = {
+         local m = ms()
+         if not m or m.delay > 0 then return end
+         clickSound()
+-        pcall(function() ActiveMods.getById("currentGame"):copyFrom(ActiveMods.getById("default")) end)
++        local other = false
++        pcall(function()
++            local cur = ActiveMods.getById("currentGame")
++            cur:copyFrom(ActiveMods.getById("default"))
++            other = ActiveMods.requiresResetLua(cur)
++        end)
++        -- (QA, Dec 22 2026: Server settings left by the menu bar or an icon, with nothing changed, keeps the server's
++        -- mods loaded. The game starts a new world with whatever is loaded and only writes the player's list into the
++        -- save, so that world began without the player's mods.) The game's own reload for a new game's mods: it comes
++        -- back to this window.
++        if other then
++            if not MM.leaveGuard(MM.act.newGame, "newgame") then getCore():DelayResetLua("currentGame", "NewGameMods") end
++            return
++        end
+         MM.showView("newgame")
+     end,
+     load      = function()
+```
+
+- sims/new_game_mods_sim.lua beside this file: 7 checks, 2 failed on today's code, 0 failed with the fix on 1.2, on main and on 1.1.7. With edits not saved it still asks first. The in-game check: ZeDUI/tools/qa/mu_newserver.lua (tag nsv), then mu_srvleave.lua (svl) and, after the second reload, mu_srvleave2.lua (svm).
+
+### N18 (A, both, and in 1.1.7) The settings of every mod that is off are lost when ZeD saves one of its own
+
+- Where: the fault is the game's (42.23, client/PZAPI/ModOptions.lua:286-288; older builds were not looked at). Its save puts the lines of mods that are off back with write(line), and GameFile.lines() gives lines without their line breaks. ZeD calls that save at every change to one of its own settings: Settings.lua:91-94 and all that goes through it, EquipDoll.lua:282, ZeD_StepAside.lua:597, ZeD_MainMenu.lua (MM's own saves), ZeD_ModSettings.lua:143 and 173.
+- Case: turn a mod off, or play a save that does not have it. Change one ZeD setting (the theme, the Equip tab's list or doll, the light map). Now the settings of every mod that is off stand in one long line of Zomboid/Lua/ModOptions.ini. Turn the mod on again: all of its settings are back at their defaults.
+- Apply in the game's Options does the same without ZeD. But ZeD saves at each such click, so with ZeD on it is close to certain, and to the player it is ZeD that lost them.
+- Seen for real: the ModOptions.ini on this PC has another mod's ten settings and two of ZeD's own run together in line 67. The two are Restock and Loadouts: 1.2's settings, saved over by 1.1.7. So a player who goes back to stable loses those as well.
+- In the game (24c751a91, main menu, a copy of that file with three more settings of a mod that is off): one save of ZeD's put the three into the long line too. With the fix the start took the long line apart (12 settings) and after ZeD's save all 13 had lines of their own.
+- Fix, tried in the game: one new file, 42/media/lua/client/ZeD/ZeD_OptionLines.lua, and one line in Settings.lua that asks for it first (both in the two patches). It goes around the game's own save, so Apply in Options is right too: each of those lines gets its line break first. And as it loads it takes a file apart where they had already run together, so settings lost this way come back if that mod has not been on since. A setting with a line of its own keeps that one. Nothing is written when nothing had run together, and a later game that writes the breaks itself gets none twice.
+- sims/option_lines_sim.lua beside this file runs the game's own ModOptions.lua: 17 checks, 12 failed on today's code, 0 failed with the fix. The require line adds no local to Settings.lua's main chunk, so the 200 limit is not touched.
+- If you want it smaller: the save half is the one that matters. The other half gives players back what they have lost so far.

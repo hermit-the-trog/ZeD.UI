@@ -31,14 +31,12 @@
 -- ZeDLoadouts.loadoutsOption; H.loadOpt() reads the add-on's where it is loaded, else ZeD.Settings' from before the
 -- split. With neither (ZeD alone after the split) the Lists mark is not ZeD's: its checks are a SKIP.)
 
-if not RT then
-    print("ZEDQA rt_cards ERR the kit (rt_kit.lua) did not run first")
-    print("ZEDQA rt_cards VERDICT FAIL 1")
-    print("ZEDQA rt_cards DONE")
-    return
-end
+if not RT then error("rt_cards.lua: the kit (rt_kit.lua) is not loaded") end   -- (the bridge says so at once; a DONE printed here is not counted)
 
 local Q = RT.make("rt_cards")
+-- the checks this script may leave out, each with its reason in the game's setup; any other skip is a FAIL (rt_kit.lua)
+Q.maySkip = { "lists:", "band: the stove's buttons", "dishwasher: the card on a Dishes dishwasher", "a mod's general station card", "rack: Take all",
+    "tab strip scroll arrows", "halves roll up after 2 s away" }
 local S = { placed = {}, built = {}, fires = {}, used = {}, stackWas = {}, things = {} }
 local H = {}
 S.p, S.pn = RT.p, RT.pn
@@ -174,19 +172,8 @@ function H.ctxMenu()
     pcall(function() local v = getPlayerContextMenu(S.pn); m = v and v._zedMenu end)
     return m
 end
--- a menu of ZeD's on screen: the strip by RT.bounds, the list (a full-screen layer RT.bounds skips) by its levels
-function H.menuOnScreen(m, label)
-    RT.bounds(Q, label)
-    if not (m and m._levels) then return end
-    local W, Hs = getCore():getScreenWidth(), getCore():getScreenHeight()
-    local bad = {}
-    for i, lv in ipairs(m._levels) do
-        if lv.x < -1 or lv.y < -1 or lv.x + lv.w > W + 1 or lv.y + lv.h > Hs + 1 then
-            bad[#bad + 1] = string.format("level %d at %d,%d %dx%d", i, math.floor(lv.x), math.floor(lv.y), math.floor(lv.w), math.floor(lv.h))
-        end
-    end
-    Q.check(#bad == 0, "on screen (" .. label .. "): every level of the list", (#bad == 0) and (#m._levels .. " levels") or table.concat(bad, "; "))
-end
+-- a menu of ZeD's on screen: the strip by its own box, the list (a layer as big as the screen) by its levels
+function H.menuOnScreen(m, label) return RT.menuOnScreen(Q, m, label) end
 -- focus a stop of the card by its id (FocusManager, charItemCard)
 function H.focusCardId(id)
     local w = RT.cw()
@@ -330,6 +317,23 @@ function H.ccKeys()
     local c = H.wcontent()
     for _, h in ipairs((c and c._cc and c._cc.hits) or {}) do out[#out + 1] = tostring(h.key) end
     return table.concat(out, " ")
+end
+-- the gears button a click lands on: its hit zone in the pane, drawn a frame after the row's own list of buttons
+function H.ccZone(key)
+    local idx, c = H.ccIdx(key), H.wcontent()
+    for _, hz in ipairs((c and c._hitZones) or {}) do if idx and hz.id == "cc:" .. idx then return hz end end
+    return nil
+end
+-- (Dec 22 2026, the bug hunt p3-B8: with no zone the button was pressed past the pointer and the card's check passed on
+-- it; the missing zone is a FAIL of its own now, and the press past it only lets the card's own checks run)
+function H.ccPress(key, label)
+    local idx, c, z = H.ccIdx(key), H.wcontent(), H.ccZone(key)
+    if not idx then return end
+    Q.check(z ~= nil, label .. ": the gears button has a hit zone")
+    if z then
+        c:onMouseDown(z.x + math.floor(z.w / 2), z.y + math.floor(z.h / 2))
+        c:onMouseUp(z.x + math.floor(z.w / 2), z.y + math.floor(z.h / 2))
+    else pcall(S.CT.press, c, idx) end
 end
 function H.removeObj(obj)
     if not obj then return end
@@ -731,10 +735,11 @@ Q.waitFor(10, 240, function()
     return e ~= nil
 end, function(ok)
     S.armA = ok and true or false
+    -- (Dec 22 2026, the bug hunt p3-B8: with no such stop the slot was opened by hand and the card's check passed on it)
+    Q.check(ok, "width: the Equip tab has the primary hand's stop for the pad (slotType PRI)")
     if not ok then
-        -- (the doll view lists no PRI row: the slot opened as its own stop's onActivate opens it)
+        -- (the card's own checks still run: the slot opened as its own stop's onActivate opens it)
         local w = RT.cw()
-        Q.say("NOTE no PRI stop in the Equip tab: the primary hand's slot opened as its stop does")
         if w then w._equipSelected = "PRI"; w._equipCache = nil end
     end
 end)
@@ -819,6 +824,14 @@ function H.queueHas(pat)
     end)
     return found
 end
+function H.queueCount(pat)
+    local n = 0
+    pcall(function()
+        local q = ISTimedActionQueue.getTimedActionQueue(S.p)
+        for _, a in ipairs((q and q.queue) or {}) do if string.find(tostring(a.Type), pat, 1, true) then n = n + 1 end end
+    end)
+    return n
+end
 function H.queueTypes()
     local t = {}
     pcall(function()
@@ -875,8 +888,8 @@ Q.step(4, function()
         "knife " .. tostring(S.knife ~= nil) .. ", shirt " .. tostring(S.shirt ~= nil) .. ", water " .. tostring(S.barrel ~= nil))
 end)
 -- one body verb: the item's card by the mouse, the pad's focus on verb_<key>, A tapped; then check(ok, types)
--- (words: the action's name in the check's words, where the queued Type is spelled otherwise)
-function H.toolVerb(item, vkey, label, pat, words)
+-- (words: the action's name in the check's words, where the queued Type is spelled otherwise; count: how many of them)
+function H.toolVerb(item, vkey, label, pat, words, count)
     Q.waitMs(400)
     -- (Nov 18 2026, Build: a click on the row toggles its card, and the card was already up from the verb before
     -- (Wash, then Pad all on the same shirt), so the click shut it. The row is clicked only when its card is not up.)
@@ -892,7 +905,9 @@ function H.toolVerb(item, vkey, label, pat, words)
     end)
     H.queueA(0, label)
     Q.waitFor(2, 300, function() return H.queueHas(pat) end, function(ok)
-        Q.check(ok, label .. ": A on it queues the game's own action (" .. (words or pat) .. ")", H.queueTypes())
+        local n = H.queueCount(pat)
+        Q.check(ok and (count == nil or n == count), label .. ": A on it queues the game's own action (" .. (words or pat) .. ")",
+            H.queueTypes() .. (count and (" (" .. n .. " of " .. count .. ")") or ""))
         H.stopActions()
     end)
 end
@@ -915,8 +930,10 @@ Q.step(20, function()
         "card " .. tostring(S.tvCard) .. ", repair stop " .. tostring(has))
 end)
 H.toolVerb("shirt", "wash", "wash", "ISWashClothing")
-H.toolVerb("shirt", "pad_all", "pad all", "ISRepairClothing")
-H.toolVerb("shirt", "repair_all", "repair all", "ISRepairClothing")
+-- (Dec 22 2026, the bug hunt p3-B9: the two verbs queue the same action, so their counts tell them apart: Pad all pads a
+-- part for each of the three rags given, Repair all mends the one hole made above)
+H.toolVerb("shirt", "pad_all", "pad all", "ISRepairClothing", nil, 3)
+H.toolVerb("shirt", "repair_all", "repair all", "ISRepairClothing", nil, 1)
 Q.step(5, function() H.padOff() end)
 
 -- ===================================================================== the recipe preview card
@@ -956,6 +973,46 @@ Q.waitFor(4, 300, function() return S.recipe == nil or H.craftZone("detailIcon")
     if not S.recipe then return end
     local st = H.craftState()
     Q.check(ok and st and st.selected == S.recipe, "preview: a click on the recipe's row opens its craft card (the icon at its top)", tostring(st and st.selected))
+end)
+-- (Dec 22 2026, the bug hunt p4-B1: the pad on the craft card. A recipe whose card has rows with other things to pick
+-- (zone slotAlt) is opened, the rows in view tried in turn; then the card is walked Down and Up with the D-pad: its
+-- section headings and those rows each landed on, in turn. The pad's walk is the kit's; the mouse goes on after it.)
+function H.recipeRowAt(n)
+    local st = H.craftState()
+    local lg = st and st._listGeo
+    for _, z in ipairs((st and st.zones) or {}) do
+        if z.type == "recipeRow" and z.w > 0 and z.h > 0 and (lg == nil or (z.y >= lg.viewY and z.y + z.h <= lg.viewY + lg.viewH)) then
+            n = n - 1
+            if n == 0 then return z end
+        end
+    end
+    return nil
+end
+S.alt = { n = 0, f = 0 }
+Q.waitFor(3, 900, function()
+    if not S.recipe or H.craftZone("slotAlt") then return true end
+    S.alt.f = S.alt.f + 1
+    if S.alt.f < 10 then return false end
+    S.alt.f = 0
+    S.alt.n = S.alt.n + 1
+    local z = H.recipeRowAt(S.alt.n)
+    if not z then return true end
+    if z.id ~= H.craftState().selected then H.craftClick(z) end
+    return false
+end, function()
+    if not S.recipe then return end
+    local st, n = H.craftState(), 0
+    S.recipe = (st and st.selected) or S.recipe
+    for _, z in ipairs((st and st.zones) or {}) do if z.type == "slotAlt" then n = n + 1 end end
+    S.altOk = Q.check(n > 0, "craft card on the pad: a recipe in view has rows with other things to pick", n .. " on " .. tostring(st and st.selected))
+    if S.altOk then H.padOn() end
+end)
+Q.step(20, function() end)   -- (the pad's stops are made over the next draws)
+RT.padWalk(Q, RT.ww, "worldTabContent", { label = "Craft: the recipe card", when = function() return S.altOk == true end,
+    only = function(s) local k = s.el and s.el.craftKind; return k == "cardSection" or k == "slotAlt" end })
+Q.step(5, function() if S.altOk then H.padOff() end end)
+Q.waitFor(10, 300, function() return S.recipe == nil or H.craftZone("detailIcon") ~= nil end, function()
+    if not S.recipe then return end
     local z = H.craftZone("detailIcon")
     if z then H.craftClick(z) end
 end)
@@ -1012,7 +1069,7 @@ end, function(ok)
     Q.check(e and e.def.id == "generator" and e.t.obj == S.gen, "generator: the game's Info opens ZeD's generator card on it", tostring(H.kind()))
     Q.check(c and H.full(c:getWidth()), "generator: the card is the full card (480)", c and math.floor(c:getWidth()))
     local d = e and e.t and e.t.d
-    if d then
+    if Q.check(ok and d ~= nil, "generator: the card has its readings") then
         local fuel, cond = 0, 0
         pcall(function() fuel, cond = S.gen:getFuel(), S.gen:getCondition() end)
         Q.check(math.abs((d.fuel or -1) - fuel) < 0.01 and d.cond == cond, "generator: the card reads its fuel and condition",
@@ -1131,7 +1188,7 @@ end, function(ok)
     local e = H.entry()
     Q.check(e and e.def.id == "fire" and e.t.kind == "campfire", "fire: the campfire's Info opens ZeD's fire card", tostring(H.kind()) .. " " .. tostring(e and e.t and e.t.kind))
     local d = e and e.t and e.t.d
-    if d then
+    if Q.check(ok and d ~= nil, "fire: the card has its readings") then
         Q.check(d.fuel == 0 and d.lit == false, "fire: a new campfire reads no fuel and not lit", tostring(d.fuel) .. " " .. tostring(d.lit))
         Q.check(H.pill(e) == ZeD.tr("UI_ZeD_Fire_PillOut"), "fire: the card says Out", tostring(H.pill(e)))
     end
@@ -1251,21 +1308,10 @@ Q.waitFor(5, 600, function() return S.washer == nil or H.inList(S.washer:getCont
     Q.check(ok, "laundry: the washer is in the World window's container list")
     pcall(ZeD_WorldWindow.selectContainer, S.washer:getContainer(), 60, S.pn)
 end)
-Q.waitFor(5, 600, function() return S.washer == nil or H.ccIdx("obj:ZeDLaundry") ~= nil end, function(ok)
+Q.waitFor(5, 600, function() return S.washer == nil or H.ccZone("obj:ZeDLaundry") ~= nil end, function(ok)
     if not S.washer then return end
-    Q.check(ok, "laundry: the washer's container row has ZeD's gears button", H.ccKeys())
-    local idx = H.ccIdx("obj:ZeDLaundry")
-    if not idx then return end
-    local c = H.wcontent()
-    local z = nil
-    for _, hz in ipairs((c and c._hitZones) or {}) do if hz.id == "cc:" .. idx then z = hz end end
-    if z then
-        c:onMouseDown(z.x + math.floor(z.w / 2), z.y + math.floor(z.h / 2))
-        c:onMouseUp(z.x + math.floor(z.w / 2), z.y + math.floor(z.h / 2))
-    else
-        Q.say("NOTE the gears button has no hit zone this frame: pressed through ContainerControls.press")
-        pcall(S.CT.press, c, idx)
-    end
+    Q.check(H.ccIdx("obj:ZeDLaundry") ~= nil, "laundry: the washer's container row has ZeD's gears button", H.ccKeys())
+    H.ccPress("obj:ZeDLaundry", "laundry")
 end)
 Q.waitFor(2, 300, function()
     local e = H.entry()
@@ -1275,7 +1321,7 @@ end, function(ok)
     local e = H.entry()
     Q.check(e and e.def.id == "laundry" and e.t.obj == S.washer, "laundry: the gears button opens ZeD's laundry card on the washer", tostring(H.kind()))
     local d = e and e.t and e.t.d
-    if d then
+    if Q.check(ok and d ~= nil, "laundry: the card has its readings") then
         local pw = false
         pcall(function() pw = S.washer:getContainer():isPowered() end)
         Q.check(d.on == false and H.pill(e) == ZeD.tr("UI_Off"), "laundry: the card says it is off", tostring(H.pill(e)))
@@ -1607,21 +1653,10 @@ Q.waitFor(4, 600, function() return S.dw == nil or S.DWA.isPowered(S.dw) end, fu
     if not Q.check(ok, "dishwasher: it has power (the grid, or the generator beside it run for the test)") then return end
     pcall(ZeD_WorldWindow.selectContainer, S.dw:getContainer(), 60, S.pn)
 end)
-Q.waitFor(5, 600, function() return S.dw == nil or H.ccIdx("obj:ZeDDishwasher") ~= nil end, function(ok)
+Q.waitFor(5, 600, function() return S.dw == nil or H.ccZone("obj:ZeDDishwasher") ~= nil end, function(ok)
     if not S.dw then return end
-    Q.check(ok, "dishwasher: its container row has ZeD's gears button", H.ccKeys())
-    local idx = H.ccIdx("obj:ZeDDishwasher")
-    if not idx then return end
-    local c = H.wcontent()
-    local z = nil
-    for _, hz in ipairs((c and c._hitZones) or {}) do if hz.id == "cc:" .. idx then z = hz end end
-    if z then
-        c:onMouseDown(z.x + math.floor(z.w / 2), z.y + math.floor(z.h / 2))
-        c:onMouseUp(z.x + math.floor(z.w / 2), z.y + math.floor(z.h / 2))
-    else
-        Q.say("NOTE the gears button has no hit zone this frame: pressed through ContainerControls.press")
-        pcall(S.CT.press, c, idx)
-    end
+    Q.check(H.ccIdx("obj:ZeDDishwasher") ~= nil, "dishwasher: its container row has ZeD's gears button", H.ccKeys())
+    H.ccPress("obj:ZeDDishwasher", "dishwasher")
 end)
 Q.waitFor(2, 300, function()
     return S.dw == nil or (H.kind() == "dishwasher" and H.zoneFid("dwf:start") ~= nil)
@@ -1820,73 +1855,14 @@ Q.waitFor(4, 300, function() local z = H.craftZone("mStart"); return not S.rkArm
     if not z.enabled then Q.skip("rack: Start runs it", "the game's canStart says no for this load"); return end
     H.craftClick(z)
 end)
--- (Nov 18 2026, diagnostics for the Stop step: does the queued ISGenericCraftStart(stop) pass isValid? It asks
--- entity:isUsingPlayer(character) first. isValid and perform are wrapped only around the Stop press and the game's
--- own Cancel below, and unwrapped right after (and in the put-back). NOTE lines only.)
-function H.rkUse(obj, who)
-    local u, g = nil, nil
-    pcall(function() u = obj:isUsingPlayer(who) end)
-    pcall(function() g = obj:getUsingPlayer() end)
-    return "isUsingPlayer " .. tostring(u) .. " (getUsingPlayer " .. ((g == nil) and "nil" or ((g == who) and "you" or "someone else")) .. ")"
-end
-function H.rkUseNow()
-    local st = S.ST.current(S.p)
-    local obj = (st and st.obj) or S.rack
-    return H.rkUse(obj, S.p) .. ((st and st.obj) and "" or " [no ZeD binding, read on the rack]")
-end
-function H.rkCan(a)
-    local ok, r = pcall(a.funcCanStart, a.character, a.entity, a.component)
-    return ok and tostring(r) or ("error " .. tostring(r))
-end
-function H.rkReq(c)
-    local r = nil
-    pcall(function() r = c:isStopRequested() end)
-    return tostring(r)
-end
-function H.rkWrap(tag)
-    if S.rkOrigV or not ISGenericCraftStart then return end
-    local origV, origP = ISGenericCraftStart.isValid, ISGenericCraftStart.perform
-    S.rkOrigV, S.rkOrigP, S.rkTag = origV, origP, tag
-    S.rkNV, S.rkNP, S.rkLastV = 0, 0, nil
-    ISGenericCraftStart.isValid = function(self)
-        local r = origV(self)
-        S.rkNV = (S.rkNV or 0) + 1
-        if S.rkNV <= 2 or r ~= S.rkLastV then
-            Q.say("NOTE rack stop (" .. tostring(S.rkTag) .. "): isValid ran (call " .. S.rkNV .. ") -> " .. tostring(r)
-                .. ", funcCanStart " .. H.rkCan(self) .. ", " .. H.rkUse(self.entity, self.character))
-        end
-        S.rkLastV = r
-        return r
-    end
-    ISGenericCraftStart.perform = function(self)
-        S.rkNP = (S.rkNP or 0) + 1
-        local before = H.rkReq(self.component)
-        Q.say("NOTE rack stop (" .. tostring(S.rkTag) .. "): perform ran, funcCanStart " .. H.rkCan(self) .. ", "
-            .. H.rkUse(self.entity, self.character) .. ", isStopRequested before " .. before)
-        local ok, err = pcall(origP, self)
-        Q.say("NOTE rack stop (" .. tostring(S.rkTag) .. "): perform done" .. (ok and "" or (" with error " .. tostring(err)))
-            .. ", isStopRequested after " .. H.rkReq(self.component))
-        if not ok then error(err) end
-    end
-end
-function H.rkUnwrap()
-    if not S.rkOrigV then return end
-    Q.say("NOTE rack stop (" .. tostring(S.rkTag) .. "): unwrapped; isValid ran " .. tostring(S.rkNV) .. " times, perform " .. tostring(S.rkNP) .. " times")
-    ISGenericCraftStart.isValid, ISGenericCraftStart.perform = S.rkOrigV, S.rkOrigP
-    S.rkOrigV, S.rkOrigP = nil, nil
-end
 Q.waitFor(4, 900, function() return not (S.rkArm and S.rkStart) or H.rackRunning() end, function(ok)
     if not (S.rkArm and S.rkStart) then return end
     Q.check(ok, "rack: Start runs it (isRunning)")
     S.rkStopAt = getTimestampMs()
     local z = H.craftZone("mStart")
-    Q.say("NOTE rack stop: at the press, " .. H.rkUseNow() .. ", isStopRequested " .. H.rkReq(H.rackComp())
-        .. ", isRunning " .. tostring(H.rackRunning()) .. ", Start zone " .. tostring(z ~= nil) .. " running " .. tostring(z and z.running))
-    H.rkWrap("ZeD Stop")
     -- (run 9: the drawn flag z.running lags the live state by up to 20 frames, so pressing only on it skipped the
     -- press; the press goes in whenever the rack is live-running, as a player's would.)
     if z and H.rackRunning() then H.craftClick(z) end
-    Q.say("NOTE rack stop: just after the press, queue " .. H.queueTypes() .. ", " .. H.rkUseNow() .. ", isStopRequested " .. H.rkReq(H.rackComp()))
 end)
 -- (the stop walks to the rack first: wait for the queue to empty, at least half a second after the press)
 Q.waitFor(4, 1800, function()
@@ -1915,130 +1891,6 @@ end, function(ok)
     local run, req, can = H.rackFlags()
     Q.check(ok, "rack: Start pressed again stops it (its stop request is taken)",
         "isRunning " .. tostring(run) .. ", isStopRequested " .. tostring(req) .. ", queue " .. H.queueTypes())
-    Q.say("NOTE rack stop: at the check, " .. H.rkUseNow())
-    H.rkUnwrap()
-end)
--- (Nov 18 2026, diagnostics: the same stop through the game's own Cancel (ISWidgetCraftLogicControl:cancelCraft) in
--- the game's own window, safe mode on for it and put back exactly as found after. NOTE lines and SKIPs only.)
-function H.rkFlagsOf(c)
-    local run, req, can = nil, nil, nil
-    pcall(function() run = c:isRunning() end)
-    pcall(function() req = c:isStopRequested() end)
-    return "isRunning " .. tostring(run) .. ", isStopRequested " .. tostring(req)
-end
-function H.rkFindCancel(el, depth)
-    if not el or depth > 14 then return nil end
-    if el.cancelCraft and el.logic then return el end
-    for _, ch in pairs(el.children or {}) do
-        local f = H.rkFindCancel(ch, depth + 1)
-        if f then return f end
-    end
-    return nil
-end
-function H.rkGameCancel()
-    local found = nil
-    pcall(function()
-        local pl = ISEntityUI.players and ISEntityUI.players[S.pn]
-        for _, w in pairs((pl and pl.windows) or {}) do
-            if not found and w and w.instance then found = H.rkFindCancel(w.instance, 0) end
-        end
-    end)
-    return found
-end
-function H.rkCmpBack()
-    H.rkUnwrap()
-    if S.rkSafeSet then
-        S.rkSafeSet = false
-        H.closeGameStationWindows()
-        pcall(function() ZeD.Settings.safeModeOption:setValue(S.rkSafeVal) end)
-        pcall(function() ZeD.Safe.reread() end)
-        Q.say("NOTE rack Cancel: safe mode option put back to " .. tostring(S.rkSafeVal) .. ", ZeD.Safe.on() " .. tostring(ZeD.Safe.on()))
-    end
-end
-Q.step(2, function()
-    S.rkCmp = false
-    if not (S.rkArm and S.rkStart) then return end
-    S.rkC = H.rackComp()
-    if not S.rkC then Q.skip("NOTE rack Cancel comparison", "no rack component bound"); return end
-    S.rkCmp = true
-    S.rkRestart = false
-    if not H.rackRunning() then
-        local z = H.craftZone("mStart")
-        if z and z.enabled and not z.running then
-            S.rkRestart = true
-            H.craftClick(z)
-            Q.say("NOTE rack Cancel: the first stop stopped it; Start pressed again before the comparison")
-        end
-    end
-end)
-Q.waitFor(4, 900, function() return not S.rkCmp or H.rackRunning() end, function(ok)
-    if not S.rkCmp then return end
-    Q.say("NOTE rack Cancel: before the comparison, " .. H.rkFlagsOf(S.rkC) .. ", queue " .. H.queueTypes() .. ", restarted " .. tostring(S.rkRestart))
-    if not ok then
-        S.rkCmp = false
-        Q.skip("NOTE rack Cancel comparison", "the rack is not running, so the game's Cancel button would do nothing")
-        return
-    end
-    local opt, Sf = ZeD.Settings and ZeD.Settings.safeModeOption, ZeD.Safe
-    if not (opt and Sf and Sf.reread) then
-        S.rkCmp = false
-        Q.skip("NOTE rack Cancel comparison", "no safe mode option or ZeD.Safe.reread to hand the window to the game")
-        return
-    end
-    local okv, v = pcall(function() return opt:getValue() end)
-    if not okv or Sf.on() then
-        S.rkCmp = false
-        Q.skip("NOTE rack Cancel comparison", "safe mode already on or its option unreadable (" .. tostring(v) .. ")")
-        return
-    end
-    H.stopActions()
-    S.rkSafeVal, S.rkSafeSet = v, true
-    opt:setValue(2)
-    Sf.reread()
-    Q.say("NOTE rack Cancel: safe mode on (was " .. tostring(v) .. "), ZeD.Safe.on() " .. tostring(Sf.on()) .. ", " .. H.rkUseNow())
-    pcall(ISEntityUI.OpenWindow, S.p, S.rack)
-end)
-Q.waitFor(4, 300, function() return not S.rkCmp or H.rkGameCancel() ~= nil end, function(ok)
-    if not S.rkCmp then return end
-    local w = H.rkGameCancel()
-    if not (ok and w) then
-        S.rkCmp = false
-        Q.skip("NOTE rack Cancel comparison", "the game's window for the rack has no craft logic control (cancelCraft) to press")
-        H.rkCmpBack()
-        return
-    end
-    local lc = nil
-    pcall(function() lc = w.logic:getCraftLogic() end)
-    if lc then S.rkC = lc end
-    Q.say("NOTE rack Cancel: the game's window is open, " .. H.rkUse(S.rack, S.p) .. ", " .. H.rkFlagsOf(S.rkC)
-        .. ", same component as ZeD's " .. tostring(lc == H.rackComp()))
-    local run = false
-    pcall(function() run = w.logic:getCraftLogic():isRunning() end)
-    if not run then
-        S.rkCmp = false
-        Q.skip("NOTE rack Cancel comparison", "the game's window reads the rack not running: its Cancel button would do nothing")
-        H.rkCmpBack()
-        return
-    end
-    H.rkWrap("game Cancel")
-    local okc, err = pcall(function() w:cancelCraft() end)
-    S.rkCancelAt = getTimestampMs()
-    Q.say("NOTE rack Cancel: cancelCraft called" .. (okc and "" or (" with error " .. tostring(err))) .. ", queue " .. H.queueTypes())
-end)
-Q.waitFor(4, 1800, function()
-    if not S.rkCmp then return true end
-    return getTimestampMs() - (S.rkCancelAt or 0) >= 500 and H.queueTypes() == "none"
-end, function(okq)
-    if not S.rkCmp then return end
-    Q.say("NOTE rack Cancel: queue " .. (okq and "empty" or ("not empty: " .. H.queueTypes())) .. ", after the game's Cancel "
-        .. H.rkFlagsOf(S.rkC) .. ", " .. H.rkUse(S.rack, S.p))
-    H.rkCmpBack()
-end)
-Q.step(5, function()
-    if not S.rkArm then return end
-    pcall(H.rkCmpBack)
-    if S.rkC then Q.say("NOTE rack Cancel: with ZeD back, " .. H.rkFlagsOf(S.rkC) .. ", ZeD.Safe.on() " .. tostring(ZeD.Safe and ZeD.Safe.on())) end
-    RT.pairOpen()
 end)
 Q.step(2, function()
     if not S.rkArm then return end
@@ -2439,7 +2291,6 @@ end
 -- ===================================================================== put back
 Q.mark()
 Q.step(5, function()
-    pcall(H.rkCmpBack)   -- (the rack Stop diagnostics: nothing left wrapped, safe mode as found)
     H.ledgerBack()
     H.stopActions()
     H.padOff()
@@ -2481,8 +2332,9 @@ Q.step(5, function()
         end
     end
     -- what was placed and built, the campfire
-    for _, o in ipairs(S.placed) do H.removeObj(o) end
-    for _, o in ipairs(S.built) do H.removeObj(o) end
+    S.removed = {}
+    for _, o in ipairs(S.placed) do S.removed[#S.removed + 1] = o; H.removeObj(o) end
+    for _, o in ipairs(S.built) do S.removed[#S.removed + 1] = o; H.removeObj(o) end
     for _, sq in ipairs(S.fires) do
         pcall(function()
             local lo = SCampfireSystem.instance:getLuaObjectOnSquare(sq)
@@ -2512,11 +2364,13 @@ end)
 Q.waitFor(5, 600, function() return S.fireSq == nil or H.campLua(S.fireSq) == nil end, function(ok)
     if S.fireSq then Q.check(ok, "put back: the campfire is gone") end
     local left = 0
-    for _, o in ipairs({ S.gen, S.washer, S.fridge, S.stove, S.kiln }) do
+    -- (all of it: a list with a hole in it, the generator never placed say, ended at the hole and counted nothing)
+    local all = S.removed or {}
+    for _, o in ipairs(all) do
         local idx = -1
         pcall(function() idx = o:getObjectIndex() end)
         if idx >= 0 then left = left + 1 end
     end
-    Q.check(left == 0, "put back: everything placed or built is taken away", left .. " left")
+    Q.check(#all > 0 and left == 0, "put back: everything placed or built is taken away", left .. " left of " .. #all)
 end)
 Q.start()

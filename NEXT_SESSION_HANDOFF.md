@@ -72,13 +72,16 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   collections, each whole collection on at once (Hermit, Dec 13). The code is on `bridges-12` (worktree `Zomboid/wt/v12`,
   local only); QA tries the supports in the game and Build plays the ten biggest collections whole (`ZeDUI/qa/whole/whole.md`
   there). It has been on Unstable since Dec 17. Before it goes to stable: QA's "Before 1.2 goes stable" list in
-  `ZeDUI/qa/CHECK_bughunt_20261222.md`, the 62 new English lines in 27 languages, room on the stable page for its row of
-  collections, and the add-on guide's new section (`addon_guide_audit_20261210.md`, B4). Casualties Undead 0.4.0, which
-  1.2 needs, went up Dec 11.
-- QA's bug hunt of Dec 22 is Build's list for the next 1.1.x: `ZeDUI/qa/CHECK_bughunt_20261222.md`, "Fix first".
-- The new Workshop cover, "Double Window", is saved in `ZeDUI/workshop/thumbnail/double_window/` (Hermit, Dec 22). An
-  alternate with Light theme windows is drawn and waits for his word. The Unstable version is still to come, and nothing
-  goes to Steam without his own go. The joke lines in the Chinese About page stay as they are (Hermit, Dec 11).
+  `ZeDUI/qa/CHECK_bughunt_20261222.md`, room on the stable page for its row of collections, and the add-on guide's new
+  section (`addon_guide_audit_20261210.md`, B4). The 62 new English lines are in all 27 languages since Dec 22 (09ad8aea8).
+  Casualties Undead 0.4.0, which 1.2 needs, went up Dec 11.
+- QA's bug hunt of Dec 22 (`ZeDUI/qa/CHECK_bughunt_20261222.md`): Build's fixes are on both lines. Five faults, N14 to
+  N18, are open with tried fixes ready, and they go in before the next send. Then QA's release test on both lines.
+- The new Workshop cover, "Double Window", is in `ZeDUI/workshop/thumbnail/double_window/`: use the light one (Hermit, Dec
+  22: "I like the light version better."). The Unstable version says UNSTABLE in white on a red strip where the slogan
+  is, with no caution tape. It is drawn and waits for his word, and nothing goes to Steam without his own go. STATE.md
+  lists what must change with it, so the old cover does not come back. The joke lines in the Chinese About page stay as
+  they are (Hermit, Dec 11).
 - Unstable is public (Hermit, Dec 17: "Keep it public"). Every send tool sends it as Public since Dec 22 (5b52ccc68).
 - Workshop page fixes (Dec 10) are live and checked: four page texts, both collections (Supported Mods 52 items,
   add-ons 7), the three first posts and the reply to Ache; then the stable page's five moving

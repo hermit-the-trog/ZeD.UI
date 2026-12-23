@@ -52,18 +52,18 @@
 -- add-on's values are kept and put back with ZeD's (keys "ZeDLoadouts.<id>"). Restock: with the add-on's options
 -- loaded its row shows only while Loadouts is on (showIf); on a build with Loadouts built in, the old check (with
 -- Loadouts Off its row takes no change); with neither, ZeD alone after the split, a SKIP.)
-if not RT then
-    print("ZEDQA rt_sys FAIL the kit (rt_kit.lua) is not loaded")
-    print("ZEDQA rt_sys VERDICT FAIL 1")
-    print("ZEDQA rt_sys DONE")
-    return
-end
+if not RT then error("rt_system.lua: the kit (rt_kit.lua) is not loaded") end   -- (the bridge says so at once; a DONE printed here is not counted)
 local Q = RT.make("rt_sys")
+-- the checks this script may leave out, each with its reason in the game's setup; any other skip is a FAIL (rt_kit.lua)
+Q.maySkip = { "step-aside: a mod that is on", "UI scale", "Restock needs Loadouts", "ZeD setup, Additions: picking Vanilla Plus",
+    "ZeD setup (Lite): Defaults on the extras", "nothing off its default after Defaults", "ZeD text follows the root scale", "split view per-player theme",
+    "the control: a note kept", "one screen handed back (the belt)", "Bug report to the clipboard", "the Sandbox options line", "read marks on a skill book" }
+if not (isDebugEnabled and isDebugEnabled()) then Q.maySkip[#Q.maySkip + 1] = "the Lua error count" end   -- (the game counts them in -debug only)
 Q.maxMs = 1020000                    -- (the runner gives this script 1200 s: the put-back runs before that)
 local p, pn = RT.p, RT.pn
 local St, Sf, MM, Sc = ZeD.Settings, ZeD.Safe, ZeD.MainMenu, ZeD.Scale
 local SOAK_MS = 120000               -- two minutes of play
-local SOAK_KB = 262144               -- the soak's memory bound: 256 MB of Java heap after a full collect
+local SOAK_KB = 65536                -- the soak's memory bound: 64 MB of Java heap after a full collect (12 MB seen, Dec 21; 256 MB could not fail)
 -- the run's state, one table (Kahlua's local limit)
 local S = { keys = {}, trOn = false }
 local H = {}
@@ -227,6 +227,17 @@ function H.menuPick(win, key, i)
     if not (leaf and leaf.onFire) then return false end
     return pcall(leaf.onFire) and true or false
 end
+-- (Dec 22 2026: the menu has Controller highlight only with a pad joined, so its four picks were skipped on every run. A
+-- stand-in for the game's record of a joined pad is there for the one call that builds the menu and fires the choice)
+function H.menuPickPad(win, key, i)
+    local P = JoypadState and JoypadState.players
+    if not P then return false end
+    local was = P[pn + 1]
+    if not was then P[pn + 1] = { player = pn } end
+    local ok = H.menuPick(win, key, i)
+    P[pn + 1] = was
+    return ok
+end
 -- every ZeD option's value back as the script found it (in memory; the file is written back on its own), and the
 -- copies Settings.lua keeps on the character
 function H.putOptions()
@@ -274,7 +285,11 @@ function H.setupRow(w, id)
     if not el then return nil end
     local rows = {}
     pcall(function() rows = w:zedSetupRows() end)
-    for _, r in ipairs(rows) do if r.control == el then return r end end
+    -- (a key option's element is the game's key entry, a plain table whose button is the row's control: the game's
+    -- MainOptions.lua "keybind", matched here as ZeD_MainMenuOptionGroups' buildSetup matches it. Until Dec 22 2026 this
+    -- looked for the entry itself, so the release test ended in "wrong: nearbyLootKey" at every send since 1.1.4)
+    local btn = (o.type == "keybind" and type(el) == "table") and el.btn or nil
+    for _, r in ipairs(rows) do if r.control == el or (btn ~= nil and r.control == btn) then return r end end
     -- (Nov 20 2026, Cuts C: a merged row works several options, its own control listing them in r.zedIds)
     for _, r in ipairs(rows) do
         for _, z in ipairs(r.zedIds or (r.control and r.control.zedIds) or {}) do if z == id then return r end end
@@ -426,7 +441,8 @@ end, function(ok)
     end
     Q.check(setupSeen, "Options has ZeD setup")
     local e1 = H.errs()
-    if S.errOpts and e1 then Q.check(e1 == S.errOpts, "the Options pages drew with no Lua error", (e1 - S.errOpts) .. " new") end
+    if S.errOpts and e1 then Q.check(e1 == S.errOpts, "the Options pages drew with no Lua error", (e1 - S.errOpts) .. " new")
+    else Q.skip("the Lua error count (the Options pages)", "getLuaDebuggerErrorCount gives nothing here") end
 end)
 Q.step(5, function()
     local w = MM.pauseOpts
@@ -462,7 +478,7 @@ end, function(ok)
     if F and F.pauseMenuUp then pcall(function() up = F.pauseMenuUp() and true or false end) end
     Q.check(ok and up and w ~= nil and w.pageIdx == 1, "the Select wheel's ZeD setup row: the pause screen, then Options on its first page",
         "view " .. tostring(MM.pauseView) .. ", page " .. tostring(w and w.pageIdx) .. ", pause up " .. tostring(up))
-    if ok then RT.bounds(Q, "ZeD setup from the Select wheel") end
+    if ok then RT.bounds(Q, "ZeD setup from the Select wheel", w) end
     if w then pcall(function() w:back() end) end
 end)
 Q.step(10, function()
@@ -570,7 +586,8 @@ Q.step(2, function()
     pcall(function() local o = H.opt("ammoBox"); ammoOn = (o and o:getValue() == 2) and true or false end)
     if lite and ammoOn and not offV then bad[#bad + 1] = "additionsOffVanilla false with Ammo on the belt On" end
     local LITE_GROUPS = { UI_ZeD_Options_ZedChords = true }
-    if not offV then LITE_GROUPS.UI_ZeD_Options_ZedAdditions = true end    local LITE_ROWS = { watchPlace = true }
+    if not offV then LITE_GROUPS.UI_ZeD_Options_ZedAdditions = true end
+    local LITE_ROWS = { watchPlace = true, nearbyLoot = true, nearbyLootKey = true }   -- (every fullOnly row of ZED_GROUPS)
     for _, grp in ipairs((G and G.ZED_GROUPS) or {}) do
         n = n + 1
         local title = G.text(grp[1])
@@ -1184,7 +1201,7 @@ Q.step(3, function()
     if was then pcall(function() o:setValue(was) end) end
     Q.check(not St.healthBlink() and dark[1] == 0 and dark[2] == 0, "Low-health pixel: it holds lit (solid red) at every moment, with the saved option Off or On",
         dark[1] .. " and " .. dark[2] .. " of 41 moments dark")
-    Q.check(o == nil or o:getValue() == was, "Low-health pixel option put back", tostring(o and o:getValue()))
+    Q.check(o ~= nil and o:getValue() == was, "Low-health pixel option put back", tostring(o and o:getValue()))
 end)
 -- Item-colored tiles: on in Full, off in Lite (Style set by value and put back), whatever the saved option says
 Q.step(3, function()
@@ -1197,7 +1214,7 @@ Q.step(3, function()
     end)
     if was then pcall(function() ls:setValue(was) end) end
     Q.check(r.full == true and r.lite == false, "Item-colored grid tiles: on in Full, off in Lite", "Full " .. tostring(r.full) .. ", Lite " .. tostring(r.lite))
-    Q.check(ls == nil or ls:getValue() == was, "Style put back", tostring(ls and ls:getValue()))
+    Q.check(ls ~= nil and ls:getValue() == was, "Style put back", tostring(ls and ls:getValue()))
     Q.check(ZeD.ItemTints ~= nil and ZeD.ItemTints["Acorn"] == 8806442, "Item-colored grid tiles: the item colors are loaded (Acorn)", tostring(ZeD.ItemTints and ZeD.ItemTints["Acorn"]))
 end)
 -- the four controller highlights, each through the window box's menu, with the windows drawing a moment each
@@ -1205,21 +1222,23 @@ Q.step(3, function()
     S.focus0 = St.focusStyle()
     S.errFocus = H.errs()
 end)
--- (QA, Nov 22: KISS #40, the director's pick: the window box shows Controller highlight only with a pad, so with none
--- joined the four picks are skipped, not failed)
-S.padHere = JoypadState and JoypadState.players and JoypadState.players[1] and true or false
+-- (KISS #40, the director's pick: the window box shows Controller highlight only with a pad)
+Q.step(1, function()
+    local pad = JoypadState and JoypadState.players and JoypadState.players[pn + 1] and true or false
+    Q.check((H.menuGroup(H.stub(), "UI_ZeD_Settings_FocusStyle") ~= nil) == pad, "Controller highlight: the window box has it only with a pad joined", pad and "a pad is" or "none is")
+end)
 for i = 1, #((St and St.focusStyleKeys) or {}) do
-    Q.step(2, function() if S.padHere then S.picked = H.menuPick(H.stub(), "UI_ZeD_Settings_FocusStyle", i) end end)
+    Q.step(2, function() S.picked = H.menuPickPad(H.stub(), "UI_ZeD_Settings_FocusStyle", i) end)
     Q.step(6, function()
         local k = St.focusStyleKeys[i]
-        if not S.padHere then Q.skip("Controller highlight " .. k .. ": the window box's pick", "no pad joined: the row shows only with a pad (KISS #40)"); return end
         Q.check(S.picked and St.focusStyle() == k and H.val("focusStyle") == i, "Controller highlight " .. k .. ": the window box's pick is read and saved",
             tostring(St.focusStyle()) .. ", option " .. tostring(H.val("focusStyle")))
     end)
 end
 Q.step(3, function()
     local e1 = H.errs()
-    if S.errFocus and e1 then Q.check(e1 == S.errFocus, "the controller highlights drew with no Lua error", (e1 - S.errFocus) .. " new") end
+    if S.errFocus and e1 then Q.check(e1 == S.errFocus, "the controller highlights drew with no Lua error", (e1 - S.errFocus) .. " new")
+    else Q.skip("the Lua error count (the controller highlights)", "getLuaDebuggerErrorCount gives nothing here") end
     pcall(St.setFocusStyle, S.focus0)
     Q.check(St.focusStyle() == S.focus0, "Controller highlight put back", tostring(St.focusStyle()))
 end)
@@ -1436,7 +1455,7 @@ Q.step(30, function()
         S.catchTmp = St.messagesCatchOption:getValue()
         St.messagesCatchOption:setValue(2)
         Q.check(MS.wouldKeep("ZeD QA test mod") == false, "never caught in safe mode: with safe mode On, Messages keeps no other mod's note")
-    end
+    else Q.check(false, "never caught in safe mode: ZeD.Messages has its wouldKeep and its catch switch") end
 end)
 H.optionPoll(1, false, "the Safe mode option Off is picked up by itself within a second")
 Q.step(30, function()
@@ -1593,12 +1612,53 @@ Q.step(5, function()
             Q.check(under ~= nil and string.find(under, tostring(f.name), 1, true) ~= nil, "step-aside: ZeD setup says " .. sc .. " is taken by " .. tostring(f.name), tostring(under))
         end
     end
-    if not any then Q.skip("step-aside", "no active mod replaces a ZeD screen in this game") end
+    if not any then Q.skip("step-aside: a mod that is on and takes a screen", "no active mod replaces a ZeD screen in this game; the stand-in below takes the belt") end
     -- the mods ZeD supports (ModSupport) never trigger a hand-back
     local hit = {}
     for sc, f in pairs(found) do if SA.SUPPORTED and SA.SUPPORTED[tostring(f.id)] then hit[#hit + 1] = sc .. ":" .. tostring(f.id) end end
     Q.check(SA.SUPPORTED ~= nil and SA.SUPPORTED.AutoHideHotbar == true and #hit == 0, "step-aside: a supported mod (AutoHideHotbar and the rest) is never detected",
         (#hit > 0) and table.concat(hit, " ") or "none detected")
+end)
+
+-- (Dec 22 2026, the bug hunt p3-B9: with no such mod on, the hand-back had never run here.) A stand-in mod takes the
+-- belt: SA.detect answers with it for one check, so everything after the reading of the mod's file is the real thing (the
+-- reading itself is step_aside_sim.lua's); then the mod is "gone" and the belt is ZeD's again. ZeD_step_aside.txt as found.
+Q.step(5, function()
+    local SA = ZeD.StepAside
+    local o = St.screenOptions and St.screenOptions.belt
+    if not (SA and SA.detect and SA.check and SA.record and SA.reload and o) then Q.check(false, "step-aside: ZeD.StepAside has its check and the belt its switch"); return end
+    if o:getValue() == 2 then Q.skip("one screen handed back (the belt): the stand-in mod", "the belt is the game's own in this game already"); return end
+    local NAME = "ZeD QA stand-in"
+    local file0 = H.readLines("ZeD_step_aside.txt")
+    local MS, said = ZeD.Messages, nil
+    local detect0, notice0 = SA.detect, MS and MS.notice
+    local real, realMods = {}, {}
+    pcall(function() real, realMods = SA.detect() end)
+    local kept0 = SA.record().kept and SA.record().kept.belt
+    SA.detect = function()
+        local f = {}
+        for k, v in pairs(real) do f[k] = v end
+        f.belt = { id = "zedqa_standin", name = NAME, why = "QA" }
+        return f, realMods
+    end
+    if notice0 then MS.notice = function(head, text) said = tostring(text) end end
+    local ok1 = pcall(SA.check)
+    local set = SA.record().set and SA.record().set.belt
+    local v1, on1, under = o:getValue(), Sf.on("belt"), SA.underFor("belt")
+    SA.detect = detect0
+    local ok2 = pcall(SA.check)
+    if notice0 then MS.notice = notice0 end
+    local v2, on2, under2 = o:getValue(), Sf.on("belt"), SA.underFor("belt")
+    Q.check(ok1 and set ~= nil and set.id == "zedqa_standin" and v1 == 2 and on1 and not Sf.on(),
+        "step-aside: a mod that takes the belt gets it through the belt's own switch, the rest stays ZeD's", "switch " .. tostring(v1) .. ", ZeD off the belt " .. tostring(on1))
+    Q.check(said ~= nil and said:find(NAME, 1, true) ~= nil and under ~= nil and under:find(NAME, 1, true) ~= nil,
+        "step-aside: the note in Messages and the line in ZeD setup name the mod", tostring(said) .. " | " .. tostring(under))
+    Q.check(ok2 and v2 == 1 and not on2 and under2 == nil and SA.record().set.belt == nil,
+        "step-aside: the mod gone, the belt is ZeD's again by itself", "switch " .. tostring(v2) .. ", ZeD off the belt " .. tostring(on2))
+    if v2 ~= 1 then o:setValue(1); pcall(Sf.reread) end
+    H.writeLines("ZeD_step_aside.txt", file0 or {})
+    SA.reload()
+    Q.check((SA.record().kept and SA.record().kept.belt) == kept0, "put back: ZeD_step_aside.txt as found", tostring(kept0))
 end)
 
 -- ===================================================================== 7. Messages keeps another mod's note
@@ -1843,7 +1903,7 @@ end, function(ok)
     if S.soakErr0 and e1 then
         Q.check(e1 == S.soakErr0, "the soak: no Lua error in two minutes with the windows open", (e1 - S.soakErr0) .. " new")
     else
-        Q.skip("the soak's error count", "the game's Lua error count cannot be read here")
+        Q.skip("the Lua error count (the soak)", "getLuaDebuggerErrorCount gives nothing here")
     end
     local m1 = H.mem()
     if S.soakMem0 and m1 then

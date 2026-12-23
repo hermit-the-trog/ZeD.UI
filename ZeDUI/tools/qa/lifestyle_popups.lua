@@ -113,10 +113,12 @@ local function errCounts()
     pcall(function() out = E.errorsBySource() end)
     return out
 end
+-- (read and written through the mod's own LS_FileMng: from 42.23 on each mod's files are in a folder of its own, and
+-- a call made here goes to ZeD's, where this file is not; the check said "file false" for that alone. Dec 22 2026)
 local function exclFileHas(name)
     local has = false
     pcall(function()
-        local r = getFileReader("LSNoteExclude.ini", true)
+        local r = LS_FileMng and LS_FileMng.readOrCreate("LSNoteExclude.ini", true) or getFileReader("LSNoteExclude.ini", true)
         if not r then return end
         local l = r:readLine()
         while l do
@@ -463,7 +465,7 @@ step(5, function()
     pcall(function()
         local keep = LSNoteMng.getExclusions(PERM)
         if keep then
-            local w = getFileWriter("LSNoteExclude.ini", true, false)
+            local w = LS_FileMng and LS_FileMng.write("LSNoteExclude.ini", false) or getFileWriter("LSNoteExclude.ini", true, false)
             for _, l in ipairs(keep) do w:write(l .. "\n") end
             w:close()
         end

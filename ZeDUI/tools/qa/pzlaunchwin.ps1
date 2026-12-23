@@ -10,6 +10,7 @@ $S = $PSScriptRoot
 # (Nov 8 2026) with ZEDQA_ZDIR set (a true staged check from its own -cachedir) everything follows that folder:
 # options.ini, the autoload flag, console.txt and the launch's -cachedir; the staged-copy refusal does not apply there
 $Z = $(if ($env:ZEDQA_ZDIR) { $env:ZEDQA_ZDIR } else { "$($env:USERPROFILE)\Zomboid" })
+. (Join-Path $S "zedqa_lib.ps1")
 # refuse to launch while a Workshop staging copy of ZeD-UI exists: the game scans
 # Workshop\*\Contents\mods before Zomboid\mods and the first folder with the mod id wins
 $staged = @(Get-ChildItem -Path "$($env:USERPROFILE.Replace('\','/'))/Zomboid/Workshop/*/Contents/mods/*/42/mod.info", "$($env:USERPROFILE.Replace('\','/'))/Zomboid/Workshop/*/Contents/mods/*/common/mod.info", "$($env:USERPROFILE.Replace('\','/'))/Zomboid/Workshop/*/Contents/mods/*/mod.info" -ErrorAction SilentlyContinue |
@@ -32,15 +33,15 @@ $t = $t -replace '^fullScreen=.*', 'fullScreen=false' -replace '^borderless=.*',
 Set-Content -Path $opt -Value $t
 Set-Content -Path (Join-Path $Z "Lua\zedqa.autoload") -Value ($(if ($MainMenu) { "0" } else { "1" })) -NoNewline
 $dir = "E:\Project Zomboid\SteamApps\common\ProjectZomboid"
+$log = Get-ConsoleMark (Join-Path $Z "console.txt")
 Start-Process -FilePath "$dir\ProjectZomboid64.exe" -ArgumentList ($(if ($NoSteam) { "-debug -nosteam" } else { "-debug" }) + $(if ($env:ZEDQA_ZDIR) { " -cachedir=$Z" } else { "" })) -WorkingDirectory $dir
-$log = Join-Path $Z "console.txt"
 Start-Sleep -Seconds 10
 $want = $(if ($MainMenu) { "bridge armed \(main menu" } else { "game loading took" })
 $loaded = $false
 for ($i = 0; $i -lt 300; $i++) {   # (up to 10 minutes: a long mod list loads slowly)
   Start-Sleep -Seconds 2
-  $c = ((Get-Content $log -Raw -ErrorAction SilentlyContinue) -replace "`0", "")
-  if ($c -match $want) { $loaded = $true; break }
+  if (-not (Test-GameAlive)) { "the game closed (or never started) while loading"; exit 1 }
+  if ((Read-FreshConsole $log) -match $want) { $loaded = $true; break }   # (the last session's console says so too, for the first seconds)
 }
 if (-not $loaded) { "never reached: $want"; exit 1 }
 if ($MainMenu) { "launched windowed; at the main menu"; exit 0 }

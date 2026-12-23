@@ -30,7 +30,11 @@
 -- Put back: the halves' pins, the active tabs, the window places (ZEDQA_LAYOUT_BACK when the prelude ran), the input
 -- mode lock, the game speed, and the pair open or shut as found; each window's accent, the kept layout (pair shut),
 -- the Equip view option, the craft pins, the saved window places file, and each tab's state the checks touched.
+if not RT then error("rt_windows.lua: the kit (rt_kit.lua) is not loaded") end   -- (the bridge says so at once; a DONE printed here is not counted)
 local Q = RT.make("rt_win")
+-- the checks this script may leave out, each with its reason in the game's setup; any other skip is a FAIL (rt_kit.lua)
+Q.maySkip = { "Character curtain", "World curtain", "Identity: one controller stop per trait row", "Foraging: another focus picked",
+    "Paused: the Character window alone" }
 local pn = RT.pn
 local T = ZeD.T
 local S = { tabs = { c = {}, w = {} }, hasErr = false, st = {} }
@@ -189,7 +193,16 @@ end
 -- card where the window holds the drawer in; the others the half card. A two-way radio picks its own (exempt).
 X.FULL = { c = { equip = true, health = true, skills = true, thermal = true, identity = true, journal = true },
            w = { craft = true, build = true, maps = true, forage = true, animals = true, vehicle = true, furniture = true } }
-S.heldCard = {}
+-- (Dec 22 2026, the bug hunt p4-B3: the first full-card tab's card was the measure for the rest, so all of them half on a
+-- screen that holds the full card passed. The measure now is the rule itself: the full card, unless the window's cap less
+-- both strips and the inventory's least width cannot hold it. The World window says so itself (heldIn); the Character
+-- window has the same rule and the same numbers in getTargetDrawerW, where a script cannot reach, so it is worked here.)
+function X.heldIn(k, w)
+    local full = T.px(480)
+    if k == "w" then return ZeD_WorldWindow.heldIn(w, full) == true end
+    if not w._invDrawerOpen or #(w._mcSelected or {}) > 0 then return false end
+    return (w._maxWinW or math.floor(ZeD.screenOf(w) * 0.5)) - T.px(36) - T.px(36) - T.px(180) < full
+end
 function X.cardCheck(k, w, id, card, label)
     if id == "radio" then return end
     local want = "half"
@@ -198,9 +211,9 @@ function X.cardCheck(k, w, id, card, label)
     if X.FULL[k][id] then want = "full"
     elseif ext then want = (ext.drawerW == nil or ext.drawerW > 220) and "full" or "half" end
     if want == "full" then
-        S.heldCard[k] = S.heldCard[k] or card
-        Q.check(card == S.heldCard[k], label .. ": a full-card tab, the same card as the window's other full-card tabs",
-            card .. " (the window's: " .. tostring(S.heldCard[k]) .. ")")
+        local held = X.heldIn(k, w)
+        Q.check(card == (held and "half" or "full"), label .. ": a full-card tab gets the full card, the half card only where the window cannot hold the full one",
+            card .. (held and " (held in: the full card does not fit)" or " (the full card fits)"))
     else
         Q.check(card == "half", label .. ": a half-card tab gets the half card", card)
     end
@@ -356,6 +369,23 @@ local function tabWalk(k)
                 Q.check(e == S.err, label .. ": it opened and drew with no Lua error", "errors " .. tostring(S.err) .. " -> " .. tostring(e))
             end
             RT.bounds(Q, label)
+            -- (the pad for the walk below, as a tab opened by the pad has it)
+            if id ~= "loot" and act == id then
+                S.walkTab = id
+                pcall(function() local md = RT.p:getModData().ZeD_Gamepad; S.walkLock = md and md.inputModeLock end)
+                pcall(ZeD.Input.Detector.setLockedMode, "gamepad")
+            end
+        end)
+        -- (Dec 22 2026, the bug hunt p4-B1) the D-pad down the tab's card and up again: no stop passed over
+        Q.waitMs(250)
+        RT.padWalk(Q, function() return wOf(k) end, (k == "c") and "charTabContent" or "worldTabContent", { loose = true,
+            when = function() return S.walkTab ~= nil end, label = function() return nameOf(k) .. " tab " .. tostring(S.walkTab) end })
+        Q.step(2, function()
+            if not S.walkTab then return end
+            S.walkTab = nil
+            pcall(function() RT.focus().releaseFocus(pn) end)
+            pcall(ZeD.Input.Detector.setLockedMode, S.walkLock)
+            pinAll()
         end)
     end
     Q.step(2, function() resetSettle(); press(k, "loot") end)
@@ -1100,7 +1130,10 @@ end)
 Q.step(15, function()
     local w = RT.cw()
     local cap = w._maxWinW or S.rz.maxW or 0
-    Q.check(w:getWidth() <= cap + 1, "Resize: dragged past it, the window stops at the half-screen cap", w:getWidth() .. " (cap " .. cap .. ")")
+    -- (Dec 22 2026, the bug hunt p4-B8: a drag that did nothing passed, the window being under the cap already. It was
+    -- 40 units narrower before this drag; it must have grown past that and stopped at the cap)
+    Q.check(S.dragErr == nil and w:getWidth() > S.rz.w0 - T.px(40) + 1 and w:getWidth() <= cap + 1, "Resize: dragged past it, the window stops at the half-screen cap",
+        w:getWidth() .. " (cap " .. cap .. ")" .. (S.dragErr and (", error " .. S.dragErr) or ""))
     X.drag(w, S.rz.w0)
 end)
 Q.step(15, function()

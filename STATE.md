@@ -103,9 +103,15 @@ these, only 327 has been seen in the game so far.
 - QA's bug hunt of Dec 22 read the whole mod and the release tools: 555 findings stand after a second look, with a
   Fix first list for the next 1.1.x. The worst can freeze the game: another mod fails, its question is answered, and it
   fails again. Start at `ZeDUI/qa/CHECK_bughunt_20261222.md`; the exact fixes are in `ZeDUI/qa/bughunt_20261222/`.
-  Build is fixing the list in the worktrees `Zomboid/wt/fx/*`, not merged yet. Two fixes are on both lines already: Load
-  a setup brings the Nearby loot key back (c67185f79), and 32 font files that nothing loads are gone, 2 MB less for each
-  player to download (0f0dcaa64).
+  Build's fixes for it are on both lines since Dec 22 (`bridges-12`, and `punch-nov30` for the next 1.1.x): the main
+  groups at 13:59, each checked by a second reader, and three small ones at 14:18 (24087f424, 68c92c53a). They mend
+  faults and speed up the drawing. Also, 32 font files that nothing loads are gone, 2 MB less for each player to
+  download (0f0dcaa64). QA reads them group by group, then runs the release test on both lines and tries the fixes in
+  the game. What is left, mostly small, is in QA's file under "What is left".
+- Five faults are still open (QA's second edition, 91482f135), all to go in before the next send. Each has a fix that worked
+  in the game: `tried_fixes_main.patch` and `tried_fixes_1.2.patch` in `ZeDUI/qa/bughunt_20261222/`. The worst is N18: the
+  settings of every mod that is off are lost when ZeD saves one of its own. N17: New game can start without the player's
+  mods. N14 to N16 are in the main menu, the server settings and the tab strip. All but N14 are in 1.1.7.
 
 ## Stable 1.1.5 to 1.1.7 and Unstable 1.2 to 1.2.3, Dec 17 to 22
 
@@ -131,7 +137,8 @@ on both lines; the one is rt_sys's Nearby loot key row, which Build puts down to
   the mod's files), and 1.2.3's lists, tabs and belt at rest and under the pointer.
 - Build, Dec 22: times taken with -debug are not the player's. For what players get, use
   `whole_run.py --nodebug` on bridges-12. Without debug mode, ZeD-GUI alone runs more frames a second than the game's own
-  windows, and so it does with collection 6 (129 mods) on.
+  windows, and so it does with collection 6 (129 mods) on. The script takes its pictures from outside the game since
+  4aa6d4f56, because the game's own picture at 4K stops the game for about 1.4 seconds.
 - This PC: the 150 to 185 ms stall about every 77 s was the unused built-in network port. Hermit turned the port off on
   Dec 22, and a 621-second watch has shown no stall since. A lone frame of 150 ms or more is now something new.
 
@@ -312,10 +319,20 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
 ## Next
 
 - The new Workshop cover, "Double Window": a 1980s gum wrapper opened flat, with the two windows switching tabs (Hermit,
-  Dec 22: "This is great. Save this"). It is in `ZeDUI/workshop/thumbnail/double_window/`: the loop, its stills and the
-  script that draws them. It is to replace the moving cover and the gallery's cover. Nothing is on Steam yet. An alternate
-  with the windows in the Light theme with green accents is drawn and waits for Hermit's word (`double_window_light_1` in
-  the sessions' shared notes folder, `twin_cover`). The Unstable version is not drawn yet.
+  Dec 22). The one to use has light windows with green accents (Hermit: "I like the light version better."):
+  `double_window_light_animated.gif` in `ZeDUI/workshop/thumbnail/double_window/`, with its stills and the script that draws
+  it (324c1629c). The dark one beside it is the first version. It is to replace "the animated poster and cover" (Hermit).
+  Nothing is on Steam yet, and each change there needs his own go. The Unstable version is the same cover with UNSTABLE
+  where the slogan is, in white on a red strip from crease to crease (Hermit: "Make the background of the unstable strip
+  red. Make the unstable text white."). It is drawn and waits for his word (`double_window_light_unstable_3.gif` in the
+  sessions' shared notes folder, `twin_cover`; the `.py` beside it draws all three covers). He turned down a draft with
+  caution tape along the foot: "I see it everywhere. It's an AI trait." The Unstable cover on Steam now has that tape.
+- Where the 1993 cover still is, for the day of the swap: the send tools name it, so the next send would bring it back
+  (`release_1_0.py` lines 55 and 56 for stable, `send_unstable.py` line 26, on main, `punch-nov30` and `bridges-12`; the
+  new files are on main only). The picture on the game's Mods screen is its still, `42/poster.png`; that one changes only
+  with a build ([check] with Hermit that "poster" means it). The still beside the item's files is
+  `ZeDUI/tools/release/preview.png`. The Dishes page shows a small copy, `img/zedgui.gif`. To change a cover alone, don't
+  use `set_preview_gif.ps1`: it picks Unstable and the old picture by itself and does not say the item is Public.
 - 1.2, "ZeD-GUI 1.2: Built for the biggest collections!" (Hermit, Dec 10): support every mod in the top Build 42
   collections. `mod.info` reads 1.2. The code is on `bridges-12`: instead of one fix per mod, ZeD now carries over
   what any mod adds to the game's own windows (Character window pages, the Craft and Build tabs, item tooltips,
@@ -324,10 +341,11 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   has 1,148 mods: 582 work as they are, 288 need nothing, 134 fixed, 35 still lose something (most are whole interfaces
   of their own: pick that one or ZeD) and 109 it can't tell. These are read from code or run in a sim, so no page calls
   any of them compatible until QA has seen it in the game. The 15 additions Hermit picked and the mod support
-  leave 62 lines of `UI.json` in English only (Dec 14): none of the 27 other languages has them yet. QA's checks are written (26 sets of mods, `ZeDUI/tools/qa/v12_run.ps1`; Build's 33 checks,
-  `ZeDUI/qa/V12_CHECKS.md` on the branch). Hermit said yes the morning of Dec 11; how many have run is in QA's reports [check]. On Dec 14 QA is trying the five
-  newest supports in the game (`ZeDUI/qa/v12_five_to_try.md` on the branch: menu icon packs, crafting mods, the place name on Maps,
-  safehouse VIPs, a menu mod's background).
+  added 62 lines to `UI.json`; all 27 other languages have them since Dec 22 (09ad8aea8). QA's checks are written (26
+  sets of mods, `ZeDUI/tools/qa/v12_run.ps1`; Build's 33 checks, `ZeDUI/qa/V12_CHECKS.md` on the branch). Hermit said
+  yes the morning of Dec 11; how many have run is in QA's reports [check]. On Dec 14 QA is trying the five newest
+  supports in the game (`ZeDUI/qa/v12_five_to_try.md` on the branch: menu icon packs, crafting mods, the place name on
+  Maps, safehouse VIPs, a menu mod's background).
 - The goal is the whole collection on at once (Hermit, Dec 13: "when people download a collection, they generally
   activate all of it"). The ten biggest are ready as whole mod lists, with the mods ZeD-GUI replaces turned off in each
   (`ZeDUI/qa/whole/whole.md`, `ZeDUI/tools/qa/collections/whole_run.py`, both on the branch). One has played in the game

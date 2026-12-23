@@ -20,24 +20,23 @@ param([switch]$Start, [switch]$Stop, [switch]$Status, [switch]$NoServerPart, [st
     # (Dec 5 2026, a player's report: another mod beside ZeD) mod folders (each holding mod.info, e.g. a steamcmd
     # download's mods\LootTracker) copied into the server's mods and their ids added after -Mods; the client needs the
     # same folders in Zomboid\mods for the join
-    [string[]]$Extra = @())   # (-Mods ZeDQAShim: the game's own windows, for the benchmark's comparison; -Mods "ZeD_UI;ZeDQAShim": ZeD plus the shim's ZeDQA.role, for mp_tickets.lua)
+    [string[]]$Extra = @(),
+    # (Dec 22 2026, for mp_run.ps1) -ModSrc: the tree whose 42\ is the server's ZeD (a branch's worktree); -World: the server's
+    # name, a second world beside "zedqa", with that one's settings; -NewWorld: made afresh (never "zedqa" itself);
+    # -ServerLua: more files for the shim's server side (the Lua checksum has to be off then)
+    [string]$ModSrc = "$($env:USERPROFILE)\Zomboid\mods\ZeD-UI",
+    [string]$World = "zedqa", [switch]$NewWorld, [string[]]$ServerLua = @())   # (-Mods ZeDQAShim: the game's own windows, for the benchmark's comparison; -Mods "ZeD_UI;ZeDQAShim": ZeD plus the shim's ZeDQA.role, for mp_tickets.lua)
 $ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot "zedqa_lib.ps1")
 $GameDir  = "E:\Project Zomboid\steamapps\common\ProjectZomboid"
 $Cache    = "$($env:USERPROFILE)\Zomboid\zedqa_mp"
-$ModSrc   = "$($env:USERPROFILE)\Zomboid\mods\ZeD-UI"
 $LuaDir   = "$($env:USERPROFILE)\Zomboid\Lua"
 $PwFile   = Join-Path $LuaDir "zedqa_mp.txt"
 $PidFile  = Join-Path $Cache "server.pid"
 $OutLog   = Join-Path $Cache "server-stdout.txt"
 $Name     = "zedqa"
 
-function Get-ServerProc {
-    if (-not (Test-Path $PidFile)) { return $null }
-    $id = [int](Get-Content $PidFile -Raw).Trim()
-    $p = Get-Process -Id $id -ErrorAction SilentlyContinue
-    if ($p -and $p.ProcessName -match '^java') { return $p }
-    return $null
-}
+function Get-ServerProc { Get-Owned $PidFile "java*" }   # (Dec 22 2026: the number, the name and the start; the number alone may be another Java program's by now)
 
 if ($Status) { $p = Get-ServerProc; if ($p) { "running, PID $($p.Id)" } else { "not running" }; exit 0 }
 
@@ -46,7 +45,7 @@ if ($Stop) {
     if (-not $p) { "not running"; exit 0 }
     # (a QA world: no clean save needed)
     Stop-Process -Id $p.Id -Force
-    Remove-Item $PidFile -Force
+    Remove-Owned $PidFile
     "stopped PID $($p.Id)"
     exit 0
 }
@@ -60,20 +59,21 @@ $dst = Join-Path $Cache "mods\ZeD-UI"
 if (Test-Path $dst) { Remove-Item $dst -Recurse -Force }
 New-Item -ItemType Directory -Force $dst | Out-Null
 Copy-Item (Join-Path $ModSrc "42") (Join-Path $dst "42") -Recurse
-Copy-Item (Join-Path $ModSrc "common") (Join-Path $dst "common") -Recurse
+if (Test-Path (Join-Path $ModSrc "common")) { Copy-Item (Join-Path $ModSrc "common") (Join-Path $dst "common") -Recurse } else { New-Item -ItemType Directory -Force (Join-Path $dst "common") | Out-Null }
 # the QA-only stand-in with the bridge and no ZeD (the comparison runs)
 $shimDst = Join-Path $Cache "mods\ZeDQAShim"
 $shimSrc = "$($env:USERPROFILE)\Zomboid\mods\ZeDQAShim"
 if (Test-Path $shimDst) { Remove-Item $shimDst -Recurse -Force }
 # (the shim's server file is kept in the repo; the shim on this machine takes it first, so the client's Lua checksum
 # and the server's agree)
-$roleSrc = Join-Path $ModSrc "ZeDUI\tools\qa\shim\42\media\lua\server\ZeDQAShim\QARole.lua"
+$roleSrc = Join-Path $PSScriptRoot "shim\42\media\lua\server\ZeDQAShim\QARole.lua"
 if (Test-Path $roleSrc) {
     $roleDir = Join-Path $shimSrc "42\media\lua\server\ZeDQAShim"
     New-Item -ItemType Directory -Force $roleDir | Out-Null
     Copy-Item $roleSrc $roleDir -Force
 }
 Copy-Item $shimSrc $shimDst -Recurse
+foreach ($f in $ServerLua) { Copy-Item -LiteralPath $f (Join-Path $shimDst "42\media\lua\server\ZeDQAShim") -Force }
 # the admin password (made once)
 if (-not (Test-Path $PwFile)) {
     $pw = -join ((48..57) + (97..122) | Get-Random -Count 16 | ForEach-Object { [char]$_ })
@@ -81,7 +81,17 @@ if (-not (Test-Path $PwFile)) {
 }
 $pw = ((Get-Content $PwFile) -match '^password=')[0].Substring(9)
 # the server settings: written once; the server fills in every other option with its default
-$ini = Join-Path $Cache "Server\$Name.ini"
+$ini = Join-Path $Cache "Server\$World.ini"
+if ($World -ne "zedqa") {
+    if ($NewWorld) {
+        foreach ($o in "Saves\Multiplayer\$World", "db\$World.db", "Server\$World.ini", "Server\${World}_SandboxVars.lua", "Server\${World}_spawnregions.lua", "Server\${World}_spawnpoints.lua") {
+            if (Test-Path (Join-Path $Cache $o)) { Remove-Item (Join-Path $Cache $o) -Recurse -Force }
+        }
+    }
+    foreach ($o in ".ini", "_SandboxVars.lua") {   # (zedqa's own settings: no zombies)
+        if (-not (Test-Path (Join-Path $Cache "Server\$World$o")) -and (Test-Path (Join-Path $Cache "Server\zedqa$o"))) { Copy-Item (Join-Path $Cache "Server\zedqa$o") (Join-Path $Cache "Server\$World$o") }
+    }
+}
 if (-not (Test-Path $ini)) {
     Set-Content -Path $ini -Encoding ascii -Value @"
 PublicName=ZeD QA
@@ -111,7 +121,8 @@ foreach ($e in $Extra) {
 (Get-Content $ini) -replace '^Mods=.*$', "Mods=$modList" | Set-Content $ini -Encoding ascii
 foreach ($kv in ($Set -split ";" | Where-Object { $_ })) {
     $k = ($kv -split "=")[0]
-    (Get-Content $ini) -replace "^$k=.*$", $kv | Set-Content $ini -Encoding ascii
+    $have = @(Get-Content $ini)
+    $(if (@($have -match "^$k=").Count) { $have -replace "^$k=.*$", $kv } else { $have + $kv }) | Set-Content $ini -Encoding ascii
     "set $kv"
 }
 if ($NoServerPart) {
@@ -120,13 +131,13 @@ if ($NoServerPart) {
     "no server part, the Lua checksum off"
 }
 "mods: $modList"
-$args = @("--enable-native-access=ALL-UNNAMED", "--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED", "-XX:+UseZGC",
+$srvArgs = @("--enable-native-access=ALL-UNNAMED", "--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED", "-XX:+UseZGC",
     "-XX:-CreateCoredumpOnCrash", "-XX:-OmitStackTraceInFastThrow", "-Xmx3072m",
     "-Djava.library.path=./natives/;./natives/win64/;./", "-cp", "./;projectzomboid.jar", "zombie.network.GameServer",
-    "-nosteam", "-cachedir=$Cache", "-servername", $Name, "-adminusername", $Name, "-adminpassword", $pw)
-$p = Start-Process -FilePath (Join-Path $GameDir "jre64\bin\java.exe") -ArgumentList $args -WorkingDirectory $GameDir `
+    "-nosteam", "-cachedir=$Cache", "-servername", $World, "-adminusername", $Name, "-adminpassword", $pw)
+$p = Start-Process -FilePath (Join-Path $GameDir "jre64\bin\java.exe") -ArgumentList $srvArgs -WorkingDirectory $GameDir `
     -RedirectStandardOutput $OutLog -RedirectStandardError (Join-Path $Cache "server-stderr.txt") -WindowStyle Hidden -PassThru
-Set-Content -Path $PidFile -Value $p.Id
+Save-Owned $PidFile $p
 "started the server, PID $($p.Id); waiting for it to be ready"
 for ($i = 0; $i -lt 180; $i++) {
     Start-Sleep -Seconds 2

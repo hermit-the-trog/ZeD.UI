@@ -12,7 +12,9 @@
 -- The style, the hands, the scroll, the tab and the pair are put back; the tools are taken back.
 -- Copy to Zomboid/Lua/ after rt_kit.lua; grep "ZEDQA rt_menu".
 
+if not RT then error("rt_menus.lua: the kit (rt_kit.lua) is not loaded") end   -- (the bridge says so at once; a DONE printed here is not counted)
 local Q = RT.make("rt_menu")
+Q.maySkip = {}   -- (nothing: every check below has what it needs, stood in where the game may not have it; rt_kit.lua)
 local S = { p = RT.p, pn = RT.pn, dead = false, tools = {}, scroll = {} }
 local H = {}
 
@@ -152,17 +154,8 @@ function H.pick(m, names)
     end
     return true, "picked"
 end
--- the list's levels inside the screen (the list is a full-screen layer, which RT.bounds leaves out)
-function H.levelsOnScreen(m)
-    local W, H2 = getCore():getScreenWidth(), getCore():getScreenHeight()
-    local bad = {}
-    for i, lv in ipairs(m._levels or {}) do
-        if lv.x < -1 or lv.y < -1 or lv.x + lv.w > W + 1 or lv.y + lv.h > H2 + 1 then
-            bad[#bad + 1] = string.format("level %d at %d,%d %dx%d", i, math.floor(lv.x), math.floor(lv.y), math.floor(lv.w), math.floor(lv.h))
-        end
-    end
-    return #bad == 0, (#bad == 0) and (#(m._levels or {}) .. " levels inside " .. W .. "x" .. H2) or table.concat(bad, "; ")
-end
+-- the list's levels inside the screen (the list is a full-screen layer, which RT.bounds leaves out): the kit's
+H.levelsOnScreen = RT.levelsOnScreen
 
 -- ===================================================================== navigation (Nov 18 2026, the ledger's gaps)
 function H.zoneOf(m, id)
@@ -211,8 +204,7 @@ function H.stripPad()
     end
     H.stripReset(m, s0)
 end
--- the strip: the mouse (chevrons page, bumpers jump groups; a strip that does not overflow has no chevrons and its
--- page steps one cell)
+-- the strip: the mouse (chevrons page; a strip that does not overflow has no chevrons and its page steps one cell)
 function H.stripMouse()
     local m = H.menu()
     if not (m and m._ctx and not m._levels) then Q.check(false, "the strip is open for the mouse"); return end
@@ -234,20 +226,8 @@ function H.stripMouse()
             s0 .. " -> " .. s1 .. " -> " .. m._ctx.selected)
     end
     H.stripReset(m, s0)
-    local br, bl = H.zoneOf(m, "ctxbump_r"), H.zoneOf(m, "ctxbump_l")
-    if not (br and bl) then
-        Q.skip("the strip: a click on a bumper jumps groups", "no bumpers drawn on this strip")
-    elseif H.cats(m._ctx.items) < 2 then
-        Q.skip("the strip: a click on a bumper jumps groups", "this menu has one group only")
-    else
-        local c0 = H.catAt(m)
-        H.press(m, br)
-        local c1 = H.catAt(m)
-        H.press(m, bl)
-        Q.check(c1 ~= c0 and H.catAt(m) == c0, "the strip: a click on the right bumper jumps a group, the left one back",
-            c0 .. " -> " .. tostring(c1) .. " -> " .. tostring(H.catAt(m)))
-    end
-    H.stripReset(m, s0)
+    -- (Dec 22 2026, the bug hunt p5-B7: a check of the strip's bumpers stood here and was left out of every run: the strip
+    -- has none any more, see Molecules.lua at the chevrons)
     Q.check(H.menu() == m, "the strip stays open through its navigation")
 end
 -- the list: the pad
@@ -278,29 +258,45 @@ function H.listPad()
     end
     m:onJoypadDirLeft()
     Q.check(#m._levels == 1, "the list: the pad's Left backs out of the submenu", "levels " .. #m._levels)
+    -- on to the stand-in's row, whose words the balloon shows next
     lv.sel = s0
-    m:onJoypadDirDown()   -- (the pad's selection, for the balloon next)
+    local rq = H.rowIdx(lv, S.QA_NAME)
+    local n = 0
+    while rq and lv.sel ~= rq and n <= #lv.rows do m:onJoypadDirDown(); n = n + 1 end
+    Q.check(rq ~= nil and lv.sel == rq, "the list: the pad's Down reaches a mod's own option", "row " .. tostring(rq) .. ", at " .. tostring(lv.sel) .. " after " .. n)
 end
--- the list's balloon: the selected row's words beside it, for the pad at once (when the row has words)
+-- An option as another mod adds one, with a tooltip, on the list's menu alone. (Dec 22 2026, p5-B4: a tool's own rows
+-- have no words, so the balloon was left out of every run.)
+S.QA_NAME, S.QA_WORDS = "ZeD QA option", "ZeD QA words for the balloon"
+function H.qaOption(_pn, context)
+    local o = context:addOption(S.QA_NAME, nil, nil)
+    o.iconTexture = S.tools[1] and S.tools[1]:getTex() or nil
+    local tt = ISInventoryPaneContextMenu.addToolTip()
+    tt.description = S.QA_WORDS
+    o.toolTip = tt
+end
+function H.qaOptionOn(on)
+    if on == (S.qaOn == true) then return end
+    S.qaOn = on
+    local ev = Events.OnFillInventoryObjectContextMenu
+    if on then ev.Add(H.qaOption) else ev.Remove(H.qaOption) end
+end
+-- the list's balloon: the selected row's words beside it, for the pad at once
 function H.listBalloon()
     local m = H.menu()
     local lv = m and m._levels and m._levels[1]
-    if not lv then return end
+    if not lv then Q.check(false, "the list is still open for this part"); return end
     local r = lv.rows[lv.sel]
     local def = r and r.def
-    local words = def and ((def.body and def.body ~= "") or def.bodyRich or (def.state and def.state(m._ctx.target) ~= ""))
-    if not words then
-        Q.skip("the list: the balloon for the selected row", "the row " .. tostring(def and def.name) .. " has no words to show")
-    else
-        Q.check(m._bl ~= nil and m._bl.def == def and m._bl.key == "1:" .. lv.sel, "the list: the balloon shows the selected row's words beside it",
-            tostring(m._bl and m._bl.key))
-    end
+    local bl = m._bl
+    Q.check(def ~= nil and H.same(def.name, S.QA_NAME) and bl ~= nil and bl.def == def and bl.key == "1:" .. lv.sel and bl.body == S.QA_WORDS,
+        "the list: the balloon shows the selected row's words beside it", tostring(def and def.name) .. ": " .. tostring(bl and bl.key) .. " \"" .. tostring(bl and bl.body) .. "\"")
 end
 -- the list: the mouse (a click on a row with a submenu opens it, as the list's onMouseUp confirms it)
 function H.listMouse()
     local m = H.menu()
     local lv = m and m._levels and m._levels[1]
-    if not lv then return end
+    if not lv then Q.check(false, "the list is still open for this part"); return end
     local ri = H.rowIdx(lv, S.moveTo)
     local z = ri and H.zoneOf(m, "row:1:" .. ri)
     if not z then Q.check(false, "the list's " .. S.moveTo .. " row has its place this frame"); return end
@@ -392,6 +388,7 @@ for si, style in ipairs({ 1, 2 }) do
         H.opt():setValue(style)
         S.item = S.tools[si]
         H.reveal(H.cc(), S.item)
+        H.qaOptionOn(style == 2)
     end)
     step(6, function()
         Q.check(H.rightClick(H.cc(), S.item), "the " .. sname .. " test: the tool's row in the bag takes a right-click",
@@ -431,7 +428,7 @@ for si, style in ipairs({ 1, 2 }) do
     end)
     if style == 1 then
         -- the strip's navigation: the pad's D-pad steps a cell each way, RB / LB jump to the next / previous group;
-        -- the mouse's chevrons page and its bumpers jump groups (the strip's own onJoypad* and onMouseUp)
+        -- the mouse's chevrons page (the strip's own onJoypad* and onMouseUp)
         step(2, function() H.stripPad() end)
         step(2, function() H.stripMouse() end)
     else
@@ -499,6 +496,7 @@ function H.firstOfCat(defs, cat)
 end
 step(4, function()
     H.closeMenu()
+    H.qaOptionOn(false)
     H.opt():setValue(1)
     S.item = S.tools[3]
     H.reveal(H.cc(), S.item)
@@ -657,7 +655,7 @@ step(4, function()
     if not S.optOk then return end
     local w = S.MM.pauseOpts
     Q.check(w.sub == "pad", "Options: the controller page (Button map and test) opens as its sub-page", tostring(w.sub))
-    RT.bounds(Q, "the controller page")
+    RT.bounds(Q, "the controller page", w)
     pcall(function() w:closeSub() end)
     pcall(function() w:openSub("sounds") end)
 end)
@@ -669,15 +667,13 @@ step(4, function()
     local rows = (cats[1] and S.MM.soundsIn(cats[1].id)) or {}
     local r = rows[1]
     if not Q.check(w.sub == "sounds" and r ~= nil, "Options: Advanced game sounds opens with its sounds", tostring(w.sub) .. ", " .. #cats .. " categories") then return end
-    -- (the game's getUserVolume reads 1.0 whenever SystemDisabler.getEnableAdvancedSoundOptions() is false, and that
-    -- is the only time ZeD's page is reachable: with the flag off there is no volume to read back)
+    -- (the game's getUserVolume reads 1.0 while SystemDisabler's flag is off, and nothing in the game turns it on: turned
+    -- on for this check, in memory only, and put back by H.sndBack. Dec 22 2026, the bug hunt p5-B4: left out of every run)
     local adv = false
     pcall(function() adv = SystemDisabler.getEnableAdvancedSoundOptions() and true or false end)
     if not adv then
-        Q.skip("Options, game sounds: a slider step sets the sound's volume and reads back",
-            "the game's advanced sound options are off (SystemDisabler), so every sound's volume reads 1.0")
-        RT.bounds(Q, "the game sounds page")
-        return
+        S.advOff = true
+        pcall(function() SystemDisabler.setEnableAdvancedSoundOptions(true) end)
     end
     S.snd = { r = r, v0 = r.snd:getUserVolume(), ch0 = w._sndChanged }
     local want = (S.snd.v0 <= 1.9) and (S.snd.v0 + 0.05) or (S.snd.v0 - 0.05)
@@ -686,14 +682,19 @@ step(4, function()
     local got = r.snd:getUserVolume()
     Q.check(math.abs(got - want) < 0.001, "Options, game sounds: a slider step sets the sound's volume and reads back",
         tostring(r.name) .. " " .. tostring(S.snd.v0) .. " -> " .. tostring(got) .. ", want " .. tostring(want))
-    RT.bounds(Q, "the game sounds page")
+    RT.bounds(Q, "the game sounds page", w)
     H.sndBack()
 end)
 function H.sndBack()
-    if not S.snd then return end
-    pcall(function() S.snd.r.snd:setUserVolume(S.snd.v0) end)
-    pcall(function() S.MM.pauseOpts._sndChanged = S.snd.ch0 and true or false end)
-    S.snd = nil
+    if S.snd then
+        pcall(function() S.snd.r.snd:setUserVolume(S.snd.v0) end)
+        pcall(function() S.MM.pauseOpts._sndChanged = S.snd.ch0 and true or false end)
+        S.snd = nil
+    end
+    if S.advOff then
+        S.advOff = nil
+        pcall(function() SystemDisabler.setEnableAdvancedSoundOptions(false) end)
+    end
 end
 step(4, function()
     if not S.optOk then return end
@@ -721,6 +722,7 @@ end
 Q.mark()
 Q.step(2, function()
     H.ledgerBack()
+    H.qaOptionOn(false)
     H.closeMenu()
     H.capOff()
     H.tipOff()

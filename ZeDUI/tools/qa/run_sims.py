@@ -60,13 +60,16 @@ def main():
             why = next((l for l in lines if 'lua:' in l or 'error' in l.lower()), lines[-1] if lines else '')
             print(f'NO COUNT {name} (exit {p.returncode}): {why.strip()[:120]}')
             bad += 1
+        elif int(m.group(1)) == 0:       # (Dec 22 2026: a sim that checked nothing was "ok")
+            print(f'NOTHING  {name}: 0 checks')
+            bad += 1
         elif int(m.group(2)) > 0 or p.returncode not in (0, None):
             print(f'FAIL     {name}: {m.group(1)} checks, {m.group(2)} failed')
             bad += 1
         else:
             print(f'ok       {name}: {m.group(1)} checks')
     print(f'{len(sims)} sims, {bad} not clean, {time.time() - t0:.0f} s')
-    return 1 if bad else 0
+    return 1 if bad or not sims else 0
 
 
 if __name__ == '__main__':

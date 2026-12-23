@@ -59,6 +59,8 @@
 -- the guide's flag file and timings, search mode, the time, the character's spot, the hint uses file, the pins, the
 -- hotbar, the game speed, the mini-map. Things given are taken back.
 local Q = RT.make("rt_hud")
+-- the checks this script may leave out, each with its reason in the game's setup; any other skip is a FAIL (rt_kit.lua)
+Q.maySkip = { "the mini-map stays hidden", "forage pointer: a stash find", "hint strip at a door", "run-sneak: Run held crouches", "popclear: a clear spot is kept" }
 Q.maxMs = 780000                     -- (the runner gives this script 900 s: the put-back runs before that)
 local S = { p = RT.p, pn = RT.pn, back = {} }
 local Z = ZeD
@@ -86,11 +88,13 @@ Q.step(10, function()
     S.pairWas = RT.isOpen()
     RT.pairShut()
     pcall(function() S.p:StopAllActionQueue() end)
-    if getGameSpeed() ~= 1 then if ZEDQA_SPEED then ZEDQA_SPEED(1) else setGameSpeed(1) end end
+    S.speedWas = getGameSpeed()
+    if S.speedWas ~= 1 then if ZEDQA_SPEED then ZEDQA_SPEED(1) else setGameSpeed(1) end end
     S.safeWas = Z.Safe and Z.Safe.on() or false
     Q.check(not S.safeWas, "safe mode is off, so ZeD draws the HUD")
     Q.check(Z.Belt and Z.Watch and Z.WatchMini and Z.ActionBar and Z.Moodles and Z.Bubbles and Z.HaloText and Z.GuideBubble
-        and Z.HintStrip and Z.Messages and Z.Settings, "every HUD module is loaded")
+        and Z.HintStrip and Z.Messages and Z.Settings and Z.HudFade and Z.ErrorBox and Z.MiniMapOff and Z.Balloon and Z.Pins and Z.PausedLook,
+        "every HUD module is loaded")
 end)
 
 -- ===================================================================== one window alone; UI scale Auto
@@ -189,14 +193,21 @@ function S.closeMenu()
     if m then pcall(function() m:close() end) end
     pcall(function() local c = S.ctx(); if c and c:isAnyVisible() then c:hideAndChildren() end end)
 end
+-- (Dec 22 2026, the bug hunt p3-B3: the list draws on a layer as big as the screen (ZeD_ContextList.lua), so its own
+-- box says nothing about where the list is. Its first level is measured, in screen px; every level by RT.menuOnScreen.)
+function S.menuBox(m)
+    local lv = m._levels and m._levels[1]
+    if lv then return lv.x, lv.y, lv.w, lv.h end
+    return m:getX(), m:getY(), m:getWidth(), m:getHeight()
+end
 function S.menuOk(what)
     local m = S.menu()
     local vis = false
     if m then pcall(function() vis = m:isReallyVisible() end) end
     if not Q.check(m ~= nil and vis, what .. ": a menu opens") then return false end
-    local x, y, w, h = m:getX(), m:getY(), m:getWidth(), m:getHeight()
-    Q.check(S.onScreen(x, y, w, h), what .. ": the menu is on screen", string.format("%d,%d %dx%d", x, y, w, h))
-    RT.bounds(Q, what)
+    local x, y, w, h = S.menuBox(m)
+    Q.check(S.onScreen(x, y, w, h) and w < S.sw - 2, what .. ": the menu is on screen", string.format("%d,%d %dx%d", x, y, w, h))
+    RT.menuOnScreen(Q, m, what)
     return true
 end
 function S.boxIdx(kind, which)
@@ -302,12 +313,12 @@ Q.waitFor(2, 60, function() return S.hkSkip or S.listUp() ~= nil end, function(o
     if S.hkSkip then return end
     local m = S.listUp()
     if not Q.check(ok and m ~= nil, "belt: a number key held past half a second opens its slot's list") then return end
-    local x, y, w, h = m:getX(), m:getY(), m:getWidth(), m:getHeight()
+    local x, y, w, h = S.menuBox(m)
     local bx = Z.Belt.boxScreen(S.hk.i, S.pn)
     local slack = ZeD.T.px(40)
     Q.check(bx ~= nil and bx >= x - slack and bx <= x + w + slack and S.onScreen(x, y, w, h), "belt: the slot's list opens at its slot, on screen",
         string.format("%d,%d %dx%d", x, y, w, h) .. ", slot at x " .. tostring(bx))
-    RT.bounds(Q, "the slot's list")
+    RT.menuOnScreen(Q, m, "the slot's list")
     S.closeMenu()
     pcall(triggerEvent, "OnKeyPressed", S.hk.key)
 end)
@@ -525,10 +536,9 @@ Q.step(20, function()
     Q.check(inst and inst._popped == true and inst:getWidth() > 0 and inst:isVisible(), "watch: the face opens the full watch",
         inst and (inst:getWidth() .. "x" .. inst:getHeight()))
     local bx, by = Z.Belt.watchScreen(S.pn)
-    if inst and by then
-        Q.check(inst:getY() + inst:getHeight() <= by + 1, "watch: the full watch stands above the mini on the belt",
-            math.floor(inst:getY() + inst:getHeight()) .. " over " .. math.floor(by))
-    end
+    local foot = inst and (inst:getY() + inst:getHeight()) or nil
+    Q.check(foot ~= nil and by ~= nil and foot <= by + 1, "watch: the full watch stands above the mini on the belt",
+        tostring(foot and math.floor(foot)) .. " over " .. tostring(by and math.floor(by)))
     RT.bounds(Q, "full watch")
     local b = S.boxes("watch")[1]
     if b then S.hud():onMouseDown(b.x + math.floor(b.w / 2), b.y + math.floor(b.h / 2)) end
@@ -608,8 +618,8 @@ end)
 Q.waitMs(700)
 Q.step(1, function()
     local st = Z.ActionBar.state(S.p, S.pn)
-    local now = st and ((st.qi + st.frac) / math.max(1, st.qn)) or 1
-    Q.check(now > (S.prog0 or 0), "action bar: the bar follows the action", string.format("%.2f to %.2f", S.prog0 or -1, now))
+    local now = st and ((st.qi + st.frac) / math.max(1, st.qn)) or 0
+    Q.check(st ~= nil and now > (S.prog0 or 0), "action bar: the bar follows the action", (st and "" or "no bar, ") .. string.format("%.2f to %.2f", S.prog0 or -1, now))
 end)
 Q.waitFor(1, 2400, function()
     local e = Z.ActionBar._ends[S.pn]
@@ -764,7 +774,7 @@ for i, place in ipairs({ "right", "left", "bottom" }) do
             Q.check(r.x <= 30, "left: the column is at the left edge", r.x)
         else
             Q.check(math.abs(r.x + r.w / 2 - S.sw / 2) <= 2, "bottom: the row is centred")
-            if hud and hud._drawn then Q.check(r.y + r.h <= hud:getY(), "bottom: the row sits above the belt") end
+            Q.check(hud ~= nil and hud._drawn == true and r.y + r.h <= hud:getY(), "bottom: the row sits above the belt")
             Q.check(mui and mui:getY() < -5000, "bottom: the game's column is out of sight (no double)")
         end
         RT.bounds(Q, "moodles " .. place)
@@ -805,6 +815,7 @@ Q.step(5, function()
     M.sources[S.halo.name] = nil
     S.setOpt(Z.Settings.haloBubbleOption, 2)
     Q.check(Perks.Woodwork ~= nil, "xp: Perks.Woodwork exists in this build")
+    pcall(function() S.halo.xp = S.p:getXp():getXP(Perks.Woodwork) end)
     local ok, err = pcall(function() S.p:getXp():AddXP(Perks.Woodwork, 5) end)
     Q.check(ok, "xp: skill XP goes through with ZeD on, no error", err)
 end)
@@ -833,6 +844,14 @@ end)
 function S.putHalo()
     if not S.back.halo then return end
     S.back.halo = nil
+    -- (the 5 XP given above taken back: the Java AddXP with no multiplier and no event, IsoGameCharacter$XP on 42.23)
+    if S.halo.xp then
+        pcall(function()
+            local xp = S.p:getXp()
+            local d = xp:getXP(Perks.Woodwork) - S.halo.xp
+            if d ~= 0 then xp:AddXP(Perks.Woodwork, -d, false, false, false) end
+        end)
+    end
     Z.Messages.sources[S.halo.name] = S.halo.src
     S.setOpt(Z.Settings.haloBubbleOption, S.halo.opt or 1)
 end
@@ -1030,7 +1049,7 @@ Q.step(2, function()
     local x, y, w, hh = h:getX(), h:getY(), h:getWidth(), h:getHeight()
     Q.check(math.abs(x + w / 2 - S.sw / 2) <= 2, "hint: the strip is centred")
     local belt = S.hud()
-    if belt and belt._drawn then Q.check(y + hh <= belt:getY(), "hint: the strip sits above the belt") end
+    Q.check(belt ~= nil and belt._drawn == true and y + hh <= belt:getY(), "hint: the strip sits above the belt")
     RT.bounds(Q, "hint strip")
     -- (Dec 4 2026, QA: punch 285, the strip fades with the HUD (the director, Dec 4 2026). The kit's hold is let go
     -- for it and the time left alone stood in by HF.debugIdle; the fade's other checks are its own section below.)
@@ -1724,7 +1743,7 @@ end)
 Q.waitFor(2, 120, function() return S.pinSkip or S.menu() ~= nil end, function(ok)
     if S.pinSkip then return end
     if not Q.check(ok, "pin: a right-click on the skill row opens its menu") then S.pinSkip = true; return end
-    RT.bounds(Q, "skill row menu")
+    RT.menuOnScreen(Q, S.menu(), "skill row menu")
     local c = S.ctx()
     local opt = c and c:getOptionFromName(ZeD.tr("UI_ZeD_Pin_Pin"))
     if Q.check(opt ~= nil and opt.onSelect ~= nil, "pin: the menu offers Pin to title bar") then opt.onSelect(opt.target) end
@@ -2014,7 +2033,7 @@ function S.putMiniMap()
 end
 Q.step(5, function()
     local mm = getPlayerMiniMap and getPlayerMiniMap(S.pn)
-    if not (mm and Z.MiniMapOff) then S.mmSkip = true; Q.skip("the mini-map stays hidden", "the game made no mini-map for this player"); return end
+    if not mm then S.mmSkip = true; Q.skip("the mini-map stays hidden", "the game made no mini-map for this player"); return end
     S.mm = { m = mm, inUI = false, hid = Z.MiniMapOff._hidden[S.pn] }
     pcall(function() S.mm.vis = mm:isVisible() end)
     for _, r in ipairs(RT.roots()) do if r.t == mm then S.mm.inUI = true end end
@@ -2227,16 +2246,13 @@ Q.step(40, function()
     if S.hfSkip then return end
     S.hfY0 = nil
     pcall(function() S.hfY0 = UIManager.getSpeedControls():getY() end)
+    -- (Dec 22 2026, the bug hunt p3-S2: the time left alone is stood in and read in the one step. Read a frame later, a
+    -- frame over a tenth of a second long turned 9.9 s into 10 and a sound fade into a FAIL)
     S.hfIdle(9900)
-end)
-Q.step(1, function()
-    if S.hfSkip then return end
-    Q.check(S.hfA() >= 0.999, "fade: left alone 9.9 s the HUD is still up", "alpha " .. S.f2(S.hfA()))
-    S.hfIdle(10500)
-end)
-Q.step(1, function()
-    if S.hfSkip then return end
     local a = S.hfA()
+    Q.check(a >= 0.999, "fade: left alone 9.9 s the HUD is still up", "alpha " .. S.f2(a))
+    S.hfIdle(10500)
+    a = S.hfA()
     Q.check(a >= 0.4 and a <= 0.6, "fade: at 10.5 s it is half gone (it fades over a second)", "alpha " .. S.f2(a))
     S.hfIdle(11500)
     S.hfSeeRuns(true)
@@ -2511,6 +2527,7 @@ Q.step(5, function()
     if S.HF then S.hfSeeRuns(false); pcall(S.HF.hold, "qa_rt", true) end   -- (the kit's hold, whatever step stopped)
     pcall(function() S.p:setZ(S.home.z); S.p:setLastZ(S.home.z) end)
     S.moveTo(S.home.x, S.home.y)
+    if S.speedWas and S.speedWas ~= getGameSpeed() then if ZEDQA_SPEED then ZEDQA_SPEED(S.speedWas) else setGameSpeed(S.speedWas) end end
     if S.pairWas then RT.pairOpen() else RT.pairShut() end
 end)
 Q.step(10, function()
