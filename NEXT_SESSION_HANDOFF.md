@@ -15,16 +15,17 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   STATE.md.
 - **Stable 1.1.9 and Unstable 1.2.5 are with QA for the release test** (since Dec 23, 09:45; Hermit that morning: "Yes,
   get them ready"). Both passed at 4K, 16 of 16 each. QA then found nine small faults by reading them. Build mended all
-  nine (punch 345: 0480681b4 on main, 9ca53c2e4 on bridges-12), and QA has been testing the builds with the mends in
-  since 11:17. Nothing goes up until Hermit says so: Build has asked him whether both go once QA has repeated what the
-  mends touch. The two change notes are written, and he still has to approve them. STATE.md, "Next", says how the test
-  stands. 1.1.8 has punches 324 to 334 but for 330; 1.2.4 has 324 to 336. 1.1.9 has 335 to 345; 1.2.5 has 337 to 345.
-  340 mends the one fault known to be new in both live builds: a mod's key changed in Options and not applied goes back
-  without a question. 1.1.8 alone has one more, which 336 mends: on a slow PC a part of the car's picture can stay
-  missing. The other known faults of the two are older, among them leave-1 (STATE.md, "Next") and the controller's
-  cross, which stays on the map when you go back to the mouse; QA has asked for no hotfix. The last step for 1.1.8 and
-  1.2.4 is done: Build posted each change note's short version under its page on Dec 23 (`comment_1.1.8.txt`, and
-  `comment_unstable_1.2.4.txt` on bridges-12). See STATE.md, "Stable 1.1.8 and Unstable 1.2.4, Dec 22".
+  nine (punch 345: 0480681b4 on main, 9ca53c2e4 on bridges-12). QA had seen six of them in the game, and those are gone
+  on both. The release test runs once more on the mended builds. Nothing goes up until Hermit says so: Build has asked
+  him whether both go once QA has repeated what the mends touch. The two change notes are written, and he still has to
+  approve them. STATE.md, "Next", says how the test stands. 1.1.8 has punches 324 to 334 but for 330; 1.2.4 has 324 to
+  336. 1.1.9 has 335 to 345; 1.2.5 has 337 to 345. 340 mends the one fault known to be new in both live builds: a mod's
+  key changed in Options and not applied goes back without a question. 1.1.8 alone has one more, which 336 mends: on a
+  slow PC a part of the car's picture can stay missing. The other known faults of the two are older, among them leave-1
+  (STATE.md, "Next") and the controller's cross, which stays on the map when you go back to the mouse; QA has asked for
+  no hotfix. The last step for 1.1.8 and 1.2.4 is done: Build posted each change note's short version under its page on
+  Dec 23 (`comment_1.1.8.txt`, and `comment_unstable_1.2.4.txt` on bridges-12). See STATE.md, "Stable 1.1.8 and Unstable
+  1.2.4, Dec 22".
 - **Stable 1.1.4** (Dec 14 11:04, on Hermit's own go; tag `v1.1.4` on 4fe7cf873, note
   `ZeDUI/workshop/changenote_1.1.4.txt`): bug fixes only, punches 316 to 320.
 - **Stable 1.1.3** (Dec 11 19:57, on Hermit's own go; tag `v1.1.3` on b905ac026, note

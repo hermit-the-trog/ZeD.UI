@@ -421,9 +421,10 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   game; none stops the send in its view. The gravest, leave-1, is in the live builds too: a quick action set on the
   D-pad wheel after Options was left with Escape or Start is gone at the next pause. Build mended them all (punch 345:
   0480681b4 on main, 9ca53c2e4 on `bridges-12`; rest-1 is of 1.2 alone) and saw most of the mends right in the game on
-  both lines. Since 11:17 QA has been pressing what 345 touches on d62df1b52 (main) and c99174cd5 (`bridges-12`), the
-  builds that would go up now; after that the release test runs on both once more, at 4K and at 1280x800. Nothing goes
-  up until Hermit says so: Build has asked him whether both go once QA has repeated what the mends touch.
+  both lines. The builds that would go up now are d62df1b52 (main) and c99174cd5 (`bridges-12`). By 11:25 QA had pressed
+  the six it saw in the game again on both, and all six are gone. The release test runs on both once more, at 4K and at
+  1280x800. Nothing goes up until Hermit says so: Build has asked him whether both go once QA has repeated what the
+  mends touch.
 - Their change notes are written: `changenote_1.1.9.txt` on main and `changenote_unstable_1.2.5.txt` on `bridges-12`,
   each with its short version for the comment beside it (`comment_1.1.9.txt`, `comment_unstable_1.2.5.txt`). Docs had
   all four read line by line against the code on Dec 23, and Build mended what said more than the builds do (d62df1b52
@@ -443,12 +444,12 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   applied, in Options, in Sandbox options and in Sandbox options opened from the Admin tab on a server, with every
   answer but Apply in Sandbox options, also when the display was changed; the map's cross, back when a trigger zooms; Up
   from the Craft tab's button "Bring it back"; the five changes of 343. On 1.1.8 the checks of 343 fail, as they should.
-- Still to press: what 345 mends, above all a list that fills up while it is open (ctl-1) and leave-1 after Discard and
-  one pause, both tried in sims alone; two players on a server; 1280x800; the words for one player or one ticket and the
-  weight box (341; in QA's `mp_one.txt`, on 1.2.5 alone). On no list yet: Apply at the question in Sandbox options
-  (342); Start and Escape while a key is being set (344 and 339); A held with Draw On The Map's eraser after the mouse
-  was moved (344); the server's new limit, 20 commands in five seconds in place of ten (341); the new cover for Picks
-  and on the game's own Mods screen (337). A controller is plugged into this PC, but no script can press it: QA's
+- Still to press: The Shortcut's bar in QA's own run (rest-1; Build saw it right in the game); two players on a server;
+  1280x800; the words for one player or one ticket and the weight box (341; in QA's `mp_one.txt`, on 1.2.5 alone). Tried
+  in sims alone: leave-4 and leave-5, two rare cases in Options (345). On no list yet: Apply at the question in Sandbox
+  options (342); Start and Escape while a key is being set (344 and 339); A held with Draw On The Map's eraser after the
+  mouse was moved (344); the server's new limit, 20 commands in five seconds in place of ten (341); the new cover for
+  Picks and on the game's own Mods screen (337). A controller is plugged into this PC, but no script can press it: QA's
   stand-in answers the game in its place, so Start on a real one still has to be tried by hand.
 - Seen right before QA's test: the rest of 337 to 342 on 1.2's code; on both lines, with a stand-in controller, Start
   and two changes of 343 (First Aid 10 and the right-click words), 15 checks of 15 (Build's `collections/look_start.lua`
