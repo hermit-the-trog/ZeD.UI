@@ -3,8 +3,8 @@
 One page for whoever maintains this next. It says what the project needs, where the
 parts are, how to check a change in the game and how a build goes to the Workshop.
 It was written on October 28, 2026 against Build 42.22 and brought up to date on
-November 30, 2026, before version 1.0; the game moves, so check dates on anything
-that looks stale.
+December 22, 2026, after 1.1.8 and 1.2.4; the game moves, so check dates on
+anything that looks stale.
 
 ## What the project is
 
@@ -17,10 +17,10 @@ documents, tools, tests and the Workshop texts. The Workshop upload ships only
 
 Layout, from the root:
 
-- `42/media/lua/client/ZeD/` is the mod: about 260 files, one per window, tab, HUD
-  part or screen, with `Overrides/` holding the hooks into the game's own screens,
-  `ModSupport/` one file per supported mod and `ZeD_*` the ZeD surfaces.
-  `shared/ZeD/` holds the tokens and icon tables. `QABridge.lua` is the test
+- `42/media/lua/client/ZeD/` is the mod: about 380 files (460 on the 1.2 line), one
+  per window, tab, HUD part or screen, with `Overrides/` holding the hooks into the
+  game's own screens, `ModSupport/` one file per supported mod and `ZeD_*` the ZeD
+  surfaces. `shared/ZeD/` holds the tokens and icon tables. `QABridge.lua` is the test
   bridge (below) and is left out of uploads.
 - `42/media/textures/ZeD/` is the pixel art, `42/media/fonts/` the baked fonts.
 - `ZeDUI/tools/` are the kits that make the art and fonts, run the tests and stage

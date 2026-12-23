@@ -7,16 +7,19 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 - **Build 42.23 is the game's Stable since Dec 14, 06:41 PST**, with no 42.22 branch to go back to. This PC has
   it too. 1.1.4's release test on it: 16 of 17, the one being the test script's by Build's reading. The stable, Loadouts
   and Multi-Slot pages read "Build 42.23: Yes" (Hermit, Dec 14).
-- **Stable is 1.1.8 and Unstable 1.2.3** (both Dec 22: 1.1.8 at 21:27, tag `v1.1.8` on e5f051951; 1.2.3 at 08:36, beside
-  1.1.7, tag `v1.2.3-unstable` on 1e0345559 on bridges-12). Since Dec 17 the two lines go up in pairs: bug fixes as
-  1.1.x on stable, 1.2 on Unstable, which is public (Hermit, Dec 17). Before that: 1.1.5 and 1.2 (Dec 17), 1.2.1 (Dec
-  17), 1.1.6 and 1.2.2 (Dec 21). See STATE.md and Build's notes `ZeDUI/qa/CHECK_1_1_6_20261221.md` and
-  `CHECK_1_1_7_20261222.md`.
-- **Next to go up: Unstable 1.2.4** (Dec 22), 1.1.8's pair. Hermit's go is given: as soon as its tests pass (063a8a02c
-  on bridges-12). It is frozen at 51fed92e4; the release test at 4K gives 16 of 16 and QA's other runs are going on.
-  1.1.8 has punches 324 to 334 but for 330; 1.2.4 has 324 to 336. Its own cover goes up with it. Build posts each change
-  note under its page as a comment (Hermit, Dec 22): `comment_1.1.8.txt`, which waits for Hermit's Allow in the Steam
-  app, and `comment_unstable_1.2.4.txt` on bridges-12. See STATE.md, "Stable 1.1.8 and Unstable 1.2.4, Dec 22".
+- **Stable is 1.1.8 and Unstable 1.2.4** (both Dec 22, on Hermit's "Both go up as soon as the tests pass.": 1.1.8 at
+  21:27, tag `v1.1.8` on e5f051951; 1.2.4 at 22:19, tag `v1.2.4-unstable` on 47ace4afa on bridges-12). Since Dec 17 the
+  two lines go up in pairs: bug fixes as 1.1.x on stable, 1.2 on Unstable, which is public (Hermit, Dec 17). Before
+  that: 1.1.5 and 1.2 (Dec 17), 1.2.1 (Dec 17), 1.1.6 and 1.2.2 (Dec 21), 1.1.7 and 1.2.3 (Dec 22 08:36). QA's verdicts
+  on the newest two are `ZeDUI/qa/CHECK_release_1_1_8_20261222.md` and `CHECK_release_1_2_4_20261222.md`; the rest is in
+  STATE.md.
+- **Nothing is frozen and nothing waits to go up** (Dec 22, 22:38). 1.1.8 has punches 324 to 334 but for 330; 1.2.4 has
+  324 to 336. For the 1.1.x after 1.1.8, main has 335 to 340; for the 1.2.x after 1.2.4, bridges-12 has 337 to 340 and
+  the mend of tab-1 (in QA's verdict on 1.2.4). 340 is the one fault known to be new in the two live builds: a mod's key
+  changed in Options and not applied goes back without a question. Left to do for this pair: Build posts each change
+  note's short version under its page (`comment_1.1.8.txt`, and `comment_unstable_1.2.4.txt` on bridges-12), which waits
+  for Hermit's Allow in the Steam app; and QA's last runs on 1.2.4 were still going. See STATE.md, "Stable 1.1.8 and
+  Unstable 1.2.4, Dec 22".
 - **Stable 1.1.4** (Dec 14 11:04, on Hermit's own go; tag `v1.1.4` on 4fe7cf873, note
   `ZeDUI/workshop/changenote_1.1.4.txt`): bug fixes only, punches 316 to 320.
 - **Stable 1.1.3** (Dec 11 19:57, on Hermit's own go; tag `v1.1.3` on b905ac026, note
@@ -49,11 +52,11 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   Unstable (Lifestyle: Hobbies in ZeD's windows, the HUD fade, the DJ booth); 1.0.20 and 1.0.21 on both (Dec 5); 1.0.22
   on Unstable (Loot Tracker); stable 1.0.23 and Unstable 1.0.24 on Dec 7 (below); stable 1.0.23.1 on Dec 8; stable
   1.0.25 and 1.0.25.1 on Dec 9; stable 1.1 on Dec 10, 1.1.1, 1.1.2 and 1.1.3 on Dec 11, 1.1.4 on Dec 14; stable 1.1.5
-  and Unstable 1.2 and 1.2.1 on Dec 17; stable 1.1.6 and Unstable 1.2.2 on Dec 21; stable 1.1.7, Unstable 1.2.3 and
-  stable 1.1.8 on Dec 22 (above). ZeD supports This Is Your Life, KillCount, WorldMap Name Symbols, Roadworthy,
-  Lifestyle: Hobbies, Loot Tracker, Atmospheric Looting, You Are Here, The Coroner: Autopsy, B42 Comfortable Drying Rack
-  Handling, Limber Up, Nutrition Reborn, Armor Makes Sense, Highlight Dead Animals, Highlight Interactibles, PZ
-  Optimization and One Eyed Trait. Each build is listed in STATE.md.
+  and Unstable 1.2 and 1.2.1 on Dec 17; stable 1.1.6 and Unstable 1.2.2 on Dec 21; stable 1.1.7 and Unstable 1.2.3, then
+  stable 1.1.8 and Unstable 1.2.4, on Dec 22 (above). ZeD supports This Is Your Life, KillCount, WorldMap Name Symbols,
+  Roadworthy, Lifestyle: Hobbies, Loot Tracker, Atmospheric Looting, You Are Here, The Coroner: Autopsy, B42 Comfortable
+  Drying Rack Handling, Limber Up, Nutrition Reborn, Armor Makes Sense, Highlight Dead Animals, Highlight Interactibles,
+  PZ Optimization and One Eyed Trait. Each build is listed in STATE.md.
 - **Add-ons:** ZeD-GUI: Loadouts (3848812318) is 1.0.1 since Dec 11 19:54 (the ZeD disk icon, the reviewed page), public;
   ZeD-GUI: Multi-Slot (3841153250) is still 1.0, public. ZeD-GUI:
   Quick Loot 0.2.2 (3852772195) went up Dec 7, public. ZeD-GUI: Casualties Undead (3853741437, needs Casualties
@@ -75,23 +78,24 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 
 - 1.2, "ZeD-GUI 1.2: Built for the biggest collections!" (Hermit, Dec 10): support every mod in the top Build 42
   collections, each whole collection on at once (Hermit, Dec 13). The code is on `bridges-12` (worktree
-  `Zomboid/wt/v12`, on GitHub since Dec 22); QA tries the supports in the game and Build plays the ten biggest
-  collections whole (`ZeDUI/qa/whole/whole.md` there). It has been on Unstable since Dec 17. Before it goes to stable:
-  QA's "Before 1.2 goes stable" list in `ZeDUI/qa/CHECK_bughunt_20261222.md`, room on the stable page for its row of
-  collections, the "every mod on at once" line of `changenote_1.2.txt` (STATE.md has why), and the add-on guide's new
-  section (`addon_guide_audit_20261210.md`, B4). The 62 new English lines are in all 27 languages since Dec 22
-  (09ad8aea8). Casualties Undead 0.4.0, which 1.2 needs, went up Dec 11.
+  `Zomboid/wt/v12`, on GitHub since Dec 22). The ten biggest collections have all run whole in the game, but for the
+  mods that can't be on (Dec 17; the lists are in `ZeDUI/qa/whole/whole.md` there, the runs in `RESULTS.md` beside it).
+  It has been on Unstable since Dec 17. Before it goes to stable: QA's "Before 1.2 goes stable" list in
+  `ZeDUI/qa/CHECK_bughunt_20261222.md`, room on the stable page for its row of collections, the "every mod on at once"
+  line of `changenote_1.2.txt` (STATE.md has why), and the add-on guide's new section (`addon_guide_audit_20261210.md`,
+  B4). The 62 new English lines are in all 27 languages since Dec 22 (09ad8aea8). Casualties Undead 0.4.0, which 1.2
+  needs, went up Dec 11.
 - QA's bug hunt of Dec 22 (`ZeDUI/qa/CHECK_bughunt_20261222.md`): Build's fixes are in on both lines, N14 to N18 with
   them. QA has read them up to 2998b1540 and 67ad9a8d3 and has pressed them in the running game
-  (`pressed_in_the_game.md`): nothing found held 1.1.8 back or holds 1.2.4 back, and six small faults more, five of them
-  the controller's, are mended for the versions after (punch 338), and so is Escape in a running game, which leaves
-  Options without asking (punch 339). What is left is small and listed in Build's answer
+  (`pressed_in_the_game.md`): nothing found held 1.1.8 or 1.2.4 back. Mended for the versions after: six small faults
+  more, five of them the controller's (punch 338), Escape in a running game, which leaves Options without asking (punch
+  339) and a mod's changed key in Options (punch 340). What is left is small and listed in Build's answer
   (`ZeDUI/qa/bughunt_20261222/build_answer.md`). For stable, the small faults, the wording ones and the controller's Up
-  in Skills and Equipment wait on the local branch `after-1.1.8` for the 1.1.x after 1.1.8.
-- The new Workshop covers, "Double Window" (Hermit, Dec 22): light windows on stable, on Steam since 1.1.8 and in the
-  small copy on the Dishes page; the same with UNSTABLE in white on a red strip goes up with 1.2.4. The send tools on
-  both lines carry them. After 1.2.4: look at its cover on Steam. The game's Mods screen gets the light one in the
-  builds after these (Hermit, Dec 22); it is on `after-1.1.8` and `after-1.2.4`. STATE.md, "Next", has the steps.
+  in Skills and Equipment are on main since Dec 22 at 22:20, for the 1.1.x after 1.1.8.
+- The new Workshop covers, "Double Window" (Hermit, Dec 22), are on Steam: light windows on stable since 1.1.8 and in
+  the small copy on the Dishes page, the same with UNSTABLE in white on a red strip on Unstable since 1.2.4. The send
+  tools on both lines carry them. The game's Mods screen gets the light one in the builds after these (Hermit, Dec 22);
+  it is on main and bridges-12, not seen in the game yet. STATE.md, "Next", says where the files are.
 - The joke lines in the Chinese About page stay as they are (Hermit, Dec 11).
 - Unstable is public (Hermit, Dec 17: "Keep it public"). Every send tool sends it as Public since Dec 22 (5b52ccc68).
 - Workshop page fixes (Dec 10) are live and checked: four page texts, both collections (Supported Mods 52 items,
@@ -122,9 +126,9 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   scripts. **Design** draws and writes the handoffs in `ZeDUI/HANDOFF_design_*.md`. **Docs** (from Nov 30) keeps the front
   door current: README, DEVELOPING, STATE, this file, the punch list's and readiness file's status, and the paths in
   `docs/`. Tell Docs when a release step, a tool or a path changes.
-- New add-ons have their own sessions (Dec 6): Quick Loot in `Zomboid/mods/ZeD-QuickLoot` (0.2.2 on the
-  Workshop since Dec 7) and Casualties Undead in `Zomboid/mods/ZeD-Casualties`, which ships on its own when ready. The ZeD
-  parts Quick Loot calls are listed in `docs/ADDON_API.md` to keep stable.
+- New add-ons have their own sessions (Dec 6): Quick Loot in `Zomboid/mods/ZeD-QuickLoot` (0.2.2 on the Workshop since
+  Dec 7) and Casualties Undead in `Zomboid/mods/ZeD-Casualties` (0.4.0 on the Workshop since Dec 11). The ZeD parts
+  Quick Loot calls are listed in `docs/ADDON_API.md` to keep stable.
 - Multi-Slot has its own session, which does its mod.info and staging. Its code is public at
   https://github.com/hermit-the-trog/ZeD-MultiSlot (branch master).
 
