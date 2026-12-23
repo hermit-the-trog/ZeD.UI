@@ -1,5 +1,11 @@
 # QA to Build: the full bug hunt (Dec 22 2026)
 
+**Where it ended (Dec 23, first hours):** 1.1.8 and 1.2.4 passed their release tests (CHECK_release_1_1_8_20261222.md,
+CHECK_release_1_2_4_20261222.md) and are both live. Two parts were added after this edition: part 10, pressed in the
+running game (bughunt_20261222/pressed_in_the_game.md), and part 11, after both went out
+(bughunt_20261222/after_both_went_out.md), which has one new fault of grade B, map-1. What follows is the list as it stood
+at 19:20.
+
 Fifth edition, Dec 22, 19:20. New in it: **part 9 of read_of_fixes.md, the lists at rest: fifteen findings, all on 1.2, all in one tried patch (bughunt_20261222/tried_fixes_lists.patch). Please put it into 1.2 before its release test.** The stable line does not have them; its release test is running now on 753c59983. Your mends of the evening are read too, both lines, and are right.
 
 Hermit asked for a bug hunt that reads everything and tests everything: code, logic and processes. Are they done clean, lean and stable? This is the list of recommended changes.

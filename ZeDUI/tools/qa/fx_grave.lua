@@ -8,6 +8,8 @@
 --   c40-B1  the simple guide window: the same for Next
 --   c38-B1  a notebook written in, locked and left keeps its words
 --   c38-B2  a flyer opened while writing: the words are kept and no text field is left over the paper
+--   N4      the admin's Edit item card: a press and a release some frames apart on Save save the new name and shut it
+--   N15     a tab scrolled out of the strip's sight opens when its key or a button asks for it, in both windows
 --   N2      the window menu over the pause page: a click on its row presses no button under it (in a pause: the last part)
 -- It puts back: the hands, each thing given, the trailer and its animal, the zone, the message, the guide's page, the mouse.
 if not RT then error("fx_grave: rt_kit.lua first") end
@@ -386,6 +388,107 @@ end, function()
     if two and two:getIsVisible() then two:close() end
     return true
 end)
+
+-- ===================================================================== N4: the Edit item card by the mouse
+part(function()
+    local FC = ZeD.FormCard
+    local function card() for c in pairs(FC.up) do if not c._done then return c end end return nil end
+    local function hit(id) for _, h in ipairs(P.c._hits or {}) do if h.btn and h.btn.id == id then return h end end return nil end
+    step(5, function()
+        P.item = RT.give("Base.Plank")
+        if not need(P.item ~= nil and card() == nil, "N4 set-up: a plank, and no card up", tostring(P.item)) then return end
+        P.was = P.item:getName()
+        H.later("edit item", function() local c = card(); if c then c:finish() end end)
+        ZeD.MpLeftovers.openItemEditor(S.p, P.item)
+        P.c = card()
+        need(P.c ~= nil, "N4 set-up: the card is up", tostring(P.c))
+    end)
+    waitFor(20, 200, function() return P.c._hits ~= nil and hit("save") ~= nil end, function(ok)
+        if not need(ok, "N4 set-up: the card draws its Save button", tostring(P.c._hits and #P.c._hits)) then return end
+        -- the name's own field: the one that reads as the plank's name does
+        for i = 1, 12 do
+            local ok2, t = pcall(P.c.text, P.c, "f" .. i)
+            if ok2 and t == P.was and not P.f then P.f = "f" .. i end
+        end
+        local e = P.f and P.c._fields[P.f]
+        if not need(e ~= nil and e.setText ~= nil, "N4 set-up: the card has the name in a field", tostring(P.f)) then return end
+        e:setText("QA plank")
+    end)
+    step(10, function()
+        P.x, P.y = H.mid(hit("save"))
+        P.c:onMouseDown(P.x, P.y)
+    end)
+    step(6, function() P.c:onMouseUp(P.x, P.y) end)
+    step(10, function()
+        Q.check(P.c._done == true and P.item:getName() == "QA plank", "N4: a press and a release six frames later on Save save the name and shut the card",
+            "shut " .. tostring(P.c._done) .. ", the name was " .. tostring(P.was) .. ", is " .. tostring(P.item:getName()))
+    end)
+end)
+
+-- ===================================================================== N15: a tab out of the strip's sight
+-- Each window twice: asked for by a key (the game tells of a key first, one nothing is bound to, and the tab is asked for in
+-- the same frame, as a bound key's own handler does), and by a script alone, as another mod asks. In 1.2 a strip at rest
+-- plays its last draw again until something is pressed (DrawTape.lua), so the two are not the same.
+local sides = {}
+for _, side in ipairs({
+    { say = "Character", win = RT.cw, strip = RT.charStrip, open = function(id) return ZeD_CharacterWindow.openTab(S.pn, id) end, first = "equip" },
+    { say = "World", win = RT.ww, strip = RT.worldStrip, open = function(id) return ZeD_WorldWindow.openTab(S.pn, id) end, first = "loot" },
+}) do
+    for _, key in ipairs({ true, false }) do
+        local t = { key = key }
+        for k, v in pairs(side) do t[k] = v end
+        sides[#sides + 1] = t
+    end
+end
+for _, side in ipairs(sides) do
+    part(function()
+        local what = "N15 (" .. side.say .. " window, " .. (side.key and "a key" or "a script") .. ")"
+        step(10, function()
+            local w = side.win()
+            P.all = RT.tabs(side.strip())
+            P.h = w:getHeight()
+            if not need(#P.all >= 5, what .. " set-up: the strip offers its tabs", table.concat(P.all, ", ")) then return end
+            local was = w._activeTab
+            H.later("height", function() w:setHeight(P.h); RT.goTab(w, side.strip(), was) end)
+            RT.goTab(w, side.strip(), P.all[1])
+            w:setHeight(w.minimumHeight or ZeD.T.px(220))
+        end)
+        waitFor(20, 120, function() return #RT.tabs(side.strip()) < #P.all end, function(ok)
+            local now = RT.tabs(side.strip())
+            if #now >= #P.all then
+                P.off = true
+                Q.skip(what, "every tab still fits at the window's smallest height: " .. #now)
+                return
+            end
+            local seen = {}
+            for _, id in ipairs(now) do seen[id] = true end
+            for _, id in ipairs(P.all) do if not seen[id] then P.id = id end end      -- (the farthest)
+            P.seen = table.concat(now, ", ")
+            -- (each change of the window on the way, a drawn frame at a time: which part of the way fails, if one does)
+            local w, last, n = side.win(), nil, 0
+            local t0, drawn, ticks = getTimestampMs(), 0, 0
+            local function drew() drawn = drawn + 1 end
+            local function ticked() ticks = ticks + 1 end
+            local function look()
+                n = n + 1
+                local t = "tab " .. tostring(w._activeTab) .. ", drawer " .. tostring(w._drawerOpen) .. ", wanted " .. tostring(w._tabWant) .. ", scrolled " .. tostring(w._tabScrollOffset or w._actionTabScroll)
+                    .. ", rolled up " .. tostring(w.windowShaded) .. ", in sight " .. table.concat(RT.tabs(side.strip()), " ")
+                if t ~= last and n < 400 then last = t; Q.say(what .. " frame " .. n .. ", " .. (getTimestampMs() - t0) .. " ms, interface drawn " .. drawn .. ", ticks " .. ticks .. ": " .. t) end
+            end
+            Events.OnPreUIDraw.Add(drew)
+            Events.OnTick.Add(ticked)
+            Events.OnRenderTick.Add(look)
+            H.later("look", function() Events.OnRenderTick.Remove(look); Events.OnTick.Remove(ticked); Events.OnPreUIDraw.Remove(drew) end)
+            look()
+            if side.key then triggerEvent("OnKeyPressed", Keyboard.KEY_F15 or 102) end
+            P.said = side.open(P.id)
+        end)
+        waitFor(5, 90, function() return side.win()._activeTab == P.id end, function()
+            Q.check(side.win()._activeTab == P.id, what .. ": a tab out of the strip's sight opens when it is asked for",
+                "asked for " .. tostring(P.id) .. " with " .. P.seen .. " in sight, said " .. tostring(P.said) .. ", the tab now is " .. tostring(side.win()._activeTab))
+        end)
+    end)
+end
 
 -- ===================================================================== N2: the window menu over the pause page (last: it pauses)
 part(function()

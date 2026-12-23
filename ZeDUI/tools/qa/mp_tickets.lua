@@ -100,6 +100,7 @@ add(1000, function()
 end)
 add(1000, function()
     pass("step 3: 1001 characters refused", last("t_ack") and last("t_ack").err == "text")
+    nolimits()                      -- (a refused text starts the minute too: ZeD_ServerTickets.lua, t_new)
     raw("t_new", { kind = "BUG", text = string.rep("a", 1000), rid = 4 })
 end)
 add(1000, function()
@@ -324,11 +325,16 @@ add(1000, function()
     src = ZeD.Messages.sources[getText("UI_userpanel_tickets")]
     local after = src and #src.items or 0
     pass("step 7: the game's modal: one note, not a window", after <= before + 1, after - before)
+    -- (any other admin message is a note in Messages now, no pop-up: ZeD_MpLeftovers.lua, L.adminMessage)
     local n = #ISAdminMessage.messages
     triggerEvent("OnAdminMessage", "qa: any other admin message", -1, -1, -1)
-    pass("step 7: other admin messages still open", #ISAdminMessage.messages == n + 1)
-    local m = ISAdminMessage.messages[#ISAdminMessage.messages]
-    if m then pcall(function() m:destroy() end) end
+    local heap = ZeD.Messages.sources[getText("UI_ZeD_Adm_NoteHead")]
+    local seen = false
+    for _, it in ipairs(heap and heap.items or {}) do
+        if it.k == "adminmsg" and tostring(it.text):find("any other admin message", 1, true) then seen = true end
+    end
+    pass("step 7: any other admin message is a note, not a window", seen and #ISAdminMessage.messages == n,
+        tostring(seen) .. ", windows " .. tostring(#ISAdminMessage.messages - n))
     say("TODO step 7: answer offline, rejoin: one note; Open clears it. tickets_sim.lua covers it")
 end)
 add(500, function()

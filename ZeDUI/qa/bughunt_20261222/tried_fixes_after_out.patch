@@ -1,0 +1,181 @@
+diff --git a/42/media/lua/client/ZeD/Input/FocusManager.lua b/42/media/lua/client/ZeD/Input/FocusManager.lua
+index cd53dc70c..11c3e5c09 100644
+--- a/42/media/lua/client/ZeD/Input/FocusManager.lua
++++ b/42/media/lua/client/ZeD/Input/FocusManager.lua
+@@ -420,6 +420,12 @@ local function _watchCueMouse()
+     end
+ end
+ 
++--- The controller is in use though no press reached a window (the stick on the map's cursor): the marks show.
++function Focus.padUsed(pn)
++    local s = _st[pn or 0]
++    if s then _showCues(s) end
++end
++
+ --- True while player pn's focus mark shows (pn missing: player 1): the last
+ --- pad press that reached a ZeD window is newer than the last use of the
+ --- mouse. Players 2-4 have no mouse, so theirs always show.
+diff --git a/42/media/lua/client/ZeD/MapsTab.lua b/42/media/lua/client/ZeD/MapsTab.lua
+index 5f129c20e..bdf35444d 100644
+--- a/42/media/lua/client/ZeD/MapsTab.lua
++++ b/42/media/lua/client/ZeD/MapsTab.lua
+@@ -1257,10 +1257,8 @@ local function _previewMark(mp, toolId, x, y, c, alpha, text)
+     if tex then mp.javaObject:DrawSymbol(tex, x, y, 20, 20, 0.0, s, false, false, c.r, c.g, c.b, alpha) end
+ end
+ 
+--- Read the currently-focused ring element if focus belongs to the owning
+--- window. Returns nil when another window has focus, or when the ring isn't
+--- initialized yet. Used to drive controller-only overlays without leaking
+--- them into mouse play.
++-- The element the controller is on now: the window that holds the map has the focus and the controller is in use
++-- (Focus.liveElement); nil otherwise, so no mark lingers in mouse use or in an unfocused window.
+ -- The map can live in the World drawer OR in the unfolded pop-out window;
+ -- focus-dependent paint (cursor, toolbar cues) must read whichever of the
+ -- two currently owns FocusManager focus.
+@@ -1273,22 +1271,18 @@ local function _focusOwner(win)
+     return nil
+ end
+ 
++-- (the map's own cursor asks this too: the unfolded map starts on it, so with the mouse alone the cross stood in the
++-- middle of the map, a mark in hand was shown there and Draw On The Map's eraser rubbed there. QA's map-1, Dec 22 2026)
+ local function _focusedEl(win)
+     local Focus = ZeD and ZeD.Input and ZeD.Input.Focus
+     local owner = _focusOwner(win)
+-    if not Focus or not owner then return nil end
+-    return Focus.getFocusedElement(owner)
++    if not (Focus and Focus.liveElement and owner) then return nil end
++    return Focus.liveElement(owner)
+ end
+ 
+--- The id of the element the controller's mark shows on now, for paint only: the
+--- window that holds the map has the focus and the controller is in use
+--- (Focus.liveElement); nil otherwise, so no mark lingers in mouse use or in an
+--- unfocused window. (The map's own cursor keeps reading _focusedEl.)
++-- its id, for paint
+ local function _liveFocusId(win)
+-    local Focus = ZeD and ZeD.Input and ZeD.Input.Focus
+-    local owner = _focusOwner(win)
+-    if not (Focus and Focus.liveElement and owner) then return nil end
+-    local el = Focus.liveElement(owner)
++    local el = _focusedEl(win)
+     return el and el.id or nil
+ end
+ 
+@@ -2759,6 +2753,7 @@ local function _mapPadPlayer(pn, now, dt)
+     local sy = getControllerAxisValue(cid, 1) or 0
+     local mag = math.sqrt(sx * sx + sy * sy)
+     if mag > MAP_GP_STICK_DEAD then
++        Focus.padUsed(pn)   -- (the stick is no press: without this the mouse's last move kept the cross away while it moved)
+         local k = ((math.min(1, mag) - MAP_GP_STICK_DEAD) / (1 - MAP_GP_STICK_DEAD))
+         local speed = ZeD.T.px(MAP_GP_STICK_PX_S) * k * k * dt / mag
+         ZeD.MapsTab.gpMoveCursor(win, sx * speed, sy * speed)
+diff --git a/42/media/lua/client/ZeD/ModSupport/TheShortcut.lua b/42/media/lua/client/ZeD/ModSupport/TheShortcut.lua
+index 0aa4cc7b3..f3fb0dfdd 100644
+--- a/42/media/lua/client/ZeD/ModSupport/TheShortcut.lua
++++ b/42/media/lua/client/ZeD/ModSupport/TheShortcut.lua
+@@ -48,6 +48,9 @@ local function place()
+     local y0 = c:getScreenHeight() - p:getHeight() - 100
+     if math.abs(p:getX() - x0) > 1 or math.abs(p:getY() - y0) > 1 then return end
+     local y = hud:getY() - ZeD.T.px(12) - p:getHeight()
++    -- (the moodles stand there when they are set to the bottom: above their row. QA's short-1, Dec 22 2026)
++    local M = ZeD.Moodles
++    if M and M.place and M.place() == "bottom" then y = y - M.size() - ZeD.T.px(12) end
+     if y >= p:getY() then return end
+     p:setY(y)
+     if p.controlWidget and p.controlWidget.updatePosition then p.controlWidget:updatePosition() end
+diff --git a/42/media/lua/client/ZeD/ZeD_AdminCards.lua b/42/media/lua/client/ZeD/ZeD_AdminCards.lua
+index 7494b828b..3bb44daa0 100644
+--- a/42/media/lua/client/ZeD/ZeD_AdminCards.lua
++++ b/42/media/lua/client/ZeD/ZeD_AdminCards.lua
+@@ -56,11 +56,22 @@ local function px(n) return ZeD.T.px(n) end
+ -- ---------------------------------------------------------------------------
+ -- SMALL PARTS
+ -- ---------------------------------------------------------------------------
+--- the role as a tag in its own color; never by color alone: the tag holds the role's name
++-- the role as a tag in its own color; never by color alone: the tag holds the role's name. The game's role colors are made
++-- for a dark ground ("user" is white, "moderator" orange), so each is moved to where it reads on this window (ZeD.legible,
++-- its hue kept). Kept per role until the color or the theme changes
+ local _tag = { keepCase = true }
++local _ink = {}
+ function F.roleColor(name)
+-    local r = M.role(name)
+-    return r and r.color or nil
++    local role = M.role(name)
++    local c, g = role and role.color or nil, ZeD.T.surf1
++    if not (c and g) then return c end
++    local k = _ink[name]
++    if not (k and k.r == c.r and k.g == c.g and k.b == c.b and k.gr == g.r and k.gg == g.g and k.gb == g.b) then
++        local up = ZeD.contrast({ r = 1, g = 1, b = 1 }, g) > ZeD.contrast({ r = 0, g = 0, b = 0 }, g)
++        k = { r = c.r, g = c.g, b = c.b, gr = g.r, gg = g.g, gb = g.b, ink = ZeD.legible(c, 4.5, { g }, up) }
++        _ink[name] = k
++    end
++    return k.ink
+ end
+ function F.tagW(text) return ZeD.Atoms.tagW(text, false, _tag) end
+ function F.drawTag(panel, x, y, text, color, onFocus)
+@@ -1422,7 +1433,7 @@ TC.kinds.roles = {
+             for _, d in ipairs(r.defaults) do
+                 if d == "defaultForNewUser" then right = tr("UI_ZeD_Adm_NewPlayers") .. " | " .. right end
+             end
+-            items[#items + 1] = { k = "arow", tag = { text = name, color = r.color }, meta = r.desc, right = right, chev = true,
++            items[#items + 1] = { k = "arow", tag = { text = name, color = F.roleColor(name) }, meta = r.desc, right = right, chev = true,
+                 c = { id = "r:" .. name, help = r.desc, land = true, run = function(ww) AC.openRole(ww, st, name) end } }
+         end
+         F.flow(items, { F.gate({ id = "addrole", text = getText("IGUI_RolesList_AddRole"), help = tr("UI_ZeD_Adm_HelpAddRole"), run = function(ww) AC.openRole(ww, st, nil) end }, "RolesWrite") })
+diff --git a/42/media/lua/client/ZeD/ZeD_CommunityCards.lua b/42/media/lua/client/ZeD/ZeD_CommunityCards.lua
+index 6e9729a30..ed83e62cf 100644
+--- a/42/media/lua/client/ZeD/ZeD_CommunityCards.lua
++++ b/42/media/lua/client/ZeD/ZeD_CommunityCards.lua
+@@ -218,12 +218,11 @@ end
+ 
+ -- a rule's height: its words, no spare line, and those words before its box exists, or a row would jump as it scrolled in
+ function P.fieldH(win, it, w, sh)
+-    local T = ZeD.T
+-    local lh = ZeD.TM:getFontHeight(T.fontF2)
++    local face, lh = D.fieldFace()
+     local text = D.fieldOf(win, it.key) and D.fieldText(win, it.key) or (it.seed or "")
+     if text ~= it.seen or it.seenW ~= w then
+         it.seen, it.seenW = text, w
+-        it.count = #D.wrap(text, T.fontF2, math.max(1, w - px(16)))
++        it.count = #D.wrap(text, face, math.max(1, w - px(16)))
+     end
+     local h = math.max(it.rows, it.count) * lh + px(8)
+     if sh then h = math.min(h, math.max(lh + px(8), sh - px(2))) end
+diff --git a/42/media/lua/client/ZeD/ZeD_TicketCards.lua b/42/media/lua/client/ZeD/ZeD_TicketCards.lua
+index 6f6e1661c..90498b255 100644
+--- a/42/media/lua/client/ZeD/ZeD_TicketCards.lua
++++ b/42/media/lua/client/ZeD/ZeD_TicketCards.lua
+@@ -553,18 +553,29 @@ function D.useField(win, key)
+     if inner and box:isVisible() then inner:focus() end
+ end
+ 
++--- The face a field's box types in, and the height of its line. The box has no zoom (ZeD.Text.entryFont): on a small
++--- screen its smallest face is larger than the card's own words, and a field measured by those cut its last line.
++function D.fieldFace()
++    local X = ZeD.Text
++    local f = X and X.entryFont and X.entryFont()
++    local lh = f and X.realTM():getFontHeight(f)
++    if lh and lh > 0 then return f, lh end
++    return ZeD.T.fontF2, ZeD.TM:getFontHeight(ZeD.T.fontF2)
++end
++
+ --- A field's height: its rows, and more for the words it holds, up to the card's view (sh): a field taller than the
+ --- view could never show its box.
+ function D.fieldH(win, it, w, sh)
+-    local T = ZeD.T
+-    local lh = ZeD.TM:getFontHeight(T.fontF2)
++    local face, lh = D.fieldFace()
+     if it.one then return lh + px(2 * FIELD_PAD) end
+     local text = D.fieldText(win, it.key)
+     if text ~= it.seen then
+         it.seen = text
+-        it.count = #D.wrap(text, T.fontF2, math.max(1, w - px(2 * FIELD_PAD + 8)))
++        it.count = #D.wrap(text, face, math.max(1, w - px(2 * FIELD_PAD + 8)))
+     end
+-    local h = math.max(it.rows, (it.count or 0) + 1) * lh + px(2 * FIELD_PAD)
++    -- (its least height by the card's own font, as the card was laid out: an empty box stays whole in a small view)
++    local least = it.rows * ZeD.TM:getFontHeight(ZeD.T.fontF2)
++    local h = math.max(least, ((it.count or 0) + 1) * lh) + px(2 * FIELD_PAD)
+     if sh then h = math.min(h, math.max(lh + px(2 * FIELD_PAD), sh - px(2))) end
+     return h
+ end

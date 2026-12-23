@@ -568,7 +568,7 @@ step(6, function()
 end)
 
 -- ===================================================================== 3. the filter (the crate)
-S.query = "plank"
+S.query = string.lower(tostring(getItemNameFromFullType("Base.Plank") or "plank"))   -- (the plank's name in the game's language)
 step(2, function()
     local wc = H.wc()
     local z = H.zoneStarts(wc, "view:filter:")

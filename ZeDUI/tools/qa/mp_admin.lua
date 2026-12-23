@@ -172,7 +172,15 @@ add(1500, function()
     M.banTyped("zedqa_ghost2", "QA run", "perm", function(a) pass("a permanent ban acks", a.ok == true, a.err) end)
 end)
 add(2500, function()
-    pass("the owed ban arrived", last("a_owed") ~= nil and last("a_owed").act == "Ban", last("a_owed") and last("a_owed").act)
+    -- (any of them: the Steam ID's ban from the step before may be asked for again in between, ZeD_ServerAdmin.lua reOwe)
+    local seen, ban = {}, false
+    for _, g in ipairs(got) do
+        if g.c == "a_owed" then
+            seen[#seen + 1] = tostring(g.a.act) .. " " .. tostring(g.a.target)
+            if g.a.act == "Ban" and g.a.target == "zedqa_ghost2" then ban = true end
+        end
+    end
+    pass("the owed ban arrived", ban, table.concat(seen, ", "))
     say("TODO the game's user list shows zedqa_ghost2 banned, if the account exists; the server's log says so")
     nolimits()
     M.unban(M.bans[1])

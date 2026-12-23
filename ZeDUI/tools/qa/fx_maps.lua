@@ -383,7 +383,7 @@ function C.dark()
         Q.check(math.abs(S.red1 - k[1].r) < 0.03 and math.abs(S.red2 - k[4].r) < 0.03 and math.abs(S.m1:getRed() - N.INKS[1].r) < 0.03
             and math.abs(S.m2:getRed() - N.INKS[4].r) < 0.03, "c11-S2 guard: both marks are drawn in the light inks and keep their own color",
             "drawn red " .. H.r2(S.red1) .. " and " .. H.r2(S.red2) .. ", kept " .. H.r2(S.m1:getRed()) .. " and " .. H.r2(S.m2:getRed()))
-        getCore():TakeFullScreenshot("zqa_fx_maps_1_dark_marks")
+        getCore():TakeFullScreenshot("zqa_fx_maps_1_dark_marks.png")
     end)
     Q.step(5, function()
         H.marksBack()

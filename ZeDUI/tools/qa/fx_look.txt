@@ -1,0 +1,5 @@
+# fx_look.txt  (Dec 22 2026, QA): a picture of every tab of both windows in one language, to be looked at by eye.
+#   pwsh -File stage_branch_run.ps1 -ZedDir <copy of the mod> -Manifest fx_look.txt -Language RU -Report <file>
+zedqa_prelude.lua | pre | timeout=240
+rt_kit.lua | rtk | timeout=60
+fx_look.lua | fx_look | timeout=300

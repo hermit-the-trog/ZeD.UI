@@ -962,7 +962,7 @@ Q.step(10, function()
 end)
 Q.waitFor(10, 300, function() return S.page ~= nil and S.page._drawn ~= nil end, function(ok)
     S.kept, S.draws = ok, 0
-    getCore():TakeFullScreenshot("zqa_fx_guide_1_book_rules")   -- (to look at: the page as drawn from its kept list)
+    getCore():TakeFullScreenshot("zqa_fx_guide_1_book_rules.png")   -- (to look at: the page as drawn from its kept list)
 end)
 Q.step(40, function()
     for _, k in ipairs({ "drawIntroPage", "drawFlowPage", "drawRulesPage" }) do H.unstand(k) end

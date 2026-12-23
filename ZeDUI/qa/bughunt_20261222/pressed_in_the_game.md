@@ -49,4 +49,5 @@ for the six is in it: that is Build's, if wanted.
   menu2-1, menu2-2, menu2-6).
 - **Twenty other mods on together:** 68 checks right. The eraser on a paper map took nothing in the script: the game's
   own hit test passes over any mark under 10 px on the screen, in the drawing mod's own window too, so a thin line can
-  only be rubbed out from near. The script zooms in now. **Not a fault.**
+  only be rubbed out from near. The script zooms in now, and the eraser still took nothing: **that was a fault of ZeD's
+  after all, map-1 in after_both_went_out.md.**

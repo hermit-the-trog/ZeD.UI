@@ -535,12 +535,14 @@ Q.waitFor(5, 300, function() return MM.pauseOpts ~= nil and MM.pauseOpts:isVisib
     Q.check(#copies == 0 and origs.fontSize ~= nil, "ZeD setup: no copies of the game's settings; Font size is in its own group",
         #copies .. " copies" .. ((#copies > 0) and (": " .. table.concat(copies, " ")) or "") .. ", Font size row " .. tostring(origs.fontSize ~= nil))
 end)
--- Find: "scale" narrows the list to the matching rows, UI scale among them; cleared, the page comes back
+-- Find: the last word of UI scale's name ("scale", or the language's) narrows the list to the matching rows, UI scale among
+-- them; cleared, the page comes back
+S.scaleWord = string.lower(tostring(ZeD.tr("UI_ZeD_Settings_UiScale")):match("(%S+)%s*$") or "scale")
 Q.step(3, function()
     if not S.o2 then return end
     local w = MM.pauseOpts
     S.rows2 = #H.listRows(w)
-    pcall(function() w.find:setText("scale") end)
+    pcall(function() w.find:setText(S.scaleWord) end)
 end)
 Q.step(4, function()
     if not S.o2 then return end
@@ -548,7 +550,7 @@ Q.step(4, function()
     local rows = H.listRows(w)
     local hasScale = false
     for _, r in ipairs(rows) do if r.labelKey == "UI_ZeD_Settings_UiScale" then hasScale = true end end
-    Q.check(#rows > 0 and #rows < (S.allRows or 0) and hasScale, "Options, Find \"scale\": only the matching rows, UI scale among them",
+    Q.check(#rows > 0 and #rows < (S.allRows or 0) and hasScale, "Options, Find \"" .. S.scaleWord .. "\": only the matching rows, UI scale among them",
         #rows .. " of " .. tostring(S.allRows) .. " rows, UI scale " .. tostring(hasScale))
     pcall(function() w.find:setText("") end)
 end)

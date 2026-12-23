@@ -175,7 +175,8 @@ $EntryStart = '^(\[[^\]]*\]\s*)?(LOG|WARN|ERROR|DEBUG|INFO|TRACE|FATAL)\s*:'
 
 # run state (script scope)
 $script:ConsoleLog         = New-Object System.Text.StringBuilder   # console.txt of this launch, NULs stripped
-$script:ConsoleSeen = 0                                      # chars of the stripped console.txt taken in
+$script:ConsoleSeen = 0                                      # bytes of console.txt taken in
+$script:ConsoleZero = -1                                     # where the last read met a zero (Update-Log)
 $script:RunNotes    = New-Object System.Collections.Generic.List[string]
 $script:GoNumbers   = New-Object System.Collections.Generic.List[long]
 $script:Launched    = $false
@@ -313,30 +314,45 @@ function Set-Quiet {
 # ============================================================================
 # console.txt: everything this launch wrote, taken in whole lines
 # ============================================================================
-# Reads console.txt (-Raw, NULs stripped) and appends the complete lines it
-# gained since the last read to $script:ConsoleLog; returns the log's length. If the
-# file got shorter, the game started a new one (it does when the log grows
-# large): the new file is taken from its start.
+# Reads the bytes console.txt gained since the last read and appends its complete lines to $script:ConsoleLog; returns
+# the log's length. If the file got shorter, the game started a new one (it does when the log grows large): the new
+# file is taken from its start.
+# (Dec 22 2026: it read the whole file as text each second, dropped the zeros in it and counted letters. A read while the
+# game writes can find zeros where letters are still to come, so the count slipped by one and the next line was cut:
+# "OG  : Lua ... DONE", and a script that had passed was called TIMEOUT. A zero is waited for now, for one read; one that
+# stays is dropped.)
 function Update-Log {
-    $raw = Read-Text $ConsoleFile
-    if ($null -eq $raw) { return $script:ConsoleLog.Length }
-    $text = $raw -replace "`0", ""
-    # (Nov 6 2026: a read can come back short while the game writes. The same file, not a new one: taking it from its start again
-    # re-reads the whole log, the launch's main menu line included, and the run stops as if the game had dropped to the menu)
-    $head = $text.Substring(0, [Math]::Min(400, $text.Length))
-    if ($text.Length -lt $script:ConsoleSeen -and $head.Length -gt 0 -and $head -eq $script:ConsoleHead) { return $script:ConsoleLog.Length }
-    if ($head.Length -ge 400) { $script:ConsoleHead = $head }
-    if ($text.Length -lt $script:ConsoleSeen) {
-        $script:RunNotes.Add("console.txt restarted at $(Get-Date -Format 'HH:mm:ss') (the game starts a new one when it grows large); anything between the last read and the restart is missing")
-        $script:ConsoleSeen = 0
-    }
-    if ($text.Length -gt $script:ConsoleSeen) {
-        $new = $text.Substring($script:ConsoleSeen)
-        $nl = $new.LastIndexOf("`n")
-        if ($nl -ge 0) {
-            [void]$script:ConsoleLog.Append($new.Substring(0, $nl + 1))
-            $script:ConsoleSeen += $nl + 1
+    $had = $script:ConsoleLog.Length
+    $fs = $null
+    try {
+        $fs = [IO.FileStream]::new($ConsoleFile, [IO.FileMode]::Open, [IO.FileAccess]::Read, ([IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete))
+        $size = $fs.Length
+        $first = New-Object byte[] ([int][Math]::Min(400, $size))
+        $head = [Text.Encoding]::Latin1.GetString($first, 0, $fs.Read($first, 0, $first.Length))
+        # (Nov 6 2026: a read can come back short while the game writes. The same file, not a new one: taking it from its start again
+        # re-reads the whole log, the launch's main menu line included, and the run stops as if the game had dropped to the menu)
+        if ($size -lt $script:ConsoleSeen -and $head.Length -gt 0 -and $head -ceq $script:ConsoleHead) { return $had }
+        if ($head.Length -ge 400) { $script:ConsoleHead = $head }
+        if ($size -lt $script:ConsoleSeen) {
+            $script:RunNotes.Add("console.txt restarted at $(Get-Date -Format 'HH:mm:ss') (the game starts a new one when it grows large); anything between the last read and the restart is missing")
+            $script:ConsoleSeen = 0
         }
+        if ($size -le $script:ConsoleSeen) { return $had }
+        [void]$fs.Seek($script:ConsoleSeen, [IO.SeekOrigin]::Begin)
+        $b = New-Object byte[] ([int]($size - $script:ConsoleSeen))
+        $n = 0
+        while ($n -lt $b.Length) { $got = $fs.Read($b, $n, $b.Length - $n); if ($got -le 0) { break }; $n += $got }
+    } catch { return $had }
+    finally { if ($fs) { $fs.Dispose() } }
+    $zero = $(if ($n -gt 0) { [Array]::IndexOf($b, [byte]0, 0, $n) } else { -1 })
+    if ($zero -ge 0 -and $script:ConsoleZero -ne ($script:ConsoleSeen + $zero)) {
+        $script:ConsoleZero = $script:ConsoleSeen + $zero
+        $n = $zero
+    }
+    $nl = $(if ($n -gt 0) { [Array]::LastIndexOf($b, [byte]10, $n - 1) } else { -1 })
+    if ($nl -ge 0) {
+        [void]$script:ConsoleLog.Append([Text.Encoding]::UTF8.GetString($b, 0, $nl + 1).Replace("`0", ""))
+        $script:ConsoleSeen += $nl + 1
     }
     return $script:ConsoleLog.Length
 }

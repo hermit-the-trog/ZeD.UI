@@ -415,7 +415,7 @@ function H.partPrompt()
         check((o._maxScroll or 0) > 0 and b > a and c > b and o._scroll == b, "c38-B5 the wheel and the pad's Down and Up scroll its words",
             "scroll " .. a .. ", " .. b .. ", " .. c .. ", " .. tostring(o._scroll) .. " of " .. tostring(o._maxScroll))
     end)
-    step(4, function() getCore():TakeFullScreenshot("zqa_fx_menus_1_long_question") end)
+    step(4, function() getCore():TakeFullScreenshot("zqa_fx_menus_1_long_question.png") end)
     step(6, function()
         local o, hit = P.o, nil
         for _, h in ipairs(o._g.hits) do if h.b ~= nil and h.b == o.yes then hit = h end end
@@ -732,7 +732,7 @@ function H.partWheels()
         P.more = check(#list == 11 and last.more == true and last.name == getText("ContextMenu_More") and #menu.slices == 12 and W.isBack(menu.slices[12]),
             "c28-B2 more tabs than a ring holds: its eleventh slice is More, Back after it",
             #P.names .. " tabs, " .. #list .. " for the ring, the eleventh " .. tostring(last.name) .. ", " .. #menu.slices .. " slices")
-        getCore():TakeFullScreenshot("zqa_fx_menus_2_more_on_the_ring")
+        getCore():TakeFullScreenshot("zqa_fx_menus_2_more_on_the_ring.png")
     end)
     step(6, function() if P.more then H.pressSlice(11) end end)
     waitFor(8, 90, function() return not P.more or H.wheelUp("left", 3) end, function(ok)
@@ -1236,7 +1236,7 @@ function H.partSmall()
         -- before: the clip that hides the game's error box came first, for good: what the late handler draws was cut away
         check(P.order.s == "mz", "c28-S6 a draw handler added in the middle of a game draws before the clip on the error box, not after it",
             "in one frame: " .. P.order.s .. " (m the handler, z the clip)")
-        getCore():TakeFullScreenshot("zqa_fx_menus_3_late_handler")
+        getCore():TakeFullScreenshot("zqa_fx_menus_3_late_handler.png")
     end)
     step(6, function()
         H.back("late")

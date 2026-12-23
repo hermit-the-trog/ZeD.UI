@@ -1,0 +1,6 @@
+# fx_next.txt  (Dec 22 2026, QA): what came after 1.1.8 and 1.2.4, pressed in the running game (fx_next.lua says what).
+zedqa_prelude.lua | pre | timeout=240
+rt_kit.lua | rtk | timeout=60
+fx_next.lua | fx_next | timeout=180
+fx_mapcursor.lua | fx_mapcursor | timeout=150
+fx_offmods.lua | fx_offmods | timeout=120

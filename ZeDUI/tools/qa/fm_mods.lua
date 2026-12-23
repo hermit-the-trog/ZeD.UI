@@ -462,7 +462,7 @@ local function partPalette()
             "opened on " .. tostring(a0) .. ", right to " .. tostring(a1) .. ", down to " .. tostring(a2) .. " (wanted 1, 2 and 16)")
     end))
     after(150, M(function()
-        if X.palOk then getCore():TakeFullScreenshot("zqa_fm_mods_1_palette") end
+        if X.palOk then getCore():TakeFullScreenshot("zqa_fm_mods_1_palette.png") end
     end))
     after(600, M(function(w)
         if not (X.palOk and at(w) == 16) then
@@ -549,7 +549,7 @@ local function partSandbox()
             and K.setting(flag) == "ZeD.TaxiFlagDrop double 1.5 0.0 to 50.0" and K.setting(host) == "ZeD.HostHelper boolean false" and #s.pages == 1,
             "c37-B2 ZeD-GUI's own sandbox settings read right",
             K.settings(s) .. ", first row drawn " .. K.b(K.spec(w, "msb:1") ~= nil) .. K.but(X.why))
-        getCore():TakeFullScreenshot("zqa_fm_mods_2_sandbox")
+        getCore():TakeFullScreenshot("zqa_fm_mods_2_sandbox.png")
     end))
     after(600, M(function(w)
         X.who = S.free[1] or OWN
@@ -584,6 +584,8 @@ local function partSandbox()
         K.unstand("the made-up sandbox file")
         w.dtab, w.sel = "about", OWN
     end))
+    -- (to look at: ZeD-GUI's own page with its cover)
+    after(400, M(function(w) getCore():TakeFullScreenshot("zqa_fm_mods_3_about_cover.png") end))
 end
 
 -- ----------------------------------------------------------------------------

@@ -115,10 +115,8 @@ add(2000, function()
     say("PROBE visited hours ago, server side: " .. tostring(a and a.safe and a.safe.visitedH) .. " (0 while standing in it, if IsoPlayer's check runs on the server)")
     local keep = ZeD.ClaimCards.keepWords()
     say("the card says: " .. tostring(keep))
-    -- an invitation as a note, by the game's own event
-    C.invites = {}
-    triggerEvent("ReceiveFactionInvite", nil, "QA_host", me)
-    say("(nil faction, so no note and no modal expected: the handler only reads it)")
+    -- (an invitation without its faction was sent here once. The game never raises one: FactionInvitePacket's isConsistent
+    -- drops it. The invitation itself is mp_duo's)
 end)
 add(1000, function()
     C.createFaction("ZeD QA", function(ok) pass("Create Faction", ok == true and C.fac ~= nil) end)

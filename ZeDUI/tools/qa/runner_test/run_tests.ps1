@@ -124,6 +124,20 @@ switch ($Case) {
         # a program known by more than its number
         $pf = "$temp\p.pid"; $me = Get-Process -Id $PID; Save-Owned $pf $me; Is "ours" (Get-Owned $pf "pwsh*").Id $PID; Is "another name is not" ($null -eq (Get-Owned $pf $Exe)) "True"
         [IO.File]::WriteAllText("$pf.start", "1"); Is "another start is not" ($null -eq (Get-Owned $pf "pwsh*")) "True"; Remove-Item "$pf.start"; Is "no start on file is not" ($null -eq (Get-Owned $pf "pwsh*")) "True"
+        # the console read while the game writes it: half a letter, zeros where letters are still to come, zeros that stay, a new file
+        $was = $script:ConsoleLog.ToString(); $cf = "$Z\console.txt"
+        $grow = { param([byte[]]$b, $at = -1) $h = [IO.File]::Open($cf, 'OpenOrCreate', 'Write', 'ReadWrite'); if ($at -lt 0) { $at = $h.Length }; [void]$h.Seek($at, 'Begin'); $h.Write($b, 0, $b.Length); $h.Dispose() }
+        $u = { param($t) , [Text.Encoding]::UTF8.GetBytes($t) }; $got = { $script:ConsoleLog.ToString().Substring($was.Length) }
+        $script:ConsoleSeen = 0; $script:ConsoleHead = ""; $top = ("LOG  : the top of the log`n" * 20)
+        [IO.File]::WriteAllText($cf, $top); [void](Update-Log); $w = & $u "LOG  : $([char]0x0416) one`n"
+        & $grow $w[0..7]; [void](Update-Log); & $grow $w[8..($w.Length - 1)]; [void](Update-Log)
+        Is "half a letter: the line is whole" (& $got) ($top + "LOG  : $([char]0x0416) one`n")
+        $was = $script:ConsoleLog.ToString(); $n = (Get-Item $cf).Length; $two = & $u "LOG  : two`nLOG  : three`n"; $torn = & $u "LOG  : two`nLOG  : three`n"; $torn[7] = 0; $torn[8] = 0
+        & $grow $torn; [void](Update-Log); Is "zeros are waited for" (& $got) ""
+        & $grow $two $n; & $grow (& $u "LOG  : four`n"); [void](Update-Log); Is "and the lines after them are whole" (& $got) "LOG  : two`nLOG  : three`nLOG  : four`n"
+        $was = $script:ConsoleLog.ToString(); & $grow (& $u "`0`0LOG  : five`n"); [void](Update-Log); [void](Update-Log); & $grow (& $u "LOG  : six`n"); [void](Update-Log); Is "zeros that stay are dropped" (& $got) "LOG  : five`nLOG  : six`n"
+        $was = $script:ConsoleLog.ToString(); $c = $script:RunNotes.Count; [IO.File]::WriteAllText($cf, "LOG  : a new file`n"); [void](Update-Log); Is "a new file is taken from its top, and said" "$(& $got)$($script:RunNotes.Count - $c)" "LOG  : a new file`n1"
+        Remove-Item $cf; Is "none there: nothing new" (Update-Log) $script:ConsoleLog.Length; [void]$script:ConsoleLog.Clear(); $script:RunNotes.Clear(); $script:ConsoleSeen = 0; $script:ConsoleHead = ""
         # what the runner makes of a script's lines, and of a ZeD error outside the scripts
         $pre = "LOG  : General f:1> [ZeD.QA] run #5 ok=true`n"
         $v = Measure-Window ($pre + "LOG  : Lua f:2> ZEDQA rt_x PASS a`nLOG  : Lua f:2> ZEDQA rt_x FAIL b | c`nLOG  : Lua f:2> ZEDQA rt_x SKIP d (e)`nLOG  : Lua f:2> ZEDQA rt_x VERDICT FAIL 1`nLOG  : Lua f:2> ZEDQA rt_x DONE`n") "rt_x" $null $null

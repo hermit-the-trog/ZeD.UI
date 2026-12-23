@@ -63,7 +63,9 @@ end
 local Adm = ZeD.Adm
 local M = ZeD.Admin
 local owed = {}
+local lookAt = nil   -- the server's last question about the game's user list (its first look at a new ban is the proof it held)
 local function tap(module, command, args)
+    if module == Adm.MOD and command == "a_look" then lookAt = getTimestampMs() end
     if module == Adm.MOD and command == "a_owed" and type(args) == "table" then owed[#owed + 1] = tostring(args.act) .. ":" .. tostring(args.target) end
 end
 Events.OnServerCommand.Add(tap)
@@ -152,9 +154,16 @@ waitFor(300000, function() return bobOn() end, function(to)
 end)
 waitFor(20000, function() return M.banOf("bob") ~= nil end, function(to)
     check(not to, "3: the second ban shows as a row", to and "none" or nil)
+    lookAt = nil
 end)
 waitFor(90000, function() return gameRole("bob") == "banned" end, function(to)
     check(not to, "3: the game holds the second ban", gameRole("bob"))
+end)
+-- (only once the server has looked and seen the ban held: with the game's unban before that look, three seconds after the
+-- ban at the earliest, the row has no proof the game ever held it and stays, as ZeD_ServerAdmin.lua says. This script was
+-- that quick by chance on Dec 22 2026.)
+waitFor(90000, function() return lookAt ~= nil and getTimestampMs() - lookAt > 4000 end, function(to)
+    check(not to, "3: the server has looked at the game's user list since", to and "no question in 90 s" or nil)
     -- the game's own window / command lifts it, ZeD is not asked
     SendCommandToServer('/unbanuser "bob"')
     note("typed the game's /unbanuser for bob")

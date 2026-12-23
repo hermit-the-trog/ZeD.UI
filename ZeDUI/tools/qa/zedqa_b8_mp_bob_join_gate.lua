@@ -87,6 +87,13 @@ if MODE == "gate" then
     waitFor(15000, function() return ans ~= nil end, function(to)
         note("before agreeing: " .. tostring(ans and (tostring(ans.ok) .. "/" .. tostring(ans.err))))
         check(ans ~= nil and ans.ok ~= true and ans.err == "perm", "gate: a ZeD command is refused before agreeing (perm)", ans and tostring(ans.err) or "no answer")
+        -- what his own game asks of the server as he agrees, counted (the server takes ten in five seconds)
+        local L, real, t0, sent = ZeD.ServerPart, ZeD.ServerPart.send, getTimestampMs(), {}
+        L.send = function(module, command, ...)
+            if getTimestampMs() - t0 < 5000 then sent[#sent + 1] = tostring(command) end
+            return real(module, command, ...)
+        end
+        add(5500, function() L.send = real; note("sent in the 5 s after agreeing: " .. #sent .. ": " .. table.concat(sent, " ")) end)
         local ps = prompts()
         local pressed = false
         for _, q in ipairs(ps) do
@@ -95,7 +102,9 @@ if MODE == "gate" then
         if not pressed then Cm.agree() end
         check(pressed, "gate: I agree on the join screen shuts it")
     end)
-    add(4000, function()
+    -- (past the five seconds the server counts commands in, 5.5 s and these 2.5: with his own game's asking as he agrees
+    -- this one was the eleventh at 4 s and was dropped without an answer. Dec 22 2026, the server's own log)
+    add(2500, function()
         K.requestOn(Ml.MOD, "p_dial", { mutes = { n = 0 } }, function(a) ans2 = a end)
     end)
     waitFor(15000, function() return ans2 ~= nil end, function(to)

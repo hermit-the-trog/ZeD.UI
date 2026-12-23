@@ -621,7 +621,18 @@ local function optionKeyPart()
         w.catcher:onKeyRelease(code)
         need(el.keyCode == code and not w.confirm, "c34-B1 set-up: the key is taken", tostring(el.keyCode) .. ", question " .. tostring(w.confirm))
     end)
-    step(10, function() MM.showView("load") end)      -- (as File > Load Game does)
+    step(10, function()
+        local o, per = ms().mainOptions, {}
+        for _, pg in ipairs(w:pages()) do
+            local n = 0
+            for _, r in ipairs(w:rowsFor(pg)) do if r.kind == "key" and r.entry == el then n = n + 1 end end
+            if n > 0 then per[#per + 1] = tostring(pg.raw) .. (pg.setup and " (setup)" or "") .. " " .. n end
+        end
+        note("N5 before leaving: changed mark " .. tostring(o and o.gameOptions and o.gameOptions.changed) .. ", any " .. tostring(w:anyChanged())
+            .. ", counted " .. tostring(w:changedCount()) .. ", the key's rows on " .. table.concat(per, ", ") .. ", view " .. tostring(MM.view)
+            .. ", window " .. tostring(MM.activeWindow() == w) .. ", key now " .. tostring(el.keyCode) .. ", question " .. tostring(w.confirm))
+        MM.showView("load")                            -- (as File > Load Game does)
+    end)
     step(20, function()
         -- before: the menu bar, an icon, Continue and Quit dropped what was not applied, and said nothing
         check(MM.view == "options" and w.confirm == "back", "N5 Options left by the menu bar with a change not applied asks first",
@@ -760,7 +771,7 @@ local function desktopPart()
         check(rec.frames > 0 and rec.bad == 0, "c31-B4 the swatches keep their frames while the Desktop window scrolls", rec.bad .. " of " .. rec.frames .. " frames drawn outside the list's clip")
         -- open: the dim over the game's two pictures is drawn after their own clip is gone, and cut away
         check(rec.dims > 0 and rec.dimBad == 0, "menu2-6 the game's pictures keep their dim while the Desktop window scrolls", rec.dimBad .. " of " .. rec.dims .. " dims drawn outside any clip")
-        getCore():TakeFullScreenshot("zqa_fm_menu_1_desktop_window")
+        getCore():TakeFullScreenshot("zqa_fm_menu_1_desktop_window.png")
     end)
     step(30, function() putBack(); if not press(w, "done") then H.view("main") end end)
 end
