@@ -50,7 +50,7 @@ local function realLeave()
     MM.unfocusEntries = function() end
     MM.isUp = function() return true end
     local src = "local MM = ZeD.MainMenu\nlocal function ms() return MainScreen.instance end\n"
-    for _, n in ipairs({ "leaveGuard", "leaveRun", "showView" }) do
+    for _, n in ipairs({ "leaveGuard", "pauseHolds", "leaveRun", "showView" }) do
         src = src .. assert(string.match(MENU, "\n(function MM%." .. n .. "%(.-\nend\n)"), n)
     end
     assert(loadstring(src, "@leave"))()
@@ -287,6 +287,45 @@ part("Options: changes not applied", function()
     local l = ZeD_MMOptions.new(looks, false); l.kind = "looks"
     check("a window built on it is left to itself", not (l.askLeave and l:askLeave(function() end, "main")) and l.confirm == false)
     GO.changed = false
+end)
+
+-- (Dec 22 2026: Escape in a running game shut the pause screen with Options up, and its changes were gone without a word)
+part("Options in a running game: Escape", function()
+    local w = ZeD_MMOptions:new(true)
+    root:addChild(w)
+    local tick = { selected = { false }, options = { "x" }, ID = "t2" }
+    w.pages = function() return { { raw = "p" } } end
+    w.rowsFor = function() return { { kind = "tick", control = tick, label = "Row" } } end
+    GO.back = function() tick.selected[1] = false end
+    GO.applied = 0
+    function mainOptions:apply(close) GO.applied = GO.applied + 1; GO.changed = false; if close then w:finish() end end
+    local up, resumed = true, 0
+    M.inGame = true
+    M.isVisible = function() return up end
+    local function escape() local go = function() resumed, up = resumed + 1, false end; if not MM.pauseHolds(go) then go() end end
+    local function open() up, resumed, MM.pauseView, MM.pauseOpts = true, 0, "options", w; w:onShow() end
+    local function change() tick.selected[1] = true; GO.changed = true end
+    open(); escape()
+    check("nothing changed: straight back to the game", resumed == 1 and w.confirm == false, w.confirm)
+    open(); change(); escape()
+    check("changed: it asks and the pause screen stays", resumed == 0 and w.confirm == "back" and tick.selected[1] == true, w.confirm)
+    escape()
+    check("Escape on the question keeps editing", resumed == 0 and w.confirm == false and tick.selected[1] == true and w._leaveGo == nil, w.confirm)
+    escape(); answer(w, "confirm:yes")
+    check("Discard changes drops them and goes back to the game", resumed == 1 and tick.selected[1] == false and MM.pauseView == "pause", resumed)
+    open(); change(); escape(); answer(w, "confirm:apply")
+    check("Apply applies and goes back to the game", resumed == 1 and GO.applied == 1 and w.confirm == false, resumed .. "," .. GO.applied)
+    tick.selected[1] = false
+    open(); change(); w:back()
+    answer(w, "confirm:yes")
+    check("Back's own question still ends on the pause screen", resumed == 0 and up and MM.pauseView == "pause", resumed)
+    open(); w.confirm = "key"; escape()
+    check("a key being set: the key goes on as before", resumed == 1, resumed)
+    w.confirm = false
+    MM.pauseView = "pause"; up, resumed = true, 0; change(); escape()
+    check("the pause window itself is not held", resumed == 1, resumed)
+    GO.changed = false
+    M.inGame, M.isVisible, MM.pauseOpts, MM.pauseView = false, nil, nil, nil
 end)
 
 -- the game's server settings screen, as its Lua has it (Page3 the editor, Page7 the spawn points)

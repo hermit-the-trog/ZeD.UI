@@ -810,7 +810,9 @@ function ZeD_MMOptions:finish()
     JoypadState.controllerTest = nil
     -- (QA OP24, Nov 27 2026: the chords' hold ends; Apply wrote them, Discard put them back)
     if ZeD.QuickChords and ZeD.QuickChords.release then ZeD.QuickChords.release() end
-    if self.inGame then MM.pauseView = "pause"
+    if self.inGame then
+        MM.pauseView = "pause"
+        if go then go() end   -- (Escape's way back to the game: MM.pauseHolds)
     elseif go then MM.leaveRun(go)
     else MM.showView("main") end
 end
