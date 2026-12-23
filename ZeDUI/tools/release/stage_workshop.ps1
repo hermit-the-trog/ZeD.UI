@@ -4,10 +4,11 @@
     Stages ZeD UI for a Steam Workshop upload (Oct 19 2026).
 
 .DESCRIPTION
-    Builds Zomboid/Workshop/ZeD-UI/ from the mod folder (Zomboid/mods/ZeD-UI):
+    Builds Zomboid/Workshop/<-ItemFolder>/ from the checkout this script is in (the mod folder or a worktree):
 
-        Workshop/ZeD-UI/
+        Workshop/ZeD-GUI/
             preview.png                 (copied from ZeDUI/tools/release/preview.png)
+            stage.json                  (what this is: branch, commit, version, how many files; the send tools read it)
             workshop.txt                (NOT written here: ZeD's upload window writes it)
             Contents/mods/ZeD-UI/
                 42/...                  (the version folder, game files only)
@@ -29,16 +30,16 @@
     two places. A root mod.info is the Build 41 layout; adding one would make
     Build 41 offer the mod.
 
-    Mirror: Workshop/ZeD-UI/Contents/ is deleted and rebuilt on every run, so
+    Mirror: Workshop/<item>/Contents/ is deleted and rebuilt on every run, so
     files removed from the mod do not linger. workshop.txt is kept: after the
     first upload it holds the item's Workshop id, and without it the next
     Upload would create a second item.
 
     Refuses to run while the repo has a merge, rebase or cherry-pick in
-    progress or conflicted files, when 42/ (or 42/mod.info) is missing, or
-    when any .java, .class or .jar sits in 42/ or common/ (ZeD is Lua only).
-    Warns, but stages anyway, when 42/ or common/ have uncommitted changes:
-    the working tree is what goes up.
+    progress or conflicted files, when 42/ (or 42/mod.info) is missing, when
+    any .java, .class or .jar sits in 42/ or common/ (ZeD is Lua only), or when
+    what goes up has changes that are in no commit (-AllowDirty stages them for
+    a look of your own; the send tools do not take such a stage).
 
 .PARAMETER Version
     Stamps modversion= in the STAGED mod.info files only (the repo's 42/mod.info
@@ -70,15 +71,12 @@
     the game takes a square PNG of 256 or 512).
 
 .PARAMETER ItemFolder
-    The folder in Zomboid/Workshop to stage into (default ZeD-UI, the beta item 3824968485). 1.0 is a new item and
-    stages into ZeD-GUI (Nov 30 2026), so nothing staged for 1.0 sits beside the beta's workshop.txt and its id.
+    Which item: ZeD-GUI (the stable one) or ZeD-GUI-Unstable. Always said.
 
 .EXAMPLE
-    & %USERPROFILE%/Zomboid/mods/ZeD-UI/ZeDUI/tools/release/stage_workshop.ps1 -DryRun
+    pwsh -File ZeDUI/tools/release/stage_workshop.ps1 -ItemFolder ZeD-GUI -Version 1.1.8 -DryRun
 .EXAMPLE
-    & %USERPROFILE%/Zomboid/mods/ZeD-UI/ZeDUI/tools/release/stage_workshop.ps1 -Version 0.2.0-test1
-.EXAMPLE
-    & .../stage_workshop.ps1 -Version 0.3.0-beta1 -Title "ZeD-GUI [BETA]" -Description ZeDUI/workshop/tester_description_0.3.0-beta1.bbcode -ChangeNote ZeDUI/workshop/tester_changenote_0.3.0-beta1.txt -Preview ZeDUI/workshop/gallery/thumb_512_beta.png
+    pwsh -File ZeDUI/tools/release/stage_workshop.ps1 -ItemFolder ZeD-GUI-Unstable -Version 1.2.4
 #>
 [CmdletBinding()]
 param(
@@ -89,7 +87,8 @@ param(
     [string]$ChangeNote,
     [string]$Title,
     [string]$Preview,
-    [string]$ItemFolder = 'ZeD-UI'
+    [switch]$AllowDirty,
+    [Parameter(Mandatory)][ValidateSet('ZeD-GUI', 'ZeD-GUI-Unstable')][string]$ItemFolder
 )
 
 Set-StrictMode -Version Latest
@@ -98,12 +97,11 @@ $ErrorActionPreference = 'Stop'
 # ---------------------------------------------------------------------------
 # Paths
 # ---------------------------------------------------------------------------
-$ModRoot   = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))         # .../Zomboid/mods/ZeD-UI
-$ModFolder = Split-Path $ModRoot -Leaf                                            # ZeD-UI
-$Zomboid   = [IO.Path]::GetFullPath((Join-Path $ModRoot '../..'))                 # .../Zomboid
+$ModRoot   = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))         # this checkout (a worktree sits elsewhere)
+$ModFolder = 'ZeD-UI'                                                             # the mod's folder for players
+$Zomboid   = Join-Path $env:USERPROFILE 'Zomboid'                                 # (as release_1_0.py finds it)
 $WsRoot    = Join-Path $Zomboid 'Workshop'
-$ItemName  = $ItemFolder                                                          # 'ZeD-UI' (the beta item) or 'ZeD-GUI' (1.0)
-if ($ItemName -notmatch '^[A-Za-z0-9._-]+$') { Write-Host "REFUSED: -ItemFolder is a folder name in Zomboid/Workshop" -ForegroundColor Red; exit 1 }
+$ItemName  = $ItemFolder
 $Item      = Join-Path $WsRoot $ItemName
 $Contents  = Join-Path $Item 'Contents'
 $Stage     = Join-Path $Contents (Join-Path 'mods' $ModFolder)
@@ -169,22 +167,23 @@ if (-not (Test-Path -LiteralPath $v42 -PathType Container)) { Fail "$v42 is miss
 if (-not (Test-Path -LiteralPath (Join-Path $v42 'mod.info') -PathType Leaf)) { Fail "$v42/mod.info is missing" }
 if ($Version -and $Version -notmatch '^[A-Za-z0-9._+-]+$') { Fail "-Version '$Version': use letters, digits and . _ + - only" }
 
-$git = Get-Command git -ErrorAction SilentlyContinue
-$dirty = @()
-if ($git) {
-    foreach ($marker in 'MERGE_HEAD', 'rebase-merge', 'rebase-apply', 'CHERRY_PICK_HEAD') {
-        $p = (& git -C $ModRoot rev-parse --git-path $marker 2>$null)
-        if ($LASTEXITCODE -eq 0 -and $p) {
-            if (-not [IO.Path]::IsPathRooted($p)) { $p = Join-Path $ModRoot $p }
-            if (Test-Path -LiteralPath $p) { Fail "the repo has a merge in progress ($marker); finish or abort it first" }
-        }
+if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Fail 'git not found: what goes up cannot be checked' }
+foreach ($marker in 'MERGE_HEAD', 'rebase-merge', 'rebase-apply', 'CHERRY_PICK_HEAD') {
+    $p = (& git -C $ModRoot rev-parse --git-path $marker 2>$null)
+    if ($LASTEXITCODE -eq 0 -and $p) {
+        if (-not [IO.Path]::IsPathRooted($p)) { $p = Join-Path $ModRoot $p }
+        if (Test-Path -LiteralPath $p) { Fail "the repo has a merge in progress ($marker); finish or abort it first" }
     }
-    $unmerged = @(& git -C $ModRoot ls-files -u 2>$null)
-    if ($unmerged.Count -gt 0) { Fail 'the repo has conflicted (unmerged) files' }
-    $dirty = @(& git -C $ModRoot status --porcelain -- 42 common 2>$null)
-} elseif (Test-Path -LiteralPath (Join-Path $ModRoot '.git/MERGE_HEAD')) {
-    Fail 'the repo has a merge in progress (MERGE_HEAD); finish or abort it first'
 }
+$unmerged = @(& git -C $ModRoot ls-files -u 2>$null)
+if ($unmerged.Count -gt 0) { Fail 'the repo has conflicted (unmerged) files' }
+$dirty = @(& git -C $ModRoot status --porcelain -- 42 common ZeDUI/picks_mod LICENSE 2>$null)
+if ($LASTEXITCODE -ne 0) { Fail 'git status failed: what goes up cannot be checked' }
+if ($dirty.Count -gt 0 -and -not $AllowDirty) {
+    foreach ($l in ($dirty | Select-Object -First 12)) { "    $l" }
+    Fail "$($dirty.Count) changes that are in no commit (another session's work, maybe): commit or set them aside first"
+}
+$branch = "$(& git -C $ModRoot rev-parse --abbrev-ref HEAD)".Trim(); $commit = "$(& git -C $ModRoot rev-parse --short HEAD)".Trim()
 
 # ---------------------------------------------------------------------------
 # Collect: the version folders and common/ from the root; nothing else there
@@ -249,8 +248,6 @@ if ($ChangeNote) {
     $noteText = (([IO.File]::ReadAllText($cp, [Text.Encoding]::UTF8)) -replace "`r", '').TrimEnd("`n")
     if ($Version -and -not $noteText.Contains($Version)) { Warn "-ChangeNote does not name $Version" }
 }
-if ($Version -and -not $Description) { Warn 'no -Description: workshop.txt keeps the page text it has (the last build''s)' }
-if ($Version -and -not $ChangeNote) { Warn 'no -ChangeNote: the upload window keeps the change note it has' }
 
 # the preview picture: the game's uploader takes a square PNG of 256 or 512, 1000 KB at most
 function Test-Preview([string]$path) {
@@ -288,12 +285,7 @@ foreach ($g in ($excl | Group-Object Why | Sort-Object Name)) {
     }
 }
 
-if ($dirty.Count -gt 0) {
-    Write-Host ''
-    Warn "$($dirty.Count) uncommitted change(s) under 42/ or common/: the working tree goes up as it is (another session's work included). Commit or set aside first if that is not wanted."
-    foreach ($l in ($dirty | Select-Object -First 12)) { "    $l" }
-    if ($dirty.Count -gt 12) { "    ... and $($dirty.Count - 12) more (git status -- 42 common)" }
-}
+if ($dirty.Count -gt 0) { Write-Host ''; Warn "$($dirty.Count) changes that are in no commit (-AllowDirty): for a look of your own, the send tools stop at it" }
 
 # ---------------------------------------------------------------------------
 # The real run
@@ -304,6 +296,8 @@ if (-not $DryRun) {
     if (-not $full.StartsWith([IO.Path]::GetFullPath($WsRoot) + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
         Fail "staging path $full is not inside $WsRoot"
     }
+    $Stamp = Join-Path $Item 'stage.json'
+    if (Test-Path -LiteralPath $Stamp) { Remove-Item -LiteralPath $Stamp }                        # (written last: a run that stops half way leaves none)
     if (Test-Path -LiteralPath $Contents) { Remove-Item -LiteralPath $Contents -Recurse -Force }
     [void][IO.Directory]::CreateDirectory($Stage)
 
@@ -390,6 +384,10 @@ if (-not $DryRun) {
         foreach ($l in ($noteText -split "`n")) { $k += "|$l`n" }
         [IO.File]::WriteAllText($KeepFile, $k, (New-Object Text.UTF8Encoding $false))
     }
+
+    # what this is, for the send tools (release_1_0.py, require_stage)
+    $files = @(Get-ChildItem -LiteralPath $Contents -Recurse -File -Force).Count
+    [ordered]@{ branch = $branch; commit = $commit; version = $upVer; dirty = $dirty.Count; files = $files } | ConvertTo-Json | Set-Content -LiteralPath $Stamp
 }
 
 # ---------------------------------------------------------------------------
