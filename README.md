@@ -6,7 +6,7 @@ ZeD-GUI, the ZeroDay Graphical User Interface, is a mod for Project Zomboid Buil
 
 The mod is on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3848838351). The Workshop is the only place it is published, and the pinned Bug reports discussion on its page is where problems go. The mod id is `ZeD_UI`; the Workshop page describes what the mod does and how to start with it.
 
-The item linked above is the stable release, and the one to use. ZeD-GUI [UNSTABLE], the item that carried the betas, stopped at 1.0.24 and is hidden. Every change in 1.0 is listed in [CHANGELOG_1.0.md](CHANGELOG_1.0.md), and each update's changes are in its change note on the Workshop.
+The item linked above is the stable release, and the one to use. [ZeD-GUI [UNSTABLE]](https://steamcommunity.com/sharedfiles/filedetails/?id=3824968485) is public too: it gets the next version first, and things in it can break. Its code is on the branch `bridges-12`, the stable release's on `main`. Every change in 1.0 is listed in [CHANGELOG_1.0.md](CHANGELOG_1.0.md), and each update's changes are in its change note on the Workshop.
 
 ## What is in this repository
 
