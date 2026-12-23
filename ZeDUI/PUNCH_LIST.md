@@ -5490,7 +5490,7 @@ items marked "confirmed" in the code. "Check in game" means the code reads that 
     - Map: a trigger's zoom, or A held with the Draw On The Map eraser, shows the controller's cross again after the mouse was moved (from 341's mend).
     - Craft tab: with an oven in its own window, Up from Bring it back goes to the Station box (from 338's mend).
 
-345. **BUILT Dec 23, sims pass (`menu_leave_sim.lua`, `pad_scroll_sim.lua`). In 1.1.9 and 1.2.5.** **What QA's read of 1.1.9 and 1.2.5 found, beside its release test (leave-1 to leave-7, ctl-1, rest-1), and what a second read of the mends found (Build, Dec 23 2026).**
+345. **BUILT Dec 23, sims pass (`menu_leave_sim.lua`, `pad_scroll_sim.lua`), seen right in the game on both (`look_left.lua` on bridges-12). In 1.1.9 and 1.2.5.** **What QA's read of 1.1.9 and 1.2.5 found, beside its release test (leave-1 to leave-7, ctl-1, rest-1), and what a second read of the mends found (Build, Dec 23 2026).**
     - **After Options was left with Escape or Start, a quick action set from the controller's wheel was gone at the next pause.** Options went on holding them for its Apply in play. The hold ends with the pause screen, and so does the button map's live test, which kept the controller to itself.
     - "Restart the game to apply": Escape, B, the close box, Start and a move at the main menu are its OK. A move at the main menu, or Options picked again, dropped the reload that a new font or language waits for.
     - A controller in one of ZeD's windows while Escape opened the pause screen: its Start brought the question, and it could not answer it. It comes to the question and stands on an answer.
