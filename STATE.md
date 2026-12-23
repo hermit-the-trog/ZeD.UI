@@ -17,7 +17,7 @@ is updated before every upload (Hermit; step 1 of "How a build goes to the Works
 has BUG FIXES on top; 1.2's reads BUILT FOR THE BIGGEST MOD LISTS.
 **Hermit said on Dec 9 that he was stepping away; on Dec 10 he was back directing 1.1 and set 1.2's plan.**
 **Live on the Workshop** (Steam's public record of every item read Dec 22 2026, after 1.1.8 and 1.2.4 went up: all
-public and right; those two again on Dec 23 at 09:30, unchanged):
+public and right; those two again on Dec 23 at 11:19, unchanged):
 - ZeD-GUI - UI Overhaul (Hermit's title; set Dec 17 by Build on his word, a9a0c00f2): the stable item, 3848838351,
   public, 1.1.8 (sent Dec 22 21:27; checked on Steam after: public, the page reads Version 1.1.8), 216 subscribers on
   Dec 22. https://steamcommunity.com/sharedfiles/filedetails/?id=3848838351. README links here. Hermit retitled it on
@@ -89,11 +89,10 @@ already use mod_storage and nothing is refused. They were moved with punch 314, 
   Casualties Undead's add-on, Casualties Undead and Dishes) and Tested with ZeD-GUI (3850914061, 820 mods that load with no errors in the Nov 28
   top-1,000 sweep). Their lists are in `ZeDUI/workshop/collection/` (untracked) and their covers in
   `ZeDUI/workshop/thumbnail/collections/`.
-**Last code change on main:** Dec 23 2026 at 02:52, punch 342 (3254e0847). What had waited on the branch `after-1.1.8`
-came in on Dec 22 at 22:20 (0c8ed221e), so main has punches 335 to 342 for 1.1.9, not sent. 1.2's code is on the branch
-`bridges-12` (worktree `Zomboid/wt/v12`), not on main yet; it has 337 to 342 for 1.2.5 (180719c75, babbf56d3, 8084331f0
-and f484722d1), not sent. The branch and its tags are on GitHub since Dec 22, 19:30 (Hermit: "Yes, you can put both on
-GitHub.").
+**Last code change on main:** Dec 23 2026 at 10:47, punch 345 (0480681b4). What had waited on the branch `after-1.1.8`
+came in on Dec 22 at 22:20 (0c8ed221e). Main has punches 335 to 345 for 1.1.9, not sent. 1.2's code is on the branch
+`bridges-12` (worktree `Zomboid/wt/v12`), not on main yet; it has 337 to 345 for 1.2.5 (9ca53c2e4), not sent. The branch
+and its tags are on GitHub since Dec 22, 19:30 (Hermit: "Yes, you can put both on GitHub.").
 
 ## Stable 1.1.8 and Unstable 1.2.4, Dec 22
 
@@ -127,14 +126,17 @@ setting is lost. It came with the mend of c34-B5 and is mended for the versions 
 that leaving the main menu's Options keeps your changes or asks you first, which is not so for these keys.
 
 QA's part 11 (`ZeDUI/qa/bughunt_20261222/after_both_went_out.md`) has six older faults that are live too, none of which
-needs a hotfix in QA's view; all are mended for the versions after (punch 341). With the mouse alone the unfolded map
-and a paper map show the controller's small cross in the middle: a mark in hand is drawn there, though it goes down
-where you click, and Draw On The Map's eraser rubs there (map-1). On a small screen a server card's typing box cuts its
-last line (box-1). For a server's staff, role names in the Admin tab can hardly be read on a light window (role-1), and
-a few words are wrong, such as "1 players" (words-1). Right after a player agrees to a server's rules, a press can get
-no answer (rate-1). In 1.2.4 alone, The Shortcut's bar lies under the moodles when they are at the bottom (short-1).
-Build found one more that night: Escape in a running game drops changes in Sandbox options without a question (punch
-342).
+needs a hotfix in QA's view; all are mended for the versions after (punch 341). The unfolded map and a paper map keep
+the controller's small cross when you go back to the mouse: a mark in hand is drawn there, though it goes down where you
+click, and Draw On The Map's eraser rubs there (map-1). QA's part 11 says this comes with the mouse alone. It does not:
+QA's scripts set a switch, `ZEDQA_FRESH_STOPS`, that has the controller's places on the map built in every frame. In
+play they are built only once a controller is used, and without them there is no cross (both builds' own code, run
+outside the game, Dec 23). On a small screen a server card's typing box cuts its last line (box-1). For a server's
+staff, role names in the Admin tab can hardly be read on a light window (role-1), and a few words are wrong, such as "1
+players" (words-1). Right after a player agrees to a server's rules, a press can get no answer (rate-1). In 1.2.4 alone,
+The Shortcut's bar lies under the moodles when they are at the bottom (short-1). Build found one more that night: Escape
+in a running game drops changes in Sandbox options without a question (punch 342). Its review the next morning found
+that Start on a controller does the same, there and in Options (punch 344).
 
 Both notes were read line by line that evening, first against the frozen code and then against QA's runs in the game.
 Some lines said more than the builds do and were mended before the sends (4ebd70091 and dbcf6f4cd on main; 1f59be953,
@@ -160,13 +162,12 @@ Both builds have 324 to 334, but for 330, which is 1.2's alone; 335 and 336 are 
 - 326: see-through for the HUD (Hermit, Dec 22: "Those opacities look great."): a slider in ZeD setup's HUD group, 100 to
   40, for everything the fade covers. 100 is as before and the default (abc7b82e0).
 - 327: seven faults QA made happen in the game: a trailer animal's card, Create in the animal zone question, a notebook
-  losing what was typed (two ways), a card's question left behind by its item, and the mouse in the Messages window and
-  the Survival Guide's window. QA saw all seven work in the game on the 1.2 line (3c46d7c45).
+  losing what was typed (two ways), the mouse in the Messages window and the Survival Guide's window and a card's
+  question left behind by its item. QA saw all seven work in the game on the 1.2 line (3c46d7c45).
 - 328: typed words are kept, or asked about before they are dropped, on the Server and Admin tabs, the main menu's
   screens, the quick note, the log box and This Is Your Life's diary. The mouse works on the Sharing and Edit item
   cards. In a running game Escape still leaves Options with no question, and what was not applied is gone, as in the
-  game's own Options and in 1.1.7 (read in the code, not pressed); mended for the versions after (punch 339), and so is
-  the same gap in Sandbox options (punch 342).
+  game's own Options and in 1.1.7 (read in the code, not pressed); mended for the versions after (punch 339).
 - 329: the first map of a game and the first look at a car no longer stop the game for a moment; those frames took 261
   and 165 ms (Hermit, Dec 22: "Catch drops over 30 frames. Smooth them out"). The map is made while the game loads, a
   car's pictures come in one by one.
@@ -217,7 +218,7 @@ on both lines; the one is rt_sys's Nearby loot key row, which Build puts down to
   biggest Build 42 collections run whole in the game. The item has been public since this send (Hermit, Dec 17: "Keep it
   public"); its page reads "Build 42.23: Yes" and has a row of the ten collections' tiles.
 - Unstable 1.2.1, Dec 17 (tag `v1.2.1-unstable` on 218346dbd): the Fishing tab's "1 kind", the Set Unwanted hand's
-  ink on Light, and the Menu mod swatch's help line.
+  ink on Light and the Menu mod swatch's help line.
 - Stable 1.1.6 and Unstable 1.2.2, Dec 21 at 20:55 (tags `v1.1.6` on 2396d06e1 and `v1.2.2-unstable` on 691802e08):
   right-click menus with a very long list inside open in about a quarter of a second, where they took about two; the
   Maps tab's first open takes about half as long. 1.2.2 also makes the Craft and Build lists ahead of time.
@@ -414,34 +415,57 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
 
 ## Next
 
-- The next pair is stable 1.1.9 and Unstable 1.2.5, and Build is making them ready (Hermit, Dec 23 at 09:10: "Yes, get
-  them ready"): it reviews the code since 1.1.8 and 1.2.4, writes the change notes and hands both builds to QA for the
-  release test. Nothing is frozen yet and there is no date. Nothing goes up until Hermit says so. In them so far: on
-  main, for 1.1.9, punches 335 to 342; on `bridges-12`, for 1.2.5, 337 to 342 and the mend of tab-1. Build made two more
-  for both that morning: 343, the five changes Hermit said yes to (below), and 344, what its review found, above all
-  that Start on a controller still left Options and Sandbox options without a question. 337 is the new cover on the
-  game's Mods screen, 338 six small faults QA found by pressing and 341 the six of QA's part 11 (above). With 339 and
-  342 Escape in a running game asks before changes in Options or Sandbox options are lost; with 340 Options asks again
-  about a mod's changed key. Open besides: what Build's answer lists as left
+- The next pair is stable 1.1.9 and Unstable 1.2.5 (Hermit, Dec 23 at 09:10: "Yes, get them ready"). QA has had both for
+  the release test since 09:45. Both passed at 4K, 16 of 16 each, on 8318834a4 (main) and f5b409a6b (`bridges-12`).
+  Reading the changes, QA then found nine small faults (leave-1 to leave-7, ctl-1 and rest-1) and saw six of them in the
+  game; none stops the send in its view. The gravest, leave-1, is in the live builds too: a quick action set on the
+  D-pad wheel after Options was left with Escape or Start is gone at the next pause. Build mended them all (punch 345:
+  0480681b4 on main, 9ca53c2e4 on `bridges-12`; rest-1 is of 1.2 alone) and saw most of the mends right in the game on
+  both lines. Since 11:17 QA has been pressing what 345 touches on d62df1b52 (main) and c99174cd5 (`bridges-12`), the
+  builds that would go up now; after that the release test runs on both once more, at 4K and at 1280x800. Nothing goes
+  up until Hermit says so: Build has asked him whether both go once QA has repeated what the mends touch.
+- Their change notes are written: `changenote_1.1.9.txt` on main and `changenote_unstable_1.2.5.txt` on `bridges-12`,
+  each with its short version for the comment beside it (`comment_1.1.9.txt`, `comment_unstable_1.2.5.txt`). Docs had
+  all four read line by line against the code on Dec 23, and Build mended what said more than the builds do (d62df1b52
+  and c99174cd5), so they differ from what it showed Hermit that morning. He still has to approve them. The corkboard
+  notes stay those of 1.1.8 and 1.2.4.
+- What is in the two: punches 335 to 345 in 1.1.9; 337 to 345 in 1.2.5, with the mend of tab-1 under 340 (1.2 alone).
+  335 and 336 are above. 337 is the new cover on the game's Mods screen and 338 six small faults QA found by pressing.
+  341 is QA's part 11 (above), six faults on 1.2 and five on stable. 343 is the five changes Hermit said yes to (below),
+  344 what Build's review of everything since 1.1.8 and 1.2.4 found and 345 the nine faults of QA's own reading. In a
+  running game Options and Sandbox options now ask before changes are lost: at Escape since 339 and 342, at Start on a
+  controller since 344. With 340 Options asks again about a mod's changed key. Left for the version after: punch 346,
+  two small faults from before (a window made narrow in grid view or beside an open tab comes back wider; a pick in
+  lists side by side can be lost after a press on the controller), and what Build's answer lists as left
   (`ZeDUI/qa/bughunt_20261222/build_answer.md`), but for the six small calls and 1.2's copy on GitHub, which are
   settled.
-- What is still to press. 337 to 342 were seen right in the game on 1.2's code, but for these: the new cover for Picks
-  and on the game's own Mods screen (337); in Options, Apply at the question and Escape while a key is being set (339);
-  the words for one player or one ticket, the weight box and the server's new limit, 20 commands in five seconds in
-  place of ten (341); in Sandbox options, the window opened from the Admin tab on a server (342). 343 and 344 had not
-  been seen in the game by 09:30 on Dec 23. Start on a controller is part of 344: with 339 and 342 alone it does not
-  ask. Not all of 335 and 336 has been seen either, and both are new to stable in 1.1.9. Main's own commits since 1.1.8
-  have run in the game only in the Dishes session's tests of Dec 23, which look at Dishes alone: 1.1.9 needs QA's
-  release test on its own commit, and Build tells QA when it is ready. QA ran all 430 sims on 1.2.4 with the game's kind
-  of tostring, and none showed a second place with the mistake behind 340 (a table's tostring used as its name).
+- What QA has pressed of 342 to 344 on both (Dec 23, by 11:17), all of it right: Start on a controller with a change not
+  applied, in Options, in Sandbox options and in Sandbox options opened from the Admin tab on a server, with every
+  answer but Apply in Sandbox options, also when the display was changed; the map's cross, back when a trigger zooms; Up
+  from the Craft tab's button "Bring it back"; the five changes of 343. On 1.1.8 the checks of 343 fail, as they should.
+- Still to press: what 345 mends, above all a list that fills up while it is open (ctl-1) and leave-1 after Discard and
+  one pause, both tried in sims alone; two players on a server; 1280x800; the words for one player or one ticket and the
+  weight box (341; in QA's `mp_one.txt`, on 1.2.5 alone). On no list yet: Apply at the question in Sandbox options
+  (342); Start and Escape while a key is being set (344 and 339); A held with Draw On The Map's eraser after the mouse
+  was moved (344); the server's new limit, 20 commands in five seconds in place of ten (341); the new cover for Picks
+  and on the game's own Mods screen (337). A controller is plugged into this PC, but no script can press it: QA's
+  stand-in answers the game in its place, so Start on a real one still has to be tried by hand.
+- Seen right before QA's test: the rest of 337 to 342 on 1.2's code; on both lines, with a stand-in controller, Start
+  and two changes of 343 (First Aid 10 and the right-click words), 15 checks of 15 (Build's `collections/look_start.lua`
+  on `bridges-12`), on the code before 3f48dcdc8 and 8318834a4, which changed those words again. Not all of 335 and 336
+  has been seen, and both are new to stable in 1.1.9. Main's own code since 1.1.8 had run in the game only in that check
+  and in the Dishes session's tests of Dec 23, which look at Dishes alone. The simulations pass with 345 in, 354 of 355
+  on main and 430 of 431 on `bridges-12`; the one left needs Wounds Overhaul's files. QA ran all 430 sims on 1.2.4 with
+  the game's kind of tostring, and none showed a second place with the mistake behind 340 (a table's tostring used as
+  its name).
 - Hermit said yes to all six of QA's small calls on Dec 23 at 09:09 ("Yes, all six"). Five are changes for both lines,
-  which Build made that morning (punch 343): a filter stays only on the crate it was set on (c08-B3); Open window and
-  Close window, which can never be pressed, leave the car part card (c13-B4); First Aid 10 opens the infection odds page
-  (c29-B3); the World window keeps opening on Loot, and the saved tab that nothing uses goes (c43-B4); the right-click
-  menu no longer sorts "Treat Problem" with Eat (c04-B4). The sixth needs no change: This Is Your Life's journal keeps
-  setting normal speed when it closes, as the game's own guide does (c48-B7). His answers are in
-  `ZeDUI/qa/CHECK_bughunt_20261222.md`, "Hermit's answers on the six small calls" (590e929ac), with what QA looks at
-  after. QA presses the five in 1.1.9's release test.
+  which Build made that morning (punch 343; on main 2284fc29d, with the right-click menu mended twice more in 3f48dcdc8
+  and 8318834a4): a filter stays only on the crate it was set on (c08-B3); Open window and Close window, which can never
+  be pressed, leave the car part card (c13-B4); First Aid 10 opens the infection odds page (c29-B3); the World window
+  keeps opening on Loot, and the saved tab that nothing uses goes (c43-B4); the right-click menu no longer sorts "Treat
+  Problem" with Eat (c04-B4). The sixth needs no change: This Is Your Life's journal keeps setting normal speed when it
+  closes, as the game's own guide does (c48-B7). His answers are in `ZeDUI/qa/CHECK_bughunt_20261222.md`, "Hermit's
+  answers on the six small calls" (590e929ac), with what QA looks at after.
 - Speed against the game alone (Build, Dec 23, 01:52 to 02:27): three pairs back to back on a quiet PC, at 4K with the
   frame cap at 120, without debug mode or other mods, on e410ce872 (`Zomboid/qa_whole`, ab_g1 to ab_z3). Average frames
   a second, the game alone and then with ZeD-GUI: running through town 115 and 116 with the windows shut, 113 and 112
@@ -465,13 +489,12 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
 - The Dishes page shows a small copy of ZeD-GUI's cover straight from GitHub, `img/zedgui.gif` on main; it is the new
   cover since Dec 22 at 21:30 (7dafaa0d1, seen on the page). The same files are `double_window_light_200.gif` and
   `double_window_light_200.png` beside the covers.
-- The game's Mods screen gets the new cover too, for ZeD-GUI and for ZeD-GUI: Picks (Hermit's yes, Dec 22), in the
-  builds after 1.1.8 and 1.2.4. It is the light cover at 256 px (`double_window_light_256.png`, a71507254 on main,
-  04e9cbc86 on `bridges-12`), one picture for both mods and both versions, in `42/poster.png` and
+- The game's Mods screen gets the new cover too, for ZeD-GUI and for ZeD-GUI: Picks (Hermit's yes, Dec 22), in 1.1.9 and
+  1.2.5 (punch 337). It is the light cover at 256 px (`double_window_light_256.png`, a71507254 on main, 04e9cbc86 on
+  `bridges-12`), one picture for both mods and both versions, in `42/poster.png` and
   `ZeDUI/picks_mod/ZeD_Picks/42/poster.png` on main (fbf860387) and `bridges-12` (90ca5e62b) since Dec 22 at 22:20.
   Until those builds the screen shows the 1993 eagle and, for Picks, the beta cover with the word BETA on caution tape.
-  QA saw ZeD-GUI's right on ZeD's own Mods screen at 4K (part 11); the game's own Mods screen and the copy for Picks
-  have no picture in the reports [check].
+  QA saw ZeD-GUI's right on ZeD's own Mods screen at 4K (part 11).
 - The covers of the add-ons and of the three collections are drawn in the 1993 cover's frame (the flag, the menu bar,
   the gray window). They stay as they are.
 - 1.2, "ZeD-GUI 1.2: Built for the biggest collections!" (Hermit, Dec 10): support every mod in the top Build 42
@@ -584,7 +607,7 @@ Unstable with `send_unstable.py` (DEVELOPING.md).
   parts named in Mechanics, a spot for every part on the car drawing. Hermit then paused Unstable for deeper testing
   until a stable build was ready; Roadworthy's finish (the pumps, the small parts at 1x) went to main in c2acc902c.
 - Stable 1.0.17, Dec 3 (code 3917e3fdf, tag on 633f6d500): the first stable update. Everything from Unstable 1.0.11
-  to 1.0.16, tested: the 42.23 work, In Memoriam, the worn and held strip, error colors, close boxes, and support for
+  to 1.0.16, tested: the 42.23 work, In Memoriam, the worn and held strip, error colors, close boxes and support for
   This Is Your Life, KillCount, WorldMap Name Symbols and Roadworthy. QA's overnight run had no blockers: the release
   test 16 of 16 in each of five setups. The page's 42.23 RC row went to Yes. QA's 42.22.2 run then found no ZeD faults,
   and 1.0.17 was closed (b706bc93e).
@@ -597,8 +620,8 @@ Unstable with `send_unstable.py` (DEVELOPING.md).
 - Stable and Unstable 1.0.20, Dec 5 (tag on c8530899c): Unstable 1.0.18 and 1.0.19 on stable, with the drag and Deck
   wagon fixes (282, 289). QA's stress run: no blockers (`2026-12-05_1020_stress_summary.md`).
 - Stable and Unstable 1.0.21, Dec 5 (code 590dd0f83, tag on 7d97135b8): fixes from Lark's hosted-server report (punch
-  293: the right-click heading error, Escape after safe mode off, check marks in right-click menus), the game's admin
-  map tools on ZeD's map, and a right press that cancels a drag only cancels it (290). QA's release pass: no blockers
+  293: the right-click heading error, Escape after safe mode off, check marks in right-click menus), a right press that
+  cancels a drag only cancels it (290) and the game's admin map tools on ZeD's map. QA's release pass: no blockers
   (`2026-12-05_1021_release_pass.md`).
 - Unstable 1.0.22, Dec 5 (tag on f4da4bb74): Loot Tracker support (punch 294, QA passed it twice). Stable stays at
   1.0.21.
@@ -839,15 +862,15 @@ Workshop mods with ZeD in game (Nov 28 to 29; `ZeDUI/qa/audits/2026-11-28_top100
 
 ## The work queue
 
-- `ZeDUI/PUNCH_LIST.md`: the queue between Build and QA, in use again since Nov 30 and at punch 342 on Dec 23. The bold
-  words at the head of a punch say which build it went out in. Each feature also has a row with its check in
-  `ZeDUI/tools/qa/FEATURE_MAP.md`; the work of Nov 18 to 29 is only there and in the audits. The table at the top of the
-  list is from Nov 30: what QA's reports confirmed of the older punches.
+- `ZeDUI/PUNCH_LIST.md`: the queue between Build and QA, in use again since Nov 30 and at punch 346 on Dec 23. The bold
+  words at the head of a punch say which build it went out in or is meant for. Each feature also has a row with its
+  check in `ZeDUI/tools/qa/FEATURE_MAP.md`; the work of Nov 18 to 29 is only there and in the audits. The table at the
+  top of the list is from Nov 30: what QA's reports confirmed of the older punches.
 - `ZeDUI/RELEASE_1.0_READINESS.md`: Build's Nov 17 list of release checks, the screens still vanilla, the trims and the
   open calls, with a Nov 30 status note. Most of its checks and calls have no answer in the repo [check].
 - After 1.0 (project memory): ZeD's own map drawing; ModSupport for Map Legend UI, Authentic Z and Bandits NPC;
   right-click rows from other mods with no icon; the game's poster on the desk. Worn items (277), Pay your respects
-  (278), and support for KillCount, WorldMap Name Symbols, Roadworthy, Lifestyle: Hobbies and Loot Tracker have all
+  (278) and support for KillCount, WorldMap Name Symbols, Roadworthy, Lifestyle: Hobbies and Loot Tracker have all
   shipped (above).
 
 ## Gamepad model

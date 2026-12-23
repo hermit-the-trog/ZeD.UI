@@ -13,16 +13,18 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   that: 1.1.5 and 1.2 (Dec 17), 1.2.1 (Dec 17), 1.1.6 and 1.2.2 (Dec 21), 1.1.7 and 1.2.3 (Dec 22 08:36). QA's verdicts
   on the newest two are `ZeDUI/qa/CHECK_release_1_1_8_20261222.md` and `CHECK_release_1_2_4_20261222.md`; the rest is in
   STATE.md.
-- **Stable 1.1.9 and Unstable 1.2.5 are being made ready** (Dec 23, 09:30; Hermit that morning: "Yes, get them ready").
-  Build reviews the code, writes the change notes and hands both builds to QA for the release test. Nothing is frozen
-  yet, and nothing goes up until Hermit says so. 1.1.8 has punches 324 to 334 but for 330; 1.2.4 has 324 to 336. For
-  1.1.9, main has 335 to 342 so far; for 1.2.5, bridges-12 has 337 to 342 and the mend of tab-1 (in QA's verdict on
-  1.2.4). Build made 343 and 344 for both that morning. 340 is the one fault known to be new in both live builds: a
-  mod's key changed in Options and not applied goes back without a question. 1.1.8 alone has one more, which 336 mends:
-  on a slow PC a part of the car's picture can stay missing. 341 and 342 mend older ones, among them the controller's
-  cross on the map with the mouse alone; none needs a hotfix. The last step for 1.1.8 and 1.2.4 is done: Build posted
-  each change note's short version under its page on Dec 23 (`comment_1.1.8.txt`, and `comment_unstable_1.2.4.txt` on
-  bridges-12). See STATE.md, "Stable 1.1.8 and Unstable 1.2.4, Dec 22".
+- **Stable 1.1.9 and Unstable 1.2.5 are with QA for the release test** (since Dec 23, 09:45; Hermit that morning: "Yes,
+  get them ready"). Both passed at 4K, 16 of 16 each. QA then found nine small faults by reading them. Build mended all
+  nine (punch 345: 0480681b4 on main, 9ca53c2e4 on bridges-12), and QA has been testing the builds with the mends in
+  since 11:17. Nothing goes up until Hermit says so: Build has asked him whether both go once QA has repeated what the
+  mends touch. The two change notes are written, and he still has to approve them. STATE.md, "Next", says how the test
+  stands. 1.1.8 has punches 324 to 334 but for 330; 1.2.4 has 324 to 336. 1.1.9 has 335 to 345; 1.2.5 has 337 to 345.
+  340 mends the one fault known to be new in both live builds: a mod's key changed in Options and not applied goes back
+  without a question. 1.1.8 alone has one more, which 336 mends: on a slow PC a part of the car's picture can stay
+  missing. The other known faults of the two are older, among them leave-1 (STATE.md, "Next") and the controller's
+  cross, which stays on the map when you go back to the mouse; QA has asked for no hotfix. The last step for 1.1.8 and
+  1.2.4 is done: Build posted each change note's short version under its page on Dec 23 (`comment_1.1.8.txt`, and
+  `comment_unstable_1.2.4.txt` on bridges-12). See STATE.md, "Stable 1.1.8 and Unstable 1.2.4, Dec 22".
 - **Stable 1.1.4** (Dec 14 11:04, on Hermit's own go; tag `v1.1.4` on 4fe7cf873, note
   `ZeDUI/workshop/changenote_1.1.4.txt`): bug fixes only, punches 316 to 320.
 - **Stable 1.1.3** (Dec 11 19:57, on Hermit's own go; tag `v1.1.3` on b905ac026, note
@@ -32,8 +34,8 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   `ZeDUI/workshop/changenote_1.1.2.txt`): bug fixes only, for hosting (Ache's report), the pointer, the right-click
   icons (the stray male sign), the Welcome window, the Radio tab and animal tracks.
 - **Stable 1.1.1** (Dec 11, on Hermit's "Send it."; tag `v1.1.1` on 85a9579c3, note
-  `ZeDUI/workshop/changenote_1.1.1.txt`): bug fixes only, punches 309 to 312 (hosting, the Host screen's warning, Crafting
-  with a big mod list, and QA's notes from the picture shoot).
+  `ZeDUI/workshop/changenote_1.1.1.txt`): bug fixes only, punches 309 to 312 (hosting, the Host screen's warning, QA's
+  notes from the picture shoot and Crafting with a big mod list).
 - **Stable 1.1** (Dec 10, on Hermit's "1, and send"; tag `v1.1` on e42faf165, note
   `ZeDUI/workshop/changenote_1.1.txt`). It adds a Nearby loot switch in the windows' menu and a Nearby loot key,
   support for Limber Up, Nutrition Reborn, Armor Makes Sense, Highlight Dead Animals and Highlight Interactibles, a
@@ -79,43 +81,44 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 
 ## What comes next
 
+- First 1.1.9 and 1.2.5 (above): after QA's test and Hermit's yes, Build sends both and posts their short notes.
 - 1.2, "ZeD-GUI 1.2: Built for the biggest collections!" (Hermit, Dec 10): support every mod in the top Build 42
   collections, each whole collection on at once (Hermit, Dec 13). The code is on `bridges-12` (worktree
   `Zomboid/wt/v12`, on GitHub since Dec 22). The ten biggest collections have all run whole in the game, but for the
   mods that can't be on (Dec 17; the lists are in `ZeDUI/qa/whole/whole.md` there, the runs in `RESULTS.md` beside it).
   It has been on Unstable since Dec 17. Before it goes to stable: room on the stable page for its row of collections,
-  the "every mod on at once" line of `changenote_1.2.txt` (STATE.md has why), and the add-on guide's new section
+  the "every mod on at once" line of `changenote_1.2.txt` (STATE.md has why) and the add-on guide's new section
   (`addon_guide_audit_20261210.md`, B4). QA's list "Before 1.2 goes stable" (`ZeDUI/qa/CHECK_bughunt_20261222.md`) is
   done, all of it in 1.2.4, the 62 new English lines in all 27 languages with it (09ad8aea8). Casualties Undead 0.4.0,
   which 1.2 needs, went up Dec 11.
 - QA's bug hunt of Dec 22 (`ZeDUI/qa/CHECK_bughunt_20261222.md`) ended in the first hours of Dec 23: Build's fixes are
   in on both lines, N14 to N18 with them. QA has read them up to 2998b1540 and 67ad9a8d3 and has pressed them in the
   running game (`pressed_in_the_game.md`): nothing found held 1.1.8 or 1.2.4 back. Mended for the versions after: six
-  small faults more, five of them the controller's (punch 338), Escape in a running game, which leaves Options and
-  Sandbox options without asking (punches 339 and 342), a mod's changed key in Options (punch 340) and the six of QA's
-  last part (punch 341; `after_both_went_out.md` in the same folder). What is left is small and listed in Build's answer
-  (`ZeDUI/qa/bughunt_20261222/build_answer.md`). Hermit said yes to QA's six small calls on Dec 23, and Build made the
-  five changes among them that morning (punch 343; STATE.md, "Next"). For stable, the small faults, the wording ones and
-  the controller's Up in Skills and Equipment are on main since Dec 22 at 22:20, for 1.1.9.
+  small faults more, five of them the controller's (punch 338), Escape and a controller's Start in a running game, which
+  leave Options and Sandbox options without asking (punches 339, 342 and 344), a mod's changed key in Options (punch
+  340) and the six of QA's last part (punch 341; `after_both_went_out.md` in the same folder). What is left is small and
+  listed in Build's answer (`ZeDUI/qa/bughunt_20261222/build_answer.md`). Hermit said yes to QA's six small calls on Dec
+  23, and Build made the five changes among them that morning (punch 343; STATE.md, "Next"). For stable, the small
+  faults, the wording ones and the controller's Up in Skills and Equipment are on main since Dec 22 at 22:20, for 1.1.9.
 - The new Workshop covers, "Double Window" (Hermit, Dec 22), are on Steam: light windows on stable since 1.1.8 and in
   the small copy on the Dishes page, the same with UNSTABLE in white on a red strip on Unstable since 1.2.4. The send
-  tools on both lines carry them. The game's Mods screen gets the light one in the builds after these (Hermit, Dec 22);
-  it is on main and bridges-12, and QA saw ZeD-GUI's right on ZeD's own Mods screen; the game's own screen and the copy
-  for Picks are still to be seen. STATE.md, "Next", says where the files are.
+  tools on both lines carry them. The game's Mods screen gets the light one in 1.1.9 and 1.2.5 (Hermit, Dec 22); it is
+  on main and bridges-12, and QA saw ZeD-GUI's right on ZeD's own Mods screen; the game's own screen and the copy for
+  Picks are still to be seen. STATE.md, "Next", says where the files are.
 - The joke lines in the Chinese About page stay as they are (Hermit, Dec 11).
 - Unstable is public (Hermit, Dec 17: "Keep it public"). Every send tool sends it as Public since Dec 22 (5b52ccc68).
 - Workshop page fixes (Dec 10) are live and checked: four page texts, both collections (Supported Mods 52 items,
   add-ons 7), the three first posts and the reply to Ache; then the stable page's five moving
-  pictures, three gallery book pages, and Loadouts' and Multi-Slot's 42.23 RC rows at Yes (passed on RC4).
+  pictures, three gallery book pages and Loadouts' and Multi-Slot's 42.23 RC rows at Yes (passed on RC4).
 - The gallery: 32 new moving pictures, one for each tab and pop-up, lead the stable page since Dec 11, ahead of the 66
   guide pictures. The zomboid-chromatic picture is 33rd. Since Dec 12, 17 of the 32 are Jan Zomboid's. See STATE.md.
 - Split view (107) is out of ZeD-GUI and waits as a later add-on (Hermit, Dec 9); its switch stays off.
 - Testers report in the pinned "QA, Tester, and Bug reports" thread on the Unstable item, not as contributors
   (https://steamcommunity.com/workshop/filedetails/discussion/3824968485/574930338697167281/).
 - After 1.1.8 and 1.2.4 the builds go on in pairs, a 1.1.x for stable and a 1.2.x for Unstable. Uploads go only on
-  Hermit's own go, after QA's one final test on the frozen code (no fix-retest loops). QA has tested main's commits
-  since 1.1.8 in the game only as bridges-12 has them, so 1.1.9 needs that test on its own commit; STATE.md, "Next",
-  says what it has to press.
+  Hermit's own go, after QA's one final test on the frozen code (no fix-retest loops). 1.1.9 gets that test on its own
+  commit: QA had tested main's commits since 1.1.8 in the game only as bridges-12 has them. STATE.md, "Next", says what
+  is still to press.
 - When Hermit edits a page on Steam, copy his text into the page file (stable: `description_1.0_v4.bbcode`) so
   `release_1_0.py verify` keeps matching. The stable page is close to the 7,940-byte limit the tools allow.
 - Waiting on The Indie Stone: Hermit posted the 42.23 question (`ZeDUI/workshop/tis_question_42_23_saves.txt`) on the
@@ -132,7 +135,7 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 
 - **Build ZeD-GUI** owns the code and these docs' facts. **QA ZeD-GUI** tests, shoots the gallery and owns the in-game
   scripts. **Design** draws and writes the handoffs in `ZeDUI/HANDOFF_design_*.md`. **Docs** (from Nov 30) keeps the front
-  door current: README, DEVELOPING, STATE, this file, the punch list's and readiness file's status, and the paths in
+  door current: README, DEVELOPING, STATE, this file, the punch list's and readiness file's status and the paths in
   `docs/`. Tell Docs when a release step, a tool or a path changes.
 - New add-ons have their own sessions (Dec 6): Quick Loot in `Zomboid/mods/ZeD-QuickLoot` (0.2.2 on the Workshop since
   Dec 7) and Casualties Undead in `Zomboid/mods/ZeD-Casualties` (0.4.0 on the Workshop since Dec 11). The ZeD parts
@@ -142,7 +145,8 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 
 ## Only Hermit can do these
 
-- Approve pages, change notes and the corkboard; give the go for every upload.
+- Approve pages, change notes and the corkboard; give the go for every upload. Open since Dec 23, 09:45: the change
+  notes of 1.1.9 and 1.2.5 and the go for both.
 - Set required items on Steam (Add/Remove Required Items; the dialog doesn't open for Claude's clicks), and press
   Upload in the game's Workshop window for a new item (Claude's mouse doesn't reach the game).
 - Allow the Steam app at the computer when a session has to post there, as with the short change notes after each send.
