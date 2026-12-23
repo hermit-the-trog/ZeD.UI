@@ -220,7 +220,7 @@ The compiler runs at Lua `dofile()`/`loadstring()` time. PZ pre-compiles some co
 
 PZ's loading pipeline: `LuaManager.LoadDir()` → walks directory → `LuaManager.RunLua()` → reads file → Kahlua2 compiler → `LuaClosure` → `KahluaThread.pcall()`. The load order is deterministic within directories but mods can specify dependencies via `mod.info`.
 
-## 7. Two things this build does that Lua 5.1 does not (read from the 42.23 class files, Dec 21 2026)
+## 7. Three things this build does that Lua 5.1 does not (read from the 42.23 class files, Dec 21 to 23 2026)
 
 ### `rawget` goes on to the table's class
 
@@ -240,6 +240,14 @@ if own ~= nil and type(cls) == "table" and own == cls[k] then own = nil end
 Sims run on plain Lua 5.1, where `rawget` stops at the table, so a sim cannot see this unless it swaps `rawget` for one that goes on (drawtape_sim.lua does, under WATCHED). What it cost: a guard written with `rawget` on Dec 17 kept every draw tape from playing in the game for four days, and the item card's "could a mod add a line" check said yes for every item.
 
 Saving a raw value and putting it back (`was = rawget(o, k); o[k] = hook; ...; o[k] = was`) still works: it leaves the class's own function on the instance in place of nothing, which calls the same code.
+
+### `tostring` of a table writes out what it holds
+
+`KahluaUtil.tostring(o, thread)`: a table with no `tostring` or `__tostring` of its own answers with its address and one level of its fields, as in `table 0x1127866590{ keyCode=40, shift=false }`. So the text changes whenever a field changes, and for a big table it is long and slow to make.
+
+Never use it as a name or a key for a table. Use the table itself as the key, or a number that counts up.
+
+Sims run on plain Lua 5.1, where a table's `tostring` is its address alone, so a sim cannot see this. QA's `pz_tostring.lua` gives a sim the game's kind: `LUA_INIT=@<that file>` (it is in `ZeDUI/qa/bughunt_20261222/`, on main). What it cost: 1.1.8 and 1.2.4 went out with a mod's key row in Options named by its `tostring`, so a changed key was put back without a question (punch 340).
 
 ### Debug mode slows all Lua
 
