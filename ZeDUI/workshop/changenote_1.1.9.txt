@@ -14,6 +14,7 @@
 - Survival guide: the infection odds page is open from First Aid 10 on. By then no First Aid book can be read any more.
 - Controller: Up in the Skills and Equipment tabs and on a long craft card goes row by row.
 - Controller, Craft tab: the Station list opens with the highlight in it. The highlight stays in place when X pins a recipe. A full oven's list scrolls to its end.
+- Controller: once you had been in Options, a quick action you set from the wheel was gone at the next pause. It stays now.
 - Controller: a washer's, dryer's or dishwasher's card goes back to the button that opened it after you use its arrows too.
 - Watch: the controller's wheel shows the alarm's minutes.
 - Cards: the word Uses on a recipe's result and the names of fabrics are in your language.

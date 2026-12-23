@@ -8,7 +8,9 @@
 --   Options  Back's question first, then Discard changes or Apply goes on with the move; Options picked again keeps the changes
 --   Server   the same for the settings and for a region's spawn points; Keep editing stays; a Lua reload is not talked over
 --            in a running game Escape and a controller's Start (the real hook, cut out of Overrides/Prompts.lua) ask first,
---            and Apply goes on to the game with its font or display questions answered
+--            and Apply goes on to the game with its font or display questions answered. Back in the game nothing of the
+--            window goes on: the chords' hold (the real one, cut out of ZeD_QuickChords.lua) and the live controller test
+--            end; the restart note is answered by Escape, B and the close box; what was applied is what Discard keeps
 --   Join     the form and its words are still there on return; Cancel on a new server keeps its words, never a password
 -- What it can't show: the drawing, the game's own pages (stood in for by what their Lua does).
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/menu_leave_sim.lua   (SIM_ROOT=<another tree>/ runs it on that tree's files)
@@ -376,6 +378,32 @@ part("Options in a running game: Start on a controller", function()
     check("changed: it asks and the pause screen stays", resumed == 0 and up and w.confirm == "back" and tick.selected[1] == true, w.confirm)
     start()
     check("Start on the question keeps editing", resumed == 0 and up and w.confirm == false and tick.selected[1] == true, w.confirm)
+    -- (QA's leave-3: the pause screen opened with the keyboard, the controller still in a window of ZeD's)
+    local js1, uj1, held, moved = JoypadState, updateJoypadFocus, nil, 0
+    JoypadState = { getMainMenuJoypad = function() return held end }
+    updateJoypadFocus = function() moved = moved + 1; w.focusId = nil end   -- (the menu starts a controller that comes on the first button)
+    local win0 = MM.window
+    MM.window = function() return w end
+    open(); change(); c.joypad.inMainMenu, c.joypad.focus = false, "window"; start()
+    check("the controller in a window behind: Start brings it to the question", w.confirm == "back" and c.joypad.focus == M and c.joypad.inMainMenu == true and moved == 1, tostring(c.joypad.focus))
+    check("... and it stands on an answer", w.focusId ~= nil and string.sub(w.focusId, 1, 8) == "confirm:", tostring(w.focusId))
+    -- Start at a note whose answer goes back to the game: the pause screen is shut, and the controller is the game's
+    for _, q in ipairs({ "restart", "monitor" }) do
+        c.joypad.inMainMenu = false
+        open("monitor"); change(); start(); answer(w, "confirm:apply"); w.confirm = q
+        mainOptions.onRestartRequiredClick = function(self, _, close) if close then self:close() end end
+        moved = 0; c.joypad.focus = "window"; start()
+        check("Start on the " .. q .. " question goes on to the game, and the controller with it", resumed == 1 and not up and moved == 0 and c.joypad.focus == "window" and c.joypad.inMainMenu == false,
+            resumed .. " " .. moved .. " " .. tostring(c.joypad.focus))
+    end
+    mainOptions.onRestartRequiredClick = nil
+    open(); change(); start(); moved = 1
+    held = {}; w:setConfirm(false); c.joypad.inMainMenu, c.joypad.focus = false, "window"; start()
+    check("... unless another controller has the pause screen", w.confirm == "back" and c.joypad.focus == "window" and moved == 1)
+    held = nil; w:setConfirm(false); GO.changed = false; tick.selected[1] = false; c.joypad.focus = "window"; start()
+    check("... and with nothing to ask it is left alone", resumed == 1 and c.joypad.focus == "window" and moved == 1)
+    JoypadState, updateJoypadFocus, MM.window = js1, uj1, win0
+    open(); change()
     start(); answer(w, "confirm:yes")
     check("Discard changes goes back to the game, the controller with it", resumed == 1 and not up and tick.selected[1] == false and c.joypad.inMainMenu == false, resumed)
     open(); change(); start(); c.joypad = nil; answer(w, "confirm:yes")
@@ -413,6 +441,150 @@ part("Options in a running game: Start on a controller", function()
     mainOptions.close, mainOptions.onConfirmMonitorSettingsClick, mainOptions.resetLua = nil, nil, nil
     M.inGame, M.isVisible, MM.pauseOpts, MM.pauseView = false, nil, nil, nil
     JoypadControllerData = nil
+end)
+
+-- (Dec 23 2026, QA's leave-1, 2, 4, 5, 6 and 7 on 1.1.9)
+part("Options in a running game: back in the game, and the restart note", function()
+    local function read(n) local f = assert(io.open(CDIR .. n, "rb")); local s = string.gsub(f:read("*a"), "\r\n", "\n"); f:close(); return s end
+    -- the chords' real store and hold, their file in memory
+    local qs = read("ZeD_QuickChords.lua")
+    local a = assert(string.find(qs, 'local FILE = "ZeD_chords.txt"', 1, true))
+    local b = select(2, assert(string.find(qs, "\nfunction Q.held() return hold ~= nil end\n", a, true)))
+    local setSrc = assert(string.match(qs, "\n(function Q%.set%(.-\nend\n)"))
+    local files = {}
+    local Qc = { CHORDS = { "LB+A", "LB+B" }, DEFAULTS = {}, defaultName = function() return nil end }
+    local env = setmetatable({ Q = Qc, ZeD = { Compat = {
+        fileReader = function(n) if not files[n] then return nil end
+            local pos, s = 1, files[n]
+            return { readLine = function() if pos > #s then return nil end; local e = string.find(s, "\n", pos, true) or #s + 1; local l = string.sub(s, pos, e - 1); pos = e + 1; return l end, close = function() end } end,
+        fileWriter = function(n) files[n] = ""; return { write = function(_, s) files[n] = files[n] .. s end, close = function() end } end } } }, { __index = _G })
+    local chunk = assert(loadstring(string.sub(qs, a, b) .. setSrc, "@chords")); setfenv(chunk, env); chunk()
+    local function path(c) return string.match(files["ZeD_chords.txt"] or "", c:gsub("%+", "%%+") .. "=([^|\n]*)") end
+    local qc0, js0 = ZeD.QuickChords, JoypadState
+    ZeD.QuickChords = Qc
+
+    local screen = ISPanel:new(0, 0, 1920, 1080)   -- (the pause screen: the window is its child, as the game's)
+    local w = ZeD_MMOptions:new(true)
+    screen:addChild(w)
+    local tick = { selected = { false }, options = { "x" }, ID = "t9" }
+    w.pages = function() return { { raw = "p" } } end
+    w.rowsFor = function() return { { kind = "tick", control = tick, label = "Row" } } end
+    GO.back = function() tick.selected[1] = false end
+    M.inGame = true
+    M.isVisible = function() return screen.visible end
+    local back = 0
+    local after, resetLua
+    function mainOptions:close() w:finish() end
+    function mainOptions:apply(close)
+        if after == "error" then error("a mod's options") end
+        GO.changed = false
+        self.resetLua = resetLua or false
+        if after == "restart" then w:askRestart(close); return end
+        if close then self:close() end
+    end
+    local reloads = 0
+    function mainOptions:onRestartRequiredClick(_, close) if close then self:close() end; if self.resetLua and not M.inGame then reloads = reloads + 1 end end
+    -- the game: the screen comes and goes, its children told
+    local function shut() screen.visible = false; back = back + 1; if w.onReturnToGame then w:onReturnToGame() end end
+    local function pause() screen.visible = true; w:onEnterFromGame(); w:setVisible(MM.pauseView == "options"); if w.visible then w:anyChanged() end end
+    local function open(a2) tick.selected[1] = false; screen.visible, back, after, resetLua = true, 0, a2, nil; MM.pauseView, MM.pauseOpts = "options", w; w:onShow(); w:setVisible(true); w:anyChanged() end
+    local function change() tick.selected[1] = true; GO.changed = true end
+    local function escape() if not MM.pauseHolds(shut) then shut() end end
+
+    Qc.set("LB+A", "character:3", {})
+    open()
+    check("CHORDS held while Options is up", Qc.held() == true)
+    Qc.set("LB+A", "character:4", {})
+    check("... a pick waits for Apply", Qc.pendingCount() == 1 and path("LB+A") == "character:3", path("LB+A"))
+    Qc.set("LB+A", "character:3", {})
+    escape()
+    check("... and not once he is back in the game", back == 1 and Qc.held() == false)
+    Qc.set("LB+A", "world:2", {})
+    check("CHORDS one set in play is written at once", path("LB+A") == "world:2", path("LB+A"))
+    pause()
+    check("... and is still there at the next pause", Qc.pendingCount() == 0 and path("LB+A") == "world:2" and Qc.held() == true)
+    escape()
+    -- the screen gone with nobody told (another mod's own way): the hold is dead at the next look
+    pause(); screen.visible = false
+    Qc.set("LB+B", "world:3", {})
+    check("CHORDS the screen shut some other way: written too", path("LB+B") == "world:3", path("LB+B"))
+    screen.visible = true; open(); change(); escape(); answer(w, "confirm:yes")
+    check("Discard went straight back: the window's own flag is still up", back == 1 and w.visible == true and MM.pauseView == "pause")
+    pause()
+    check("... and the next pause does not open it", Qc.held() == false and w.visible == false)
+
+    JoypadState = { controllerTest = true, getMainMenuJoypad = function() return nil end }
+    open(); JoypadState.controllerTest = true; escape()
+    check("TEST Escape on the button map ends the live test", back == 1 and JoypadState.controllerTest == nil)
+
+    -- "Restart the game to apply": one answer, whichever way it is given
+    for _, how in ipairs({ "Escape", "B", "the close box", "OK" }) do
+        open("restart"); change(); escape(); answer(w, "confirm:apply")
+        check("RESTART the note comes after Escape's Apply", w.confirm == "restart" and back == 0, w.confirm)
+        if how == "Escape" then escape() elseif how == "B" then w:joyB() elseif how == "the close box" then w:close() else answer(w, "confirm:yes") end
+        check("RESTART " .. how .. " goes on to the game", back == 1 and w.confirm == false and MM.pauseView == "pause", tostring(back) .. " " .. tostring(w.confirm))
+        open("restart"); change(); w:apply(false)
+        if how == "Escape" then escape() elseif how == "B" then w:joyB() elseif how == "the close box" then w:close() else answer(w, "confirm:yes") end
+        check("RESTART after the footer's Apply, " .. how .. " stays in Options with nothing marked", back == 0 and w.confirm == false and MM.pauseView == "options" and w:changedCount() == 0, w:changedCount())
+    end
+
+    -- what was applied is what Discard goes back to
+    local live, orig = 3, nil
+    GO.storeCurrentValues = function() orig = live end
+    mainOptions.toUI = function() GO:storeCurrentValues() end
+    local restore = GO.restoreOriginalValues
+    GO.restoreOriginalValues = function(self) live = orig; return restore(self) end
+    open(); live = 7; change(); w:apply(false); change(); w:discardStay()
+    check("VOLUME a Discard after an Apply keeps what was applied", live == 7, live)
+    live = 2; change(); w:discardStay()
+    check("VOLUME ... and drops what was not", live == 7, live)
+    GO.restoreOriginalValues, GO.storeCurrentValues, mainOptions.toUI = restore, nil, function() end
+
+    -- an Apply that fails leaves no move behind
+    open("error"); change(); escape()
+    pcall(answer, w, "confirm:apply")
+    after = nil; GO.changed = false; tick.selected[1] = false; w:back()
+    check("FAILED Apply, then Back: the pause screen, not the game", back == 0 and MM.pauseView == "pause", back)
+
+    -- the main menu: a move under the note goes on, and the reload the note held back still comes
+    M.inGame, M.isVisible = false, nil
+    local ow = root.optsWin
+    root:addChild(w); root.optsWin = w; w.inGame, w.kind = false, "options"
+    for _, lua in ipairs({ false, true }) do
+        MM.view, reloads, after, resetLua = "options", 0, "restart", lua
+        w:onShow(); change(); w:apply(false)
+        MM.showView("credits")
+        check("RESTART at the main menu, a move by the menu bar" .. (lua and ", a font changed" or ""), w.confirm == false
+            and MM.view == (lua and "main" or "credits") and reloads == (lua and 1 or 0), MM.view .. " " .. reloads)
+    end
+    MM.view, reloads, after, resetLua = "options", 0, "restart", true
+    w:onShow(); change(); w:apply(false); MM.openOptions()
+    check("RESTART Options picked again under the note: answered, the reload comes", w.confirm == false and reloads == 1 and MM.view == "options", tostring(w.confirm) .. " " .. reloads)
+    w:onShow(); w:setConfirm("monitor"); MM.openOptions()
+    check("RESTART ... under the display question: it stays", w.confirm == "monitor", tostring(w.confirm))
+    w:setConfirm(false)
+    root.optsWin = ow; MM.view = "main"
+    mainOptions.close, mainOptions.onRestartRequiredClick, mainOptions.resetLua = nil, nil, nil
+    ZeD.QuickChords, JoypadState = qc0, js0
+    GO.changed = false
+    MM.pauseOpts, MM.pauseView = nil, nil
+
+    -- Escape's way back is by the key as it is then: Apply may have given it another
+    local src = read("Overrides/Prompts.lua")
+    local onKey = assert(string.match(src, "\n(local previousToggle = nil\n.-\nend\n)"))
+    local openP = assert(string.match(src, "\n(function ZeD%.openPauseScreen%(%).-\nend\n)"))
+    local KEY, toggled, go = 1, {}, nil
+    local penv = setmetatable({ isEscape = function(k) return k == KEY end, KeybindId = { MAIN_MENU = "m" }, Keyboard = { KEY_ESCAPE = 1, KEY_RETURN = 28, KEY_NUMPADENTER = 156 },
+        getCore = function() return { getKey = function() return KEY end } end, getCell = function() return nil end,
+        MainScreen = { instance = { inGame = true, isVisible = function() return true end } },
+        ZeD = { Safe = { on = function() return false end }, MainMenu = { pauseHolds = function(g) go = g; return true end } } }, { __index = _G })
+    local pf = assert(loadstring(onKey .. openP .. "previousToggle = function(k) TOG(k) end\nreturn onKey", "@prompts")); penv.TOG = function(k) toggled[#toggled + 1] = k end
+    setfenv(pf, penv)
+    local press = pf()
+    press(1); KEY = 25; go()
+    check("KEY Escape asked, Apply gave Main menu another key: the way back is by that one", #toggled == 1 and toggled[1] == 25, tostring(toggled[1]))
+    KEY = 0; go()
+    check("KEY ... or none: by Escape", #toggled == 2 and toggled[2] == 1, tostring(toggled[2]))
 end)
 
 -- the game's server settings screen, as its Lua has it (Page3 the editor, Page7 the spawn points)
