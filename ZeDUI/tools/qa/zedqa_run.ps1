@@ -1326,8 +1326,11 @@ finally {
         if (-not $KeepOpen) {
             Invoke-PutBack "the font size" { Restore-FontSize }
             Invoke-PutBack "the volumes" { Restore-Quiet }
-            Invoke-PutBack "ModOptions.ini" { Restore-ZeDSettings $KeepIni }
-            if (-not (Test-GameRunning)) {
+            $leave = $env:ZEDQA_LEAVE -and $env:ZEDQA_ZDIR   # (the first start of two in a folder made for them)
+            if ($leave) { Remove-Item -LiteralPath $KeepIni -Force -ErrorAction SilentlyContinue; Remove-Kept; Add-Note "ZEDQA_LEAVE: the settings, the keys and the mods' files stay as this start left them, for the next one" }
+            else { Invoke-PutBack "ModOptions.ini" { Restore-ZeDSettings $KeepIni } }
+            if ($leave) { }
+            elseif (-not (Test-GameRunning)) {
                 Restore-ModStore
                 if (-not $env:ZEDQA_KEEPKEYS -and $script:KeysIni) { Invoke-PutBack "keysB42.ini" { Restore-Kept $script:KeysIni } }
                 if ($script:TutFile) { Invoke-PutBack "ZeD_tutorial.txt" { Restore-Kept $script:TutFile } }

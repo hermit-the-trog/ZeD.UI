@@ -163,6 +163,15 @@ function Restore-Left {
         if ($to) { Invoke-PutBack (Split-Path $to -Leaf) { Restore-KeptFolder $to } }
     }
 }
+# The first start of two on a throwaway game folder (stage_branch_run.ps1 -Then, ZEDQA_LEAVE=1): the second one is to find every
+# file as this one left it, so what was kept is let go of. Never in the player's own Zomboid folder.
+function Remove-Kept {
+    foreach ($a in @(Get-ChildItem -LiteralPath $LuaDir -Filter "zedqa_keep_*.folder" -File -ErrorAction SilentlyContinue)) {
+        $copy = (([string](Read-Text $a.FullName)) -split "`n")[-1].Trim()
+        if ($copy -and (Split-Path $copy -Leaf) -like "zedqa_keep_*" -and (Test-Path -LiteralPath $copy)) { Remove-Item -LiteralPath $copy -Recurse -Force }
+    }
+    Get-ChildItem -LiteralPath $LuaDir -Filter "zedqa_keep_*" -File -ErrorAction SilentlyContinue | Remove-Item -Force
+}
 # one put-back that fails must not take the others with it
 function Invoke-PutBack([string]$What, [scriptblock]$Do) {
     try { & $Do } catch { Add-Note "NOT put back: $What ($($_.Exception.Message))" }

@@ -27,9 +27,9 @@ param(
                           #   bridge arms at the main menu the same way (its own copy of ZeD's QA bridge)
 )
 $ErrorActionPreference = "Stop"
-$Z = "$($env:USERPROFILE)\Zomboid"
+$Z = $(if ($env:ZEDQA_ZDIR) { $env:ZEDQA_ZDIR } else { "$($env:USERPROFILE)\Zomboid" })   # (Dec 22 2026: another game folder, stage_branch_run.ps1 -Menu)
 $LuaDir = Join-Path $Z "Lua"
-$LockFile = Join-Path $LuaDir "zedqa.lock"
+$LockFile = "$($env:USERPROFILE)\Zomboid\Lua\zedqa.lock"   # (the one lock there is, whatever the folder)
 . (Join-Path $PSScriptRoot "zedqa_lib.ps1")
 $Default = Join-Path $Z "mods\default.txt"
 $ModOptions = Join-Path $LuaDir "ModOptions.ini"
@@ -48,7 +48,7 @@ if ($held) { Write-Output "not starting: $LockFile says $held"; exit 2 }
 $code = 1; $launched = $false
 # what this changes of the director's, or lets a script change (Nov 19 2026, QA: the folder color checks and the report's Mods
 # picture write ModFolders.cfg and ZeD_folder_colors.txt)
-$kept = @($Default, $ModOptions, $AutoFile, (Join-Path $LuaDir "ModFolders.cfg"), (Join-Path $LuaDir "ZeD_folder_colors.txt"))
+$kept = @($Default, $ModOptions, $AutoFile, (Join-Path $LuaDir "ModFolders.cfg"), (Join-Path $LuaDir "ZeD_folder_colors.txt"), (Join-Path $LuaDir "keysB42.ini"))   # (the keys: fm_menu.lua sets one on the keyboard map)
 try {
     Restore-Left
     foreach ($f in $kept) { Save-Kept $f }
@@ -72,7 +72,7 @@ try {
         Write-Output "pzlaunchwin.ps1: $out"
         if ($LASTEXITCODE -ne 0) { throw "the game did not finish loading" }
     } else {
-        Start-Process -FilePath (Join-Path $GameDir "ProjectZomboid64.exe") -ArgumentList $(if ($env:ZEDQA_NOSTEAM) { "-debug -nosteam" } else { "-debug" }) -WorkingDirectory $GameDir | Out-Null
+        Start-Process -FilePath (Join-Path $GameDir "ProjectZomboid64.exe") -ArgumentList ("-debug" + $(if ($env:ZEDQA_NOSTEAM) { " -nosteam" }) + $(if ($env:ZEDQA_ZDIR) { " -cachedir=$Z" })) -WorkingDirectory $GameDir | Out-Null
     }
     Start-Sleep -Seconds 10
     $t0 = Get-Date

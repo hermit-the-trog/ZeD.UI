@@ -1,0 +1,7 @@
+# ZeDUI/tools/qa/fm_mods_list.txt  (Dec 22 2026, QA): the mods fm_mods.lua picks from, there but not turned on:
+#   pwsh -File stage_branch_run.ps1 -ZedDir <copy of the mod> -Menu -Manifest fm.txt -ModFolders fm_mods_list.txt -ModsOff -Report <file>
+ZeD_Picks | %USERPROFILE%/Zomboid/mods/ZeD-UI/ZeDUI/picks_mod/ZeD_Picks
+ContainerCapacityIndicator | E:/Project Zomboid/steamapps/workshop/content/108600/3789660055/mods/ContainerCapacityIndicator
+MaskFilterIndicator | E:/Project Zomboid/steamapps/workshop/content/108600/3832759095/mods/MaskFilterIndicator
+Clear_SkillSheet | E:/Project Zomboid/steamapps/workshop/content/108600/3834856444/mods/Clear_SkillSheet
+MinimalHotbar | E:/Project Zomboid/steamapps/workshop/content/108600/3688576740/mods/MinimalHotbar

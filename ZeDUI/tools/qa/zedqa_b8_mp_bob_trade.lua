@@ -88,6 +88,12 @@ local function logCard()
     if line ~= lastLog then lastLog = line; note("bob's card: " .. line) end
 end
 local function react()
+    if st.dealAt and ((countOf("Apple") >= 1 and countOf("Nails") >= 1) or now() - st.dealAt > 6000) then
+        check(countOf("Apple") >= 1, "8: bob has the admin's apple after the deal", countOf("Apple") .. ", after " .. (now() - st.dealAt) .. " ms")
+        check(countOf("Nails") >= 1, "8: bob has the admin's nails after the deal", countOf("Nails"))
+        note("8: bob has " .. countOf("Pop") .. " pop left (the admin side checks that the pop arrived there; bob may have started with more than one)")
+        st.dealAt = nil
+    end
     local ps = prompts()
     if #ps > 0 and ps[1] ~= st.goneWatch and not st.handling then
         local q = ps[1]
@@ -118,9 +124,7 @@ local function react()
             st.opened = false
             note("bob's trade " .. reqN .. " is over; items: apple " .. countOf("Apple") .. ", nails " .. countOf("Nails") .. ", pop " .. countOf("Pop"))
             if reqN == 1 then
-                check(countOf("Apple") >= 1, "8: bob has the admin's apple after the deal", countOf("Apple"))
-                check(countOf("Nails") >= 1, "8: bob has the admin's nails after the deal", countOf("Nails"))
-                note("8: bob has " .. countOf("Pop") .. " pop left (the admin side checks that the pop arrived there; bob may have started with more than one)")
+                st.dealAt = now()      -- (the things come from the server a moment after the card has closed)
                 st.firstDone = true
             end
         end

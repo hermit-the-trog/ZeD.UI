@@ -1,0 +1,5 @@
+# ZeDUI/tools/qa/keep_a.txt  (Dec 22 2026, QA): save and reload, the first start: everything ZeD keeps gets a value of its own.
+#   pwsh -File ZeDUI/tools/qa/stage_branch_run.ps1 -ZedDir <worktree> -Manifest keep_a.txt -Then keep_b.txt -Report keep
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+keep_a.lua | keep_a | timeout=480

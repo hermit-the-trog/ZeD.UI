@@ -139,8 +139,22 @@ add(700, function()
     MM.openNotepad(made[1])
 end)
 ticks(10, function()
+    -- (Dec 22 2026: the page is still there after a look at the desktop, so nothing is "brought back": that is said only after a new start)
     local w = root().notepadWin
-    check(w ~= nil and w.doc ~= nil and w.doc.recovered == true, "2: the notepad opens with the draft and says it was brought back", w and w.doc and tostring(w.doc.recovered))
+    check(w ~= nil and w.doc ~= nil and w.doc.recovered == nil and has(w:text(), "unsaved words"), "2: back from the desktop the page is as he left it", w and w:text())
+    MM.showView("desktop")
+end)
+add(700, function()
+    -- a new start of the game: no page in the window, the draft read from its file (taken away with the window off the
+    -- screen: one drawn without a page gives itself a new one)
+    local w = root().notepadWin
+    if w then w.doc = nil end
+    N._draft = nil
+    MM.openNotepad(made[1])
+end)
+ticks(10, function()
+    local w = root().notepadWin
+    check(w ~= nil and w.doc ~= nil and w.doc.recovered == true, "2: after a new start the notepad opens with the draft and says it was brought back", w and w.doc and tostring(w.doc.recovered))
     check(w ~= nil and has(w:text(), "unsaved words"), "2: the unsaved words are on the page", w and w:text())
     if w then
         w:close()

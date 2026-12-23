@@ -1,0 +1,9 @@
+# ZeDUI/tools/qa/fx_mp.txt  (Dec 22 2026, QA): the fixes of the bug hunt that need a server and one player, then a second join.
+# It needs its helper on both sides:
+#   pwsh -File ZeDUI/tools/qa/mp_run.ps1 -Steps fx_mp.txt -Report fx_mp -ZedDir <worktree> -NewWorld -ServerLua <this folder>\QARole_more.lua
+server | SafetySystem=true
+A | rt_kit.lua | rtk    | 60  | setup
+A | fx_mpa.lua | fx_mpa | 600
+A rejoin
+A | rt_kit.lua | rtk    | 60  | setup
+A | fx_mpb.lua | fx_mpb | 300

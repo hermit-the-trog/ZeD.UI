@@ -226,22 +226,34 @@ add(3000, function()
 end)
 
 -- ---- distance and the shut window
+-- (Dec 22 2026: five tiles, away from bob, to a square that is free, and back to the very square he stood on. Three to
+-- the east came out as one tile from bob when something pushed him off the square, and three to the west of that as four)
+local from = nil
 add(1500, function()
     if not t then return end
     local x, y, z = math.floor(p:getX()), math.floor(p:getY()), math.floor(p:getZ())
-    SendCommandToServer("/teleportto " .. (x + 3) .. "," .. y .. "," .. z)
+    from = { x, y, z }
+    local b = bobp()
+    local bx, by = math.floor(b:getX()), math.floor(b:getY())
+    local to = nil
+    for _, d in ipairs({ { 5, 0 }, { -5, 0 }, { 0, 5 }, { 0, -5 }, { 5, 5 }, { -5, -5 }, { 6, 0 }, { -6, 0 }, { 0, 6 }, { 0, -6 } }) do
+        local sq = getCell():getGridSquare(x + d[1], y + d[2], z)
+        if not to and sq and sq:isFree(false) and (math.abs(x + d[1] - bx) >= 4 or math.abs(y + d[2] - by) >= 4) then to = d end
+    end
+    to = to or { 5, 0 }
+    note("from " .. x .. "," .. y .. " (bob at " .. bx .. "," .. by .. ") to " .. (x + to[1]) .. "," .. (y + to[2]))
+    SendCommandToServer("/teleportto " .. (x + to[1]) .. "," .. (y + to[2]) .. "," .. z)
 end)
 add(5000, function()
     if not t then return end
     local rolePower = safe(function() return p:getRole():hasCapability(Capability.CanMedicalCheat) end, false)
     if rolePower then
-        check(MC.current == t and t.blocking ~= nil and has(t.blocking, "far"), "7: 3 tiles away the card stays with 'Too far away from bob!'", t.blocking)
+        check(MC.current == t and t.blocking ~= nil and has(t.blocking, "far"), "7: five tiles away the card stays with 'Too far away from bob!'", t.blocking)
         ticks(20, function() shot("medic_far") end)
     else
         check(MC.current ~= t, "7: without the role's power a step closes the card")
     end
-    local x, y, z = math.floor(p:getX()), math.floor(p:getY()), math.floor(p:getZ())
-    SendCommandToServer("/teleportto " .. (x - 3) .. "," .. y .. "," .. z)
+    SendCommandToServer("/teleportto " .. from[1] .. "," .. from[2] .. "," .. from[3])
 end)
 add(5000, function()
     if not t then return end

@@ -1,0 +1,4 @@
+# ZeDUI/tools/qa/fm.txt  (Dec 22 2026, QA): the main menu's fixes of the bug hunt, a start of the game for each script.
+# How to run it: fm_mods_list.txt.
+fm_menu.lua | fm_menu | timeout=300
+fm_mods.lua | fm_mods | timeout=300

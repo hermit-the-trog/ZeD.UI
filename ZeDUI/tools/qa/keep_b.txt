@@ -1,0 +1,4 @@
+# ZeDUI/tools/qa/keep_b.txt  (Dec 22 2026, QA): save and reload, the second start: each value of keep_a.lua is looked for.
+# (no prelude and no window reset: the windows are to stand as the save brings them)
+rt_kit.lua | rtk | timeout=60 | noreset
+keep_b.lua | keep_b | timeout=420 | noreset

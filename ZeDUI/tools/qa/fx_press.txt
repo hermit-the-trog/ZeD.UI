@@ -1,0 +1,14 @@
+# ZeDUI/tools/qa/fx_press.txt  (Dec 22 2026, QA): the fixes of the bug hunt, pressed in the running game the way a player
+# presses them. After the release test, on the line that is to go out:
+#   pwsh -File ZeDUI/tools/qa/stage_branch_run.ps1 -ZedDir <copy of the mod> -Manifest ZeDUI/tools/qa/fx_press.txt -Report <file>
+# Each script says its own ids (ZeDUI/qa/bughunt_20261222/) and puts back what it changes.
+zedqa_prelude.lua | pre | timeout=240
+rt_kit.lua | rtk | timeout=60
+fx_lists.lua | fx_lists | timeout=360
+fx_maps.lua | fx_maps | timeout=420
+fx_cards.lua | fx_cards | timeout=420
+fx_menus.lua | fx_menus | timeout=360
+fx_guide.lua | fx_guide | timeout=420
+fx_world.lua | fx_world | timeout=420
+fx_craft.lua | fx_craft | timeout=600
+fx_grave.lua | fx_grave | timeout=300

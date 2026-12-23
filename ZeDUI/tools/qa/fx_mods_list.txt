@@ -1,0 +1,19 @@
+ContainerCapacityIndicator | E:/Project Zomboid/steamapps/workshop/content/108600/3789660055/mods/ContainerCapacityIndicator
+KADropnLoot | E:/Project Zomboid/steamapps/workshop/content/108600/2871469707/mods/EasyDropnLoot
+Clear_SkillSheet | E:/Project Zomboid/steamapps/workshop/content/108600/3834856444/mods/Clear_SkillSheet
+ArmorMakesSense | E:/Project Zomboid/steamapps/workshop/content/108600/3677430162/mods/ArmorMakesSense
+LifestyleHobbies | E:/Project Zomboid/steamapps/workshop/content/108600/3403870858/mods/Lifestyle
+MaskFilterIndicator | E:/Project Zomboid/steamapps/workshop/content/108600/3832759095/mods/MaskFilterIndicator
+MinimalSidebar | E:/Project Zomboid/steamapps/workshop/content/108600/3642084851/mods/MinimalSidebar
+MinimalHotbar | E:/Project Zomboid/steamapps/workshop/content/108600/3688576740/mods/MinimalHotbar
+moodlesinlua | E:/Project Zomboid/steamapps/workshop/content/108600/3395171770/mods/MoodlesInLua
+SPNCC | E:/Project Zomboid/steamapps/workshop/content/108600/3414634809/mods/SpongieCharacterCustomisation
+ThisIsYourLife | E:/Project Zomboid/steamapps/workshop/content/108600/3773911887/mods/ThisIsYourLife
+thecoroner | E:/Project Zomboid/steamapps/workshop/content/108600/3838129476/mods/thecoroner
+VIF_DualRender_B42 | E:/Project Zomboid/steamapps/workshop/content/108600/3834889317/mods/VIF_DualRender_B42
+traitsAsSkills | E:/Project Zomboid/steamapps/workshop/content/108600/3784847437/mods/traitsAsSkills
+DRAW_ON_MAP | E:/Project Zomboid/steamapps/workshop/content/108600/2804531012/mods/DrawOnMap
+NeatUI_Framework | E:/Project Zomboid/steamapps/workshop/content/108600/3508537032/mods/NeatUI_Framework
+TheShortcut | E:/Project Zomboid/steamapps/workshop/content/108600/3470659758/mods/TheShortcut
+WayMoreCars | E:/Project Zomboid/steamapps/workshop/content/108600/3520758551/mods/More Car Features + Spawn Zones Expansion
+FarmingZone | C:/steamcmd/steamapps/workshop/content/108600/3838784593/mods/FarmingZone

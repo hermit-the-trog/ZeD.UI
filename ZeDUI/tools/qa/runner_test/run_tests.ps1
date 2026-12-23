@@ -55,7 +55,7 @@ Put "Saves\Sandbox\ZeD-QA\mods.txt" "his save's list`r`n"; Put "Saves\Sandbox\Ze
 Put "mod_storage\zed_ui\ZeD_lists.txt" "his lists"; Put "mod_storage\zed_ui\ZeD_empty.txt" ""
 Put "Lua\zedqa.lock" "free"; Put "Lua\zedqa.autoload" "0"
 $env:USERPROFILE = $home1; $env:TEMP = $temp; $env:TMP = $temp; $env:ZEDQA_NOSTEAM = "1"
-foreach ($n in "ZEDQA_ZDIR", "ZEDQA_QADIR", "ZEDQA_EXTRA_QADIR", "ZEDQA_FONTSIZE", "ZEDQA_KEEPKEYS", "ZEDQA_NOFPS", "ZEDQA_SOUND", "STANDIN_LOAD", "STANDIN_DIE") { Remove-Item "Env:\$n" -ErrorAction SilentlyContinue }
+foreach ($n in "ZEDQA_ZDIR", "ZEDQA_QADIR", "ZEDQA_EXTRA_QADIR", "ZEDQA_FONTSIZE", "ZEDQA_KEEPKEYS", "ZEDQA_NOFPS", "ZEDQA_SOUND", "ZEDQA_LEAVE", "ZEDQA_KEEP_ADDITIONS", "STANDIN_LOAD", "STANDIN_DIE") { Remove-Item "Env:\$n" -ErrorAction SilentlyContinue }
 
 function Is([string]$what, $got, $want) { if ("$got" -ceq "$want") { "ok $what" } else { "FAIL $Case, $what`: got '$got', want '$want'" } }
 # every file of the made-up player but what a run may leave: the console, its logs, the bridge's own files, reports, what was set aside
@@ -197,6 +197,14 @@ switch ($Case) {
         Put "options.ini" ((Get "options.ini") + "language=EN`r`n"); $before = Snap
         Run "stage_branch_run.ps1" ($a + @("-Manifest", "$T\ok.txt", "-Then", "$T\bad.txt", "-SaveAs", "ZeD-Shots-Gone", "-Language", "RU", "-Rounds", "2")); $o = [IO.File]::ReadAllText("$home1\ZomboidBranch\options.ini"); $r2 = $rep -replace '\.md$', '_after.md'
         Is "two rounds, then a second start on the same copy, in Russian: 1 (the second list fails)" "$code $((Get-Content $rep -Raw) -match 'round 2') $((Get-Content $r2 -Raw) -match 'tp_worse') $($o -match 'language=RU') $([IO.File]::ReadAllText("$home1\ZomboidBranch\console.txt") -match 'WorldDictionary: .*\\ZeD-Shots-Gone\\') [$(Diff $before (Snap))]" "1 True True True True []"
+        # what the first of two starts sets, the second finds: the settings, the keys and a file of the mod's own (one start alone puts them back)
+        Script "tp_set.lua" "write Lua\ModOptions.ini|the first start's", "write Lua\keysB42.ini|the first start's", "write mod_storage\zed_ui\ZeD_lists.txt|the first start's", "say ZEDQA tp DONE"; [IO.File]::WriteAllText("$T\set.txt", "tp_set.lua | tp`n")
+        $left = { ("Lua\ModOptions.ini", "Lua\keysB42.ini", "mod_storage\zed_ui\ZeD_lists.txt" | ForEach-Object { try { [IO.File]::ReadAllText("$home1\ZomboidBranch\$_") -ceq "the first start's" } catch { "gone" } }) -join " " }
+        Run "stage_branch_run.ps1" ($a + @("-Manifest", "$T\set.txt", "-Then", "$T\ok.txt")); Is "two starts: the second has what the first set" "$code $(& $left) [$(Diff $before (Snap))]" "0 True True True []"
+        Run "stage_branch_run.ps1" ($a + @("-Manifest", "$T\set.txt")); Is "one start puts back what its list set" "$code $((& $left) -match 'True')" "0 False"
+        [IO.File]::WriteAllText("$T\menus.txt", "# two of the main menu's`ntp_ok.lua | tp | timeout=40`ntp_worse.lua | tq`n")
+        Run "stage_branch_run.ps1" ($a + @("-Manifest", "menus.txt", "-Menu")); $r1 = Get-Content $rep -Raw
+        Is "two main menu scripts, a start each, the second fails: 1" "$code $($r1 -match 'tp_ok.lua: PASS') $($r1 -match 'tp_worse.lua: FAIL') $(@(StandIns).Count) $(Lock) [$(Diff $before (Snap))]" "1 True True 0 free []"
         foreach ($d in "one\42", "[B42] two\42.15") { New-Item -ItemType Directory -Force "$home1\others\$d" | Out-Null; [IO.File]::WriteAllText("$home1\others\$d\mod.info", "id=x`n") }
         [IO.File]::WriteAllText("$T\others.txt", "# two of them`n\Mod_one | $home1\others\one`nMod:two | $home1\others\[B42] two`n")
         Run "stage_branch_run.ps1" ($a + @("-Manifest", "$T\ok.txt", "-ModFolders", "$T\others.txt")); $m = "$home1\ZomboidBranch\mods"; $ids = [regex]::Matches([IO.File]::ReadAllText("$home1\ZomboidBranch\Saves\Sandbox\ZeD-QA\mods.txt"), "mod = (.*),") | ForEach-Object { $_.Groups[1].Value.Trim() }

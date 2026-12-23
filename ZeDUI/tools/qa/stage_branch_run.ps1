@@ -24,6 +24,8 @@ param(
     [string]$Language = "",                       # the game's language, RU for one (in the staged options only)
     [int]$Rounds = 1,                             # the list so many times in one game, what is alive in memory counted after each
     [ValidatePattern('^$|^ZeD-Shots-[A-Za-z]+$')][string]$SaveAs = "",   # the copy of the test save under this name (a script in which the character dies asks for one)
+    [switch]$ModsOff,                             # -ModFolders' mods are there but not turned on (the Mods screen's checks)
+    [switch]$Menu,                                # the list's scripts are for the main menu: one start of the game each, their lines in the report
     [string]$Then = "",                           # a second list, run in a new start of the game on what the first left (save and reload)
     [string]$Stg = "$($env:USERPROFILE)\ZomboidBranch"
 )
@@ -39,7 +41,7 @@ if (-not (Test-Path "$ZedDir\42\mod.info")) { "no 42\mod.info in $ZedDir"; exit 
 if ($ExtraMod -and -not (Test-Path "$ExtraMod\42\mod.info")) { "no 42\mod.info in $ExtraMod"; exit 2 }
 $others = @()
 if ($ModFolders) {
-    $others = @(Get-Content -LiteralPath $ModFolders -ErrorAction Stop | Where-Object { $_.Trim() -and $_ -notmatch '^\s*#' } | ForEach-Object { $id, $from = $_ -split '\|', 2 | ForEach-Object Trim; [pscustomobject]@{ Id = $id; From = "$from" } })
+    $others = @(Get-Content -LiteralPath $ModFolders -ErrorAction Stop | Where-Object { $_.Trim() -and $_ -notmatch '^\s*#' } | ForEach-Object { $id, $from = $_ -split '\|', 2 | ForEach-Object Trim; [pscustomobject]@{ Id = $id; From = [Environment]::ExpandEnvironmentVariables("$from") } })
     $gone = @($others | Where-Object { -not $_.From -or -not (Get-ChildItem -LiteralPath $_.From -Filter mod.info -Recurse -Depth 1 -ErrorAction SilentlyContinue) })
     if ($gone) { "no mod.info for $($gone.Id -join ', ') ($ModFolders)"; exit 2 }
 }
@@ -71,10 +73,12 @@ try {
         Copy-Item -LiteralPath $m.From $to -Recurse
         New-Item -ItemType Directory -Force "$to\common" | Out-Null
     }
-    $ids = @($others | ForEach-Object Id) + $ids
+    if (-not $ModsOff) { $ids = @($others | ForEach-Object Id) + $ids }
     # the test save, the options and the ZeD settings, copied (the originals are never written)
     $save = $(if ($SaveAs) { $SaveAs } else { "ZeD-QA" })
     Copy-Item "$Z\Saves\Sandbox\ZeD-QA" "$Stg\Saves\Sandbox\$save" -Recurse
+    if ($Menu) { Copy-Item "$Z\Saves\Sandbox\ZeD-QA" "$Stg\Saves\Sandbox\$save-2" -Recurse }   # (Load game's checks want two)
+    if ($Menu) { Copy-Item "$Z\Lua\keysB42.ini" "$Stg\Lua\keysB42.ini" -ErrorAction SilentlyContinue }         # (and the keyboard map's the file of keys)
     Copy-Item "$Z\options.ini" "$Stg\options.ini"
     if ($Uncapped) { [IO.File]::WriteAllText("$Stg\options.ini", ([IO.File]::ReadAllText("$Z\options.ini") -replace '(?m)^uncappedFPS=\w+', 'uncappedFPS=true' -replace '(?m)^vsync=\w+', 'vsync=false')) }
     if ($Language) { [IO.File]::WriteAllText("$Stg\options.ini", ([IO.File]::ReadAllText("$Stg\options.ini") -replace '(?m)^language=\w*', "language=$Language")) }
@@ -90,22 +94,39 @@ try {
 
     $env:ZEDQA_NOSTEAM = "1"
     $env:ZEDQA_ZDIR = $Stg
+    $ownQa = -not $env:ZEDQA_QADIR; if ($ownQa) { $env:ZEDQA_QADIR = $Qa }   # (the list's scripts come from this folder, not from the main checkout's)
     if ($ExtraQaDir) { $env:ZEDQA_EXTRA_QADIR = $ExtraQaDir }
+    if ($Menu) {
+        $code = 0; $m = $(if (Test-Path -LiteralPath $Manifest) { $Manifest } else { "$env:ZEDQA_QADIR\$Manifest" })
+        $rep = $(if ([IO.Path]::IsPathRooted($Report)) { $Report } else { "$Root\ZeDUI\qa\regression\$Report.md" }); Set-Content -LiteralPath $rep "# Main menu scripts from $m on $ZedDir`n"
+        Set-Content "$Stg\Lua\zedqa_menu_mods.txt" ""; if ($ids.Count -gt 1) { Set-Content "$Stg\Lua\zedqa_menu_mods.txt" @($ids -ne "ZeD_UI") }
+        foreach ($line in @(Get-Content -LiteralPath $m -ErrorAction Stop | Where-Object { $_.Trim() -and $_ -notmatch '^\s*#' })) {
+            $f, $tag, $more = $line -split '\|' | ForEach-Object Trim
+            $a = @{ ModList = "$Stg\Lua\zedqa_menu_mods.txt"; Script = $(if ([IO.Path]::IsPathRooted($f)) { $f } else { "$env:ZEDQA_QADIR\$f" }); Tag = $tag; Width = $Width; Height = $Height }
+            if ("$more" -match 'timeout=(\d+)') { $a.TimeoutSec = [int]$matches[1] }
+            $said = @(& "$Qa\zedqa_menu_mods_run.ps1" @a | ForEach-Object { "$_" }); $one = $LASTEXITCODE
+            Add-Content -LiteralPath $rep @("## $f`: $(if ($one) { "FAIL" } else { "PASS" })", "``````", $said, "``````", ""); $said; "$f`: exit $one"
+            $code = [math]::Max($code, $one)
+        }
+    } else {
     $runArgs = @{ Manifest = $Manifest; Mode = $Mode; Report = $Report; Rounds = $Rounds }
     if ($SaveAs) { $runArgs.ShotSave = $SaveAs }
     if ($Width -gt 0) { $runArgs.Width = $Width; $runArgs.Height = $Height }
+    if ($Then) { $env:ZEDQA_LEAVE = "1" }              # (the first start leaves its settings, keys and files for the second)
     & "$Qa\zedqa_run.ps1" @runArgs
     $code = $LASTEXITCODE
+    Remove-Item Env:\ZEDQA_LEAVE -ErrorAction SilentlyContinue
     if ($Then -and $code -le 1) {
-        # (the runner puts the settings back after a run; a first half that saved its own leaves a copy)
-        if (Test-Path "$Stg\Lua\zedqa_reload_ini.txt") { Copy-Item "$Stg\Lua\zedqa_reload_ini.txt" "$Stg\Lua\ModOptions.ini" -Force }
+        $env:ZEDQA_KEEP_ADDITIONS = "1"                  # (and the second takes the settings as they are)
         $runArgs.Manifest = $Then; $runArgs.Report = $(if ($Report -match '\.md$') { $Report -replace '\.md$', '_after.md' } else { "${Report}_after" }); $runArgs.Rounds = 1
         & "$Qa\zedqa_run.ps1" @runArgs
         $code = [math]::Max($code, $LASTEXITCODE)
     }
+    }
 } finally {
     Remove-Item Env:\ZEDQA_ZDIR -ErrorAction SilentlyContinue
-    Remove-Item Env:\ZEDQA_EXTRA_QADIR -ErrorAction SilentlyContinue
+    if ($ownQa) { Remove-Item Env:\ZEDQA_QADIR -ErrorAction SilentlyContinue }
+    Remove-Item Env:\ZEDQA_EXTRA_QADIR, Env:\ZEDQA_LEAVE, Env:\ZEDQA_KEEP_ADDITIONS -ErrorAction SilentlyContinue
     Exit-Lock "stage_branch_run.ps1"
     "screenshots: $Stg\Screenshots | console: $Stg\console.txt"
 }

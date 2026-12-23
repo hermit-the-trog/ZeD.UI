@@ -1,0 +1,5 @@
+# ZeDUI/tools/qa/fx_mods.txt  (Dec 22 2026, QA): the fixes of the bug hunt that need other mods on (19 of them):
+#   pwsh -File ZeDUI/tools/qa/stage_branch_run.ps1 -ZedDir <worktree> -Manifest fx_mods.txt -ModFolders fx_mods_list.txt -Report fx_mods
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+fx_mods.lua | fx_mods | timeout=420

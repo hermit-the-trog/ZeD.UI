@@ -1,0 +1,4 @@
+# ZeDUI/tools/qa/fx_mods2.txt  (Dec 22 2026, QA): the same with Neat Crafting on, which takes the place of the Craft tab (fx_mods_list2.txt)
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+fx_mods2.lua | fx_mods2 | timeout=180
