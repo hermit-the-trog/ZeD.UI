@@ -18,6 +18,7 @@ commits after b6a6c61b0 (24087f424, d72ccdc2a, 563305a68) were read the same way
 | 6. Seen in the game by QA's own scripts | 1 | with part 2 |
 | 7. Tools and leftovers | 11 | when convenient |
 | 8. The three commits after b6a6c61b0 | 3 new (C), 1 older (B) | four small edits, one sitting |
+| 9. The commits after those, the lists at rest among them | 3 B, 1 S2, 11 C on 1.2; 2 C on both lines | 1.2: before its release test |
 
 Grades as in the first list: A loses something or takes the interface down, B a feature is broken or shows wrong
 information, C small or rare, S1 a cost a player can feel, S2 waste worth removing. Lines are those of b6a6c61b0.
@@ -1267,3 +1268,61 @@ most 0.32 s late, on the belt up to 0.9 s with its older kept boxes. Four findin
 Seen beside them, older (C): Balloon.lua:834, `B.redrawHeld` draws a held balloon without the bounds Atoms.lua:1626-1634
 gave it, so a name on the belt jumps above its control when the pointer goes onto it, and is gone a frame later (from the
 real files outside the game, not seen in it).
+
+## 9. The commits after 563305a68: the lists at rest and the rest of the day (fe024bd3f to 67ad9a8d3 and 2998b1540)
+**Take this part into 1.2 before its release test.** All fifteen findings of the first table came with fe024bd3f, 1.2's
+commit "the lists at rest". The stable line does not have them and is tested as it stands.
+
+The list commit was read whole by three readers with three different questions (the machine itself; what a player does;
+what makes a thing be drawn anew), each running the real files outside the game. **The idea holds**: in 36,000 random
+redraws with clicks, wheel, drags, keys and the controller the kept picture, the click zones and the claims were the same
+as a list drawn for real each time. What does not hold is what leaned on a real draw in every redraw. Every fix below is in
+one patch, `tried_fixes_lists.patch` (on 67ad9a8d3, 7 files, about 50 lines and one new sim), tried together: every sim
+passes, `lists_at_rest_sim.lua` fails 7 of 7 without it and 0 of 7 with it. Not yet seen in the game.
+
+| id | grade | what a player sees | where (InventoryRenderer.lua unless said) | fix, in the patch |
+|---|---|---|---|---|
+| press-1, shows-1 | B | **With Immersive Searching a picked container is no longer searched; with Loot Tracker a container looked into is no longer counted.** Told of a pick: 40 of 40 before, 2 to 7 of 40 now. Loot Tracker: 20 of 20 before, 0 now | ContainerGates.seen is called only in renderItemList (3709); it must hear of every redraw | `rested` tells it, for the one list and for each column |
+| rows-1 | B, by its effect an A | **The wheel one crate too far and back, then a quick press on a row: the press takes the other crate's thing.** Up to 0.46 s after coming back. With notches 60 ms apart wrong in 90 of 100 | U.whole (3443): the picture is crate 1's, the click zones are still crate 2's | the zones and the rows' places are kept with the list and come back with it |
+| shows-2 | B | Two bags side by side in the Character window: a repaired or renamed thing shows its old state 1 s on average, up to 2.4 s (22 rows) or 4.9 s (43 rows); 0.3 s before | U.begin (2042): the rows' turns are counted in real draws, and those are few now | the turns are multiplied by the time since the last draw, at most by 6 (4 is the gentler choice: at most 8 rows a draw) |
+| shows-4 | S2 | Two or more containers side by side in the World window never come to rest: 26 real draws a second in place of 4.5 | DrawTape.lua:368 and 585: a claim stands second in the redraw that writes it and last in those that play it | a side's claims are compared in a list of their own |
+| press-7 | C | After each move the thing stands in both lists for 0.1 s and the headings count wrong for up to 0.3 s | itemModel's two waits and its build (3149 to 3153) | `DrawTape.wake(60)` there |
+| press-8 | C | Same type lights 1 to 4 s late where many containers are in reach (0.1 to 0.2 before) | ContainerControls.lua:923, 1 ms of work a real draw | a list whose job is under way is drawn for real |
+| press-4 | C | Marks that other mods draw on rows fill in slower, a grid of 300 after 7 s in place of 2.6 | RowMarks.pump is called only in a real draw (3533) | `rested` calls it |
+| press-2 | C | Aiming with the right button held over a list: the lit row lags and its card blinks | U.over (4879) sees the old tape | the pointer needs a real draw while the sheet is live |
+| press-3 | C | Typing in the open Filter with the pointer off the list: narrowed 0.1 to 0.24 s late | InventoryFilter.lua:138; the game tells of no key while a text field has the keyboard | `wake()` at the end of `changed` |
+| press-6 | C | With Multi-Slot, the reason a drop was refused blinks in place of standing 2.5 s | GridLayout.lua:884 | `wake(KEEP_MS)` where it is set |
+| press-5 | C | A very quick click on a stack's arrow opens it up to 0.25 s late | a press and its release between two redraws is no press for DrawTape | `wake()` at the top of content.onMouseDown in both windows |
+| shows-3 | C | A bar that changed under the pointer jumps back for a moment when the pointer leaves the row | U.taped (2059) | the row's old tape is thrown away while the pointer is on it |
+| rows-2 | C | The rows Same type lit stay lit up to 0.3 s after the pointer left it | U.run (3423) | a tape written lit counts as old |
+| rows-3 | C | A row that throws once while the side is played back brings a second error and a wrong row | DrawTape.lua:853 | the end of the redraw puts everything back |
+| rows-4 | C | A crate on show again says for up to 0.3 s what its things were when it was last looked at | DT.sheet (DrawTape.lua:669) | rows not looked at for a second are dropped |
+
+Beside them, no fault: the `_ccMarks` test in U.whole and the locals dRB, aSec, aIcon and DT._still are not used any more;
+the comments at DrawTape.lua:15-18 and 28-33, RowMarks.lua:408-409 and GridLayout.lua:43 say what is no longer so.
+
+### Two small ones on both lines, `tried_fixes_both.patch`
+- **maps3-1 (C, there before)** A click on the close box or the pages of the map's key, or on an add-on's list that lies over
+  the map, goes to the map under it. Where: MapsTab.lua:1050, `ZeD_WorldMap:onMouseDown` asks the style menu and an add-on's
+  tool, never `Ext.onClick`; the map is the panel on top, so the tab's own onMouseDown never hears of the press. Fix: ask it
+  right after the style menu.
+- **car-1 (C, new with 46c115758 and 03136ff91)** On a slow PC a picture of a car's figure can stay away: a redraw loads
+  for 4 ms from the figure's start (MechanicsTab.lua:1375, 1672), so where the figure itself takes longer than that before it
+  comes to a late part, that part never loads. Fix: each redraw loads one at least.
+
+### Read and right
+46c115758, 0dc0c84d6, 3160633a6, 0ea8d2ec6, 03136ff91, and the two of the evening, 67ad9a8d3 and 2998b1540 (every hunk; the
+stable line has the same mends but for the four that are 1.2's own). `ZeD.InventoryPicked.widen` and `CC.barPress` are right
+as they go further than asked. New Game's reload can't go round in a circle: the game takes missing mods out of the
+player's list itself as it loads it.
+
+### Still open from the parts above, and not named in build_answer.md
+- **pad-1 (B, both lines)**: Up in a scrolled Skills or Equipment tab goes to the pinned heading. rt_windows fails on it on
+  purpose. It is the only B of the whole hunt still open.
+- hud1-2 and menus-2 (C, both lines), among the 19 small ones.
+
+### A process fault: the 1.2 line is on one disk
+bridges-12 and the tags v1.2-unstable, v1.2.1, v1.2.2 and v1.2.3-unstable are on this PC only. What players of the
+Unstable copy run today can't be built again if the disk goes. Push the branch and its tags to GitHub, or, if 1.2 is not to
+be seen there yet, keep `git bundle create <second disk>\zed_1_2.bundle bridges-12 --tags` and make it anew with each send.
+The choice is Hermit's; QA asks for it in its report.
