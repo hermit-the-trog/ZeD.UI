@@ -45,5 +45,7 @@ for dp, _, fs in os.walk(ROOT):
 for x in fails:
     print("FAIL " + x)
 print("locals_guard: %d locals, %d failed" % (checked, len(fails)))
-print("RESULT: " + ("FAIL" if fails else "PASS"))
-sys.exit(1 if fails else 0)
+if checked == 0:
+    print("FAIL nothing was read: is this the right folder?")
+print("RESULT: " + ("FAIL" if fails or checked == 0 else "PASS"))
+sys.exit(1 if fails or checked == 0 else 0)

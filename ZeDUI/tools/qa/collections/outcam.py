@@ -27,6 +27,7 @@ import time
 from ctypes import POINTER, Structure, byref, c_int, c_long, c_longlong, c_ubyte, c_uint, c_ulong, c_ushort, c_void_p
 
 HOLD_MS = 45
+GAME = "Project Zomboid"        # (the title of the game's window)
 CAMERA_LUA = """-- put here by whole_run.py (outcam.py says what for)
 pcall(function()
     if ZEDQA_OUTCAM_REAL then return end
@@ -154,13 +155,23 @@ def save(shot, path, level=1):
     os.replace(tmp, path)
 
 
+def front():
+    """The title of the window in front ("" with none)."""
+    u = ctypes.windll.user32
+    u.GetForegroundWindow.restype = c_void_p
+    h = c_void_p(u.GetForegroundWindow())
+    t = ctypes.create_unicode_buffer(256)
+    u.GetWindowTextW(h, t, 256)
+    return t.value
+
+
 class Camera(threading.Thread):
     """Reads the game's console as it is written and takes the pictures asked for."""
 
     def __init__(self, console, folder, say=print):
         super().__init__(daemon=True)
         self.console, self.folder, self.say = console, folder, say
-        self.done, self.taken, self.late, self.jobs = False, 0, [], queue.Queue()
+        self.done, self.taken, self.late, self.jobs, self.behind = False, 0, [], queue.Queue(), 0
         self.writers = [threading.Thread(target=self.write, daemon=True) for _ in range(3)]
 
     def write(self):
@@ -203,6 +214,11 @@ class Camera(threading.Thread):
                     continue
                 w = line[i + 13:].decode("utf-8", "replace").split()
                 name, asked = w[0], float(w[1]) if len(w) > 1 else 0
+                # (what is on the screen is taken: with the game not in front that is the desktop or another program)
+                if front() != GAME:
+                    self.behind += 1
+                    self.say("outcam: %s NOT TAKEN: the game is not the window in front" % name)
+                    continue
                 try:
                     scr = scr or Screen()
                     t0 = time.time() * 1000 % 1e7         # (the game's clock in its line, cut the same way)
@@ -226,6 +242,8 @@ class Camera(threading.Thread):
             s = sorted(b for _, b in self.late)
             self.say("outcam: %d pictures; in hand %.0f ms after they were asked for (the middle one), %.0f at most, %d later than the hold of %d ms"
                      % (self.taken, s[len(s) // 2], s[-1], sum(1 for x in s if x > HOLD_MS), HOLD_MS))
+        if self.behind:
+            self.say("outcam: %d pictures NOT TAKEN, the game was not the window in front" % self.behind)
 
 
 def alive(pid):
