@@ -2997,13 +2997,13 @@ function MM.leaveGuard(go, view)
     return true
 end
 
---- Escape (or a controller's Start) with Options up on the pause screen: true when Options has changes not applied. Back's
+--- Escape (or a controller's Start) with Options or Sandbox options up on the pause screen: true when it has changes not applied. Back's
 --- question comes up and go, back to the game, waits for its answer. The game puts them back without a word. With a
 --- question up already, the key keeps editing, as Escape does at the main menu. (Docs found it, Dec 22 2026)
 function MM.pauseHolds(go)
     local m = ms()
     if not (m and m.inGame and m:isVisible()) or m.respawn then return false end
-    local w = MM.pauseView == "options" and MM.pauseOpts or nil
+    local w = MM.pauseView == "options" and MM.pauseOpts or MM.pauseView == "sandbox" and MM.pauseSandbox or nil
     if not (w and w.askLeave) or w.confirm == "key" then return false end   -- (a key being set takes Escape itself)
     if w._palette or (w.confirm and w.confirm ~= "text") then return w:keyEscape() end
     local ok, asked = pcall(w.askLeave, w, go)
