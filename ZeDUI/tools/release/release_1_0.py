@@ -27,6 +27,7 @@ REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))           # the ZeD
 ZOMBOID = os.path.join(os.path.expanduser("~"), "Zomboid")                # (not from REPO: a worktree sits elsewhere)
 WS = os.path.join(ZOMBOID, "Workshop")
 WSD = os.path.join(REPO, "ZeDUI", "workshop")
+COVERS = os.path.join(WSD, "thumbnail", "double_window")                 # (Hermit's pick, Dec 22 2026)
 STEAM_MAX = 8000                                                         # Steam's limit for a text, in BYTES (Dec 4 2026)
 LIMIT = STEAM_MAX - 60                                                   # ... less the foot lines the game's own upload adds
 LINK = "https://steamcommunity.com/sharedfiles/filedetails/?id="
@@ -41,9 +42,9 @@ def addon(item_id, *folder):
 # When 1.2 is the stable line, the branches change here and nowhere else.
 ITEM = {
     "stable": dict(id="3848838351", folder="ZeD-GUI", branch="main", page=os.path.join(WSD, "description_1.0_v4.bbcode"),
-                   gif=os.path.join(WSD, "thumbnail", "year_1993_dark_animated.gif")),
+                   gif=os.path.join(COVERS, "double_window_light_animated.gif")),
     "unstable": dict(id="3824968485", folder="ZeD-GUI-Unstable", branch="bridges-12", page=os.path.join(WSD, "unstable_1.0.bbcode"),
-                     gif=os.path.join(WSD, "thumbnail", "year_1993_dark_unstable_animated.gif"), title="ZeD-GUI [UNSTABLE] [v%s]"),
+                     gif=os.path.join(COVERS, "double_window_light_unstable_animated.gif"), title="ZeD-GUI [UNSTABLE] [v%s]"),
     "loadouts": addon("3848812318", "mods", "ZeD-Loadouts"),
     "multislot": addon("3841153250", "ZeD-MultiSlot"),
     "quickloot": addon("3852772195", "mods", "ZeD-QuickLoot"),
