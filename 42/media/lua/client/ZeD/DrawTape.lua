@@ -86,7 +86,6 @@ local _made = 0       -- (spreads the tapes' ends)
 local K_RECT, K_TEXT, K_TEXTZ, K_ASPECT, K_SUB, K_PLAIN = 1, 2, 3, 4, 5, 6
 local K_COLOR, K_TEX, K_UNI, K_RIGHT, K_CENTRE = 7, 8, 9, 10, 11
 local K_CLIP, K_UNCLIP, K_CLAIM = 12, 13, 14      -- (a whole list's tape only: its clips and its surfaces' claims)
-local K_CLAIMED = 15                              -- (a panel at rest: a claim as it came out, in its window's own coordinates)
 local K_TAPE, K_LIST = 16, 17                     -- (a whole list: a row's own tape; a panel at rest: a whole list. Both by reference)
 
 local _row, _diff = nil, false                    -- (the row's tape being written over, and whether it came out otherwise than last time)
@@ -272,6 +271,7 @@ DT._out = OUT
 DT.STILL_MAX = 700                                -- (the most calls a panel at rest may make)
 local _sp, _sreal, _sops, _sn = nil, nil, nil, 0  -- the panel being compared, its own Java object, its calls, how many so far
 local _sdiff, _sbad, _sclaims = false, nil, false
+local _sc = nil                                    -- (... its claims, apart from its calls: a part played back makes its own after its calls)
 local function note(k, t, s, x, y, w, h, r, g, b, a, sx, sy, sw, sh)
     local n = _sn + 1
     _sn = n
@@ -365,7 +365,14 @@ DT._still = STILL
 -- a surface's claim made while a part is written down (ZeD_Surface.lua): the claim has to be made again each frame.
 -- A whole list keeps it among its calls, in its place: the clip in force cuts a claim as it cuts what is drawn.
 local function onClaimed(panel, x0, y0, x1, y1)
-    if panel == _sp and not _ref and not _wp then _sclaims = true; note(K_CLAIMED, nil, nil, x0, y0, x1, y1) end
+    if panel ~= _sp or _ref or _wp then return end
+    _sclaims = true
+    local c, b = _sc, _sc.k * 4      -- (as it came out, in its window's own coordinates)
+    if c[b + 1] ~= x0 or c[b + 2] ~= y0 or c[b + 3] ~= x1 or c[b + 4] ~= y1 then
+        _sdiff = true
+        c[b + 1], c[b + 2], c[b + 3], c[b + 4] = x0, y0, x1, y1
+    end
+    c.k = c.k + 1
 end
 local function onClaim(panel, x, y, w, h)
     if panel == _wp and not _ref then wkeep({ k = K_CLAIM, x = x, y = y, w = w, h = h }) end
@@ -577,7 +584,6 @@ function DT.play(panel, tp, y0, from, to, x0)
         elseif k == K_CENTRE then jo:DrawTextCentre(o.t, o.s, x0 + o.x, y0 + o.y, o.r, o.g, o.b, o.a)
         elseif k == K_CLIP then panel:setStencilRect(o.x, y0 + o.y, o.w, o.h)
         elseif k == K_UNCLIP then panel:clearStencilRect()
-        elseif k == K_CLAIMED then ZeD.Surface.claimAt(panel._dtWin, o.x, o.y, o.w, o.h)
         elseif k == K_CLAIM then ZeD.Surface.claim(panel, o.x, y0 + o.y, o.w, o.h)
         elseif k == K_LIST then DT.list(panel, o.t)
         else jo:DrawTexture(o.t, x0 + o.x, y0 + o.y, o.a) end
@@ -668,6 +674,7 @@ function DT.sheet(owner, key, m, t, a, b, c, d, e, f, g, h, i, j, k, l, n)
     end
     s.now = getTimestampMs()
     if s.now < (s.was or 0) then s.tapes, s.rows, s.rowsWas, s.rowsN, s.due = {}, {}, nil, 0, 0 end   -- (the clock went back)
+    if s.now - (s.was or s.now) > 1000 then s.rows, s.rowsWas, s.rowsN = {}, nil, 0 end   -- (on show again: not what its things were then)
     s.was = s.now
     return s
 end
@@ -752,7 +759,7 @@ function DT.still(panel, id, draw, most, over, a, b, c, d, e, f, g, h2)
     local r = all[id]
     if not r then
         _made = _made + 1
-        r = { ops = {}, n = 0, till = 0, rest = 0, step = 0, miss = 0, seen = 0, made = (_made * 13) % 40 }
+        r = { ops = {}, n = 0, sc = { k = 0, n = 0 }, till = 0, rest = 0, step = 0, miss = 0, seen = 0, made = (_made * 13) % 40 }
         all[id] = r
     end
     local win = panel._dtWin or (ZeD.Surface.windowOf and ZeD.Surface.windowOf(panel))
@@ -784,7 +791,10 @@ function DT.still(panel, id, draw, most, over, a, b, c, d, e, f, g, h2)
        and now >= r.seen and now - r.seen < 300 then
         r.seen = now
         if now < r.till or (r.till > 0 and _looks + (panel._stillW or 1) > DT.LOOKS and now < r.till + DT.LATE_MS) then
-            return DT.play(panel, r, 0)
+            DT.play(panel, r, 0)
+            local c = r.sc
+            for i = 0, c.n - 1 do ZeD.Surface.claimAt(win, c[i * 4 + 1], c[i * 4 + 2], c[i * 4 + 3], c[i * 4 + 4]) end
+            return
         end
     else
         r.t, r.w, r.h, r.see, r.acc, r.gen, r.x, r.y, r.seen = T, w, h, see, acc, _gen, px, py, now
@@ -796,11 +806,13 @@ function DT.still(panel, id, draw, most, over, a, b, c, d, e, f, g, h2)
     -- for real, each call compared with the last real draw's
     _looks = _looks + (panel._stillW or 1)
     _sp, _sreal, _sops, _sn, _sdiff, _sbad, _sclaims = panel, jo, r.ops, 0, false, nil, false
+    _sc = r.sc
+    _sc.k = 0
     panel.javaObject = STILL
     hearClaims()
     draw(panel)
-    local same = not _sdiff and _sbad == nil and _sn == r.n and _sp == panel and panel.javaObject == STILL
-    r.n = _sn
+    local same = not _sdiff and _sbad == nil and _sn == r.n and _sc.k == _sc.n and _sp == panel and panel.javaObject == STILL
+    r.n, _sc.n = _sn, _sc.k
     local bad = _sbad
     if _sclaims and not r.placed then r.placed, same = true, false end   -- (its place was not looked at yet)
     stillDrop()
@@ -857,6 +869,6 @@ end
 DT._fns = DT._fns or {}
 DT._fns.world = function(b) _world[b] = true end
 DT._fns.frame = stillFrame
-DT._fns.done = function() _up = false; stillDrop() end
+DT._fns.done = function() _up = false; stillDrop(); DT.wholeCancel(); DT.cancel() end   -- (a row that failed while its side was played back, too)
 
 return DT

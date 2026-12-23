@@ -887,6 +887,7 @@ function GL.takeDrop(content, items, srcInv)
     local L = O.L
     if not O.ok then
         O.keepUntil, O.keepPanel, O.keepReason = getTimestampMs() + KEEP_MS, O.panel, O.reason
+        if ZeD.DrawTape then ZeD.DrawTape.wake(KEEP_MS) end      -- (only a real draw says it)
         return true
     end
     if _prov.drop then

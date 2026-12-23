@@ -6409,6 +6409,7 @@ function ZeD_WorldWindow.toggle(playerNum)
     end
 
     content.onMouseDown = function(self, x, y)
+        if ZeD.DrawTape then ZeD.DrawTape.wake() end      -- (a press and its release between two redraws)
         self._padMarks = nil   -- (a mouse press: the mouse's card rule again)
         -- the container buttons' row
         do

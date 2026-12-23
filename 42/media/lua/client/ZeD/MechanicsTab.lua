@@ -1368,11 +1368,12 @@ local overlayInfo, partImgs, tex
 -- window (MT.warm), and what a first draw still misses joins it over the next redraws, TEX_MS of each.
 local TEX = {}
 local TEX_MS = 4
-local texStop = nil   -- (while the figure draws: when this redraw stops loading)
+local texStop, texOne = nil, false   -- (while the figure draws: when this redraw stops loading; one at least comes in each)
 tex = function(name)
     local t = TEX[name]
     if t == nil then
-        if texStop and now() >= texStop then return nil end
+        if texStop and texOne and now() >= texStop then return nil end
+        texOne = true
         -- zm_: vanilla packs share the base names. Nearest filtering (3, as ZeD_PixelParts' textures): the
         -- figures are pixel art and blur when filtered linearly
         local path = "media/textures/ZeD/mech/zm_" .. name .. ".png"
@@ -1669,7 +1670,7 @@ local function drawFigureNow(panel, s, fx, fy, fw, fh, v, parts, hlId, unknown, 
     return boxH   -- the height the figure took (Car parts to the sides, Nov 22 2026)
 end
 local function drawFigure(...)
-    texStop = now() + TEX_MS
+    texStop, texOne = now() + TEX_MS, false
     local h = drawFigureNow(...)
     texStop = nil
     return h
