@@ -393,12 +393,15 @@ end
 
 local function rowKey(r)
     if r.kind == "key" then
-        -- (Dec 22 2026: two mods can give a key the same name, so a mod's key goes by its own entry)
+        -- (Dec 22 2026: two mods can give a key the same name, so a mod's key goes by its own entry: the table itself.
+        -- The game's tostring writes a table's contents out, so its words changed with the key and the change was not
+        -- seen: Back put the key back without a question. QA)
         local e = r.entry
-        return "key:" .. tostring(e.isModBind and e or (e.txt and e.txt:getName()))
+        if e.isModBind then return e end
+        return "key:" .. tostring(e.txt and e.txt:getName())
     end
     if r.opt then return "opt:" .. tostring(r.opt.name) end
-    if r.control then return "ctl:" .. tostring(r.control.ID or r.control) end
+    if r.control then return r.control.ID and ("ctl:" .. tostring(r.control.ID)) or r.control end
     return nil
 end
 

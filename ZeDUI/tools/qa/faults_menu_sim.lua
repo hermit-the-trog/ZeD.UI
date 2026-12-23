@@ -472,6 +472,19 @@ do
         local rowKey = keyOfRow(root)
         return rowKey({ kind = "key", entry = { isModBind = true, txt = named() } }) ~= rowKey({ kind = "key", entry = { isModBind = true, txt = named() } })
     end)
+    -- (the game's tostring writes a table's contents out: a row named by it had another name once its key was changed,
+    -- and the change was not seen. Punch 340, QA, Dec 22 2026)
+    check("340 a mod's key keeps its row when the key changes", (function()
+        local e = { isModBind = true, keyCode = 44, txt = named() }
+        local env = { tostring = function(v)
+            if type(v) ~= "table" then return tostring(v) end
+            return "table 0x1{ keyCode=" .. tostring(v.keyCode) .. " }"
+        end }
+        local rowKey = run(env, F, cut(ROOT, F, "local function rowKey("), "return rowKey")
+        local r = { kind = "key", entry = e }
+        local was = rowKey(r); e.keyCode = 45
+        return rowKey(r) == was
+    end)())
     same("c34-B5 a game key goes by its name", function(root) return keyOfRow(root)({ kind = "key", entry = { txt = named() } }) == "key:Open" end)
 end
 
