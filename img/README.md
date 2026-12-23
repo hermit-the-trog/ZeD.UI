@@ -10,8 +10,8 @@ Dec 7 2026, Quick Loot joins the row (Hermit: "Add a thumbnail and link to it to
 four covers now, 152 x 152, loadouts.png, multislot.png and quickloot.png each with 12 clear pixels on the right, dishes.gif
 last (644 of the 647 pixels Steam leaves: the description has 8 px of padding on its right). All four made again from their 512 px originals (the Workshop folders' preview.png, Quick
 Loot's workshop/preview.png, Dishes' current workshop/thumbnail_animated.gif), not from the 200 px copies.
-zedgui.png: ZeD-GUI's cover (the still, 512 px preview.png) at 200 x 200, for the link on other mods' pages (Hermit, Dec 4 2026: cross-advertise on Dishes).
-zedgui.gif: the same cover moving (the live animated cover, year_1993_dark_animated.gif, at 200 x 200, one palette, its own timing); the Dishes page uses it (Hermit, Dec 4 2026: "use the animated version").
+zedgui.png: ZeD-GUI's cover (the still, ZeDUI/workshop/thumbnail/double_window/double_window_light_200.png) at 200 x 200, for the link on other mods' pages (Hermit, Dec 4 2026: cross-advertise on Dishes).
+zedgui.gif: the same cover moving (double_window_light_200.gif, made with the cover by double_window.py); the Dishes page uses it (Hermit, Dec 4 2026: "use the animated version").
 dishes.gif: Dishes' animated cover (its workshop/thumbnail_animated.gif) at 200 x 200; the ZeD-GUI page's Add-ons row uses it (Hermit, Dec 4 2026).
 Dec 10 2026, Casualties Undead joins the row (Hermit: "All of them", from the Workshop page review): five covers now, 118 x 118,
 loadouts.png, multislot.png, quickloot.png and casualties.png each with 12 clear pixels on the right, dishes.gif last
