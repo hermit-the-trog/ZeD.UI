@@ -137,7 +137,7 @@ do
         ["Turn AC/Heater on"] = "ACTION", ["Turn AC/Heater off"] = "ACTION", ["Create Omelette"] = "ACTION", ["Remove Padlock"] = "ACTION",
         ["Eat"] = "USE", ["Eat half"] = "USE", ["Drink"] = "USE", ["Open and Drink"] = "USE", ["Read"] = "USE", ["Reread"] = "USE",
         ["Light"] = "USE", ["Turn on Light"] = "USE", ["Open door"] = "ACTION", ["Disassemble"] = "CRAFT", ["Unequip"] = "EQUIP",
-        ["Mark"] = "INFO", ["Unmark"] = "INFO", ["Part Info"] = "INFO", ["Equip Primary"] = "EQUIP", ["Grab one"] = "TRANSFER", ["Take all"] = "TRANSFER", ["Treat and Eat"] = "USE", ["(Eat)"] = "USE",
+        ["Mark"] = "INFO", ["Unmark"] = "INFO", ["Demarkeer Ongewenst"] = "INFO", ["Afmarkeren"] = "INFO", ["Part Info"] = "INFO", ["Equip Primary"] = "EQUIP", ["Grab one"] = "TRANSFER", ["Take all"] = "TRANSFER", ["Treat and Eat"] = "USE", ["(Eat)"] = "USE",
     }
     for name, g in pairs(want) do
         local got = R and R.categorize(name)

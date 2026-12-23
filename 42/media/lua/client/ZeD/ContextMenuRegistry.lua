@@ -99,6 +99,8 @@ Registry.CATEGORY_KEYWORDS = {
     { "Info",        "INFO" },
     { "Mark",        "INFO" },
     { "Unmark",      "INFO" },
+    { "Demark",      "INFO" },   -- (Dutch and Danish: the game's Unset Unwanted stays beside Set Unwanted)
+    { "Afmark",      "INFO" },
     { "Share",       "INFO" },
 
     -- ADMIN
