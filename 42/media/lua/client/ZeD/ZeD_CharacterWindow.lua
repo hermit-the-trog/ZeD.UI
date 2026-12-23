@@ -5304,7 +5304,8 @@ function ZeD_CharacterWindow.toggle(playerNum)
         -- (which tabs show: asked in every redraw, as Cooking's answer is worked out a step at a time. QA's still-2)
         local shown = 0
         for _, t in ipairs(ZeD_CharacterWindow.TABS) do shown = shown * 2 + (ZeD_CharacterWindow.isTabVisible(t, win) and 1 or 0) end
-        DT.still(self, "tabs", self._drawNow, nil, nil, true, win._activeTab, win._drawerMode, win._drawerOpen, win._drawerItem, win._tabScrollOffset, shown)
+        DT.still(self, "tabs", self._drawNow, nil, nil, true, win._activeTab, win._drawerMode, win._drawerOpen, win._drawerItem, win._tabScrollOffset, shown,
+            win._tabWant)   -- (a tab asked for out of the strip's sight: it scrolls there at once. QA's tab-1)
     end
 
     strip.onMouseDown = function(self, x, y)

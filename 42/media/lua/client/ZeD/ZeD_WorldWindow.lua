@@ -5338,7 +5338,8 @@ function ZeD_WorldWindow.toggle(playerNum)
     actionTabStrip._onPrerender = function(self)
         local DT = ZeD.DrawTape
         if not (DT and DT.still) then return drawWorldTabStrip(self, win) end
-        DT.still(self, "tabs", self._drawNow, nil, nil, true, win._activeTab, win._drawerMode, win._drawerOpen, win._drawerItem, win._actionTabScrollOffset)
+        DT.still(self, "tabs", self._drawNow, nil, nil, true, win._activeTab, win._drawerMode, win._drawerOpen, win._drawerItem, win._actionTabScrollOffset,
+            win._tabWant)   -- (a tab asked for out of the strip's sight: it scrolls there at once. QA's tab-1)
     end
 
     actionTabStrip.onMouseDown = function(self, x, y)
