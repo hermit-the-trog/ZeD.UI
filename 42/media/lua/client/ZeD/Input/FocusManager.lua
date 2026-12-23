@@ -1876,6 +1876,26 @@ function Focus.tagScroll(els, v)
     return els
 end
 
+--- A tab's draw says where its scrolled view stands (one table a tab, win[field], kept): sc its scroll state (0 to 1),
+--- total the height of all of it. Its stops take win[field] as their scrollView through Focus.viewOf, so the D-pad reads
+--- the list on to its end before it leaves for a heading pinned over it. (Dec 22 2026, pad-1)
+function Focus.stampView(win, field, sc, y, h, off, total)
+    local v = win[field]
+    if not v then
+        v = { key = field }
+        v.set = function(n) v.sc:setScrollPos(n / v.span) end
+        win[field] = v
+    end
+    v.sc, v.y, v.h, v.off, v.span = sc, y, h, off, math.max(0, total - h)
+end
+
+--- win[field] while it scrolls, else nil (Focus.tagScroll takes either).
+function Focus.viewOf(win, field)
+    local v = win and win[field]
+    if v and v.span > 0.5 then return v end
+    return nil
+end
+
 -- the step of a view: its own, else 60 (scaled), never more than half the view
 local function _scrollStep(v)
     if type(v.step) == "number" and v.step > 0 then return v.step end

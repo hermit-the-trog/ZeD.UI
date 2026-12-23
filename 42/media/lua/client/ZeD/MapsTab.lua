@@ -1046,6 +1046,8 @@ function ZeD_WorldMap:onMouseDown(x, y)
     if self._parentWin and _styleMenuClick(self._parentWin, x + self:getX(), y + self:getY()) then
         return true
     end
+    -- the key and an add-on's list lie over the map: a press on them is theirs
+    if self._parentWin and Ext.onClick(self._parentWin, x + self:getX(), y + self:getY()) then return true end
     -- an extension's tool takes the press (drawing: MapsTabExt.lua)
     if self._parentWin and Ext.mouseDown(self, self._parentWin, x, y) then
         self.dragging, self.dragMoved = true, true
