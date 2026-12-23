@@ -405,7 +405,7 @@ do
     local acts, left = {}, 0
     local ST = {
         selectFocusable = function() return nil end,
-        dropdownFocusables = function() return {} end,
+        dropdownFocusables = function() return {} end, dropdownDrawn = function() return false end,
         addLeaveCancel = function(out)
             for _, el in ipairs(out) do
                 if not el.onCancel then el.onCancel = function() left = left + 1 end; el.promptB = "UI_ZeD_Station_Leave" end

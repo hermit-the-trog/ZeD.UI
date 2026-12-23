@@ -379,7 +379,7 @@ end
 --- The controller's elements for this frame: the station select, then every
 --- enabled zone, each activating as a click would.
 function SG.buildFocusables(win, state, st)
-    if state.stDropdownOpen then return ST.dropdownFocusables(state, win._playerObj, "craft") end
+    if ST.dropdownDrawn(state) then return ST.dropdownFocusables(state, win._playerObj, "craft") end
     local out = {}
     local sel = ST.selectFocusable(state)
     if sel then out[#out + 1] = sel end
