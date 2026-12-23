@@ -11,6 +11,12 @@ writes the PNG on a thread of its own. The test scripts need no change:
   this side         Camera(console, folder).start() reads those lines from the game's console and writes <folder>/<name>.png
 
   py -3 outcam.py <picture.png>            one picture of the screen now, with its times (a try)
+
+For another runner (zedqa_run.ps1, Dec 22 2026):
+  py -3 outcam.py --lua                    the game's side on one line, to put before a script's own first line; safe to put
+                                           before every script of a run (it takes the place once)
+  py -3 outcam.py --serve <console.txt> <Screenshots folder> --until <process id>
+                                           this side, until that process (the runner) is gone
 """
 import ctypes
 import os
@@ -23,6 +29,7 @@ from ctypes import POINTER, Structure, byref, c_int, c_long, c_longlong, c_ubyte
 HOLD_MS = 45
 CAMERA_LUA = """-- put here by whole_run.py (outcam.py says what for)
 pcall(function()
+    if ZEDQA_OUTCAM_REAL then return end
     local idx = __classmetatables[Core.class].__index
     local real = idx.TakeFullScreenshot
     ZEDQA_OUTCAM_REAL = real
@@ -221,7 +228,29 @@ class Camera(threading.Thread):
                      % (self.taken, s[len(s) // 2], s[-1], sum(1 for x in s if x > HOLD_MS), HOLD_MS))
 
 
+def alive(pid):
+    k = ctypes.windll.kernel32
+    h = k.OpenProcess(0x00100000, False, pid)          # (SYNCHRONIZE: enough to ask whether it has ended)
+    if not h:
+        return False
+    gone = k.WaitForSingleObject(h, 0) == 0
+    k.CloseHandle(h)
+    return not gone
+
+
 if __name__ == "__main__":
+    if "--lua" in sys.argv:
+        print(" ".join(x.strip() for x in CAMERA_LUA.split("\n") if x.strip() and not x.startswith("--")) + " ", end="")
+        sys.exit(0)
+    if "--serve" in sys.argv:
+        i = sys.argv.index("--serve")
+        pid = int(sys.argv[sys.argv.index("--until") + 1])
+        cam = Camera(sys.argv[i + 1], sys.argv[i + 2], lambda x: print(x, flush=True))
+        cam.start()
+        while alive(pid):
+            time.sleep(0.5)
+        cam.stop()
+        sys.exit(0)
     t = [time.time()]
     s = Screen()
     t.append(time.time())
