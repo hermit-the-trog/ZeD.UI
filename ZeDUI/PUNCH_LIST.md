@@ -5456,3 +5456,6 @@ items marked "confirmed" in the code. "Check in game" means the code reads that 
 
 336. **BUILT Dec 22, sims pass; not seen in the game yet.** **With a controller, Up in the Skills and Equipment tabs reads the list to its top (pad-1).** A group's name stands over the top row in view, so the heading pinned over the list was nearer than the row before it, and the hand jumped there every few rows. The rows are in a scrolled view now, as Furniture's and the Server tab's: the list scrolls a step first, and the heading is reached at its top. Also: a click on the map's key or on an add-on's list over the map no longer goes to the map under it (maps3-1); on a slow PC no picture of a car's figure stays away (car-1).
     - For the 1.1.x after 1.1.8: the stable line is in its release test.
+
+337. **BUILT Dec 22; not seen in the game yet. For the builds after 1.1.8 and 1.2.4.** **The new cover, Double Window, on the game's Mods screen (Hermit, Dec 22 2026, asked by Docs: yes, in the builds after these two).** 42/poster.png and the poster of ZeD-GUI: Picks are the light cover drawn at 256 px, the same picture for both mods. No code.
+    - To see it: the game's own Mods screen and ZeD's, both mods picked in turn, at 4K and at 1280 x 800: the picture is whole, square and sharp.
