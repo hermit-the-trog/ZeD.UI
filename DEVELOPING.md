@@ -53,9 +53,12 @@ Nothing is installed by a package manager; these are the things the tools call.
 | JDK 19 or newer (`javap`) | reading the game's engine API from `projectzomboid.jar` | optional, for engine questions: `javap -cp projectzomboid.jar zombie.ui.UIManager` |
 | A 3840 x 2160 screen | the release test runs fullscreen at 4K, UI scale 1.75x, then in a true 1280 x 800 window (the Steam Deck's size) | other sizes are windowed runs (`-Mode windowed -Width -Height`) |
 
-The game must be launched with `-debug` for any test: the bridge is inert
-without it. Put `-debug` in the Steam launch options, or start
-`ProjectZomboid64.exe -debug` from the game folder as the runners do.
+The game must be launched with `-debug` for every test but a speed test: the
+bridge is inert without it. Put `-debug` in the Steam launch options, or start
+`ProjectZomboid64.exe -debug` from the game folder as the runners do. Times
+taken with `-debug` are not a player's. For speed use `whole_run.py --nodebug`
+(in `ZeDUI/tools/qa/collections/` on `bridges-12`), which arms its own copy of
+the bridge.
 
 ## How a change is checked
 

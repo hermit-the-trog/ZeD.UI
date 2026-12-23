@@ -1,8 +1,8 @@
 # ZeD-GUI: STATE
 
 One page. What is true right now. Rewritten at every closeout, never appended to. Last rewritten Nov 30 2026 and brought
-up to date Dec 22 2026 by the docs session, from the repo (git log, tags, `42/mod.info`, the Workshop texts, the QA reports) and the project memory.
-Lines marked [check] could not be confirmed from those sources.
+up to date Dec 23 2026 by the docs session, from the repo (git log, tags, `42/mod.info`, the Workshop texts, the QA
+reports) and the project memory. Lines marked [check] could not be confirmed from those sources.
 
 History lives in the change notes (`ZeDUI/workshop/tester_changenote_<version>.txt`), `ZeDUI/PUNCH_LIST.md`,
 `ZeDUI/tools/qa/FEATURE_MAP.md`, the audits in `ZeDUI/qa/audits/`, `docs/handoffs/` and `docs/archive/PROJECT_STATE.md`
@@ -16,8 +16,8 @@ version into the copy that goes to Steam, and the corkboard's heading reads it f
 is updated before every upload (Hermit; step 1 of "How a build goes to the Workshop" in DEVELOPING.md). Stable's note
 has BUG FIXES on top; 1.2's reads BUILT FOR THE BIGGEST MOD LISTS.
 **Hermit said on Dec 9 that he was stepping away; on Dec 10 he was back directing 1.1 and set 1.2's plan.**
-**Live on the Workshop** (Steam's public record of every item read Dec 22 2026, after 1.1.8 and 1.2.4 went up:
-all public and right):
+**Live on the Workshop** (Steam's public record of every item read Dec 22 2026, after 1.1.8 and 1.2.4 went up: all
+public and right; those two again on Dec 23 at 06:34, unchanged):
 - ZeD-GUI - UI Overhaul (Hermit's title; set Dec 17 by Build on his word, a9a0c00f2): the stable item, 3848838351,
   public, 1.1.8 (sent Dec 22 21:27; checked on Steam after: public, the page reads Version 1.1.8), 216 subscribers on
   Dec 22. https://steamcommunity.com/sharedfiles/filedetails/?id=3848838351. README links here. Hermit retitled it on
@@ -89,11 +89,11 @@ already use mod_storage and nothing is refused. They were moved with punch 314, 
   Casualties Undead's add-on, Casualties Undead and Dishes) and Tested with ZeD-GUI (3850914061, 820 mods that load with no errors in the Nov 28
   top-1,000 sweep). Their lists are in `ZeDUI/workshop/collection/` (untracked) and their covers in
   `ZeDUI/workshop/thumbnail/collections/`.
-**Last code change on main:** Dec 22 2026 at 22:28, punch 340 (91f16dcf2). What had waited on the branch `after-1.1.8`
-came in at 22:20 (0c8ed221e), so main has punches 335 to 340 for the 1.1.x after 1.1.8, not sent. 1.2's code is on the
-branch `bridges-12` (worktree `Zomboid/wt/v12`), not on main yet; it has 337 to 340 for the 1.2.x after 1.2.4 (180719c75
-and babbf56d3), not sent. The branch and its tags are on GitHub since Dec 22, 19:30 (Hermit: "Yes, you can put both on
-GitHub.").
+**Last code change on main:** Dec 23 2026 at 02:52, punch 342 (3254e0847). What had waited on the branch `after-1.1.8`
+came in on Dec 22 at 22:20 (0c8ed221e), so main has punches 335 to 342 for the 1.1.x after 1.1.8, not sent. 1.2's code
+is on the branch `bridges-12` (worktree `Zomboid/wt/v12`), not on main yet; it has 337 to 342 for the 1.2.x after 1.2.4
+(180719c75, babbf56d3, 8084331f0 and f484722d1), not sent. The branch and its tags are on GitHub since Dec 22, 19:30
+(Hermit: "Yes, you can put both on GitHub.").
 
 ## Stable 1.1.8 and Unstable 1.2.4, Dec 22
 
@@ -106,31 +106,42 @@ Stable 1.1.8 went up at 21:27. Tag `v1.1.8` on e5f051951, its code b25d97a14's; 
 `ZeDUI/workshop/changenote_1.1.8.txt`. QA's release test (`ZeDUI/qa/CHECK_release_1_1_8_20261222.md`): 15 of 16 at 4K
 and at 1280x800, and the one, rt_windows, fails on a single thing that is not new, the controller's Up in Skills and
 Equipment (mended in 1.2.4 and, since 22:20, on main); two players on a server, a second start and the main menu are
-right too, but for small faults that were there before.
+right too, but for small faults that were there before. After the send QA pressed the gravest faults once more on the
+code as sent: 21 of 21, and the settings of a mod that is off are kept, 5 of 5.
 
 Unstable 1.2.4 went up at 22:19. Tag `v1.2.4-unstable` on 47ace4afa, its code 51fed92e4's; change note
 `changenote_unstable_1.2.4.txt` on `bridges-12`. QA's release test (`ZeDUI/qa/CHECK_release_1_2_4_20261222.md`): 16 of
-16 at 4K and at 1280x800; in Russian 14 of 16, the other two for an English word their scripts type into Find; two
-players on a server, 13 of 13 scripts. Small faults go out with it that were there before: win-1 and five of the
-controller's, mended since (punch 338), and tab-1, found that night and mended since too (babbf56d3, under punch 340):
-with the Character window so short that its tabs scroll, a mod or a script that asks for a tab out of sight sometimes
-does not get it the first time. Up to 1.2.3 it never worked. QA's verdict says a key or a button; QA timed it afterward,
-and a key, a click and a controller's button should all get their tab. QA's runs on 1.2.4 went on after the send, and
-were still going at 22:38: kicks, bans and the rules at joining once more (five checks had been wrong, by the scripts'
-own fault), the main menu and the gravest faults again, twenty other mods, Russian again and one player alone on a
-server.
+16 at 4K, at 1280x800 and in Russian (three of the Russian ones only once the scripts and the runner were mended, on the
+same code); two players on a server, 13 of 13 scripts. Small faults go out with it that were there before: win-1 and
+five of the controller's, mended since (punch 338), and tab-1, found that night and mended since too (babbf56d3, under
+punch 340): with the Character window so short that its tabs scroll, a mod or a script that asks for a tab out of sight
+sometimes does not get it the first time. Up to 1.2.3 it never worked. A key, a click and a controller's button always
+get their tab. QA's last runs ended in the first hours of Dec 23. On 1.2.4 as sent, what follows a kick and a ban, the
+list of bans, the rules at joining and mail to someone who is not there are right, with no error line on the server's
+console. One player alone on a server (four of the scripts on the code after 1.2.4) and twenty other mods on at once (on
+that code too, 70 of 70) are right as well.
 
 One small fault is new in both builds; QA found it after the sends. A mod's key changed in Options and not applied,
 ZeD-GUI's own Nearby loot key among them, goes back without a question when Options is left. Apply works, and no saved
 setting is lost. It came with the mend of c34-B5 and is mended for the versions after (punch 340). Both change notes say
 that leaving the main menu's Options keeps your changes or asks you first, which is not so for these keys.
 
+QA's part 11 (`ZeDUI/qa/bughunt_20261222/after_both_went_out.md`) has six older faults that are live too, none of which
+needs a hotfix in QA's view; all are mended for the versions after (punch 341). With the mouse alone the unfolded map
+and a paper map show the controller's small cross in the middle: a mark in hand is drawn there, though it goes down
+where you click, and Draw On The Map's eraser rubs there (map-1). On a small screen a server card's typing box cuts its
+last line (box-1). For a server's staff, role names in the Admin tab can hardly be read on a light window (role-1), and
+a few words are wrong, such as "1 players" (words-1). Right after a player agrees to a server's rules, a press can get
+no answer (rate-1). In 1.2.4 alone, The Shortcut's bar lies under the moodles when they are at the bottom (short-1).
+Build found one more that night: Escape in a running game drops changes in Sandbox options without a question (punch
+342).
+
 Both notes were read line by line that evening, first against the frozen code and then against QA's runs in the game.
 Some lines said more than the builds do and were mended before the sends (4ebd70091 and dbcf6f4cd on main; 1f59be953,
 d83b8adc6, fa9461062 and 9af923689 on `bridges-12`). Each has a version that fits a Steam comment, 1,000 characters at
 most (Hermit, Dec 22): `comment_1.1.8.txt` and `comment_unstable_1.2.4.txt`, beside the notes. Build posts each under
 its page once the build is up (Hermit told it so on Dec 22; until then he posted the notes himself). Neither was posted
-yet at 22:38: the Steam app needs Hermit's Allow on his screen first.
+yet on the morning of Dec 23: the Steam app needs Hermit's Allow on his screen first, and Build has asked him for it.
 
 The simulations pass. Seen in the game before the test: 324 to 327 and the main menu's part of 328; on the 1.2 line also
 329's map and car pictures, and 330. QA tried the five fixes of 333 in the game before Build put them in. That evening
@@ -154,21 +165,26 @@ Both builds have 324 to 334, but for 330, which is 1.2's alone; 335 and 336 are 
 - 328: typed words are kept, or asked about before they are dropped, on the Server and Admin tabs, the main menu's
   screens, the quick note, the log box and This Is Your Life's diary. The mouse works on the Sharing and Edit item
   cards. In a running game Escape still leaves Options with no question, and what was not applied is gone, as in the
-  game's own Options and in 1.1.7 (read in the code, not pressed); mended for the versions after (punch 339).
+  game's own Options and in 1.1.7 (read in the code, not pressed); mended for the versions after (punch 339), and so is
+  the same gap in Sandbox options (punch 342).
 - 329: the first map of a game and the first look at a car no longer stop the game for a moment; those frames took 261
   and 165 ms (Hermit, Dec 22: "Catch drops over 30 frames. Smooth them out"). The map is made while the game loads, a
   car's pictures come in one by one.
 - 330, 1.2 only: a window on which nothing changes plays back its last drawing. The item lists at rest take about a
   third less time than before it: 0.59 to 0.69 of it over six scenes, 6.1 to 3.9 ms together, in two runs of one sitting
-  (quiet_a on 563305a68, whose lists are kept as 1.2.3 keeps them, and quiet_new on 10c67a1eb). Neither 1.2.3 itself nor
-  the frozen code has been timed, and 9ba1fa350 changed the lists at rest after those runs, so the change note gives no
-  number.
+  (quiet_a on 563305a68, whose lists are kept as 1.2.3 keeps them, and quiet_new on 10c67a1eb). 1.2.3 itself has not
+  been timed, and 9ba1fa350 changed the lists at rest after those runs, so the change note gives no number. The lists as
+  1.2.4 has them take about a quarter less, 0.69 to 0.76 of it over four of the six scenes, by a run of another sitting
+  (quiet_rest on babbf56d3, Dec 23 at 01:23).
 - 331 and 332: QA's bug hunt of Dec 22 read the whole mod and the release tools, and 555 findings stood after a second
   look. Build's fixes are in, area by area, and so are the December versions of You Are Here and Lifestyle and, on 1.2,
   which alone supports them, of Last Ones Standing, The Shortcut and A-Life. 32 font files that nothing loads are gone,
   2 MB less for each player to download (0f0dcaa64). QA has read the fixes up to 2998b1540 and 67ad9a8d3, and they hold.
   Start at `ZeDUI/qa/CHECK_bughunt_20261222.md`; Build's answer, with what is left, is
-  `ZeDUI/qa/bughunt_20261222/build_answer.md`.
+  `ZeDUI/qa/bughunt_20261222/build_answer.md`. The hunt ended in the first hours of Dec 23. Not tried on either build:
+  Steam on, play over the internet, more than two players and split screen. 1.2.4 has not run with a whole collection
+  on. Twelve of the serious fixes were checked only outside the game, and 18 of the 77 things to look at in the running
+  game are still open (`to_see_in_game.md` beside the answer).
 - 333: the five faults that were open, N14 to N18 (2998b1540 on main, 67ad9a8d3 on `bridges-12`). Two were serious and
   in 1.1.7: when ZeD saved a setting of its own, the settings of every mod that was off were lost (they are kept now;
   lost ones may come back for a mod that has stayed off since), and New game could start a world without the player's
@@ -179,7 +195,8 @@ Both builds have 324 to 334, but for 330, which is 1.2's alone; 335 and 336 are 
   1.1.x after 1.1.8.
 - Stable 1.1.8 also has the 27 languages as they were proofread for 1.2, with the 70 lines they lacked (5b20b0400).
 - QA's server runs with two players on 42.23, on the 1.2 line (trades, claims, letters, the staff's cards, kicks, bans,
-  the rules at joining, a mute): no fault of the mod.
+  the rules at joining, a mute): no fault of the mod that evening. The last ones found rate-1, and a look at some 340
+  pictures of the server's cards found box-1, role-1 and words-1 (all above).
 - The send tools are new since the evening of Dec 22 (ff63d2709 on main, 96070b4e3 on `bridges-12`): one table of the
   items in `ZeDUI/tools/release/release_1_0.py`, a stamp on every staged copy, the page left as it is on Steam but for
   its version, and `release_test.py`, which tries it all without Steam. The steps are in DEVELOPING.md, "How a build
@@ -210,10 +227,13 @@ on both lines; the one is rt_sys's Nearby loot key row, which Build puts down to
   off by mistake in 1.2.0 to 1.2.2.
 - Seen in the game since, on the 1.2 line (Dec 22), and all pass: every Lifestyle page, 163 checks of the DJ booth among
   them (`ZeDUI/qa/bughunt_20261222/lifestyle.md`), and 1.2's kept drawings (34 checks; `build_answer.md` beside it).
-- Build, Dec 22: times taken with -debug are not the player's. For what players get, use
-  `whole_run.py --nodebug` on bridges-12. Without debug mode, ZeD-GUI alone runs more frames a second than the game's own
-  windows, and so it does with collection 6 (129 mods) on. The script takes its pictures from outside the game since
-  4aa6d4f56, because the game's own picture at 4K stops the game for about 1.4 seconds.
+- Build, Dec 22: times taken with -debug are not the player's. For what players get, use `whole_run.py --nodebug` on
+  bridges-12. Standing still, without debug mode or a frame cap, ZeD-GUI alone ran more frames a second than the game's
+  own windows in the night of Dec 21 to 22 (286 with the windows shut and 268 open, against 200 and 205), and so it did
+  with collection 6 (129 mods) on (181 and 157 against 140 and 134; `ZeDUI/qa/regression/2026-12-21_hitch_hunt.md` on
+  the branch). In play, with the cap at 120, the two are about even on foot, and ZeD-GUI runs about four frames a second
+  fewer while driving and at speed 4 with the windows open (under Next). The script takes its pictures from outside the
+  game since 4aa6d4f56, because the game's own picture at 4K stops the game for about 1.4 seconds.
 - This PC: the 150 to 185 ms stall about every 77 s was the unused built-in network port. Hermit turned the port off on
   Dec 22, and a 621-second watch has shown no stall since. A lone frame of 150 ms or more is now something new.
 
@@ -394,12 +414,34 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
 
 ## Next
 
-- The builds after 1.1.8 and 1.2.4 have no date. In them so far: on main, for the next 1.1.x, punches 335 to 340; on
-  `bridges-12`, for the next 1.2.x, 337 to 340 and the mend of tab-1. 337 is the new cover on the game's Mods screen,
-  338 six small faults QA found by pressing, 339 Escape in a running game, which asks before changes in Options are
-  lost, and 340 a mod's key changed in Options, which is asked about again. QA has not seen 337, 339, 340 and tab-1's
-  mend in the game yet. Open: what Build's answer lists as left (`ZeDUI/qa/bughunt_20261222/build_answer.md`), and QA's
-  look through the rest of the code for the mistake behind 340 (a table's tostring used as its name).
+- The builds after 1.1.8 and 1.2.4 have no date. In them so far: on main, for the next 1.1.x, punches 335 to 342; on
+  `bridges-12`, for the next 1.2.x, 337 to 342 and the mend of tab-1. 337 is the new cover on the game's Mods screen,
+  338 six small faults QA found by pressing and 341 the six of QA's part 11 (above). With 339 and 342 Escape in a
+  running game asks before changes in Options or Sandbox options are lost; with 340 Options asks again about a mod's
+  changed key. Open besides: what Build's answer lists as left (`ZeDUI/qa/bughunt_20261222/build_answer.md`).
+- What is still to press. 337 to 342 were seen right in the game on 1.2's code, but for these: the new cover for Picks
+  and on the game's own Mods screen (337); in Options, Start on a controller, Apply at the question and Escape while a
+  key is being set (339); the words for one player or one ticket, the weight box and the server's new limit, 20 commands
+  in five seconds in place of ten (341); in Sandbox options, Start on a controller and the window opened from the Admin
+  tab on a server (342). Not all of 335 and 336 has been seen either, and both are new to stable in the next 1.1.x.
+  Main's own commits since 1.1.8 have not run in the game: the next 1.1.x needs QA's release test on its own commit, and
+  Build tells QA when it is ready. QA ran all 430 sims on 1.2.4 with the game's kind of tostring, and none showed a
+  second place with the mistake behind 340 (a table's tostring used as its name).
+- Six small calls wait for Hermit. QA asked him on Dec 23 at 01:46 and recommends yes to all six (each is under its id
+  in `ZeDUI/qa/bughunt_20261222/mod_bugs_small.md`): a filter stays only on the crate it was set on (c08-B3); Open
+  window and Close window, which can never be pressed, leave the car part card (c13-B4); First Aid 10 opens the
+  infection odds page (c29-B3); the World window keeps opening on Loot, and the saved tab that nothing uses goes
+  (c43-B4); This Is Your Life's journal keeps setting normal speed when it closes, as the game's own guide does
+  (c48-B7); the right-click menu no longer sorts "Treat Problem" with Eat and "Turn Headlights on" with Use (c04-B4).
+- Speed against the game alone (Build, Dec 23, 01:52 to 02:27): three pairs back to back on a quiet PC, at 4K with the
+  frame cap at 120, without debug mode or other mods, on e410ce872 (`Zomboid/qa_whole`, ab_g1 to ab_z3). Average frames
+  a second, the game alone and then with ZeD-GUI: running through town 115 and 116 with the windows shut, 113 and 112
+  with them open; driving 88 and 84 shut, 81 and 77 open; walking through shops 117 and 117 open. With time sped up, at
+  speed 3 119 and 118 shut, 114 and 115 open; at speed 4 100 and 99 shut, 91 and 87 open. The big drops while driving
+  are the game's, as it loads the map: with the windows open the slowest second had 23 to 25 frames in the game alone;
+  with ZeD-GUI it had 26 in two runs and 10 in the third, where one frame of 391 ms is not explained. What ZeD-GUI costs
+  is spread over some twenty small pieces, so Build changed nothing. These pairs set ZeD-GUI against the game, not one
+  of its versions against another, so no page has a number for how much faster 1.2 is.
 - The new Workshop covers, "Double Window": a 1980s gum wrapper opened flat, with the two windows switching tabs
   (Hermit, Dec 22). Each went up with its build on Dec 22, stable's with 1.1.8 and Unstable's with 1.2.4, not by itself
   (Hermit, Dec 22: "it doesn't create another change note on Steam by uploading it with the updates."). Stable has the
@@ -419,7 +461,8 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   04e9cbc86 on `bridges-12`), one picture for both mods and both versions, in `42/poster.png` and
   `ZeDUI/picks_mod/ZeD_Picks/42/poster.png` on main (fbf860387) and `bridges-12` (90ca5e62b) since Dec 22 at 22:20.
   Until those builds the screen shows the 1993 eagle and, for Picks, the beta cover with the word BETA on caution tape.
-  Not seen in the game yet: punch 337 asks QA to look at both mods on both Mods screens.
+  QA saw ZeD-GUI's right on ZeD's own Mods screen at 4K (part 11); the game's own Mods screen and the copy for Picks
+  have no picture in the reports [check].
 - The covers of the add-ons and of the three collections are drawn in the 1993 cover's frame (the flag, the menu bar,
   the gray window). They stay as they are.
 - 1.2, "ZeD-GUI 1.2: Built for the biggest collections!" (Hermit, Dec 10): support every mod in the top Build 42
@@ -787,7 +830,7 @@ Workshop mods with ZeD in game (Nov 28 to 29; `ZeDUI/qa/audits/2026-11-28_top100
 
 ## The work queue
 
-- `ZeDUI/PUNCH_LIST.md`: the queue between Build and QA, in use again since Nov 30 and at punch 340 on Dec 22. The bold
+- `ZeDUI/PUNCH_LIST.md`: the queue between Build and QA, in use again since Nov 30 and at punch 342 on Dec 23. The bold
   words at the head of a punch say which build it went out in. Each feature also has a row with its check in
   `ZeDUI/tools/qa/FEATURE_MAP.md`; the work of Nov 18 to 29 is only there and in the audits. The table at the top of the
   list is from Nov 30: what QA's reports confirmed of the older punches.
