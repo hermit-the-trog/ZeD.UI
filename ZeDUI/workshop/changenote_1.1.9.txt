@@ -1,0 +1,21 @@
+1.1.9: Escape asks before your changes in Options are lost. Small fixes for the lists, the map and the controller.
+
+- Options and Sandbox options in a running game: Escape, or Start on a controller, dropped changes you had not applied. It asks first now.
+- Options: in 1.1.8 a key you changed for a mod, the Nearby loot key too, was put back without a question when you left without Apply. It asks now.
+- Item lists: a list you scrolled down no longer jumps to its top when the first thing in it leaves. In lists side by side, your picks in one stay when you click in another with the mouse, also after you used a controller.
+- Filter: it stays only on the crates you filtered. It was handed on to every crate shown beside them and came back after Clear.
+- Right-click menu: Treat Problem on a crop and the Create rows on food no longer stand among Eat, Drink and Read.
+- Map: with the mouse alone, the unfolded map and paper maps showed the controller's cross in the middle. A mark you had picked was shown there and not at the pointer, and Draw On The Map's eraser rubbed there too. That is fixed.
+- Map: the Key's close box and page buttons answer the mouse. The click went to the map under them.
+- Character and World windows: one you made very narrow came back wider each time you opened it. It keeps its width now.
+- Cars: on a slow PC a part of the car's picture could stay missing in 1.1.8. Open window and Close window are gone from a window's card. They were always gray.
+- Animals: while you make a zone, dragging a small window, the watch or an item off the belt no longer starts one. Grab Eggs goes on after a look at the next hutch.
+- Put things back after an action: nothing goes back into a bag on the ground that is out of reach.
+- Survival guide: the infection odds page is open from First Aid 10 on. By then no First Aid book can be read any more.
+- Controller: Up in the Skills and Equipment tabs and on a long craft card goes row by row.
+- Controller, Craft tab: the Station list opens with the highlight in it. The highlight stays in place when X pins a recipe. A full oven's list scrolls to its end.
+- Controller: a washer's, dryer's or dishwasher's card goes back to the button that opened it after you use its arrows too.
+- Watch: the controller's wheel shows the alarm's minutes.
+- Cards: the word Uses on a recipe's result and the names of fabrics are in your language.
+- Servers: on a small screen the typing boxes for tickets, rules and news show their last line whole. Role names in the Admin tab are easy to read in the Light theme.
+- The Mods screen shows ZeD-GUI's new cover.
