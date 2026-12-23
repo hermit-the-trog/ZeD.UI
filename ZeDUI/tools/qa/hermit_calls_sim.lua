@@ -137,13 +137,32 @@ do
         ["Turn AC/Heater on"] = "ACTION", ["Turn AC/Heater off"] = "ACTION", ["Create Omelette"] = "ACTION", ["Remove Padlock"] = "ACTION",
         ["Eat"] = "USE", ["Eat half"] = "USE", ["Drink"] = "USE", ["Open and Drink"] = "USE", ["Read"] = "USE", ["Reread"] = "USE",
         ["Light"] = "USE", ["Turn on Light"] = "USE", ["Open door"] = "ACTION", ["Disassemble"] = "CRAFT", ["Unequip"] = "EQUIP",
-        ["Equip Primary"] = "EQUIP", ["Grab one"] = "TRANSFER", ["Take all"] = "TRANSFER", ["Treat and Eat"] = "USE", ["(Eat)"] = "USE",
+        ["Mark"] = "INFO", ["Unmark"] = "INFO", ["Part Info"] = "INFO", ["Equip Primary"] = "EQUIP", ["Grab one"] = "TRANSFER", ["Take all"] = "TRANSFER", ["Treat and Eat"] = "USE", ["(Eat)"] = "USE",
     }
     for name, g in pairs(want) do
         local got = R and R.categorize(name)
         check("GROUPS " .. name, got == g, tostring(got) .. ", not " .. g)
     end
     check("GROUPS a name with no group word has none", R and R.englishCategory("Treat Problem") == nil)
+    -- a language whose word is the English one joins it to others: Norwegian's Info in Delinfo
+    local function inLanguage(lang)
+        ZeD = setmetatable({}, { __index = function() return stub end })
+        Translator = { getLanguage = function() return { name = function() return lang end } end }
+        getText = function(k) return k == "Sim_Info" and "Info" or k end
+        getTextOrNull = function(k) return k == "Sim_Info" and "Info" or nil end
+        rawset(ZeD, "tr", function(k) return k end)
+        rawset(ZeD, "ContextCategoryKeys", { { "Info", "Sim_Info" } })
+        rawset(ZeD, "ContextIcons", {}); rawset(ZeD, "ContextIconKeys", {}); rawset(ZeD, "ContextIconVerbKeys", {})
+        setmetatable(_G, { __index = function() return stub end })
+        local ok, e = pcall(dofile, CLIENT .. "ContextMenuRegistry.lua")
+        setmetatable(_G, nil)
+        check("GROUPS loads in " .. lang, ok, e)
+        return ok and ZeD.ContextMenu.Registry
+    end
+    local no, en = inLanguage("NO"), nil
+    check("GROUPS Norwegian's Delinfo stays with Info", no and no.categorize("Delinfo") == "INFO", no and no.categorize("Delinfo"))
+    en = inLanguage("EN")
+    check("GROUPS in English a word inside another is nothing", en and en.categorize("Delinfo") == "ACTION" and en.categorize("Part Info") == "INFO")
 end
 
 print("hermit_calls_sim: " .. checks .. " checks, " .. failed .. " failed")

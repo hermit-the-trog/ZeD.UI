@@ -108,6 +108,7 @@ Registry.CATEGORY_KEYWORDS = {
     { "Inspect",     "INFO" },
     { "Info",        "INFO" },
     { "Mark",        "INFO" },
+    { "Unmark",      "INFO" },
     { "Share",       "INFO" },
 
     -- ADMIN
@@ -219,6 +220,10 @@ local function buildLocalizedCategories()
         if not list then list = {}; byKeyword[row[1]] = list end
         list[#list + 1] = row
     end
+    -- (a word that is the English one too, Norwegian's Info, is the English pass's in an English game alone: that pass
+    -- wants the start of a word, and a language that joins its words has it inside them, Delinfo. Dec 23 2026)
+    local okLang, lang = pcall(function() return tostring(Translator.getLanguage():name()) end)
+    local inEnglish = not okLang or lang == "EN"
     local seen = {}
     -- Words taken whole from a key go first. Words that are only the first word
     -- of a longer key ("first" rows) come second, so a common opening word such
@@ -238,7 +243,7 @@ local function buildLocalizedCategories()
                         if text and not hasPlaceholder then
                             if firstOnly then text = firstWordOf(text) end
                             local low = string.lower(text)
-                            if wordLongEnough(low) and low ~= english and not seen[low] then
+                            if wordLongEnough(low) and (low ~= english or not inEnglish) and not seen[low] then
                                 seen[low] = true
                                 _localizedCategories[#_localizedCategories + 1] = { low, pair[2] }
                             end
