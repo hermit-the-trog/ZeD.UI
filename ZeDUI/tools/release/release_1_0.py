@@ -240,13 +240,16 @@ def run_steamcmd(item_file, go):
         if re.search(r"(?m)^" + re.escape(exe), running):
             stop("%s is running" % what)
     try:
+        # (SteamCMD brings itself up to date first, in a run of its own: it starts anew after an update and what it says
+        # then is not heard here. The stable page of Dec 22 2026 went up so, and this said it had not.)
+        subprocess.run([STEAMCMD, "+quit"], capture_output=True, stdin=subprocess.DEVNULL, timeout=600)
         r = subprocess.run([STEAMCMD, "+login", acct, "+workshop_build_item", item_file, "+quit"], capture_output=True, text=True,
                            stdin=subprocess.DEVNULL, timeout=1800)
     except subprocess.TimeoutExpired:
         stop("SteamCMD did not end in half an hour (it may ask for a password). Look at the item on Steam before another try")
     print("\n".join("  " + l for l in [l for l in r.stdout.splitlines() if l.strip()][-6:]))
     if not sent_ok(r.returncode, r.stdout):
-        stop("SteamCMD did not report success (exit code %d). Look at the item on Steam before another try" % r.returncode)
+        stop("SteamCMD did not report success (exit code %d). Look at the item on Steam and at the end of C:/steamcmd/logs/workshop_log.txt before another try" % r.returncode)
     return True
 
 
