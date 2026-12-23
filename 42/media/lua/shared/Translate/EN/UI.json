@@ -5954,7 +5954,7 @@
     "UI_ZeD_Cl_HelpRelease": "Gives the building up, for everyone in it. It asks first.",
     "UI_ZeD_Cl_HelpRemove": "Take this player off the list. It asks first.",
     "UI_ZeD_Cl_HelpRevert": "Puts the words back as they were.",
-    "UI_ZeD_Cl_HelpRow": "Pick for Change Owner and Remove.",
+    "UI_ZeD_Cl_HelpRow": "Pick for %1 and %2.",
     "UI_ZeD_Cl_HelpSafeMember": "Only the owner can rename it or change who's in it.",
     "UI_ZeD_Cl_HelpSafeOwner": "Pick the title to rename it, a player to change owner or remove them.",
     "UI_ZeD_Cl_HelpSave": "Saves what you typed. Everyone in it sees the change.",
@@ -7290,7 +7290,7 @@
     "UI_ZeD_Sfm_VipFull": "This server allows %1 VIPs in a safehouse.",
     "UI_ZeD_Sfm_NowVip": "%1 is a VIP.",
     "UI_ZeD_Sfm_NoVip": "%1 is no longer a VIP.",
-    "UI_ZeD_Sfm_HelpRow": "Pick for Make VIP, Change Owner and Remove.",
+    "UI_ZeD_Sfm_HelpRow": "Pick for %1, %2 and %3.",
     "UI_ZeD_Sfm_Highlight": "Highlight",
     "UI_ZeD_Sfm_HelpHighlight": "Show the safehouse's border on the ground.",
     "UI_ZeD_Sfm_HelpHighlightOn": "The safehouse's border shows on the ground. Pick to hide it."

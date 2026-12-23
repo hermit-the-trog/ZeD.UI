@@ -1711,7 +1711,10 @@ function H.watch(p, pn)
     if pn ~= 0 or not (inst and inst._item) then return {} end
     local item = inst._item
     local belt = Wt.beltMode and Wt.beltMode()
-    local alarm = safe(function() return string.format("%d:00 | %s", item:getHour(), getText(item:isAlarmSet() and "UI_On" or "UI_Off")) end)
+    local alarm = safe(function()       -- (a watch nobody has set has no hour, -1: On or Off alone)
+        local at, on = item:getHour(), getText(item:isAlarmSet() and "UI_On" or "UI_Off")
+        return at < 0 and on or string.format("%d:%02d | %s", at, item:getMinute(), on)
+    end)
     return {
         -- (punch list 251: the pad goes onto the watch, popped up on the belt or in its corner; B gives it back to
         -- the game. Its claim waits for the wheel to let go of the pad, as the Dashboard slice's)

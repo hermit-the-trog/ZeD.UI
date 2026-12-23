@@ -359,7 +359,8 @@ function X.memberRows(items, st, t, kind, v)
             if e.marks and e.marks[n] then row.mark = (row.mark and (row.mark .. "  ") or "") .. e.marks[n] end
             rowHelp = rowHelp or e.rowHelp
         end
-        row.c = { id = "m:" .. n, help = can and (rowHelp or tr("UI_ZeD_Cl_HelpRow")) or nil, open = open,
+        row.c = { id = "m:" .. n, help = can and (rowHelp and rowHelp(X.word(X.plain("IGUI_SafehouseUI_ChangeOwnership")), getText("ContextMenu_Remove"))
+                or tr("UI_ZeD_Cl_HelpRow", X.word(X.plain("IGUI_SafehouseUI_ChangeOwnership")), getText("ContextMenu_Remove"))) or nil, open = open,
             run = can and function() X.toggleRow(st, t, kind, n) end or nil }
         if open then
             -- (on someone else's claim the confirm keeps the claim it was asked on: X.stamp)

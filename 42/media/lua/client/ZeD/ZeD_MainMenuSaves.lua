@@ -948,8 +948,8 @@ function ZeD_MMLoad:joyY() if not self.confirm and self:selected() then self:ope
 function ZeD_MMLoad:getFooterPrompts()
     if not MM.gamepad() then return nil end
     local back = ZeD.btnCase(getText("UI_btn_back"))
-    if self.confirm == "delete" then return { { glyph = "A", label = ZeD.btnCase(getText("UI_btn_delete")) }, { glyph = "B", label = getText("UI_Cancel") } } end
-    if self.confirm == "rename" then return { { glyph = "A", label = ZeD.tr("UI_ZeD_MainMenu_PromptSelect") }, { glyph = "B", label = getText("UI_Cancel") } } end
+    -- (A works the button the hand is on, Cancel first: the plain word, as in the other windows)
+    if self.confirm then return { { glyph = "A", label = ZeD.tr("UI_ZeD_MainMenu_PromptSelect") }, { glyph = "B", label = getText("UI_Cancel") } } end
     local f = self.focusId or ""
     if f:sub(1, 5) == "save:" then
         return { { glyph = "A", label = getText("IGUI_media_play") }, { glyph = "X", label = ZeD.btnCase(getText("UI_btn_delete")) }, { glyph = "Y", label = ZeD.tr("UI_ZeD_Saves_More") }, { glyph = "B", label = back } }
