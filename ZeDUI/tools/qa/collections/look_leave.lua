@@ -1,7 +1,7 @@
 -- ZeDUI/tools/qa/collections/look_leave.lua  (Dec 23 2026, Build; tag lok): punch 342. Sandbox options over the pause
 -- screen of a running game, a value changed and not applied: Escape asks, Escape again keeps editing, Discard changes goes
 -- on to the game with the old value. With nothing changed Escape goes at once. (Options itself: QA's fx_next.lua)
---   py -3 whole_run.py 0 --look look_leave --nodebug --wait 20
+--   py -3 whole_run.py 0 --look look_leave --nodebug --wait 20 --gamecam   (the monitor asleep: the outside camera's picture is black)
 local function say(s) print("ZEDQA lok " .. tostring(s)) end
 local fails = 0
 local MM, S = ZeD.MainMenu, {}
