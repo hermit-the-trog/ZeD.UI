@@ -13,10 +13,11 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   (Dec 17), 1.1.6 and 1.2.2 (Dec 21). See STATE.md and Build's notes `ZeDUI/qa/CHECK_1_1_6_20261221.md` and
   `CHECK_1_1_7_20261222.md`.
 - **Next to go up: stable 1.1.8 and Unstable 1.2.4** (Dec 22). Hermit's go is given: as soon as the tests pass
-  (62c1bf7ca on main, 063a8a02c on bridges-12). Both lines are frozen for QA's release test (b25d97a14 and 51fed92e4);
-  stable's is running, 1.2's comes after. Punches 324 to 334 are in both, but for 330, which is 1.2's; 335 and 336 are
-  in 1.2.4. The new covers go up with them, and Hermit posts each change note under its page (`comment_1.1.8.txt`, and
-  `comment_unstable_1.2.4.txt` on bridges-12). See STATE.md, "Waiting for the next send".
+  (62c1bf7ca on main, 063a8a02c on bridges-12). Both lines are frozen for QA's release test (b25d97a14 and 51fed92e4).
+  1.1.8 has passed (`ZeDUI/qa/CHECK_release_1_1_8_20261222.md`); 1.2's runs are going on. Punches 324 to 334 are in
+  both, but for 330, which is 1.2's; 335 and 336 are in 1.2.4. The new covers go up with them, and Build posts each
+  change note under its page as a comment (Hermit, Dec 22): `comment_1.1.8.txt`, and `comment_unstable_1.2.4.txt` on
+  bridges-12. See STATE.md, "Waiting for the next send".
 - **Stable 1.1.4** (Dec 14 11:04, on Hermit's own go; tag `v1.1.4` on 4fe7cf873, note
   `ZeDUI/workshop/changenote_1.1.4.txt`): bug fixes only, punches 316 to 320.
 - **Stable 1.1.3** (Dec 11 19:57, on Hermit's own go; tag `v1.1.3` on b905ac026, note
@@ -76,12 +77,13 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   `Zomboid/wt/v12`, on GitHub since Dec 22); QA tries the supports in the game and Build plays the ten biggest
   collections whole (`ZeDUI/qa/whole/whole.md` there). It has been on Unstable since Dec 17. Before it goes to stable:
   QA's "Before 1.2 goes stable" list in `ZeDUI/qa/CHECK_bughunt_20261222.md`, room on the stable page for its row of
-  collections, and the add-on guide's new section (`addon_guide_audit_20261210.md`, B4). The 62 new English lines are in
-  all 27 languages since Dec 22 (09ad8aea8). Casualties Undead 0.4.0, which 1.2 needs, went up Dec 11.
+  collections, the "every mod on at once" line of `changenote_1.2.txt` (STATE.md has why), and the add-on guide's new
+  section (`addon_guide_audit_20261210.md`, B4). The 62 new English lines are in all 27 languages since Dec 22
+  (09ad8aea8). Casualties Undead 0.4.0, which 1.2 needs, went up Dec 11.
 - QA's bug hunt of Dec 22 (`ZeDUI/qa/CHECK_bughunt_20261222.md`): Build's fixes are in on both lines, N14 to N18 with
   them. QA has read them up to 2998b1540 and 67ad9a8d3 and has pressed them in the running game
   (`pressed_in_the_game.md`): nothing found holds 1.1.8 or 1.2.4 back, and six small faults more, five of them the
-  controller's, go into the versions after. What is left is small and listed in Build's answer
+  controller's, are mended for the versions after (punch 338). What is left is small and listed in Build's answer
   (`ZeDUI/qa/bughunt_20261222/build_answer.md`). For stable, the small faults, the wording ones and the controller's Up
   in Skills and Equipment wait on the local branch `after-1.1.8` for the 1.1.x after 1.1.8.
 - The new Workshop covers, "Double Window", go up with 1.1.8 and 1.2.4 (Hermit, Dec 22): light windows on stable, the

@@ -96,15 +96,18 @@ frozen since b25d97a14 (17:21) for QA's release test. 1.2's code is on the branc
 ## Waiting for the next send, Dec 22
 
 Stable 1.1.8 and Unstable 1.2.4. Hermit gave his go on Dec 22: both go up as soon as the tests pass (Build's 62c1bf7ca
-on main, 063a8a02c on `bridges-12`). Both lines are frozen for QA's release test: stable since b25d97a14, and its test
-is running; 1.2 at 51fed92e4, and its test comes after. Known to fail and not new: rt_windows on stable (the
-controller's Up in Skills and Equipment, mended in 1.2.4 and on `after-1.1.8`) and rt_hud's fade lines in a run without
--debug. What came after the freeze on either line is tools, tests, pages and pictures, no file of the mod. The change
-notes are written (`changenote_1.1.8.txt`; `changenote_unstable_1.2.4.txt` on `bridges-12`). Read line by line against
-the frozen code that evening, five of their lines said more than the builds do, and they are mended (4ebd70091,
-1f59be953): stable's named three mods that only 1.2 supports. Each note has a version that fits a Steam comment, 1,000
-characters at most (Hermit, Dec 22), which Hermit posts under its page once the build is up: `comment_1.1.8.txt` and
-`comment_unstable_1.2.4.txt`, beside the notes. The new covers go up with the builds (under Next).
+on main, 063a8a02c on `bridges-12`). Both lines are frozen for QA's release test, stable since b25d97a14 and 1.2 at
+51fed92e4. Stable's test is done and 1.1.8 passes (c6e8d2582, `ZeDUI/qa/CHECK_release_1_1_8_20261222.md`): 15 of 16 at
+4K and at 1280x800, and the one, rt_windows, fails on a single thing that is not new, the controller's Up in Skills and
+Equipment (mended in 1.2.4 and on `after-1.1.8`); two players on a server, a second start and the main menu are right
+too, but for small faults that were there before. 1.2's runs are going on. What came after the freeze on either line is
+tools, tests, pages and pictures, no file of the mod. The change notes are written (`changenote_1.1.8.txt`;
+`changenote_unstable_1.2.4.txt` on `bridges-12`). Read line by line that evening, first against the frozen code and then
+against QA's runs in the game, some of their lines said more than the builds do. They are mended (4ebd70091 and
+dbcf6f4cd on main; 1f59be953, d83b8adc6, fa9461062 and 9af923689 on `bridges-12`). Each note has a version that fits a
+Steam comment, 1,000 characters at most (Hermit, Dec 22): `comment_1.1.8.txt` and `comment_unstable_1.2.4.txt`, beside
+the notes. Build posts each under its page once the build is up (Hermit told it so on Dec 22; until then he posted the
+notes himself). The new covers go up with the builds (under Next).
 
 The simulations pass. Seen in the game before the test: 324 to 327 and the main menu's part of 328; on the 1.2 line also
 329's map and car pictures, and 330. QA tried the five fixes of 333 in the game before Build put them in. That evening
@@ -112,8 +115,8 @@ QA pressed the fixes in the running game on both lines (part 10 of the hunt,
 `ZeDUI/qa/bughunt_20261222/pressed_in_the_game.md`, a505aed09), also after a second start, in the main menu and with
 twenty other mods on: every one a script can press holds on 1.2; on 1.1.8, 282 checks right and 17 not, two of them the
 script's own and 15 smaller faults, mended since for the version after or among six new to the list. Nothing found holds
-1.1.8 or 1.2.4 back. The six are on both lines and older than the hunt, five of them the controller's; they go into the
-versions after, with QA's tried mends (`tried_fixes_pressed.patch`, beside it).
+1.1.8 or 1.2.4 back. The six are on both lines and older than the hunt, five of them the controller's; they are mended
+for the versions after (punch 338: c8a194cb7 on `after-1.1.8`, 6380a0051 on `after-1.2.4`).
 
 Both builds have 324 to 334, but for 330, which is 1.2's alone; 335 and 336 are in 1.2.4 only.
 - 324: the gray strip between the Character and World windows is gone (Hermit, Dec 22).
@@ -126,13 +129,17 @@ Both builds have 324 to 334, but for 330, which is 1.2's alone; 335 and 336 are 
   losing what was typed (two ways), a card's question left behind by its item, and the mouse in the Messages window and
   the Survival Guide's window. QA saw all seven work in the game on the 1.2 line (3c46d7c45).
 - 328: typed words are kept, or asked about before they are dropped, on the Server and Admin tabs, the main menu's
-  screens, the quick note, the log box and This Is Your Life's diary. The mouse works on the Sharing and Edit item cards.
+  screens, the quick note, the log box and This Is Your Life's diary. The mouse works on the Sharing and Edit item
+  cards. In a running game Escape still leaves Options with no question, and what was not applied is gone, as in the
+  game's own Options and in 1.1.7 (read in the code, not pressed).
 - 329: the first map of a game and the first look at a car no longer stop the game for a moment; those frames took 261
   and 165 ms (Hermit, Dec 22: "Catch drops over 30 frames. Smooth them out"). The map is made while the game loads, a
   car's pictures come in one by one.
-- 330, 1.2 only: a window on which nothing changes plays back its last drawing. The item lists at rest take about half
-  the time they took in 1.2.3 (1.8 to 1.1 ms a redraw in one of QA's runs, 1.2 to 0.5 in another) and a third of what
-  they take with nothing kept.
+- 330, 1.2 only: a window on which nothing changes plays back its last drawing. The item lists at rest take about a
+  third less time than before it: 0.59 to 0.69 of it over six scenes, 6.1 to 3.9 ms together, in two runs of one sitting
+  (quiet_a on 563305a68, whose lists are kept as 1.2.3 keeps them, and quiet_new on 10c67a1eb). Neither 1.2.3 itself nor
+  the frozen code has been timed, and 9ba1fa350 changed the lists at rest after those runs, so the change note gives no
+  number.
 - 331 and 332: QA's bug hunt of Dec 22 read the whole mod and the release tools, and 555 findings stood after a second
   look. Build's fixes are in, area by area, and so are the December versions of You Are Here and Lifestyle and, on 1.2,
   which alone supports them, of Last Ones Standing, The Shortcut and A-Life. 32 font files that nothing loads are gone,
@@ -403,7 +410,10 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
 - The goal is the whole collection on at once (Hermit, Dec 13: "when people download a collection, they generally
   activate all of it"). The ten biggest are whole mod lists, with the mods ZeD-GUI replaces turned off in each
   (`ZeDUI/qa/whole/whole.md`, `ZeDUI/tools/qa/collections/whole_run.py`, both on the branch), and all ten have run whole
-  in the game (1.2's change note, Dec 17).
+  in the game (1.2's change note, Dec 17), but for the mods that can't be on: 328 of Project Viewpoint - Addons' (most
+  need a Java loader or another game version) and Immersive Solar Arrays in collection 5. 1.2's stable note
+  (`changenote_1.2.txt`, on `bridges-12`) still says "every mod on at once": mend that line before 1.2 goes to stable.
+  1.2.4's no longer says it.
 - After 1.2: an in-game maker for players' own simple mod support, mockup first (Hermit, Dec 12). Nothing is drawn.
 - One line per collection, Dec 11 (Hermit: "Count both, say which"): for each of the 25 biggest Build 42 collections, a
   line like "ZeD-GUI does the job of 3 mods in this collection and the main job of 20 more.", with both lists under it.

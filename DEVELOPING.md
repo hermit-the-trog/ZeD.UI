@@ -159,10 +159,13 @@ below; `py ZeDUI/tools/release/release_test.py` tries them without Steam.
 
 1. Write what players read, and show it to Hermit: the five corkboard lines in
    `42/media/lua/client/ZeD/MenuNote.lua` (ten characters each, capitals; before every
-   upload, Hermit, Dec 8 2026) and the change note, `ZeDUI/workshop/changenote_<version>.txt`
-   (`changenote_unstable_<version>.txt` for Unstable), whose first line starts with
-   `<version>:`. No double quotes: SteamCMD cuts a text at one. A version is numbers and
-   dots only (Hermit, Dec 1 2026).
+   upload, Hermit, Dec 8 2026) and the change note,
+   `ZeDUI/workshop/changenote_<version>.txt` (`changenote_unstable_<version>.txt` for
+   Unstable), whose first line starts with `<version>:`. No double quotes: SteamCMD cuts
+   a text at one. A version is numbers and dots only (Hermit, Dec 1 2026). A note of
+   more than 1,000 characters also gets a version that fits a Steam comment,
+   `comment_<version>.txt` (`comment_unstable_<version>.txt`) beside it: 980 characters
+   at most, each line end counted as two (Hermit, Dec 22 2026).
 2. Freeze and commit. QA runs the release test on it once: blockers only.
 3. Stage it, from the checkout it ships from:
    `pwsh -File ZeDUI/tools/release/stage_workshop.ps1 -ItemFolder ZeD-GUI -Version <version>`
@@ -175,9 +178,10 @@ below; `py ZeDUI/tools/release/release_test.py` tries them without Steam.
    branch's or version's, or not whole, and when a text is too long or holds a double
    quote. On Hermit's own go, with the game and the Steam app closed, `--go` sends it.
    One Steam shutdown does for both items.
-5. After a good send the tool takes the staged copy away, waits until Steam shows the new
-   version, and prints the line that tags the commit. Push the tag, and set `42/mod.info`'s
-   `modversion=` to the next number.
+5. After a good send the tool takes the staged copy away, waits until Steam shows the
+   new version, and prints the line that tags the commit. Push the tag, and set
+   `42/mod.info`'s `modversion=` to the next number. Then post the comment version under
+   the item's page in the Steam app, as it stands (Hermit, Dec 22 2026).
 
 The page on Steam stays as it is, only its Version row says the new version: Hermit
 edits the pages on Steam himself (Dec 17 2026). To change a page, change the saved one
