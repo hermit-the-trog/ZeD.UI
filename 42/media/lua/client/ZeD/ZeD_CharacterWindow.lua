@@ -450,6 +450,9 @@ local function applyCharState(win, cs)
     if preTo then win._fitFromInvW, win._fitInvW = preFrom, preTo end
     win:setX(x)
     win:setY(y)
+    -- (a new window's least width is the library's, 360 units, until its first frame: one he made narrower came back
+    -- that wide, and was saved so. QA's hunt, win-1, Dec 22 2026)
+    win.minimumWidth = math.min(win.minimumWidth or w, w)
     win:setWidth(w)
     win:setHeight(h)
     win._anchorRightEdge = anchor

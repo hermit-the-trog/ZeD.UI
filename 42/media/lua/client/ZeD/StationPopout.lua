@@ -236,7 +236,7 @@ function ZeD_StationPopout:moveDir(dir)
     local c = self:controls()
     local N = ZeD.SpatialNav
     local from = c[math.max(1, math.min(#c, self.fi))]
-    if not (from and N and from.x and from.w) then return self:move((dir == "up" or dir == "left") and -1 or 1) end
+    if from and not (N and from.x and from.w) then return self:move((dir == "up" or dir == "left") and -1 or 1) end
     local best, bt, bc = nil, nil, nil
     for i, z in ipairs(c) do
         if z ~= from and z.x and z.w then
@@ -245,7 +245,8 @@ function ZeD_StationPopout:moveDir(dir)
         end
     end
     if best then self.fi = best; self._grab = false; pcall(function() ZeD.uiSound("UISelectListItem") end); return end
-    -- (no control that way: the list of what is inside scrolls, or the pad could not see its end. c19-B3)
+    -- (no control that way: the list of what is inside scrolls, or the pad could not see its end. c19-B3. An oven with
+    -- no power has no control at all: pop-1, Dec 22 2026)
     local sc = self.state.scroll
     if sc.visible and (dir == "up" or dir == "down") then
         sc:setScrollPos(sc.scrollPos + (dir == "down" and 2 or -2) * sc:lineStep())
