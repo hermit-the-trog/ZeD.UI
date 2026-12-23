@@ -50,6 +50,8 @@ end
 local function sceneEnd()
     if not S then return end
     if ZEDQA_FW and ZEDQA_FW.scene then ZEDQA_FW.scene(nil) end
+    local w1 = now()        -- (its start and end by the clock, for jfr_scenes.py: a run with --jfr)
+    say(string.format("CLOCK %d%06d %d%06d | %s", flr(S.s0 / 1000000), S.s0 % 1000000, flr(w1 / 1000000), w1 % 1000000, S.name))
     if S.n > 0 then
         local fps = flr(S.n * 1000 / math.max(1, S.sum) + 0.5)
         local W = ZEDQA_FW
@@ -106,7 +108,17 @@ local function windows(open)
         if open then w.isCollapsed = false; w.pin = true; w:clearMaxDrawHeight() end
     end
 end
-local function speed(n) if ZEDQA_SPEED then ZEDQA_SPEED(n) else pcall(function() UIManager.getSpeedControls():SetCurrentGameSpeed(n) end) end end
+-- (Dec 23 2026: with the game alone there is no kit, and the game's own call moves only the speed's index: time went on at
+-- its normal pace, and the game looked faster than it is. The multiplier is set too, as the game's buttons do)
+local MULT = { [0] = 1, [1] = 1, [2] = 5, [3] = 20, [4] = 40 }
+local function speed(n)
+    if ZEDQA_SPEED then return ZEDQA_SPEED(n) end
+    pcall(function() UIManager.getSpeedControls():SetCurrentGameSpeed(n) end)
+    pcall(function() getGameTime():setMultiplier(MULT[n] or 1) end)
+    local tm = "?"
+    pcall(function() tm = tostring(getGameTime():getTrueMultiplier()) end)
+    print("ZEDQA lok speed " .. n .. ", the game's true multiplier " .. tm)
+end
 local function put(x, y) pcall(function() p:setX(x); p:setY(y); p:setZ(0); p:setLastX(x); p:setLastY(y); p:setLastZ(0) end) end
 local function square(x, y) return getCell():getGridSquare(flr(x), flr(y), 0) end
 local THINGS = { "Base.Nails", "Base.Plank", "Base.TinnedBeans", "Base.Bandage", "Base.Screwdriver", "Base.Hammer", "Base.Book", "Base.Battery",
