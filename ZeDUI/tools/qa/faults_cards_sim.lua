@@ -289,7 +289,7 @@ each("ItemCard.lua", function(which, s)
     local tenth = 0.10000000149011612   -- (a tenth, as the game's float comes over)
     local function uses(left, delta, most)
         local rr = rows(obj({ getCurrentUsesFloat = left, getUseDelta = delta, getMaxUses = most }))
-        return rr.Uses
+        return rr["fr:Attributes_Type_Uses"] or rr.Uses      -- (cards-4: in the player's language)
     end
     fault(which, "PREVIEW a full one of ten uses reads 10/10", uses(1, tenth, 10) == "10/10", uses(1, tenth, 10))
     check("PREVIEW " .. which .. ": a use of a quarter, three left", uses(0.75, 0.25, 4) == "3/4", uses(0.75, 0.25, 4))
@@ -590,6 +590,8 @@ each("ZeD_PutBack.lua", function(which, s)
         function c:isInCharacterInventory() return mine == true or self == main end
         function c:getOutermostContainer() return self end
         function c:getVehiclePart() return ty == "TruckBed" and {} or nil end
+        function c:getWorldItem() return self.wi end      -- (a bag on the ground: cards-2)
+        function c:getContainingItem() return self.of end
         function c:getSquare() return x and { getX = function() return x end, getY = function() return y end, getZ = function() return 0 end } or nil end
         return c
     end

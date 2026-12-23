@@ -1,0 +1,79 @@
+-- ZeDUI/tools/qa/small_faults_sim.lua  (Dec 22 2026, Build): the small faults of QA's read (read_of_fixes.md, section 3)
+-- that no other check covers, run on the real files' own lines.
+--   lua ZeDUI/tools/qa/small_faults_sim.lua     (from the repo's root)
+local ROOT = (arg[0]:gsub("\\", "/"):match("^(.*)/ZeDUI/tools/qa/") or ".") .. "/42/media/lua/client/ZeD/"
+local n, bad = 0, 0
+local function check(what, ok, got) n = n + 1; if not ok then bad = bad + 1; print("FAIL " .. what .. (got ~= nil and ("  got: " .. tostring(got)) or "")) end end
+local function src(f) local h = assert(io.open(ROOT .. f, "rb")); local s = h:read("*a"):gsub("\r\n", "\n"); h:close(); return s end
+local function fn(s, head, tail) local i = assert(s:find(head, 1, true), head); local _, j = s:find(tail or "\nend\n", i, true); return s:sub(i, j) end
+local function run(code, env) local f = assert(loadstring(code)); setfenv(f, setmetatable(env, { __index = _G })); return f() end
+
+do  -- animals1-2: the laundry's way back to its button goes along with the arrows
+    local OC = { REFRESH = 1 }
+    run(fn(src("ObjectCards.lua"), "function OC.browse(e, dir)"), { OC = OC })
+    local a, b = { key = 1, back = { id = "gears" } }, { key = 2 }
+    local e = { t = a, idx = 1, list = { a, b } }
+    OC.browse(e, 1); check("BROWSE to the dryer: the way back is on it", e.t == b and b.back and b.back.id == "gears" and a.back == nil)
+    OC.browse(e, -1); check("BROWSE and back", e.t == a and a.back and a.back.id == "gears")
+    check("HUTCH its table is kept over the arrows", src("ObjectCardHutch.lua"):find("\ndef.keepShown = true", 1, true) ~= nil)
+end
+
+do  -- cards-2: a bag on the ground is where the bag is
+    local PB = {}
+    run(fn(src("ZeD_PutBack.lua"), "PB.REACH, PB.REACH_CAR = 4, 7"), { PB = PB })
+    local function sq(x) return { getX = function() return x end, getY = function() return 0 end, getZ = function() return 0 end } end
+    local floor = { getType = function() return "floor" end, getSquare = function() end, getWorldItem = function() end, getContainingItem = function() end, getVehiclePart = function() end }
+    local chr = { getX = function() return 0.5 end, getY = function() return 0.5 end, getZ = function() return 0 end }
+    local function bag(x, over, inner)
+        local c = { getType = function() return "Bag" end, isInCharacterInventory = function() return false end, getSquare = function() end, getOutermostContainer = function() return floor end }
+        c.getWorldItem = function() return x and { getSquare = function() return sq(x) end } or nil end
+        c.getContainingItem = function() return { getContainer = function() return over or floor end } end
+        return c
+    end
+    check("PUTBACK a bag on the ground two tiles off", PB.inReach(chr, bag(2)) == true)
+    check("PUTBACK the same bag 15 tiles off", PB.inReach(chr, bag(15)) == false)
+    check("PUTBACK a bag inside that bag", PB.inReach(chr, bag(nil, bag(15))) == false)
+    check("PUTBACK a place that can't be told is the game's", PB.inReach(chr, bag(nil)) == true)
+end
+
+do  -- hud1-2: the wheel's Alarm slice says the minutes, and nothing for a watch nobody set
+    local s = src("ZeD_DpadWheels.lua")
+    local code = "return function(item) " .. fn(s, "    local alarm = safe(function()", "\n    end)\n") .. " return alarm end"
+    local f = run(code, { safe = function(g) return g() end, getText = function(k) return k == "UI_On" and "On" or "Off" end })
+    local function w(h, m, on) return { getHour = function() return h end, getMinute = function() return m end, isAlarmSet = function() return on end } end
+    check("ALARM 6:30", f(w(6, 30, true)) == "6:30 | On", f(w(6, 30, true)))
+    check("ALARM 14:00, off", f(w(14, 0, false)) == "14:00 | Off")
+    check("ALARM never set", f(w(-1, -1, false)) == "Off", f(w(-1, -1, false)))
+end
+
+do  -- animals2-2: every class named there is a class of ZeD's
+    local s = src("AnimalsTab.lua")
+    local list = s:match("local DRAGGED = (%b{})")
+    for name in list:gmatch("(ZeD_%w+) = true") do
+        local found
+        for _, f in ipairs({ "TwoWayFull.lua", "WindowCurtain.lua", "ZeD_Belt.lua", "ZeD_SeatPopout.lua", "ZeD_Watch.lua" }) do
+            local h = io.open(ROOT .. f, "rb")
+            if h then local t = h:read("*a"); h:close(); if t:find(':derive("' .. name .. '")', 1, true) then found = f end end
+        end
+        check("DRAGGED " .. name .. " is a class with that Type", found, "not found")
+    end
+end
+
+do  -- menu2-1: a name cut at a space is the one it is saved by
+    local S = { NAME_MAX = 40, lines = function(c) return { c } end }
+    run("local function trim(s) return (s:gsub('^%s+', ''):gsub('%s+$', '')) end\n" .. fn(src("ZeD_ConsoleScratch.lua"), "function S.nameFrom(code)"), { S = S })
+    local name = S.nameFrom("local list = getPlayer():getInventory() -- all of it")
+    check("NAME no space at its end", not name:find("%s$") and #name == 39, "[" .. name .. "]")
+end
+
+do  -- words-12: the rows' help fills its places in every language
+    local T = ROOT:gsub("client/ZeD/$", "shared/Translate/")
+    for _, l in ipairs({ "AR", "CA", "CH", "CN", "CS", "DA", "DE", "EN", "ES", "ES_CL", "ES_MX", "FI", "FR", "HU", "ID", "IT", "JP", "KO", "NL", "NO", "PL", "PT", "PTBR", "RO", "RU", "TH", "TR", "UA" }) do
+        local h = assert(io.open(T .. l .. "/UI.json", "rb")); local t = h:read("*a"); h:close()
+        local a, b = t:match('"UI_ZeD_Cl_HelpRow"%s*:%s*"(.-)",?[\r\n]'), t:match('"UI_ZeD_Sfm_HelpRow"%s*:%s*"(.-)",?[\r\n]')
+        check("WORDS " .. l, a and a:find("%1", 1, true) and a:find("%2", 1, true) and (not b or b:find("%1", 1, true) and b:find("%2", 1, true) and b:find("%3", 1, true))      -- (the second is on 1.2 alone)
+            , tostring(a) .. " / " .. tostring(b))
+    end
+end
+print("small_faults_sim: " .. n .. " checks, " .. bad .. " failed")
+os.exit(bad == 0 and 0 or 1)

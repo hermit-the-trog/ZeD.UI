@@ -112,7 +112,9 @@ function M.DefenseFacts(item)
     -- mirrorKey: the card colors it while a repair runs (ItemCardOrganism.lua, the state mirror).
     do
         local fab = safeGet(item, "getFabricType")
-        if not fab or fab == "" then fab = ZeD.tr("UI_ZeD_Card_Cotton") end
+        if not fab or fab == "" then fab = "Cotton" end
+        local fv = ZeD.ItemCard and ZeD.ItemCard.FACT_VALUES      -- (the game keeps the fabric's name in English)
+        fab = fv and fv[tostring(fab)] and ZeD.tr(fv[tostring(fab)]) or fab
         local condMax = safeGet(item, "getConditionMax") or 1
         local cond    = safeGet(item, "getCondition") or condMax
         local r       = math.max(0, math.min(1, cond / math.max(1, condMax)))
@@ -416,7 +418,7 @@ function M.wearRows(item, chr)
     local radius = safeGet(item, "getSoundRadius")
     if radius and radius > 0 then
         rows[#rows + 1] = {label = ZeD.tr("UI_ZeD_Card_NoiseReach"),
-                           value = ZeD.tr(radius == 1 and "UI_ZeD_Animals_TilesOne" or "UI_ZeD_Animals_TilesMany", radius)}
+                           value = ZeD.tr(radius == 1 and "UI_ZeD_Veh_TilesOne" or "UI_ZeD_Veh_Tiles", radius)}
     end
     local clc = safeGet(item, "getConditionLowerChance")
     local cmax = safeGet(item, "getConditionMax")

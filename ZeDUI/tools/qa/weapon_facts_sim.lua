@@ -25,7 +25,7 @@ getText = function(k)
 end
 local EN = { UI_ZeD_Card_NoiseReach = "Noise reach", UI_ZeD_Card_OneIn = "1 in %1", UI_ZeD_Card_WearHit = "Wear per hit",
              UI_ZeD_Card_WearShot = "Wear per shot", UI_ZeD_Card_WearTree = "Wear on trees",
-             UI_ZeD_Animals_TilesOne = "%1 tile", UI_ZeD_Animals_TilesMany = "%1 tiles" }
+             UI_ZeD_Veh_TilesOne = "%1 tile", UI_ZeD_Veh_Tiles = "%1 tiles" }
 ZeD = { tr = function(k, a) local s = EN[k] or k; return (string.gsub(s, "%%1", tostring(a))) end }
 Perks = { Axe = "Axe", Blunt = "Blunt" }
 local chr = { getMaintenanceMod = function() return 3 end }

@@ -616,8 +616,8 @@ function MM.drawGameArt(p, id, tx, ty, tw, th, t, fresh)
             local vw = math.floor(th * 16 / 9)
             p:setStencilRect(tx, ty, tw, th)
             p:drawTextureScaled(v, tx - math.floor((vw - tw) / 2), ty, vw, th, 1, 1, 1, 1)
+            p:drawRect(tx, ty, tw, th, WALL_DIM, 0, 0, 0)      -- (inside the clip: in a window that scrolls the rect is one level up until its own clip is back)
             p:clearStencilRect()
-            p:drawRect(tx, ty, tw, th, WALL_DIM, 0, 0, 0)
             return
         end
     end
@@ -626,7 +626,9 @@ function MM.drawGameArt(p, id, tx, ty, tw, th, t, fresh)
     local mod = ZeD.Desktops.menuMod()
     if mod and not mod.zap then zap = 0 end      -- (a mod's picture with no lightning of its own: not the painting's over it)
     if zap > 0 then drawTiles(p, WALL_ZAP_TILES, tx, ty, tw, th, zap) end
+    p:setStencilRect(tx, ty, tw, th)      -- (as the video's dim)
     p:drawRect(tx, ty, tw, th, WALL_DIM, 0, 0, 0)
+    p:clearStencilRect()
 end
 
 -- The tube's edges falling off into the dark, over everything on the screen.

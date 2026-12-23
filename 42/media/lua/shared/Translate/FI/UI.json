@@ -5954,7 +5954,7 @@
     "UI_ZeD_Cl_HelpRelease": "Luopuu rakennuksesta kaikkien sen jäsenten puolesta. Se kysyy ensin.",
     "UI_ZeD_Cl_HelpRemove": "Poistaa tämän pelaajan listalta. Se kysyy ensin.",
     "UI_ZeD_Cl_HelpRevert": "Palauttaa sanat sellaisiksi kuin olivat.",
-    "UI_ZeD_Cl_HelpRow": "Valitse: vaihda omistaja, poista.",
+    "UI_ZeD_Cl_HelpRow": "Valitse: %1, %2.",
     "UI_ZeD_Cl_HelpSafeMember": "Vain omistaja voi nimetä sen uudelleen tai muuttaa jäseniä.",
     "UI_ZeD_Cl_HelpSafeOwner": "Valitse nimi nimetäksesi uudelleen, pelaaja vaihtaaksesi omistajaa tai poistaaksesi hänet.",
     "UI_ZeD_Cl_HelpSave": "Tallentaa kirjoittamasi. Kaikki siinä näkevät muutoksen.",
@@ -7290,7 +7290,7 @@
     "UI_ZeD_Sfm_VipFull": "Tämä palvelin sallii %1 VIP:tä turvatalossa.",
     "UI_ZeD_Sfm_NowVip": "%1 on VIP.",
     "UI_ZeD_Sfm_NoVip": "%1 ei ole enää VIP.",
-    "UI_ZeD_Sfm_HelpRow": "Valitse: tee VIP:ksi, vaihda omistaja, poista.",
+    "UI_ZeD_Sfm_HelpRow": "Valitse: %1, %2, %3.",
     "UI_ZeD_Sfm_Highlight": "Korosta",
     "UI_ZeD_Sfm_HelpHighlight": "Näytä turvatalon raja maassa.",
     "UI_ZeD_Sfm_HelpHighlightOn": "Turvatalon raja näkyy maassa. Valitse piilottaaksesi."

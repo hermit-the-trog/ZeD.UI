@@ -172,7 +172,8 @@ function S.extras(kind, v)
             for _, who in ipairs(v.names) do
                 if who ~= v.owner then out.acts[who] = vipAct(v.obj, who, vips[who] == true, n >= max, max) end
             end
-            out.rowHelp = ZeD.tr("UI_ZeD_Sfm_HelpRow")
+            -- (owner, remove: the words on the row's other two buttons)
+            out.rowHelp = function(owner, remove) return ZeD.tr("UI_ZeD_Sfm_HelpRow", ZeD.tr("UI_ZeD_Sfm_MakeVip"), owner, remove) end
         end
     end
     local H = GeneralMod.Highlight
