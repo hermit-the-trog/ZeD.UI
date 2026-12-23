@@ -39,7 +39,7 @@ local function storm() return getCore():getOptionDisableLightningDuringStorms() 
 local function changeStorm()
     for _, g in ipairs(opts().gameOptions.options) do
         if g.name == "disableLightningDuringStorms" then
-            S.storm = S.storm == nil and storm() or S.storm
+            if S.storm == nil then S.storm = storm() end
             g.control:setSelected(1, not storm())
             opts().gameOptions.changed = true
             return
