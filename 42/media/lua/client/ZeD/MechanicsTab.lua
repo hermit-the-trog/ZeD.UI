@@ -618,7 +618,7 @@ end
 -- text keys (vanilla's where it has the word); vlabel() gives the word shown (buttons put it in sentence case)
 local VERB_LABEL = {
     install = "IGUI_Install", uninstall = "IGUI_Uninstall", fix = "IGUI_Repair", inflate = "UI_ZeD_Veh_VInflate",
-    deflate = "UI_ZeD_Veh_VDeflate", openWindow = "ContextMenu_Open_window", closeWindow = "ContextMenu_Close_window",
+    deflate = "UI_ZeD_Veh_VDeflate",
     smash = "UI_ZeD_Veh_VSmash", repairEngine = "IGUI_RepairEngine", takeParts = "UI_ZeD_Veh_VTakeParts",
     repairLightbar = "IGUI_Repair",
 }
@@ -626,21 +626,20 @@ local function vlabel(id) return ZeD.tr(VERB_LABEL[id] or tostring(id)) end
 -- what a verb does, for the folded row ("With a pump you could ...") and the footer's help line
 local VERB_HINT = {
     install = "UI_ZeD_Veh_HintInstall", uninstall = "UI_ZeD_Veh_HintUninstall", fix = "UI_ZeD_Veh_HintFix",
-    inflate = "UI_ZeD_Veh_HintInflate", deflate = "UI_ZeD_Veh_HintDeflate", openWindow = "UI_ZeD_Veh_HintOpenWindow",
-    closeWindow = "UI_ZeD_Veh_HintCloseWindow", smash = "UI_ZeD_Veh_HintSmash", repairEngine = "UI_ZeD_Veh_HintRepairEngine",
+    inflate = "UI_ZeD_Veh_HintInflate", deflate = "UI_ZeD_Veh_HintDeflate",
+    smash = "UI_ZeD_Veh_HintSmash", repairEngine = "UI_ZeD_Veh_HintRepairEngine",
     takeParts = "UI_ZeD_Veh_HintTakeParts", repairLightbar = "UI_ZeD_Veh_HintRepairLightbar",
 }
 local VERB_HELP = {
     install = "UI_ZeD_Veh_HelpInstall", uninstall = "UI_ZeD_Veh_HelpUninstall", fix = "UI_ZeD_Veh_HelpFix",
-    inflate = "UI_ZeD_Veh_HelpInflate", deflate = "UI_ZeD_Veh_HelpDeflate", openWindow = "UI_ZeD_Veh_HelpOpenWindow",
-    closeWindow = "UI_ZeD_Veh_HelpCloseWindow", smash = "UI_ZeD_Veh_HelpSmash", repairEngine = "UI_ZeD_Veh_HelpRepairEngine",
+    inflate = "UI_ZeD_Veh_HelpInflate", deflate = "UI_ZeD_Veh_HelpDeflate",
+    smash = "UI_ZeD_Veh_HelpSmash", repairEngine = "UI_ZeD_Veh_HelpRepairEngine",
     -- (QA M1, Nov 26 2026: ZeD said the engine "loses condition"; the game sets it to 0 and says so in its own words)
     takeParts = "Tooltip_vehicle_TakeEnginePartsWarning", repairLightbar = "UI_ZeD_Veh_HelpRepairLightbar",
 }
 local DANGER = { smash = true, takeParts = true }
 -- Which available verb is the call to action (accent fill), in this order
-local PRIMARY_ORDER = { "install", "fix", "repairEngine", "repairLightbar", "inflate", "uninstall",
-                        "openWindow", "closeWindow", "deflate" }
+local PRIMARY_ORDER = { "install", "fix", "repairEngine", "repairLightbar", "inflate", "uninstall", "deflate" }
 
 -- ----------------------------------------------------------------------------
 -- EXTRAS -- the general way for another mod's support file (ModSupport/<mod id>.lua)
@@ -698,10 +697,9 @@ local function verbsFor(part, chr)
     if part:isContainer() and part:getContainerContentType() == "Air" and item then
         add("inflate"); add("deflate")
     end
+    -- (no Open window or Close window: the game's part menu has them for someone seated only, and refuses anyone seated,
+    -- so the button was always gray. Hermit, Dec 23 2026; QA's c13-B4)
     local window = part:getWindow()
-    if window and (not hasType or item) and window:isOpenable() and not window:isDestroyed() and chr:getVehicle() then
-        if window:isOpen() then add("closeWindow") else add("openWindow") end
-    end
     if hasType and item and part:getTable("uninstall") then add("uninstall") end
     if window and (not hasType or item) and not window:isDestroyed() then add("smash") end
     if part:getId() == "Engine" then add("takeParts") end
@@ -1037,8 +1035,8 @@ needsCompute = function(s, part, verb, chr, v)
     end
     -- Seated in any car, every part verb greys and says so in the game's words ("Must exit vehicle."): the game's
     -- part menu refuses anyone seated (ISVehicleMechanics:doPartContextMenu), and the tab's verbs ran the game's
-    -- handlers, which get out first, at speed too. No get-out-walk-and-do from the seat. Open window on another car
-    -- too. (the director's call, M6, Nov 26 2026)
+    -- handlers, which get out first, at speed too. No get-out-walk-and-do from the seat.
+    -- (the director's call, M6, Nov 26 2026)
     local seated = false
     pcall(function() seated = chr:getVehicle() ~= nil end)
     if seated then
@@ -1162,8 +1160,6 @@ local function runVerb(s, verb, part, chr)
     elseif verb == "uninstall" then ISVehiclePartMenu.onUninstallPart(chr, part)
     elseif verb == "inflate" then ISVehiclePartMenu.onInflateTire(chr, part)
     elseif verb == "deflate" then ISVehiclePartMenu.onDeflateTire(chr, part)
-    elseif verb == "openWindow" then ISVehiclePartMenu.onOpenCloseWindow(chr, part, true)
-    elseif verb == "closeWindow" then ISVehiclePartMenu.onOpenCloseWindow(chr, part, false)
     elseif verb == "smash" then ISVehiclePartMenu.onSmashWindow(chr, part)
     elseif verb == "repairEngine" then ISVehicleMechanics.onRepairEngine(chr, part)
     elseif verb == "takeParts" then ISVehicleMechanics.onTakeEngineParts(chr, part)
