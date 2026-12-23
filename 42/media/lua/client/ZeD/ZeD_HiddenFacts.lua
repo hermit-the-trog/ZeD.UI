@@ -17,7 +17,8 @@
 -- for Custom. Until a page opens the guide says what more it could show and what to find.
 --   TV schedule: Magazine: TV Monthly (Base.TVMagazine, Base.TVMagazine_New).
 --   Infection odds: a First Aid book (Base.BookFirstAid1 to 5), the game's own medical literature; it spawns already
---     (no new loot), and volume I can be read by any character.
+--     (no new loot). The game stops a volume the character has outgrown, so each is read at its own level (volume I
+--     below First Aid 2) and at First Aid 10 none can be: from there the page is open without one.
 -- With "Always" the crafting card's How to learn also names the magazine that teaches a recipe (CraftingCore).
 -- Never a live "you are infected": nothing here reads the character's body.
 -- ============================================================================
@@ -96,6 +97,11 @@ function F.has(kind, p)
     if okM and md and md.ZeD_Finds and md.ZeD_Finds[kind] then return true end
     if k.literature and readLiterature(p, k.literature) then return true end
     if k.pages and readToTheEnd(p, k.items) then return true end
+    -- (First Aid 10: every volume is outgrown and can't be read any more. Hermit, Dec 23 2026; QA's c29-B3)
+    if kind == "medical" then
+        local ok, lv = pcall(function() return p:getPerkLevel(Perks.Doctor) end)
+        if ok and type(lv) == "number" and lv >= 10 then return true end
+    end
     return false
 end
 

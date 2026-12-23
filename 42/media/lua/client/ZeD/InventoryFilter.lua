@@ -12,11 +12,14 @@
 -- filter narrows, and comes back when it is cleared (IF.view; loot KISS call 7,
 -- the director, Nov 24 2026: it used to be dimmed in place).
 --
--- Saved per container, as the list or grid view is: the window's filter is written to
--- every container it is narrowing (the character's mod data, by the container's
--- key), and a window that starts showing other containers takes the filter the
--- first of them saved (none saved: the filter empties). So the crate filtered
--- for "metal" is still filtered when it is opened again, after a reload too.
+-- Saved per container, as the list or grid view is: what the player types, picks or
+-- clears is written to every container the window shows then (the character's mod
+-- data, by the container's key), and a window that starts showing other containers
+-- takes the filter the first of them saved (none saved: the filter empties). So the
+-- crate filtered for "metal" is still filtered when it is opened again, after a
+-- reload too. One only shown beside it is narrowed while it is there and keeps
+-- nothing: it was handed on from crate to crate, past every Clear (Hermit, Dec 23
+-- 2026; QA's c08-B3).
 -- A container with no place of its own (the floor, a car not yet saved) keeps
 -- no filter: its key is the same wherever the player stands.
 --
@@ -193,9 +196,9 @@ function IF.toggleOpen(S)
 end
 
 --- The containers the window shows this frame, by key (keys[1..n]). When they differ from the last frame's, the
---- window takes the filter the first of them saved, and writes it to the rest; none saved: the filter empties (an
---- open bar stays open). A key with no place of its own (the floor) is kept here, so a change is still seen, but
---- never gives or takes a saved filter. Returns true when the filter changed.
+--- window takes the filter the first of them saved; none saved: the filter empties (an open bar stays open). Nothing is
+--- written here: only what the player does with the filter is (changed). A key with no place of its own (the floor) is
+--- kept here, so a change is still seen, but never gives or takes a saved filter. Returns true when the filter changed.
 function IF.sync(S, keys, n)
     local same = S.synced and n == S.nKeys
     if same then
@@ -221,7 +224,6 @@ function IF.sync(S, keys, n)
         setFrom(S, "", nil)
     end
     if IF.encode(S) ~= before then S.gen = S.gen + 1 end
-    save(S)
     S.lgen = S.lgen + 1
     return true
 end

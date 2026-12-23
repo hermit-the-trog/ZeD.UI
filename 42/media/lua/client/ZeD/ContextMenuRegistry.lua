@@ -39,7 +39,8 @@ local Registry = {}
 
 -- ============================================================================
 -- CATEGORY KEYWORD MAP
--- Substring match against option names, first match wins, case-insensitive.
+-- Matched at the start of a word in option names, first match wins, case-insensitive:
+-- "Treat Problem" is no Eat and "Turn Headlights on" no Light (Hermit, Dec 23 2026; QA's c04-B4).
 -- A list of (keyword, category) pairs rather than a plain table: pairs()
 -- walks a table in no fixed order, and the match order must never change.
 --
@@ -59,6 +60,7 @@ Registry.CATEGORY_KEYWORDS = {
     { "Sleep",       "USE" },
     { "Rest",        "USE" },
     { "Read",        "USE" },
+    { "Reread",      "USE" },
     { "Light",       "USE" },
     { "Extinguish",  "USE" },
 
@@ -248,11 +250,21 @@ local function buildLocalizedCategories()
     end
 end
 
+-- True when word (small letters) stands at the start of a word in lower.
+local function atWordStart(lower, word)
+    local at = string.find(lower, word, 1, true)
+    while at do
+        if at == 1 or not string.find(string.sub(lower, at - 1, at - 1), "%a") then return true end
+        at = string.find(lower, word, at + 1, true)
+    end
+    return false
+end
+
 -- The group the English keyword list gives a name, or nil when no keyword is in it.
 function Registry.englishCategory(name)
     local lower = string.lower(tostring(name or ""))
     for _, pair in ipairs(Registry.CATEGORY_KEYWORDS) do
-        if string.find(lower, string.lower(pair[1]), 1, true) then return pair[2] end
+        if atWordStart(lower, string.lower(pair[1])) then return pair[2] end
     end
     return nil
 end
@@ -336,7 +348,7 @@ function Registry.categorize(optionName)
     local kw = keywordsLow()
     for i = 1, #kw do
         local pair = kw[i]
-        if string.find(lower, pair[1], 1, true) then
+        if atWordStart(lower, pair[1]) then
             return nameKept("cat", optionName, pair[2])
         end
     end

@@ -2840,13 +2840,16 @@ local function saveWorldState(win)
     if not po then return end
     local md = po:getModData()
     md.ZeD_WinState = md.ZeD_WinState or {}
-    md.ZeD_WinState.world = worldStateOf(win)
+    local ws = worldStateOf(win)
+    -- (no tab and no drawer: the World window opens on Loot, each time. Hermit, Dec 23 2026; QA's c43-B4)
+    ws.activeTab, ws.drawerMode, ws.drawerOpen = nil, nil, nil
+    md.ZeD_WinState.world = ws
 end
 
 -- The remembered layout is also written while the window is open, about once
 -- a second: the game's OnPostSave runs after the save is already on disk, so a
--- Save and Quit with the window open would otherwise lose every move, resize
--- and tab change made since the window last closed.
+-- Save and Quit with the window open would otherwise lose every move and resize
+-- made since the window last closed.
 local function saveWorldStateThrottled(win)
     local now = getTimestampMs()
     if now - (win._lastStateSaveMs or 0) < 1000 then return end
@@ -2943,12 +2946,11 @@ local function applyWorldState(win, ws)
     win._restorePushed = win:getX() ~= T.px(xU) or nil
     if ZeD_CharacterWindow and ZeD_CharacterWindow.unpilePair then ZeD_CharacterWindow.unpilePair(win) end
 
-    -- Restore active tab
+    -- The tab and its drawer: a place saved with "Save position" has them, for the window that is open now. A window that
+    -- opens is on Loot (saveWorldState keeps no tab, and one from an older save is set to Loot right after this)
     if ws.activeTab then
         win._activeTab = ws.activeTab
     end
-
-    -- Restore drawer state (tab drawer reopens where it was)
     if ws.drawerMode == "tab" and ws.drawerOpen and win._activeTab ~= "loot" then
         win._drawerMode = "tab"
         win._drawerOpen = true
