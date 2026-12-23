@@ -2004,6 +2004,34 @@ end
 ZeD.MapsTab._spare = ZeD.MapsTab._spare or {}
 ZeD.MapsTab._drawerMap = ZeD.MapsTab._drawerMap or {}
 
+-- THE FIRST MAP, MADE AHEAD (the drop hunt, Dec 22 2026). The first map of a game stopped it for 261 ms (the game's
+-- own map key: 216), half of it making the map and half its first draw. Both are done as the game starts now, while
+-- the screen is still loading, and the tab or the unfolded map, whichever opens first, takes it up (render, below).
+-- Not where the map is not allowed, nor in safe mode; one that fails is made when it is asked for, as before.
+ZeD.MapsTab._ready = ZeD.MapsTab._ready or {}
+function ZeD.MapsTab.makeReady(pn)
+    local playerObj = getSpecificPlayer(pn)
+    if not playerObj or ZeD.Safe.on() or not ZeD.MapsTab.isAllowed() then return nil end
+    local T = ZeD.T
+    -- (past the screen's right edge: its first draw shows nowhere)
+    local mp = ZeD_WorldMap:new(getCore():getScreenWidth(), 0, T.px(400), T.px(500), playerObj)
+    mp:initialise()
+    mp:instantiate()
+    ZeD.MapsTab._ready[pn] = mp
+    return mp
+end
+if Events and Events.OnGameStart and Events.OnPreUIDraw then
+    Events.OnGameStart.Add(function()
+        local ok, mp = pcall(ZeD.MapsTab.makeReady, 0)
+        if not (ok and mp) then return end
+        local function firstDraw()
+            Events.OnPreUIDraw.Remove(firstDraw)
+            if not pcall(function() mp.javaObject:render() end) then ZeD.MapsTab._ready[0] = nil end
+        end
+        Events.OnPreUIDraw.Add(firstDraw)
+    end)
+end
+
 function ZeD.MapsTab.render(panel, win, x, y, w, h)
     local T = ZeD.T
 
@@ -2091,6 +2119,11 @@ function ZeD.MapsTab.render(panel, win, x, y, w, h)
     local pn = win.playerNum or 0
     local kept = Ext.isPopout(win, panel) and ZeD.MapsTab._spare or ZeD.MapsTab._drawerMap
     local spare = not win._worldMapPanel and not win._mapPaperItem and kept[pn] or nil
+    if not spare and not win._worldMapPanel and not win._mapPaperItem and ZeD.MapsTab._ready[pn] then
+        spare = ZeD.MapsTab._ready[pn]   -- (made as the game started: makeReady)
+        ZeD.MapsTab._ready[pn] = nil
+        spare._isPopoutMap = Ext.isPopout(win, panel)
+    end
     if spare then
         kept[pn] = nil
         local was = spare._parentWin

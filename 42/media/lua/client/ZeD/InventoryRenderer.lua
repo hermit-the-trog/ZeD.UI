@@ -3505,7 +3505,8 @@ local function bandTaped(self, colW, xOff)
     end
     local on = self._compactMode and ZeD.ContainerControls.headLootEnabled(self) or B
     local tp = DT.get(s, "band")
-    if tp and tp.on == on and tp.key == GV.key then
+    -- (the picks: Take all says Take picked for them, whoever picked)
+    if tp and tp.on == on and tp.key == GV.key and tp.sel == selCount(self) then
         DT.play(self, tp, h)
         if self._compactMode then
             for _, r in ipairs(tp.toggles) do GV.toggles[#GV.toggles + 1] = r end
@@ -3519,7 +3520,7 @@ local function bandTaped(self, colW, xOff)
     ccDraw(self, colW, xOff)
     tp = DT.stop(s, "band")
     if not tp then return end
-    tp.on, tp.key, tp.toggles = on, GV.key, {}
+    tp.on, tp.key, tp.sel, tp.toggles = on, GV.key, selCount(self), {}
     if self._compactMode then
         for i = n0 + 1, #GV.toggles do tp.toggles[#tp.toggles + 1] = GV.toggles[i] end
     else

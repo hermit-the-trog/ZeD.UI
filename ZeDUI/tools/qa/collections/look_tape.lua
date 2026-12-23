@@ -1,8 +1,9 @@
 -- ZeDUI/tools/qa/collections/look_tape.lua  (Dec 14 2026, made anew Dec 22 2026, Build; tag lok): what DrawTape.lua plays
 -- back is what ZeD draws for real. In each redraw both windows' list sides and their strips draw twice on a Java object
--- that writes every call down: once with everything kept switched off (what that leaves on the panel is taken back
--- again), then as in play. The calls, the surfaces' claims, the click zones, the view buttons' and the band's rects,
--- the rows' places and the title's words have to be the same, number for number. The clock stands still in between.
+-- that writes every call down: once as in play, then with everything kept switched off. The calls, the surfaces' claims,
+-- the click zones, the view buttons' and the band's rects, the rows' places and the title's words have to be the same,
+-- number for number. The clock stands still in between. What no one tells the kept drawing of (the script changes a list
+-- without a press) may be late, LATE at most; the longest is said.
 --   at rest, scrolled, rows picked, stacks open, a grid; a pointer of the script's own resting on a row, drawn down the
 --   list, on the heading, the column heads, the band and the bar, on the grid's cells; things waiting and moving out of
 --   the bag into a crate; two containers side by side; other tabs lit
@@ -52,16 +53,6 @@ local JO = setmetatable({}, { __index = function(_, name)
         return real[name](real, ...)
     end
 end })
-local WIN = { "_statusLine", "_titleBase", "_titleSub", "_titleCount", "titleStats" }
-local function saved(t, names)
-    local ks, vs = {}, {}
-    if names then for i = 1, #names do ks[i], vs[i] = names[i], t[names[i]] end
-    else for k, v in pairs(t) do ks[#ks + 1] = k; vs[#vs + 1] = v end end
-    return ks, vs
-end
-local function putBack(t, ks, vs, n)
-    for i = 1, n do t[ks[i]] = vs[i] end
-end
 local function drawOn(panel, f, off)
     LOG, real = {}, panel.javaObject
     local win = ZeD.Surface.windowOf(panel)
@@ -92,38 +83,31 @@ local function drawOn(panel, f, off)
     local c = win._srfCur
     if c then
         for i = c0 * 4 + 1, c.n * 4 do out[#out + 1] = "claim " .. tostring(c[i]) end
-        if off then c.n = c0 end      -- (the second draw's are this redraw's)
+        if not off then c.n = c0 end      -- (the second draw's are this redraw's)
     end
     return out
 end
+local LATE = 450               -- (ms: a kept thing's life, a quarter to a third of a second, and the wait for its turn)
+local late, since = 0, {}      -- (the longest a panel was unlike, this scene; since when each is)
 local function compare(panel, f)
     local t = clock()
     getTimestampMs = function() return t end
-    local win = ZeD.Surface.windowOf(panel)
-    local ks, vs = saved(panel)
-    local n = #ks
-    local had = {}
-    for i = 1, n do had[ks[i]] = true end
-    local wk, wv = saved(win, WIN)
-    local a = drawOn(panel, f, true)
-    local new = {}
-    for k in pairs(panel) do if not had[k] then new[#new + 1] = k end end
-    for i = 1, #new do panel[new[i]] = nil end
-    putBack(panel, ks, vs, n)
-    putBack(win, wk, wv, #WIN)
     local b = drawOn(panel, f, false)
+    local a = drawOn(panel, f, true)
     getTimestampMs = clock
     calls = calls + #a
     local unlike = nil
     for i = 1, math.min(#a, #b) do if a[i] ~= b[i] then unlike = i; break end end
     if not unlike and #a ~= #b then unlike = math.min(#a, #b) + 1 end
-    if unlike then
-        diffs = diffs + 1
-        if shown < 10 then
-            shown = shown + 1
-            say("DIFF " .. tostring(panel == RT.cw()._contentPanel and "char" or panel == RT.ww()._contentPanel and "world" or "strip") .. " call " .. unlike .. " of " .. #a .. "/" .. #b
-                .. " | real " .. tostring(a[unlike]) .. " | kept " .. tostring(b[unlike]))
-        end
+    if not unlike then since[panel] = nil; return end
+    diffs = diffs + 1
+    since[panel] = since[panel] or t
+    local ms = t - since[panel]
+    if ms > late then late = ms end
+    if (ms == 0 and shown < 4) or (ms > LATE and shown < 10) then
+        shown = shown + 1
+        say("DIFF " .. ms .. " ms " .. tostring(panel == RT.cw()._contentPanel and "char" or panel == RT.ww()._contentPanel and "world" or "strip") .. " call " .. unlike .. " of " .. #a .. "/" .. #b
+            .. " | real " .. tostring(a[unlike]) .. " | kept " .. tostring(b[unlike]))
     end
 end
 local wrapped = {}
@@ -173,20 +157,22 @@ local function busy()
     return q ~= nil and q.queue ~= nil and #q.queue > 0
 end
 local big, small
-local before = nil
--- a scene: its name, what sets it up, how long it is watched (240 drawn sides, or until done())
+local before, wait = nil, nil
+-- a scene: its name, what sets it up, how long it is watched (240 drawn sides, or until done(): the next step waits for it)
 local function scene(what, set, done)
+    local w = wait
+    wait = done or waitN(240)
     return { 300, function()
         if before then
             local n = math.max(1, frames)
-            check(diffs == 0, "as drawn for real: " .. before, calls .. " calls, " .. diffs .. " of " .. frames .. " sides unlike; kept: whole lists " .. (N.lists or 0) .. ", sides " .. (N.sides or 0)
+            check(late <= LATE, "as drawn for real: " .. before, calls .. " calls, " .. diffs .. " of " .. frames .. " sides unlike, " .. late .. " ms at the longest; kept: whole lists " .. (N.lists or 0) .. ", sides " .. (N.sides or 0)
                 .. "; rows worked out anew " .. string.format("%.1f", ((DT.rowsMade or 0) - rows0) / n) .. " a side" .. (DT.wholeBad and ", not kept for " .. tostring(DT.wholeBad) or "") .. (DT.stillBad and ", side " .. tostring(DT.stillBad) or ""))
         end
-        calls, diffs, shown, before, DT.wholeBad, DT.stillBad = 0, 0, 0, what, nil, nil
+        calls, diffs, shown, late, since, before, DT.wholeBad, DT.stillBad = 0, 0, 0, 0, {}, what, nil, nil
         mode = nil
         if set then set() end
         go("same")
-    end, done or waitN(240) }
+    end, w }
 end
 local function flip()
     local a = panels()
@@ -301,7 +287,7 @@ local steps = {
     scene("Health and Craft lit", function() say("tab Health " .. tostring(RT.charTab("health")) .. ", world Craft " .. tostring(RT.worldTab("craft"))) end),
     scene("back on Loot", function() say("tab Loot " .. tostring(RT.charTab("loot")) .. ", world Loot " .. tostring(RT.worldTab("loot"))) end),
     scene("end", function() pcall(ZeD_WorldWindow.selectContainer, big, 200, 0) end),
-    { 300, function() mode = nil end },
+    { 300, function() mode = nil end, wait },
 }
 local function add(list) for _, s in ipairs(list) do steps[#steps + 1] = s end end
 add(timed("at rest"))

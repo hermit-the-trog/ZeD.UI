@@ -345,6 +345,7 @@ function MT.refresh(win)
         s.animal, s.animalId = nil, nil
         s.scrollY, s.cardScroll = 0, 0
     end
+    if nc then pcall(MT.warm, nc.vehicle) end
 end
 
 function MT.isVisible(win)
@@ -1362,10 +1363,16 @@ end
 -- ----------------------------------------------------------------------------
 -- forward-declared together: drawFigure and the card icon both use them (Kahlua captures at creation)
 local overlayInfo, partImgs, tex
+-- (The drop hunt, Dec 22 2026) a car's figure is some sixty small pictures, and the first look at one loaded them all
+-- in one frame of 165 ms. They load a few at a time now: one a tick from when a car comes in reach of the World
+-- window (MT.warm), and what a first draw still misses joins it over the next redraws, TEX_MS of each.
 local TEX = {}
+local TEX_MS = 4
+local texStop = nil   -- (while the figure draws: when this redraw stops loading)
 tex = function(name)
     local t = TEX[name]
     if t == nil then
+        if texStop and now() >= texStop then return nil end
         -- zm_: vanilla packs share the base names. Nearest filtering (3, as ZeD_PixelParts' textures): the
         -- figures are pixel art and blur when filtered linearly
         local path = "media/textures/ZeD/mech/zm_" .. name .. ".png"
@@ -1396,6 +1403,34 @@ partImgs = function(props, id)
     end
     if pp.multipleImg then return pp.img end
     return { pp.img }
+end
+
+-- the pictures of v's body shape: its base, and each part's shape and outline (its wear loads when it shows)
+local warmed, warmQ, warmAt = {}, {}, 0
+local function warmTick()
+    warmAt = warmAt + 1
+    local name = warmQ[warmAt]
+    if name then tex(name); return end
+    Events.OnTick.Remove(warmTick)
+    warmQ, warmAt = {}, 0
+end
+function MT.warm(v)
+    local prefix, props = overlayInfo(v)
+    local F = ZeD.MechFigs
+    if not prefix or warmed[prefix] or not (F and F.unions and F.unions[prefix]) then return end
+    warmed[prefix] = true
+    local n = #warmQ
+    warmQ[n + 1] = prefix .. "base"
+    for i = 0, v:getPartCount() - 1 do
+        for _, img in ipairs(partImgs(props, v:getPartByIndex(i):getId()) or {}) do
+            local key = prefix .. img
+            if F.layers[key] then
+                warmQ[#warmQ + 1] = key .. "_rim"
+                warmQ[#warmQ + 1] = key
+            end
+        end
+    end
+    if n == 0 then Events.OnTick.Add(warmTick) end
 end
 
 -- (Columns spread, Dec 2 2026; Hermit: "Space the columns out so they fill the horizontal space.") A car's figure is
@@ -1469,7 +1504,7 @@ function MT.figSpread(F, prefix, sc, fx, fw, withRdo)
     return byName
 end
 
-local function drawFigure(panel, s, fx, fy, fw, fh, v, parts, hlId, unknown, workId)
+local function drawFigureNow(panel, s, fx, fy, fw, fh, v, parts, hlId, unknown, workId)
     local T = ZeD.T
     local dim = T.textDim
     s.figZones = {}
@@ -1632,6 +1667,12 @@ local function drawFigure(panel, s, fx, fy, fw, fh, v, parts, hlId, unknown, wor
         end
     end
     return boxH   -- the height the figure took (Car parts to the sides, Nov 22 2026)
+end
+local function drawFigure(...)
+    texStop = now() + TEX_MS
+    local h = drawFigureNow(...)
+    texStop = nil
+    return h
 end
 
 -- the part under the cursor: the smallest part box it is in; only when it is in none, the smallest of the boxes with
