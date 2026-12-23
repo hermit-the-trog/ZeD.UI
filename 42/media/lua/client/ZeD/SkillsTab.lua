@@ -1438,6 +1438,7 @@ function ZeD.SkillsTab.render(panel, win, x, y, w, h)
     if needsScroll then
         scrollOff = math.floor(scroll.scrollPos * math.max(0, totalContentH - scrollH))
     end
+    if ZeD.Input and ZeD.Input.Focus then ZeD.Input.Focus.stampView(win, "_skillsView", scroll, scrollY, scrollH, scrollOff, totalContentH) end
 
     local drawY = scrollY - scrollOff + padTop
     local curY = drawY

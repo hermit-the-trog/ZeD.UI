@@ -138,6 +138,7 @@ end
 local function changed(S)
     S.gen = S.gen + 1
     save(S)
+    if ZeD.DrawTape then ZeD.DrawTape.wake() end      -- (the game tells of no key while a text field has the keyboard)
 end
 
 -- the text, one line, no longer than MAX_Q

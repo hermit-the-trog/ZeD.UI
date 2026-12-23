@@ -2037,6 +2037,11 @@ function U.budget(n) return math.max(2, math.ceil((n or 0) / 24)) end
 function U.begin(self, s, n)
     self._rowLeft = U.budget(n)
     if not s then return end
+    -- (a side at rest draws a few times a second: the turns of the redraws it was played in come together. Bags side by side,
+    -- 22 rows: a repaired thing's bar was right after 2.4 s)
+    local gap = s.now - (s.begun or s.now)
+    s.begun = s.now
+    if gap >= 66 then self._rowLeft = self._rowLeft * math.min(6, math.floor(gap / 33)) end
     if s.turn == s.turnWas then s.turn = 0 end   -- (none was left past the last one: from the top again)
     s.turnWas = s.turn
 end
@@ -2051,6 +2056,10 @@ end
 -- false: it draws for real. Never on tape: the one moving now, all while the Filter narrows.
 function U.taped(self, item, si, hs, x, y, sel, live, vis)
     local s = self._tp
+    if s and live then      -- (what it showed before the pointer came is not shown again once the pointer has left)
+        local was = DT.row(s, item)
+        if was then was.bad = true end
+    end
     if not s or live or self._fres then return false end
     local d = s.q and s.q[item]
     if d ~= nil and d > 0 then return false end
@@ -3141,11 +3150,13 @@ local function itemModel(self, inv, playerObj, isPlayerInv, sortCol, sortAsc, co
             c.differs = true
         end
         if fresh and alike then return c.m end
-        if fresh and c.sizeAt and now - c.sizeAt < MODEL_SIZE_MS then return c.m end
+        -- (a list that waits is drawn for real until it has its things: a side at rest would play its old rows on)
+        if fresh and c.sizeAt and now - c.sizeAt < MODEL_SIZE_MS then if ZeD.DrawTape then ZeD.DrawTape.wake(60) end; return c.m end
         -- (only once the frames are counted, and one wait a frame number: a count that stops never holds a list back)
-        if _frameN > 0 and _builtFrame == _frameN and c.waited ~= _frameN then c.waited = _frameN; return c.m end
+        if _frameN > 0 and _builtFrame == _frameN and c.waited ~= _frameN then c.waited = _frameN; if ZeD.DrawTape then ZeD.DrawTape.wake(60) end; return c.m end
     end
     _builtFrame = _frameN
+    if ZeD.DrawTape then ZeD.DrawTape.wake(60) end      -- (the heading's count is one draw behind)
     if not c then
         -- containers come and go as the player walks: start over past 24
         self._modelCacheN = (self._modelCacheN or 0) + 1
@@ -3416,7 +3427,7 @@ function U.run(self, tp)
         local o = us[i]
         local item, t = o.item, o.t
         local d = q and q[item]
-        if t == nil or t.bad or (inRows and my >= o.y and my < o.y2 and mx >= o.x1 and mx < o.x2) or item == pad
+        if t == nil or t.bad or t.cc or (inRows and my >= o.y and my < o.y2 and mx >= o.x1 and mx < o.x2) or item == pad
            or t.sel ~= sel[item] or t.wait ~= (d ~= nil) or (d ~= nil and d > 0)
            or ((now >= t.till or t.at < due) and (t.sel or (i > s.turn and self._rowLeft > 0)))
            or (R and R.of(item, self, self._stacks and self._stacks[item] and self._stacks[item].items) ~= t.marks) then
@@ -3456,6 +3467,8 @@ function U.whole(self, scroll)
         self._gv = tp.gv
         self._viewToggleRects = tp.gv.toggles
         if cc then cc.row, cc.hits, cc.strips = tp.row1, tp.hits, tp.strips end
+        -- (another container may have been drawn since: the wheel over the strip, one too far and back)
+        self._hitZones, self._itemRenderYMap, self._itemRenderXMap = tp.zones, tp.ymap, tp.xmap
         self._rowN = #tp.units
         DT.list(self, tp)
         return true
@@ -3485,6 +3498,7 @@ local function listKept(self, scroll, xOff, row)
     tp.sp, tp.vis, tp.gv, tp.on, tp.key = scroll.scrollPos, scroll.visible, GV, GV.on, GV.key
     tp.shown, tp.band, tp.sel = S ~= nil and S.shown or false, cc and cc.bottom or nil, selCount(self)
     tp.foc = self._gpFocusedRowItem
+    tp.zones, tp.ymap, tp.xmap = self._hitZones, self._itemRenderYMap, self._itemRenderXMap   -- (new tables in every real draw)
     tp.name, tp.short, tp.stats, tp.count, tp.tex = nil, nil, nil, nil, nil
     if ci then tp.name, tp.short, tp.stats, tp.count, tp.tex = ci.name, ci.short, ci.stats, ci.count, ci.texture end
     if cc then tp.row1, tp.hits, tp.strips = cc.row, cc.hits, cc.strips end
@@ -4879,6 +4893,7 @@ end
 function U.over(self)
     local mx, my = self:getMouseX(), self:getMouseY()
     if mx < 0 or my < 0 or mx >= self:getWidth() or my >= self:getHeight() then return false end
+    if self._tp and self._tp.live then return true end      -- (a button held on the world: the list is not kept whole)
     local tp = self._tp and self._tp.tapes[WHOLE]
     return tp == nil or tp.run == nil or U.onParts(self, self._scroll, tp.heads)
 end
@@ -4892,10 +4907,13 @@ function ZeD.InventoryRenderer.rested(self, win, draw)
     local n = mc and #mc or 0
     local cols = n > 0 and n + (win._mainVisible and 1 or 0) or 0
     local what, size, weight, pos, sel, over = nil, 0, 0, 0, 0, nil
+    -- (what is on show is told in every redraw, at rest too: Immersive Searching's pick, Loot Tracker's second and a half)
+    local CG = ZeD.ContainerGates
     if cols >= 2 then
         -- (side by side: the panel is asked whether the pointer is on it. The numbers of all of them in one)
         for i, cs in ipairs(self._colStates or _noneSel) do
             local a, b = sizeOf(cs.inventory)
+            if CG then CG.seen(self, cs.inventory, self._playerObj) end
             size, weight = size * 7 + a, weight * 7 + b
             pos = pos * 7 + (cs.scroll and cs.scroll.scrollPos or 0)
             for _ in pairs(cs.selectedItems or _noneSel) do sel = sel + i end
@@ -4906,9 +4924,12 @@ function ZeD.InventoryRenderer.rested(self, win, draw)
         local c = list and list[(n > 0 and not win._mainVisible) and mc[1] or win._viewedContainer or win._activeContainer]
         local inv = c and c.inventory
         size, weight = sizeOf(inv)
+        if CG then CG.seen(self, inv, self._playerObj) end
         what = c and c.isNearby and inv._view and inv._view.l or inv   -- (the one list: its things are read anew into another table)
         pos, sel, over = self._scroll.scrollPos, selCount(self), U.over(self)
+        if self._cc and self._cc.kindJob then over = true end      -- (Same type is looking through what is across, a little in each real draw)
     end
+    if ZeD.RowMarks and ZeD.RowMarks.pump then ZeD.RowMarks.pump() end      -- (other mods' marks are read on at rest)
     if DT.padIn(win) then over = true end
     DT.still(self, "list", draw, nil, over, what or 0, size, weight, pos, sel, cols, _hardGen, ZeD.RowMarks and ZeD.RowMarks.gen or 0)
 end
