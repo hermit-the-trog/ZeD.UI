@@ -2020,15 +2020,20 @@ function ZeD.MapsTab.makeReady(pn)
     ZeD.MapsTab._ready[pn] = mp
     return mp
 end
-if Events and Events.OnGameStart and Events.OnPreUIDraw then
+if Events and Events.OnGameStart and Events.OnTickEvenPaused and Events.OnPreUIDraw then
     Events.OnGameStart.Add(function()
-        local ok, mp = pcall(ZeD.MapsTab.makeReady, 0)
-        if not (ok and mp) then return end
+        local mp = nil
         local function firstDraw()
             Events.OnPreUIDraw.Remove(firstDraw)
             if not pcall(function() mp.javaObject:render() end) then ZeD.MapsTab._ready[0] = nil end
         end
-        Events.OnPreUIDraw.Add(firstDraw)
+        -- (in the first frame, not here: other mods put their layers on the map as the game starts too)
+        local function make()
+            Events.OnTickEvenPaused.Remove(make)
+            local ok, m = pcall(ZeD.MapsTab.makeReady, 0)
+            if ok and m then mp = m; Events.OnPreUIDraw.Add(firstDraw) end
+        end
+        Events.OnTickEvenPaused.Add(make)
     end)
 end
 
