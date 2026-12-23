@@ -1,0 +1,4 @@
+# ZeDUI/tools/qa/fx_shortcut.txt  (Dec 23 2026, QA): The Shortcut's bar on 1.2, with fx_shortcut_mods.txt for -ModFolders.
+zedqa_prelude.lua | pre | timeout=240
+rt_kit.lua | rtk | timeout=60
+fx_shortcut.lua | fx_shortcut | timeout=150

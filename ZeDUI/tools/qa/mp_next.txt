@@ -1,0 +1,7 @@
+# ZeDUI/tools/qa/mp_next.txt  (Dec 23 2026, QA): what came after 1.1.8 and 1.2.4 on a server: the Sandbox window from the Admin tab with a
+# controller's Start and with Escape (mp_sbxpad.lua). For mp_run.ps1.
+server | PVP=true;SafetySystem=true
+A | mp_open.lua   | mop       | 60
+A | rt_kit.lua    | rtk       | 60  | setup
+A | fx_pad.lua    | fxp       | 60  | setup
+A | mp_sbxpad.lua | mp_sbxpad | 200

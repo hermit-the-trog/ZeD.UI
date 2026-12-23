@@ -1,0 +1,7 @@
+# ZeDUI/tools/qa/fx_leave.txt  (Dec 23 2026, QA): what reading 1.1.9 and 1.2.5 turned up, pressed in the game (fx_leave.lua and fx_leave2.lua say what).
+#   pwsh -File ZeDUI/tools/qa/stage_branch_run.ps1 -ZedDir <copy of the mod> -Manifest ZeDUI/tools/qa/fx_leave.txt -Report <file>
+zedqa_prelude.lua | pre | timeout=240
+rt_kit.lua | rtk | timeout=60
+fx_pad.lua | fxp | timeout=60
+fx_leave.lua | fx_leave | timeout=300
+fx_leave2.lua | fx_leave2 | timeout=200

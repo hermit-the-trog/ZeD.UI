@@ -1,0 +1,7 @@
+# fx_119.txt  (Dec 23 2026, QA): what came after 1.1.8 and 1.2.4 and Build asked to have pressed: a controller's Start over changed settings
+# (fx_start.lua) and Hermit's small calls (fx_five.lua). The controller is a stand-in (fx_pad.lua): none is plugged into this PC.
+zedqa_prelude.lua | pre | timeout=240
+rt_kit.lua | rtk | timeout=60
+fx_pad.lua | fxp | timeout=60
+fx_start.lua | fx_start | timeout=300
+fx_five.lua | fx_five | timeout=480
