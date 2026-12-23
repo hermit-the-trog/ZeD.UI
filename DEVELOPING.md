@@ -179,9 +179,10 @@ below; `py ZeDUI/tools/release/release_test.py` tries them without Steam.
    quote. On Hermit's own go, with the game and the Steam app closed, `--go` sends it.
    One Steam shutdown does for both items.
 5. After a good send the tool takes the staged copy away, waits until Steam shows the
-   new version, and prints the line that tags the commit. Push the tag, and set
-   `42/mod.info`'s `modversion=` to the next number. Then post the comment version under
-   the item's page in the Steam app, as it stands (Hermit, Dec 22 2026).
+   new version, and prints the line that tags the commit. Push the tag. `modversion=` in
+   the repository's `42/mod.info` stays at the next big version (1.2 now), because step
+   3 stamps the copy that goes up. Then post the comment version under the item's page
+   in the Steam app, as it stands (Hermit, Dec 22 2026).
 
 The page on Steam stays as it is, only its Version row says the new version: Hermit
 edits the pages on Steam himself (Dec 17 2026). To change a page, change the saved one
@@ -215,8 +216,8 @@ RELEASE_1_0_MAP.md and RELEASE_CHECKLIST.md at tag `v1.1.7`.
 - Push at the end of every session. Tag every build. Keep a dated copy of the
   things outside the repository (the Workshop item folder, the QA save, the font
   TTFs) somewhere that is not the working drive.
-- Change `42/mod.info` before every upload (name, description, author, url,
-  versionMin) and keep `modversion` in step with the tag.
+- Look over `42/mod.info` before every upload (name, description, author, versionMin).
+  Staging stamps `modversion` and `url` into the copy that goes up.
 - Never upload without the maintainer's sign-off.
 - Test at real play scale. A bug that does not show at 4K fullscreen may still show
   in a small window, and the other way round; run both before every upload.

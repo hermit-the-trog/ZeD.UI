@@ -7,17 +7,16 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 - **Build 42.23 is the game's Stable since Dec 14, 06:41 PST**, with no 42.22 branch to go back to. This PC has
   it too. 1.1.4's release test on it: 16 of 17, the one being the test script's by Build's reading. The stable, Loadouts
   and Multi-Slot pages read "Build 42.23: Yes" (Hermit, Dec 14).
-- **Stable is 1.1.7 and Unstable 1.2.3** (both Dec 22 08:36, on Hermit's "publish the updates."; tags `v1.1.7` on
-  5bde798e6 and `v1.2.3-unstable` on 1e0345559 on bridges-12). Since Dec 17 the two lines go up together: bug fixes
-  as 1.1.x on stable, 1.2 on Unstable, which is public (Hermit, Dec 17). Before that: 1.1.5 and 1.2 (Dec 17), 1.2.1
-  (Dec 17), 1.1.6 and 1.2.2 (Dec 21). See STATE.md and Build's notes `ZeDUI/qa/CHECK_1_1_6_20261221.md` and
+- **Stable is 1.1.8 and Unstable 1.2.3** (both Dec 22: 1.1.8 at 21:27, tag `v1.1.8` on e5f051951; 1.2.3 at 08:36, beside
+  1.1.7, tag `v1.2.3-unstable` on 1e0345559 on bridges-12). Since Dec 17 the two lines go up in pairs: bug fixes as
+  1.1.x on stable, 1.2 on Unstable, which is public (Hermit, Dec 17). Before that: 1.1.5 and 1.2 (Dec 17), 1.2.1 (Dec
+  17), 1.1.6 and 1.2.2 (Dec 21). See STATE.md and Build's notes `ZeDUI/qa/CHECK_1_1_6_20261221.md` and
   `CHECK_1_1_7_20261222.md`.
-- **Next to go up: stable 1.1.8 and Unstable 1.2.4** (Dec 22). Hermit's go is given: as soon as the tests pass
-  (62c1bf7ca on main, 063a8a02c on bridges-12). Both lines are frozen for QA's release test (b25d97a14 and 51fed92e4).
-  1.1.8 has passed (`ZeDUI/qa/CHECK_release_1_1_8_20261222.md`); 1.2's runs are going on. Punches 324 to 334 are in
-  both, but for 330, which is 1.2's; 335 and 336 are in 1.2.4. The new covers go up with them, and Build posts each
-  change note under its page as a comment (Hermit, Dec 22): `comment_1.1.8.txt`, and `comment_unstable_1.2.4.txt` on
-  bridges-12. See STATE.md, "Waiting for the next send".
+- **Next to go up: Unstable 1.2.4** (Dec 22), 1.1.8's pair. Hermit's go is given: as soon as its tests pass (063a8a02c
+  on bridges-12). It is frozen at 51fed92e4; the release test at 4K gives 16 of 16 and QA's other runs are going on.
+  1.1.8 has punches 324 to 334 but for 330; 1.2.4 has 324 to 336. Its own cover goes up with it. Build posts each change
+  note under its page as a comment (Hermit, Dec 22): `comment_1.1.8.txt`, which waits for Hermit's Allow in the Steam
+  app, and `comment_unstable_1.2.4.txt` on bridges-12. See STATE.md, "Stable 1.1.8 and Unstable 1.2.4, Dec 22".
 - **Stable 1.1.4** (Dec 14 11:04, on Hermit's own go; tag `v1.1.4` on 4fe7cf873, note
   `ZeDUI/workshop/changenote_1.1.4.txt`): bug fixes only, punches 316 to 320.
 - **Stable 1.1.3** (Dec 11 19:57, on Hermit's own go; tag `v1.1.3` on b905ac026, note
@@ -34,25 +33,27 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   support for Limber Up, Nutrition Reborn, Armor Makes Sense, Highlight Dead Animals and Highlight Interactibles, a
   PZ Optimization entry on the desk (only with that mod installed), and other mods' exercises in the Health tab. QA
   passed it at 4K (c0009e901). Hermit had said on Dec 9 he was stepping away; on Dec 10 he was back with 1.1 and 1.2.
-- **Stable 1.0.25** (Dec 9, tag `v1.0.25` on 273ebb04c, note `ZeDUI/workshop/changenote_1.0.25.txt`) on
-  Workshop item 3848838351. It carries the 42.23 RC3 fix (308: the main menu, saves, New game, Choose mods and the
-  Maps tab work again), Nearby loot as one list (305), Ache's four bugs (306), support for The Coroner (302) and
-  Comfortable Drying Rack Handling (307), and everything from Unstable 1.0.24. QA's release test on RC3 was clear
-  after one fix (3b3db5d9c). **Hotfix 1.0.25.1** followed the same night on Hermit's "Hotfix" (tag `v1.0.25.1` on
-  27e322517): ZeD's Workshop window lists the player's folders again on RC3. Before 1.0.25, stable was the 1.0.23.1
-  hotfix (Dec 8). The item is public, titled "ZeD-GUI - UI Overhaul" since Dec 17 at the latest (Hermit's
-  title, Dec 4). It runs on 42.22 and on the 42.23 Pre-Release. Stable updates go up with `send_stable.py`, page-only
-  changes with `send_page.py stable` (DEVELOPING.md, "How a build goes to the Workshop").
+- **Stable 1.0.25** (Dec 9, tag `v1.0.25` on 273ebb04c, note `ZeDUI/workshop/changenote_1.0.25.txt`) on Workshop item
+  3848838351. It carries the 42.23 RC3 fix (308: the main menu, saves, New game, Choose mods and the Maps tab work
+  again), Nearby loot as one list (305), Ache's four bugs (306), support for The Coroner (302) and Comfortable Drying
+  Rack Handling (307), and everything from Unstable 1.0.24. QA's release test on RC3 was clear after one fix
+  (3b3db5d9c). **Hotfix 1.0.25.1** followed the same night on Hermit's "Hotfix" (tag `v1.0.25.1` on 27e322517): ZeD's
+  Workshop window lists the player's folders again on RC3. Before 1.0.25, stable was the 1.0.23.1 hotfix (Dec 8). The
+  item is public, titled "ZeD-GUI - UI Overhaul" since Dec 17 at the latest (Hermit's title, Dec 4). 1.0.25 ran on 42.22
+  and on the 42.23 Pre-Release. Stable updates go up with `send_stable.py`, page-only changes with `send_page.py stable`
+  (DEVELOPING.md, "How a build goes to the Workshop").
 - **Unstable before 1.2** was 1.0.24 on 3824968485, Unlisted from Dec 4 to Dec 17 (Hermit). It was not
   sent with 1.0.25 to 1.1.4, so it fell behind stable until 1.2 went up on Dec 17. Until Dec 9 the rule was
   that every stable build also goes to Unstable (Hermit, Dec 5).
-- **Shipped since 1.0:** 1.0.11 to 1.0.16 on Unstable, then stable 1.0.17 (Dec 3) with all of it; 1.0.18 and 1.0.19
-  on Unstable (Lifestyle: Hobbies in ZeD's windows, the HUD fade, the DJ booth); 1.0.20 and 1.0.21 on both (Dec 5);
-  1.0.22 on Unstable (Loot Tracker); stable 1.0.23 and Unstable 1.0.24 on Dec 7 (below); stable 1.0.23.1 on Dec 8;
-  stable 1.0.25 and 1.0.25.1 on Dec 9; stable 1.1 on Dec 10, 1.1.1, 1.1.2 and 1.1.3 on Dec 11, 1.1.4 on Dec 14 (above). ZeD supports This Is Your Life, KillCount,
-  WorldMap Name Symbols, Roadworthy, Lifestyle: Hobbies, Loot Tracker, Atmospheric Looting, You Are Here, The Coroner:
-  Autopsy, B42 Comfortable Drying Rack Handling, Limber Up, Nutrition Reborn, Armor Makes Sense, Highlight Dead
-  Animals, Highlight Interactibles, PZ Optimization and One Eyed Trait. Each build is listed in STATE.md.
+- **Shipped since 1.0:** 1.0.11 to 1.0.16 on Unstable, then stable 1.0.17 (Dec 3) with all of it; 1.0.18 and 1.0.19 on
+  Unstable (Lifestyle: Hobbies in ZeD's windows, the HUD fade, the DJ booth); 1.0.20 and 1.0.21 on both (Dec 5); 1.0.22
+  on Unstable (Loot Tracker); stable 1.0.23 and Unstable 1.0.24 on Dec 7 (below); stable 1.0.23.1 on Dec 8; stable
+  1.0.25 and 1.0.25.1 on Dec 9; stable 1.1 on Dec 10, 1.1.1, 1.1.2 and 1.1.3 on Dec 11, 1.1.4 on Dec 14; stable 1.1.5
+  and Unstable 1.2 and 1.2.1 on Dec 17; stable 1.1.6 and Unstable 1.2.2 on Dec 21; stable 1.1.7, Unstable 1.2.3 and
+  stable 1.1.8 on Dec 22 (above). ZeD supports This Is Your Life, KillCount, WorldMap Name Symbols, Roadworthy,
+  Lifestyle: Hobbies, Loot Tracker, Atmospheric Looting, You Are Here, The Coroner: Autopsy, B42 Comfortable Drying Rack
+  Handling, Limber Up, Nutrition Reborn, Armor Makes Sense, Highlight Dead Animals, Highlight Interactibles, PZ
+  Optimization and One Eyed Trait. Each build is listed in STATE.md.
 - **Add-ons:** ZeD-GUI: Loadouts (3848812318) is 1.0.1 since Dec 11 19:54 (the ZeD disk icon, the reviewed page), public;
   ZeD-GUI: Multi-Slot (3841153250) is still 1.0, public. ZeD-GUI:
   Quick Loot 0.2.2 (3852772195) went up Dec 7, public. ZeD-GUI: Casualties Undead (3853741437, needs Casualties
@@ -62,13 +63,13 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 - **Collections**, public since Dec 4: ZeD-GUI Supported Mods (3850910391), ZeD-GUI and add-ons (3850913080) and Tested
   with ZeD-GUI (3850914061). The stable page links all three.
 - **Stable 1.0.23 and Unstable 1.0.24 went up Dec 7 at 21:31** on Hermit's "Yes, send both". Stable 1.0.23 (tag
-  `v1.0.23`) brings Loot Tracker, the occupation and traits screen (299), list columns (298), a watch's face on its
-  card (297), a world click rolling up the windows (296) and Performance mode, Off, Lighter or Lightest (292).
-  Unstable 1.0.24 (tag `v1.0.24`) adds support for Atmospheric Looting (300) and You Are Here (301), one Options page
-  per mod (303) and the lag fixes from QA's measuring. `42/mod.info` reads 1.0.25.
+  `v1.0.23`) brings Loot Tracker, the occupation and traits screen (299), list columns (298), a watch's face on its card
+  (297), a world click rolling up the windows (296) and Performance mode, Off, Lighter or Lightest (292). Unstable
+  1.0.24 (tag `v1.0.24`) adds support for Atmospheric Looting (300) and You Are Here (301), one Options page per mod
+  (303) and the lag fixes from QA's measuring.
 - **Stable hotfix 1.0.23.1 went up Dec 8 at 10:33** on Hermit's "Yes, send it", after CoolKidAnton reported that the
-  inventory and loot windows open slower than the game's. It carries only the window timings from 1.0.24, cut from
-  the `v1.0.23` tag. Unstable stays at 1.0.24; the next build is 1.0.25.
+  inventory and loot windows open slower than the game's. It carries only the window timings from 1.0.24, cut from the
+  `v1.0.23` tag. Unstable stayed at 1.0.24.
 
 ## What comes next
 
@@ -82,13 +83,14 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   (09ad8aea8). Casualties Undead 0.4.0, which 1.2 needs, went up Dec 11.
 - QA's bug hunt of Dec 22 (`ZeDUI/qa/CHECK_bughunt_20261222.md`): Build's fixes are in on both lines, N14 to N18 with
   them. QA has read them up to 2998b1540 and 67ad9a8d3 and has pressed them in the running game
-  (`pressed_in_the_game.md`): nothing found holds 1.1.8 or 1.2.4 back, and six small faults more, five of them the
-  controller's, are mended for the versions after (punch 338). What is left is small and listed in Build's answer
+  (`pressed_in_the_game.md`): nothing found held 1.1.8 back or holds 1.2.4 back, and six small faults more, five of them
+  the controller's, are mended for the versions after (punch 338), and so is Escape in a running game, which leaves
+  Options without asking (punch 339). What is left is small and listed in Build's answer
   (`ZeDUI/qa/bughunt_20261222/build_answer.md`). For stable, the small faults, the wording ones and the controller's Up
   in Skills and Equipment wait on the local branch `after-1.1.8` for the 1.1.x after 1.1.8.
-- The new Workshop covers, "Double Window", go up with 1.1.8 and 1.2.4 (Hermit, Dec 22): light windows on stable, the
-  same with UNSTABLE in white on a red strip on Unstable. The send tools on both lines carry them. After the sends: look
-  at both on Steam, then change the small copy the Dishes page shows. The game's Mods screen gets the light one in the
+- The new Workshop covers, "Double Window" (Hermit, Dec 22): light windows on stable, on Steam since 1.1.8 and in the
+  small copy on the Dishes page; the same with UNSTABLE in white on a red strip goes up with 1.2.4. The send tools on
+  both lines carry them. After 1.2.4: look at its cover on Steam. The game's Mods screen gets the light one in the
   builds after these (Hermit, Dec 22); it is on `after-1.1.8` and `after-1.2.4`. STATE.md, "Next", has the steps.
 - The joke lines in the Chinese About page stay as they are (Hermit, Dec 11).
 - Unstable is public (Hermit, Dec 17: "Keep it public"). Every send tool sends it as Public since Dec 22 (5b52ccc68).
