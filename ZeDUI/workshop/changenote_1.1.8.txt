@@ -1,16 +1,19 @@
-1.1.8: Other mods keep their settings, the first map and the first car open without a pause, and many bug fixes.
+1.1.8: Other mods keep their settings, the first map opens without a stutter and many bugs are fixed.
 
-- Mod settings: when ZeD-GUI saved a setting of its own, the settings of every mod that was turned off were lost. They are kept now, and settings lost this way come back if they are still in the game's file.
+- Mod settings: when ZeD-GUI saved a setting of its own, the settings of every mod that was turned off were lost. They are kept now. Settings lost this way may come back for a mod that has stayed off since.
 - New game: after a look at a server's settings, a world could start without your mods. It starts with them now.
-- See-through: Light and High contrast can be see-through too, each with its own setting. The HUD (belt, moodles, watch and the rest) has a See-through setting of its own in ZeD setup.
-- The gray strip between the character and world windows is gone.
-- First openings: the map, a car's picture and the right-click menu no longer make the game stop for a moment the first time.
+- Keyboard map: on 42.23 a key you set there was gone after a restart. It stays set now.
+- Load game: when it asks about deleting a save, Enter no longer deletes it. Only the Delete button does.
+- See-through: Light and High contrast can be see-through too, and each theme keeps its own pick. The HUD (belt, moodles, watch and the rest) has a See-through setting of its own in ZeD setup.
+- The gray strip between the Character and World windows is gone.
+- First openings: the map and a car's picture no longer make the game stop for a moment the first time.
 - Lists, menus, maps, cards and other mods' support: many small speed fixes, for a steadier frame rate.
-- Notebooks: what you typed is kept when you lock the page, open another paper or get interrupted.
-- Tickets, letters, options and server settings: typed changes are kept, or you are asked before they are lost.
+- Notebooks: what you typed is kept when you lock one, open another paper or get interrupted.
+- Tickets, letters, options and server settings: leaving one keeps your changes or asks you first.
 - Animals: Create makes one zone and closes the question. A trailer's animal card no longer sets off safe mode.
 - Mouse: it works in the Messages window, the survival guide's window, the map's Sharing card and the admin's Edit item card.
 - Item lists: Take, Move and Drop move the whole of every closed stack you marked. The scroll bars in Craft, Build and the Journal's recipes answer a press.
-- Controller: Back on the Craft tab goes to the row you came from, and in lists side by side the view follows the mark.
-- ZeD setup: its key opens it again.
-- Updated for the newest versions of Last Ones Standing, The Shortcut, You Are Here, A-Life and Lifestyle: Hobbies.
+- Controller: Back on the Craft tab goes to the row you came from, and in lists side by side the view follows the highlight.
+- ZeD setup: loading a setup brings your Nearby loot key back too.
+- The translations were read through again, and the missing lines are in.
+- Updated for the newest versions of You Are Here and Lifestyle: Hobbies.
