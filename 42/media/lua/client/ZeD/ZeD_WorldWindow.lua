@@ -5721,7 +5721,7 @@ function ZeD_WorldWindow.toggle(playerNum)
                         .. ":" .. tostring(stk.catDropdownOpen) .. ":" .. tostring(stk.catDropdownScroll or 0)
                         -- (the band's stops are last and never move, so the card's and the
                         -- alternatives' scroll and the band's pop-up lists key the rebuild too)
-                        .. ":" .. tostring(stk._cardGeo and stk._cardGeo.off) .. ":" .. tostring(stk._cardGeo and stk._cardGeo.total)
+                        .. ":" .. tostring(stk._cardGeo and stk._cardGeo.off) .. ":" .. tostring(stk._cardGeo and stk._cardGeo.total) .. ":" .. tostring(stk._cardGeo and stk._cardGeo.x)
                         .. ":" .. tostring(stk._altGeo and stk._altGeo.off) .. ":" .. tostring(stk._leftOf)
                         .. ":" .. tostring(stk.sortMenuOpen) .. ":" .. tostring(stk.showMenuOpen)
                         -- (the band's shape, - n + or the one amount box, and the recipe it was drawn

@@ -285,13 +285,14 @@ end
 -- True while the pointer is on any other window that can be dragged: the chat, Messages, a pop-out, one of the game's
 -- own. Only what has a title bar or moves with the mouse counts, so nothing see-through laid over the world keeps a
 -- corner from being drawn. Asked once a press. (QA's hunt N10, Dec 22 2026)
+local DRAGGED = { ZeD_TwoWayFull = true, ZeD_SeatPopout = true, ZeD_Watch = true, ZeD_CurtainRod = true, ZeD_BeltHUD = true }   -- (ZeD's own that are dragged with no title bar)
 local function overAnyWindow()
     local mx, my = getMouseX(), getMouseY()
     local uis = UIManager.getUI()
     for i = 0, uis:size() - 1 do
         local ui = uis:get(i)
         local e = ui:getTable()
-        if type(e) == "table" and (e.titleBarHeight or e.moveWithMouse or e.pointerOn)
+        if type(e) == "table" and (e.titleBarHeight or e.moveWithMouse or e.pointerOn or DRAGGED[e.Type or ""])
                 and ui:isVisible() and ui:isPointOver(mx, my) then return true end
     end
     return false

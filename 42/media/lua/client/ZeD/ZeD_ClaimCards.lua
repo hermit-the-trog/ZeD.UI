@@ -354,7 +354,7 @@ function X.memberRows(items, st, t, kind, v)
         local row = { k = "member", kindOf = kind, name = n, owner = n == v.owner, you = n == me, on = on }
         local can = v.manage and n ~= me and n ~= v.owner
         local open = can and cl.row == kind .. ":" .. n
-        row.c = { id = "m:" .. n, help = can and tr("UI_ZeD_Cl_HelpRow") or nil, open = open,
+        row.c = { id = "m:" .. n, help = can and tr("UI_ZeD_Cl_HelpRow", X.word(X.plain("IGUI_SafehouseUI_ChangeOwnership")), getText("ContextMenu_Remove")) or nil, open = open,
             run = can and function() X.toggleRow(st, t, kind, n) end or nil }
         if open then
             -- (on someone else's claim the confirm keeps the claim it was asked on: X.stamp)

@@ -590,6 +590,7 @@ function ZeD_MMSandboxIG:prerender()
     if self.pageIdx > #pages then self.pageIdx = 1 end
     local page = pages[self.pageIdx]
     local q = string.lower(tostring(self.find:getInternalText() or ""))
+    if not q:find("%S") then q = "" end   -- (only spaces: no Find, as in Options)
     self.title = ZeD.tr("UI_ZeD_Sandbox_Title")
     local stat = ZeD.tr(self.server and "UI_ZeD_Sbx_StatServer" or "UI_ZeD_Sbx_StatSave")
     if self.nDiff > 0 then stat = ZeD.tr("UI_ZeD_Sbx_StatChanged", tostring(self.nDiff)) end

@@ -5900,7 +5900,7 @@
     "UI_ZeD_Cl_HelpRelease": "Luopuu rakennuksesta kaikkien sen jäsenten puolesta. Se kysyy ensin.",
     "UI_ZeD_Cl_HelpRemove": "Poistaa tämän pelaajan listalta. Se kysyy ensin.",
     "UI_ZeD_Cl_HelpRevert": "Palauttaa sanat sellaisiksi kuin olivat.",
-    "UI_ZeD_Cl_HelpRow": "Valitse: vaihda omistaja, poista.",
+    "UI_ZeD_Cl_HelpRow": "Valitse: %1, %2.",
     "UI_ZeD_Cl_HelpSafeMember": "Vain omistaja voi nimetä sen uudelleen tai muuttaa jäseniä.",
     "UI_ZeD_Cl_HelpSafeOwner": "Valitse nimi nimetäksesi uudelleen, pelaaja vaihtaaksesi omistajaa tai poistaaksesi hänet.",
     "UI_ZeD_Cl_HelpSave": "Tallentaa kirjoittamasi. Kaikki siinä näkevät muutoksen.",

@@ -167,7 +167,7 @@ local function list(t, boxes)
     -- (the windows' one list: once the plain draw by another name)
     local ONE = "function ZeD.InventoryRenderer.renderItemList("
     parts[#parts + 1] = t.IR:find(ONE, 1, true) and fn(t.IR, ONE) or "ZeD.InventoryRenderer.renderItemList = renderItemList\n"
-    local code = ENV .. table.concat(parts) .. "ZeD.InventoryRenderer.getColumnAtX = getColumnAtX\n"
+    local code = "local function cuesOn() return JoypadState.players[1] ~= nil end\n" .. ENV .. table.concat(parts) .. "ZeD.InventoryRenderer.getColumnAtX = getColumnAtX\n"
         .. "return renderMultiColumnContent, getColumnAtX, rebuildColStates\n"
 
     -- one column's list: its rows by its sort, a heading of two sorts, a foot, a bar (what renderItemList leaves behind)

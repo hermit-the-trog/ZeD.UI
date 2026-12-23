@@ -5900,7 +5900,7 @@
     "UI_ZeD_Cl_HelpRelease": "Vzdá se budovy pro všechny v ní. Nejdřív se zeptá.",
     "UI_ZeD_Cl_HelpRemove": "Odebere hráče ze seznamu. Nejdřív se zeptá.",
     "UI_ZeD_Cl_HelpRevert": "Vrátí text, jaký byl.",
-    "UI_ZeD_Cl_HelpRow": "Vyber pro Změnit vlastníka a Odebrat.",
+    "UI_ZeD_Cl_HelpRow": "Vyber pro %1 a %2.",
     "UI_ZeD_Cl_HelpSafeMember": "Přejmenovat ho nebo měnit členy může jen vlastník.",
     "UI_ZeD_Cl_HelpSafeOwner": "Vyber název k přejmenování, hráče ke změně vlastníka nebo odebrání.",
     "UI_ZeD_Cl_HelpSave": "Uloží, co jsi napsal. Všichni v něm uvidí změnu.",

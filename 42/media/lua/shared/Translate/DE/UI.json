@@ -5900,7 +5900,7 @@
     "UI_ZeD_Cl_HelpRelease": "Gibt das Gebäude für alle darin auf. Es wird vorher gefragt.",
     "UI_ZeD_Cl_HelpRemove": "Diesen Spieler von der Liste nehmen. Es wird vorher gefragt.",
     "UI_ZeD_Cl_HelpRevert": "Stellt die Worte wieder her.",
-    "UI_ZeD_Cl_HelpRow": "Wähle für Besitzer wechseln und Entfernen.",
+    "UI_ZeD_Cl_HelpRow": "Wähle für %1 und %2.",
     "UI_ZeD_Cl_HelpSafeMember": "Nur der Besitzer kann umbenennen oder Mitglieder ändern.",
     "UI_ZeD_Cl_HelpSafeOwner": "Wähle den Titel zum Umbenennen, einen Spieler zum Besitzerwechsel oder Entfernen.",
     "UI_ZeD_Cl_HelpSave": "Speichert, was du getippt hast. Alle darin sehen die Änderung.",

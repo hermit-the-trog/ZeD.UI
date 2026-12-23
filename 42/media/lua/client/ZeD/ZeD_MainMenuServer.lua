@@ -703,6 +703,7 @@ function ZeD_MMServer:drawEdit(pad, bodyY, w, bodyH)
     if not pages[self.pageIdx] or pages[self.pageIdx].head then self.pageIdx = 2 end
     local page = pages[self.pageIdx]
     local q = string.lower(tostring(self.find:getInternalText() or ""))
+    if not q:find("%S") then q = "" end   -- (only spaces: no Find, as in Options)
     local pw = T.px(PAGES_W)
     local rows
     if q ~= "" then
