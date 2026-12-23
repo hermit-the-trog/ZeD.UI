@@ -754,6 +754,7 @@ function ZeD_MMOptions:onShow()
     local o = mo()
     if o then pcall(function() o:toUI() end) end
     self.confirm = false
+    self._leaveGo = nil   -- (none left over from a screen that was shut under its question)
     self.field:setVisible(false)
     self.find:setText("")
     self.scroll = 0
@@ -802,9 +803,9 @@ function ZeD_MMOptions:finish()
     -- (punch list 261: "Keep these display settings?" is never left unanswered: leaving answers No, the old ones back)
     if self.confirm == "monitor" then self:answerMonitor(false) end
     -- (Dec 22 2026: a move askLeave held back goes on from here, unless Apply is about to reload the game's Lua,
-    -- which comes back to the main window by itself)
+    -- which comes back to the main window by itself; in a running game nothing is reloaded)
     local go = self._leaveGo
-    if go and mo() and mo().resetLua then go = nil end
+    if go and not self.inGame and mo() and mo().resetLua then go = nil end
     self._leaveGo = nil   -- (used up: setConfirm below does nothing when Apply has shut the question already)
     self.firstRun = nil
     if self.find:isFocused() then self.find:unfocus() end
@@ -910,11 +911,18 @@ end
 function ZeD_MMOptions:askMonitor(closeAfter)
     self._closeAfter = closeAfter
     self._monitorUntil = MM.now() + 20000
+    -- (in a running game the move askLeave held back waits for this answer too; at the main menu the game reloads its
+    -- Lua after it, and the move goes with that)
+    local go = self.inGame and self._leaveGo or nil
     self:setConfirm("monitor")
+    self._leaveGo = go
 end
-function ZeD_MMOptions:answerMonitor(keep)
+--- late: nobody answered in time. The old settings come back and the pause screen stays.
+function ZeD_MMOptions:answerMonitor(keep, late)
     local o = mo()
+    local go = self.inGame and not late and self._leaveGo or nil
     self:setConfirm(false)
+    self._leaveGo = go
     if o then o:onConfirmMonitorSettingsClick({ internal = keep and "YES" or "NO" }, self._closeAfter) end
     if self:isVisible() then self:snapshot() end
 end
@@ -2442,7 +2450,7 @@ function ZeD_MMOptions:buildStrip(stripY, stripH, w)
         UI.stripSpecs(self, stripY, w, row, {}, answers, ask)
     elseif self.confirm == "monitor" then
         local left = math.max(0, math.ceil(((self._monitorUntil or 0) - MM.now()) / 1000))
-        if left <= 0 then self:answerMonitor(false); return self:buildStrip(stripY, stripH, w) end
+        if left <= 0 then self:answerMonitor(false, true); return self:buildStrip(stripY, stripH, w) end
         local ask = (left == 1) and ZeD.tr("UI_ZeD_Options_AskMonitorOne") or ZeD.tr("UI_ZeD_Options_AskMonitorMany", left)
         UI.stripSpecs(self, stripY, w, row, {}, {
             { "confirm:no", getText("UI_btn_cancel"), function() self:answerMonitor(false) end, "default", false, ZeD.tr("UI_ZeD_MMHelp_MonitorBack") },
@@ -2501,7 +2509,7 @@ end
 function ZeD_MMOptions:update()
     -- (punch list 261: the 20-second revert runs here too, not only while the band draws, so a window hidden or
     -- covered meanwhile still puts the old display settings back on time)
-    if self.confirm == "monitor" and MM.now() >= (self._monitorUntil or 0) then self:answerMonitor(false) end
+    if self.confirm == "monitor" and MM.now() >= (self._monitorUntil or 0) then self:answerMonitor(false, true) end
     -- a click outside the open palette closes it
     local down = ZeD.MouseTick.down()   -- (update() runs every 100 ms: ZeD_MouseTick.lua)
     if self._palette and down and not self._palDown then

@@ -2761,6 +2761,8 @@ local function _mapPadPlayer(pn, now, dt)
     -- the triggers
     local lt, rt = _triggerPull(cid, 4), _triggerPull(cid, 5)
     local dir = (rt > 0.3 and -1) or (lt > 0.3 and 1) or 0
+    -- (nor is a trigger, or A held with an extension's tool: the cross they work at shows. Dec 23 2026)
+    if dir ~= 0 or (Ext.anyArmed(win) and JoypadButton.A:isDown(cid)) then Focus.padUsed(pn) end
     if dir ~= 0 and now >= (_pad.zoomAt[pn] or 0) then
         ZeD.MapsTab.gpZoom(win, dir)
         _pad.zoomAt[pn] = now + MAP_GP_ZOOM_EVERY_MS

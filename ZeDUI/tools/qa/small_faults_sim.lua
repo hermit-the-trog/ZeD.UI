@@ -109,7 +109,7 @@ do  -- punch 342: Escape in a running game with changes in Sandbox options asks 
     local back, server, quiet = 0, 0, function() end
     run(fn(s, "function ZeD_MMSandboxIG:finish()") .. fn(s, "function ZeD_MMSandboxIG:askLeave(go)") .. fn(s, "function ZeD_MMSandboxIG:setConfirm(mode)"),
         { ZeD_MMSandboxIG = W, MM = MM })
-    run(fn(m, "function MM.pauseHolds(go)"), { MM = MM, ms = function() return { inGame = true, isVisible = function() return true end } end })
+    run(fn(m, "function MM.pauseHolds(go, pad)"), { MM = MM, ms = function() return { inGame = true, isVisible = function() return true end } end })
     MM.act = { resume = function() server = server + 1 end }
     W.find, W.endCell, W.commitCell = { isFocused = function() return false end }, quiet, quiet
     W.anyChanged = function(w) return w.dirty end
@@ -127,6 +127,34 @@ do  -- punch 342: Escape in a running game with changes in Sandbox options asks 
     check("SANDBOX Close and Discard stays on the pause screen", back == 1 and MM.pauseView == "pause")
     MM.pauseView, W.server = "sandbox", true; MM.pauseHolds(go); W:finish()
     check("SANDBOX a server's goes back once", back == 1 and server == 1 and W.server == false)
+    -- (Dec 23 2026: shut some other way under the question, the window opens fresh with nothing held)
+    W.load, W.refreshDiff, W.field, W.find.setText = quiet, quiet, { setVisible = quiet }, quiet
+    run(fn(s, "function ZeD_MMSandboxIG:onShow()"), { ZeD_MMSandboxIG = W, MM = MM })
+    MM.pauseView = "sandbox"; MM.pauseHolds(go, true); W:onShow(); W:finish()
+    check("SANDBOX opened again: Close stays on the pause screen", back == 1 and MM.pauseView == "pause")
+end
+
+do  -- punch 344: what a trigger, or A held with an extension's tool, works at shows; the stick alone did
+    local m = src("MapsTab.lua")
+    local used, zoomed, axis, armed, down = 0, 0, {}, false, false
+    local mp = { isReallyVisible = function() return true end }
+    local win = { _worldMapPanel = mp }
+    local Z = { T = { px = function(v) return v end }, MapsTab = { gpZoom = function() zoomed = zoomed + 1 end, gpMoveCursor = function() end },
+        Input = { Focus = { getFocusedWindow = function() return win end, getFocusedElement = function() return { isCanvasCursor = true, mapWin = win } end, padUsed = function() used = used + 1 end },
+            Detector = { getMode = function() return "gamepad" end } } }
+    local pad = run("local _pad = { t = 0, zoomAt = {}, rest = {} }\n" .. fn(m, "local function _triggerPull(cid, axis)") .. fn(m, "local function _mapPadPlayer(pn, now, dt)") .. "return _mapPadPlayer",
+        { ZeD = Z, MAP_GP_STICK_DEAD = 0.22, MAP_GP_STICK_PX_S = 900, MAP_GP_ZOOM_EVERY_MS = 110, getJoypadData = function() return { id = 0 } end,
+          getControllerAxisValue = function(_, a) return axis[a] or (a >= 4 and -1 or 0) end, JoypadButton = { A = { isDown = function() return down end } },
+          Ext = { anyArmed = function() return armed and {} or nil end, padTick = function() end } })
+    pad(0, 1000, 0.1); check("MAP nothing touched: the marks are left alone", used == 0 and zoomed == 0, used)
+    axis[5] = 1; pad(0, 1200, 0.1); check("MAP a trigger zooms and its cross shows", used == 1 and zoomed == 1, used)
+    pad(0, 1250, 0.1); check("MAP ... all the while it is held", used == 2 and zoomed == 1, used)
+    axis[5] = -1; down = true; pad(0, 1400, 0.1); check("MAP A held with no such tool is nothing", used == 2, used)
+    armed = true; pad(0, 1500, 0.1); check("MAP A held with the eraser keeps the cross", used == 3, used)
+    -- punch 344: the oven in its own window leaves no list to scroll in the tab
+    local a = src("StationAppliance.lua")
+    local i = a:find("if not opts and SA.isPopped(player, st) then", 1, true)
+    check("OVEN popped out: its view is dropped", i ~= nil and a:sub(i, a:find("\n        return\n", i, true)):find("win._ovenView = nil", 1, true) ~= nil)
 end
 
 print("small_faults_sim: " .. n .. " checks, " .. bad .. " failed")
