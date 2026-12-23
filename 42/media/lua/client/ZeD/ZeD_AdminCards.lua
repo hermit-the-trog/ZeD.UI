@@ -56,11 +56,22 @@ local function px(n) return ZeD.T.px(n) end
 -- ---------------------------------------------------------------------------
 -- SMALL PARTS
 -- ---------------------------------------------------------------------------
--- the role as a tag in its own color; never by color alone: the tag holds the role's name
+-- the role as a tag in its own color; never by color alone: the tag holds the role's name. The game's role colors are made
+-- for a dark ground ("user" is white, "moderator" orange), so each is moved to where it reads on this window (ZeD.legible,
+-- its hue kept). Kept per role until the color or the theme changes
 local _tag = { keepCase = true }
+local _ink = {}
 function F.roleColor(name)
-    local r = M.role(name)
-    return r and r.color or nil
+    local role = M.role(name)
+    local c, g = role and role.color or nil, ZeD.T.surf1
+    if not (c and g) then return c end
+    local k = _ink[name]
+    if not (k and k.r == c.r and k.g == c.g and k.b == c.b and k.gr == g.r and k.gg == g.g and k.gb == g.b) then
+        local up = ZeD.contrast({ r = 1, g = 1, b = 1 }, g) > ZeD.contrast({ r = 0, g = 0, b = 0 }, g)
+        k = { r = c.r, g = c.g, b = c.b, gr = g.r, gg = g.g, gb = g.b, ink = ZeD.legible(c, 4.5, { g }, up) }
+        _ink[name] = k
+    end
+    return k.ink
 end
 function F.tagW(text) return ZeD.Atoms.tagW(text, false, _tag) end
 function F.drawTag(panel, x, y, text, color, onFocus)
@@ -1418,11 +1429,12 @@ TC.kinds.roles = {
         B.sub(items, tr("UI_ZeD_Adm_RolesTop"))
         for _, r in ipairs(M.roles()) do
             local name = r.name
-            local right = tr("UI_ZeD_Adm_NPlayers", M.roleCount(name))
+            local many = M.roleCount(name)
+            local right = many == 1 and tr("UI_ZeD_Cl_OnePlayer") or tr("UI_ZeD_Adm_NPlayers", many)
             for _, d in ipairs(r.defaults) do
                 if d == "defaultForNewUser" then right = tr("UI_ZeD_Adm_NewPlayers") .. " | " .. right end
             end
-            items[#items + 1] = { k = "arow", tag = { text = name, color = r.color }, meta = r.desc, right = right, chev = true,
+            items[#items + 1] = { k = "arow", tag = { text = name, color = F.roleColor(name) }, meta = r.desc, right = right, chev = true,
                 c = { id = "r:" .. name, help = r.desc, land = true, run = function(ww) AC.openRole(ww, st, name) end } }
         end
         F.flow(items, { F.gate({ id = "addrole", text = getText("IGUI_RolesList_AddRole"), help = tr("UI_ZeD_Adm_HelpAddRole"), run = function(ww) AC.openRole(ww, st, nil) end }, "RolesWrite") })
@@ -1634,7 +1646,9 @@ TC.kinds.role = {
     items = function(win, st, t, card) return P.roleItems(win, st, t, card) end,
     foot = function(win, st, t, card)
         if t.confirm then
-            return { question = tr("UI_ZeD_Adm_DeleteRoleAsk", tostring(card.name), M.roleCount(card.name)), main = {
+            local many = M.roleCount(card.name)
+            return { question = many == 1 and tr("UI_ZeD_Adm_DeleteRoleAskOne", tostring(card.name))
+                or tr("UI_ZeD_Adm_DeleteRoleAsk", tostring(card.name), many), main = {
                 D.btn("cno", tr("UI_ZeD_Tk_KeepIt"), function(ww)
                     t.confirm = nil
                     D.focusId(ww, st, "tk:rdel")

@@ -45,7 +45,8 @@ Tk.QUEUE_ST = { Open = true, Answered = true, Closed = true, All = true, Spam = 
 Tk.REPORT_AROUND = 5
 
 Tk.LIMITS = {
-    GENERAL_N = 10, GENERAL_MS = 5000,          -- commands in any 5 s, per username; past that dropped with no reply
+    GENERAL_N = 20, GENERAL_MS = 5000,          -- commands in any 5 s, per username; past that dropped with no reply
+                                                -- (a join asks up to ten by itself: what he presses then needs room. QA's rate-1)
     HELLO_MS = 5000,
     NEW_MS = 60000,                             -- starts at an accepted ticket or a forged refusal
     MINE_MS = 5000,
