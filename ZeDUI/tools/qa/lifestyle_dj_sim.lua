@@ -15,7 +15,10 @@
 --   a pad player: the pad lands on Kick, the strip names it, the D-pad walks the plate, A presses, X records, B
 --   closes; the deck going gives the pad back;
 --   in safe mode the deck is the mod's; wrapping twice wraps once; the strip at a small screen.
--- Run from the repo root:  lua51 ZeDUI/tools/qa/lifestyle_dj_sim.lua
+-- (Dec 22 2026: Lifestyle 0.4.1.1 scales its own windows through ISUI/LSUIScale.lua when the game's Medium letters are
+-- 1.1 times 23 px or taller, so the sim loads that file over measured stand-ins. In safe mode the mod's deck is the
+-- mod's own size, 860x320 times its scale, with Close inside it.)
+-- Run from the repo root:  lua51 ZeDUI/tools/qa/lifestyle_dj_sim.lua [the Medium font's height, 33; 23 is no scaling]
 local ROOT = string.gsub(arg and arg[0] or "", "ZeDUI[/\\]tools[/\\]qa[/\\]lifestyle_dj_sim%.lua$", "")
 if ROOT == "" then ROOT = "./" end
 local checks, failed = 0, 0
@@ -136,6 +139,7 @@ local function elem(o)
     function o:getY() return self.y end
     function o:getWidth() return self.width end
     function o:getHeight() return self.height end
+    function o:getChildren() return self.children end
     function o:setX(v) self.x = v end
     function o:setY(v) self.y = v end
     function o:setHeight(v) self.height = v end
@@ -176,23 +180,49 @@ ISPanelJoypad.onJoypadDirUp = function(self) self.modUp = true end
 ISImage = {}
 -- (an ISImage inherits the game's empty onRightMouseUp, ISUIElement's: QA Dec 4 2026)
 local ISUIElementStub = { onRightMouseUp = function() end }
+ISImage.__index = ISImage; setmetatable(ISImage, { __index = ISUIElementStub })
+ISImage.prerender = function() end
 function ISImage:new(x, y, w, h, tex)
-    return setmetatable(elem({ x = x, y = y, width = w, height = h, texture = tex }), { __index = ISUIElementStub })
+    return setmetatable(elem({ x = x, y = y, width = w, height = h, texture = tex }), ISImage)
 end
 ISButton = {}
+ISButton.__index = ISButton
 function ISButton:new(x, y, w, h, title, target, onclick)
-    local b = elem({ x = x, y = y, width = w, height = h, title = title, target = target, onclick = onclick })
+    w = math.max(w, getTextManager():MeasureStringX(UIFont.Small, title) + 10)   -- (the game's button is as wide as its words)
+    local b = setmetatable(elem({ x = x, y = y, width = w, height = h, title = title, target = target, onclick = onclick }), ISButton)
     function b:setJoypadFocused(v) self.joyFocused = v end
     function b:onMouseUp() if self.onclick then self.onclick(self.target, self) end end
     return b
 end
-getTexture = function(p) return { path = p } end
+getTexture = function(p)
+    local function w() return 40 end
+    local function h() return 50 end
+    return { path = p, getWidth = w, getHeight = h, getWidthOrig = w, getHeightOrig = h }
+end
 Perks = { Music = "Music" }
 sendClientCommand = function() end
 getCell = function() return { getGridSquare = function() return nil end } end
 UIManager = { getSpeedControls = function() return nil end }
 local KEYS = {}
 LS_DJBooth = { keyPress = function(n) KEYS[#KEYS + 1] = n end }
+-- the mod's scaling (its deck's file asks for it; here require does nothing): letters of a set height, the game's classes
+do
+    local BASE = { Small = { 7, 16 }, Medium = { 10, 23 }, Large = { 12, 26 } }   -- width, height at the smallest text
+    local k = (tonumber(arg and arg[1]) or 33) / 23
+    UIFont = { Small = "Small", Medium = "Medium", Large = "Large" }
+    local tm = {}
+    function tm:getFontHeight(f) return math.floor(BASE[f][2] * k + 0.5) end
+    function tm:MeasureStringX(f, t) return #tostring(t) * BASE[f][1] * k end
+    function tm:MeasureStringY(f) return self:getFontHeight(f) end
+    function tm:getFontFromEnum(f) return { getLineHeight = function() return tm:getFontHeight(f) end } end
+    getTextManager = function() return tm end
+    getCore = function() return { getScreenWidth = function() return SW end, getScreenHeight = function() return SH end } end
+    ISUIElement = { drawTextZoomed = function() end, drawTextureScaled = function() end }
+    ISTextEntryBox, ISLabel, ISRichTextPanel, ISScrollingListBox, ISComboBox = {}, {}, {}, {}, {}
+    local file = string.gsub(DECK_FILE, "DJSoundboardOverlay", "LSUIScale")
+    local f = io.open(file, "rb")
+    if f then f:close(); dofile(file) end   -- (an older Lifestyle has no such file, and no scale)
+end
 ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(DECK_FILE)
 for _, fn in ipairs(STARTS) do fn() end
@@ -432,14 +462,25 @@ SAFE = true
 deck = newDeck(0)
 deck.y0 = deck.y
 deck:update()
-check("in safe mode it is not placed, takes no pad and keeps the mod's art", deck.y == deck.y0 and JD.focus == nil and deck.height == 320
-    and deck.width == 860 and deck.kids[2].visible ~= false)
+-- the mod's own size: 860x320 times its scale, and every button of it inside the window (one past the edge gets no click)
+local function ownSize(d) local k = d.lsS or 1; return math.abs(d.width - 860 * k) <= 1 and math.abs(d.height - 320 * k) <= 1 end
+local function outside(d)
+    local out = {}
+    for _, c in ipairs(d.kids) do
+        if c.internal and (c.x + c.width / 2 >= d.width or c.y + c.height / 2 >= d.height) then out[#out + 1] = c.internal end
+    end
+    return table.concat(out, " ")
+end
+check("in safe mode it is not placed, takes no pad and keeps the mod's art", deck.y == deck.y0 and JD.focus == nil and ownSize(deck)
+    and deck.kids[2].visible ~= false, deck.width .. "x" .. deck.height .. " at the mod's scale " .. tostring(deck.lsS))
 SAFE = false
 local d2 = newDeck(0)
 d2:update()
 SAFE = true
 d2:update()
-check("safe mode turned on with the booth up: the mod's deck at its own size, its art shown", d2.width == 860 and d2.height == 320 and d2.kids[2].visible == true)
+check("safe mode turned on with the booth up: the mod's deck at its own size, its art shown", ownSize(d2) and d2.kids[2].visible == true,
+    d2.width .. "x" .. d2.height .. " at the mod's scale " .. tostring(d2.lsS))
+check("safe mode turned on with the booth up: every button of the mod's deck is inside its window", outside(d2) == "", outside(d2))
 d2:destroy()
 local JD = { player = 0 }
 deck:onJoypadDirUp(JD)

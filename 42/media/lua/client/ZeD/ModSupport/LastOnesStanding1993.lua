@@ -138,7 +138,18 @@ local function tidy()
     if S.making and not making(m) then
         S.making = nil
         local c = m.charCreationMain
-        if c:isVisible() then c:setVisible(true) end
+        if c:isVisible() then
+            -- (the clothes the player picked stay on: showing the game's Looks again dresses at random, so only the
+            -- figure and the clothing lists are made anew, the end of the game's own randomGenericOutfit. QA's glue-1)
+            local was = rawget(c, "randomGenericOutfit")
+            c.randomGenericOutfit = function(s)
+                s.avatarPanel:setSurvivorDesc(m.desc)
+                if s:shouldShowAllOutfits() then s:initClothingDebug() else s:initClothing() end
+                s:disableBtn()
+            end
+            pcall(c.setVisible, c, true)
+            c.randomGenericOutfit = was
+        end
     end
 end
 

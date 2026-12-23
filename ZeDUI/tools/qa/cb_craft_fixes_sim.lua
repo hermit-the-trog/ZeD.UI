@@ -366,14 +366,26 @@ do
         local exited, closed = 0, 0
         CC.exitAltMode = function(s) exited = exited + 1; s.altSlotName = nil end
         CC.closeCraft = function(s) closed = closed + 1; s.selected = nil end
-        local state = { selected = "Make", altSlotName = "Thread" }
-        check("in the alternatives: B leaves them", CC.padBack(state) == true and exited == 1 and closed == 0)
-        check("then B shuts the card", CC.padBack(state) == true and closed == 1)
-        check("the focus goes back to the row", state._gpReturnTo == "row:Make")
+        local asked = {}
+        ZeD = ZeD or {}
+        local input = ZeD.Input
+        ZeD.Input = { Focus = { focusByIdSoon = function(w, zone, id) asked[#asked + 1] = zone .. " " .. id end } }
+        local state = { selected = "Make", altSlotName = "Thread", altSlotIdx = 2, _focusWin = {} }
+        check("in the alternatives: B leaves them", CC.padBack(state, { craftKind = "altPick" }) == true and exited == 1 and closed == 0)
+        check("and goes back to their ingredient (QA's craft1-4)", state._padAltIdx == 2)
+        check("then B shuts the card", CC.padBack(state, { craftKind = "slotAlt" }) == true and closed == 1)
+        check("the focus goes back to the row (QA's craft1-3)", asked[1] == "worldTabContent craft:row:Make", asked[1])
+        state.selected, state._pickPrefix = "Saw", "jrecipe"
+        CC.padBack(state, { craftKind = "actOpen" })
+        check("the Journal's row too (QA's craft1-6)", asked[2] == "charTabContent jrecipe:row:Saw", asked[2])
+        state.selected = "Other"
+        CC.padBack(state, { craftKind = "recipeRow" })
+        check("B on another recipe's row stays on it", #asked == 2 and closed == 3)
+        ZeD.Input = input
         check("a stale stop still never cancels", CC.padBack(state) == true)
     end
-    check("wire: the card's stops take B", has(CCS, "el.onCancel = function(w, _el) return CC.padBack(state) end"))
-    check("wire: before the station's leave", (CCS:find("return CC.padBack(state)", 1, true) or 1e9)
+    check("wire: the card's stops take B", has(CCS, "b = function(w, e) return CC.padBack(state, e) end"))
+    check("wire: before the station's leave", (CCS:find("return CC.padBack(state, e)", 1, true) or 1e9)
         < (CCS:find("ZeD.Stations.addLeaveCancel(elements, win, prefix)", 1, true) or 0))
 end
 

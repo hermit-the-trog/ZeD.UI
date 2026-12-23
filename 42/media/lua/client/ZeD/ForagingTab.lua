@@ -201,11 +201,8 @@ local function getRadius(win)
     if not p then return 0 end
     local mgr = ISSearchManager.players[p]
     if not mgr then return 0 end
-    -- (the game works it out itself about ten times a second, for its own overlay, and keeps it; 0 is a manager that
-    -- has not run yet, and one a mod's own search view stands in for stops working it out. Asking again here made a
-    -- new table and read every trait and worn item, each frame)
-    local r = mgr.radius
-    if r and r > 0 and not mgr.isOverride then return r end
+    -- (the number the game keeps, mgr.radius, stands still while search mode is off: asked for anew, on render's timer.
+    -- QA's maps2-1)
     return mgr:getOverlayRadius()  -- calls updateModifiers() internally
 end
 
@@ -1224,11 +1221,8 @@ function ZeD.ForagingTab.render(panel, win, x, y, w, h)
     local curY = y
 
     -- Cache live data once per frame (all getters called here)
-    win._frameRadius     = getRadius(win)
-    win._frameNetMod     = getNetModifier(win)
     win._frameSeason     = getSeason()
     win._frameWeather    = getWeather()
-    win._frameCondition  = getCondition(win._frameNetMod)
     win._frameStance     = getStanceLabel(win)
     -- The zone, the category list, trait modifiers and focus options build
     -- tables and Java trait handles, so they are refreshed on a short timer
@@ -1236,6 +1230,9 @@ function ZeD.ForagingTab.render(panel, win, x, y, w, h)
     local nowMs = getTimestampMs and getTimestampMs() or 0
     if not win._frameCategories or win._frameCatWho ~= win._playerObj
             or nowMs - (win._frameCatStamp or 0) > 250 then
+        win._frameRadius       = getRadius(win)   -- (first: it works out the modifiers the lines below read)
+        win._frameNetMod       = getNetModifier(win)
+        win._frameCondition    = getCondition(win._frameNetMod)
         local zoneKey, zoneName = getZone(win)
         win._frameZone         = zoneName
         win._frameCatWho       = win._playerObj

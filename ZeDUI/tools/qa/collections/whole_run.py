@@ -191,9 +191,14 @@ def stage(n, ids, game, prof=False, mem=None):
     # (Dec 22 2026, Hermit: "is that syncing to the UI or to the game?" QA's readout counts OnPostUIDraw, and the game
     # draws the interface at its own rate, uiRenderFPS, 60 here, so it said 60 while the game ran at 120 or 200. Here
     # it counts OnRenderTick, once for every frame of the game; the interface's own rate stands at the end)
+    # (the runner on main counts the game's frames itself since QA's part 8: that one is left as it is, and brings its
+    # own functions' file along)
+    lib = os.path.join(QA, "zedqa_lib.ps1")
+    if os.path.exists(lib):
+        shutil.copy(lib, q)
     m = re.search(r"(?m)^\$FpsPrefix = '.*'\r?$", r)
-    assert m, "FpsPrefix"
-    f = m.group(0)
+    own = m is None or "Game FPS" in r
+    f = "" if own else m.group(0)
     for x, y in (("Events.OnPostUIDraw.Add(function() local F = ZEDQA_FPS; if not F or F.off then return end; local now",
                   "Events.OnRenderTick.Add(function() local F = ZEDQA_FPS; if not F or F.off then return end; local now"),
                  ("F.n = 0; F.worst = 0; F.t0 = now end; local eng = 0; pcall(function() eng = math.floor(getAverageFPS() + 0.5) end); ",
@@ -201,9 +206,10 @@ def stage(n, ids, game, prof=False, mem=None):
                   "Events.OnPostUIDraw.Add(function() local F = ZEDQA_FPS; if not F or F.off then return end; F.un = (F.un or 0) + 1; "),
                  ('local s = "FPS "', 'local s = "Game FPS "'),
                  ('" ms  avg " .. tostring(eng)', '" ms  UI " .. tostring(F.ui or 0)')):
-        assert f.count(x) == 1, x
+        assert own or f.count(x) == 1, x
         f = f.replace(x, y)
-    r = r.replace(m.group(0), f)
+    if not own:
+        r = r.replace(m.group(0), f)
     jvm = ["-Xmx%dm" % (int(mem) * 1024)] if mem else []     # (what the game's own launcher takes before a "--": the memory the player gives it in Steam's launch options)
     if GCLOG:                           # Java's own record of every stop it makes to clear memory, written beside the game and moved to the run's folder
         jvm.append("-Xlog:gc*,safepoint:file=%s:time,uptime,tags" % GCFILE)

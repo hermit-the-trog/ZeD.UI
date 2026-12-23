@@ -4702,6 +4702,7 @@ function CC.render(panel, win, x, y, w, h, state, config, data)
     -- Reset click zones each frame
     state.zones = {}
     state._cardGeo, state._optBox = nil, nil
+    if state._barHeld then CC.barHold(state, panel) end
 
     -- Filter + sort (cached — only rebuild when dirty); the card follows the list
     -- (QA B10-4) The open recipe's row keeps its place on screen across the re-sort: note its offset from the
@@ -4806,6 +4807,8 @@ function CC.render(panel, win, x, y, w, h, state, config, data)
     else
         state._listGeo = nil
     end
+    -- (whose choices stand beside the card: the controller's stops are made again when that changes. QA's craft1-1)
+    state._leftOf = state.altSlotName and (tostring(state.altSlotIdx) .. ":" .. tostring(CC.pickFor(state, state.selected, state.altSlotIdx))) or nil
 
     -- Right pane: craft card (only when split > 0)
     if cardW > 0 and selRd then
@@ -5031,6 +5034,27 @@ local CARD_ROWS = { cardSection = true, slotAlt = true, modBtn = true, stationUs
 
 --- A press at (x, y). An open list or select takes every press; otherwise the
 --- zone under it acts. True when something took the press.
+-- A press on one of the page's scroll bars, as every other list takes it (QA's craft1-2: only the wheel moved them). The
+-- bar is held until the button is up; the page's next draws follow it (CC.barHold).
+function CC.barPress(state, x, y, a, b)
+    for i = 1, 2 do
+        local bar = i == 1 and a or i == 2 and b or nil
+        local by = bar and bar:hitY(x, y)
+        if by then
+            bar:handleMouseDown(by)
+            state._barHeld = bar
+            return true
+        end
+    end
+    return false
+end
+function CC.barHold(state, panel)
+    local bar = state._barHeld
+    if not bar then return end
+    if isMouseButtonDown(0) then bar:handleMouseMove(panel:getMouseY() - bar.y)
+    else bar:handleMouseUp(); state._barHeld = nil end
+end
+
 function CC.onClick(state, config, win, x, y, playerObj)
     local T = ZeD.T
     -- Station dropdown open: it takes every click (pick a row or close)
@@ -5082,6 +5106,8 @@ function CC.onClick(state, config, win, x, y, playerObj)
         return true
     end
     if state._optOpen then return ZeD.CraftOptions.listClick(state, x, y) end
+    -- the list's bar (or its choices') and the card's
+    if CC.barPress and CC.barPress(state, x, y, state.altSlotName and state.altScroll or (state._listGeo and state.scroll), state._cardGeo and state.cardScroll) then return true end
 
     local zones = state.zones or {}
 
@@ -5717,6 +5743,7 @@ function CC.buildFocusables(win, state, prefix, pinKey, startAction)
                 craftKind = "altBack",
                 onFocus = function(w, el) end,
                 onActivate = function(w, el)
+                    state._padAltIdx = state.altSlotIdx   -- (back to its ingredient: QA's craft1-4)
                     CC.exitAltMode(state)
                 end,
             }
@@ -5868,11 +5895,16 @@ function CC.buildFocusables(win, state, prefix, pinKey, startAction)
     -- window and the craft goes on (QA cb sweep, Nov 25 2026, C13). Escape shuts the card for the
     -- mouse and keys (CC.takeEscape). Only stops with no B of their own; a bound station's leave
     -- (below) takes B once the card is shut.
-    if prefix == "craft" and state.selected then
+    -- (the Journal's recipes too: on the half card one opened there could not be shut. One B for all of them, taken off
+    -- again once the card is shut, as the rows' stops are kept from frame to frame. QA's craft1-6)
+    if prefix ~= "build" then
+        local b = state._cardB
+        if not b then b = function(w, e) return CC.padBack(state, e) end; state._cardB = b end
         for _, el in ipairs(elements) do
-            if not el.onCancel then
-                el.onCancel = function(w, _el) return CC.padBack(state) end
-                el.promptB = getText("UI_Close")
+            if not state.selected then
+                if el.onCancel == b then el.onCancel, el.promptB = nil, nil end
+            elseif not el.onCancel then
+                el.onCancel, el.promptB = b, getText("UI_Close")
             end
         end
     end
@@ -5916,14 +5948,22 @@ end
 
 --- The pad's B on the Craft tab while a card is open (C13): leaves the alternatives, else shuts
 --- the card and brings the focus back to the recipe's row. Never touches the action queue.
-function CC.padBack(state)
+--- el: the stop B was pressed on. From a choice the focus goes back to its ingredient (QA's craft1-4); from another
+--- recipe's row it stays there.
+function CC.padBack(state, el)
+    local k = el and el.craftKind
     if state.altSlotName then
+        if k == "altPick" or k == "altItem" or k == "altBack" or k == "altOwned" then state._padAltIdx = state.altSlotIdx end
         CC.exitAltMode(state)
         return true
     end
     local name = state.selected
     if not name then return true end   -- (stops a frame old: the card already shut; still never the craft)
     CC.closeCraft(state)
-    state._gpReturnTo = "row:" .. tostring(name)
+    -- (asked for until it is there: this frame's stops are still the card's, and a place named now was lost. craft1-3)
+    local Fo, p = ZeD.Input and ZeD.Input.Focus, state._pickPrefix or "craft"
+    if k ~= "recipeRow" and Fo and Fo.focusByIdSoon and state._focusWin then
+        Fo.focusByIdSoon(state._focusWin, p == "jrecipe" and "charTabContent" or "worldTabContent", p .. ":row:" .. tostring(name))
+    end
     return true
 end

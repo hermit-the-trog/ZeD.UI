@@ -567,6 +567,7 @@ do
         .. "local function _S() return _st0 end\nlocal function _pnOf() return 0 end\n" .. FM:sub(fa, fb - 1)
         .. "\nreturn Focus", "focus"))()
     Focus.setZoneFocusable = function() end
+    Focus.getFocusedZone = Focus.getFocusedZone or function(w) return w._focusRing and w._focusRing[w._focusIdx or 1] end
     local CWS = readFile("42/media/lua/client/ZeD/ZeD_CharacterWindow.lua")
     local WWS = readFile("42/media/lua/client/ZeD/ZeD_WorldWindow.lua")
     local function cutText(src, from, to)
@@ -576,8 +577,7 @@ do
     end
     local cwChunk = cutText(CWS, "local function _charMCColumnDirty(win, slot, cs)", "-- Item card action strip focusables")
     local wwDirty = cutText(WWS, "local function _worldMCColumnDirty(win, slot, cs)", "-- Dynamic per-column MC ring zone restructuring.")
-    local wwLoop = cutText(WWS, '        if Focus and win._focusRing and win._activeTab == "loot" then',
-        "        -- the tab's stops (content._tabStopsRefresh, above). Rebuilt every")
+    local wwLoop = cutText(WWS, '        if waits then\n            win._lastMCSnap = nil', "    end\n\n    content._focusRefresh = function(self)")
     check("cut both windows' Loot column refresh", cwChunk ~= nil and wwDirty ~= nil and wwLoop ~= nil)
     -- a column's stops as the windows build them: a row per thing, then the heading's (the renderer's rects)
     local function build(win, slot)

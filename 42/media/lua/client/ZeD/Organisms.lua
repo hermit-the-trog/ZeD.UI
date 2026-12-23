@@ -1684,6 +1684,8 @@ end
 -- windows live on (ZeD.screenOf: screenL, screenT its left and top).
 -- ---------------------------------------------------------------------------
 local function resetChar(charWin, defW, defH, gap, screenW, screenL, screenT)
+    -- (columns side by side are closed first: their states stayed, and every press asked them. QA's lists-3)
+    if ZeD_CharacterWindow.closeColumns then ZeD_CharacterWindow.closeColumns(charWin) end
     local S = ZeD.Settings
     local T = ZeD.T
     charWin.minimumWidth = defW  -- reset before setWidth (stale min from open drawer)
@@ -1877,7 +1879,7 @@ function ZeD_Window:pointerOn()
     local me, ui = self.javaObject, UIManager.getUI()
     for i = ui:size() - 1, 0, -1 do   -- (the last is drawn on top)
         local el = ui:get(i)
-        if el == me then return true end
+        if el == me then return me:isVisible() end   -- (hidden with the whole interface, it is still in the list: QA's click-1)
         if el:isVisible() then
             local ex, ey = mx - el:getX(), my - el:getY()
             local h, most = el:getHeight(), el:getMaxDrawHeight()   -- (-1: drawn whole)

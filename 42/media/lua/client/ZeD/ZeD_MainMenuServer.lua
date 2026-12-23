@@ -82,12 +82,29 @@ local function onlyZeDDiffers(ids)
     for i = 1, #a do if a[i] ~= b[i] then return false end end
     return true
 end
+-- PICKED: the mods picked for new settings and, in its other list, the settings' name, kept through that reload
+-- (one of the game's own lists, ActiveMods.getById makes it; it outlives the reload and is never written to disk).
+local PICKED = "ZeD_newServer"
 local function modsNext(cw)
     local ids = {}
     for _, it in ipairs(cw.listbox.items) do ids[#ids + 1] = it.item.modID end
-    if not onlyZeDDiffers(ids) then byGame(cw, cw.onButtonNext); return end
     local orig = ActiveMods.requiresResetLua
     local keep = function() return false end
+    if not onlyZeDDiffers(ids) then
+        local name, mgr = cw.settings:getName(), getServerSettingsManager()
+        if not mgr:isValidNewName(name) then byGame(cw, cw.onButtonNext); return end   -- saved: the game reopens it
+        -- (QA, Dec 22 2026: new settings with ZeD not among the mods picked, or with none picked. The reload put ZeD
+        -- away as well, so the game's own empty list came up and the new settings were gone.) ZeD stays on through
+        -- the reload; the server's own list of mods stays as picked.
+        local am = ActiveMods.getById(PICKED)
+        am:clear()
+        for _, id in ipairs(ids) do am:getMods():add(id) end
+        am:getMapOrder():add(name)
+        keep = function(list)
+            if not list:isModActive(ZED_ID) then list:setModActive(ZED_ID, true) end
+            return orig(list)
+        end
+    end
     ActiveMods.requiresResetLua = keep
     local ran = byGame(cw, cw.onButtonNext, function() if ActiveMods.requiresResetLua == keep then ActiveMods.requiresResetLua = orig end end)
     if not ran then ActiveMods.requiresResetLua = orig end
@@ -109,11 +126,12 @@ local function newAfterReload(reason)
     if S.pageEdit:getIsVisible() then return false end
     local mgr = getServerSettingsManager and getServerSettingsManager()
     if not (mgr and mgr:isValidNewName(name)) then return false end   -- saved: the game reopened it
-    local am = ActiveMods.getById("serversettings")
-    local list = am and am:getMods()
+    local am = ActiveMods.getById(PICKED)
+    local list, whose = am:getMods(), am:getMapOrder()
+    if whose:size() ~= 1 or whose:get(0) ~= name then return false end
     local mods = {}
-    for i = 0, (list and list:size() or 0) - 1 do mods[#mods + 1] = list:get(i) end
-    if #mods == 0 then return false end
+    for i = 0, list:size() - 1 do mods[#mods + 1] = list:get(i) end
+    am:clear()
     if S.pageStart then S.pageStart:setVisible(false) end
     S.pageNew:aboutToShow()
     S.pageNew.entry:setText(name)

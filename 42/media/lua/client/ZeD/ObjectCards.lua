@@ -1966,7 +1966,8 @@ function ZeD_ObjectCard:_pointer()
     self._covered = nil
     if inside then
         local win = worldWin(self.playerNum)
-        if win and not win:pointerOn() then inside = false; self._covered = true end
+        -- (nor under the pause's glass, which is the window's own child: QA's animals2-4)
+        if win and (not win:pointerOn() or (ZeD.PausedLook and ZeD.PausedLook.on() == true)) then inside = false; self._covered = true end
     end
     -- (a tap already over when it is seen was the menu's, if one lay here till now: the menu went with it)
     if down and not self._wasDown and inside and (held or not was) then
@@ -2034,7 +2035,7 @@ function ZeD_ObjectCard:pointerOver()
     local mx, my = getMouseX() - self:getAbsoluteX(), getMouseY() - self:getAbsoluteY()
     if not (mx >= 0 and my >= 0 and mx < self:getWidth() and my < self:getHeight()) then return false end
     local win = worldWin(self.playerNum)
-    return not win or win:pointerOn()   -- (under another window or a menu: not on the card. c16-B1)
+    return (not win or win:pointerOn()) and not (ZeD.PausedLook and ZeD.PausedLook.on() == true)   -- (under another window or a menu: not on the card. c16-B1)
 end
 
 -- Keys for the open card: the World window passes key presses here while a

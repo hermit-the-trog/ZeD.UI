@@ -15,7 +15,9 @@
 --   (the mod's reset), Remove and putting it back, Undo all, Apply (the mod's Confirm: the dye used, the flag down,
 --   the section gone), Discard (everything back), the Character window closed discards;
 --   the wardrobe: Set asks the game's question with the mod's lines; Yes does the mod's setClothes, No nothing.
--- Run from the repo root:  lua51 ZeDUI/tools/qa/lifestyle_looks_sim.lua
+-- (Dec 22 2026: Lifestyle 0.4.1.1's mirror asks for its own ISUI/LSUIScale.lua, which scales its windows when the game's
+-- Medium letters are tall enough. The sim gives it that file.)
+-- Run from the repo root:  lua51 ZeDUI/tools/qa/lifestyle_looks_sim.lua [the Medium font's height, 33; 12 is no scaling]
 local ROOT = string.gsub(arg and arg[0] or "", "ZeDUI[/\\]tools[/\\]qa[/\\]lifestyle_looks_sim%.lua$", "")
 if ROOT == "" then ROOT = "./" end
 local checks, failed = 0, 0
@@ -175,13 +177,18 @@ local MIRROR_FILE = "E:/Project Zomboid/steamapps/workshop/content/108600/340387
 local haveMirror = io.open(MIRROR_FILE, "rb")
 if haveMirror then haveMirror:close() end
 if haveMirror then
-    UIFont = { Small = 1, Medium = 2 }
-    getTextManager = function() return { getFontHeight = function() return 12 end } end
+    local MED = tonumber(arg and arg[1]) or 33
+    UIFont = { Small = "Small", Medium = "Medium", Large = "Large" }
+    getTextManager = function() return { getFontHeight = function(_, f) return f == "Medium" and MED or 12 end } end
     LS_AMcache = {}
     LS_PatchUtils = { hasCompatMod = function() return false end }
     ISPanelJoypad = { new = function() return { noBackground = function() end } end }
     function ISPanelJoypad:derive(name) local c = {}; c.__index = c; return setmetatable(c, { __index = self }) end
     package.preload["ISUI/ISPanelJoypad"] = function() end
+    for _, n in ipairs({ "ISUIElement", "ISPanel", "ISButton", "ISImage", "ISRichTextPanel", "ISScrollingListBox", "ISTextEntryBox", "ISComboBox", "ISLabel" }) do
+        package.preload["ISUI/" .. n] = package.preload["ISUI/" .. n] or function() end
+    end
+    package.preload["ISUI/LSUIScale"] = function() dofile((string.gsub(MIRROR_FILE, "LSMirrorMenu", "LSUIScale"))) end
     ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
     dofile(MIRROR_FILE)
 end

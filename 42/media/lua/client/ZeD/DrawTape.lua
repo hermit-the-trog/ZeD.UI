@@ -756,7 +756,14 @@ function DT.still(panel, id, draw, most, over, a, b, c, d, e, f, g, h2)
         all[id] = r
     end
     local win = panel._dtWin or (ZeD.Surface.windowOf and ZeD.Surface.windowOf(panel))
-    if over == nil then over = (_padWin ~= nil and win == _padWin) or panel:isMouseOver() end
+    if over == nil then
+        -- (the pointer's own place: isMouseOver is no under an open menu's sheet, and the panel's hover reads the place. QA's still-1)
+        over = _padWin ~= nil and win == _padWin
+        if not over then
+            local mx, my = panel:getMouseX(), panel:getMouseY()
+            over = mx >= 0 and my >= 0 and mx < panel:getWidth() and my < panel:getHeight()
+        end
+    end
     if DT.off then return draw(panel) end   -- (QA's switch: what is kept stays as it is)
     if not _up or _busy or over or a == false or DT.stillOff or panel.isCollapsed or watched(panel) then
         r.till, r.rest, r.step, r.miss = 0, 0, 0, 0

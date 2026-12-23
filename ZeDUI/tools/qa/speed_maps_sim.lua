@@ -1022,11 +1022,11 @@ local function promptPart()
     local worked = 0
     local mgr = { radius = 6.5, getOverlayRadius = function(m) worked = worked + 1; m.radius = 7; return 7 end }
     ISSearchManager = { players = { [who] = mgr } }
-    check("forage: the radius the game keeps", getRadius(win) == 6.5 and worked == 0)
+    check("forage: the radius is asked for, not the number kept from the last search", getRadius(win) == 7 and worked == 1)
     mgr.radius = 0
-    check("forage: worked out before the manager ran", getRadius(win) == 7 and worked == 1)
+    check("forage: worked out before the manager ran", getRadius(win) == 7 and worked == 2)
     mgr.isOverride = true
-    check("forage: and while a mod's view stands in for it", getRadius(win) == 7 and worked == 2)
+    check("forage: and while a mod's view stands in for it", getRadius(win) == 7 and worked == 3)
     check("forage: no manager", getRadius({ _playerObj = {} }) == 0 and getRadius({}) == 0)
 
     -- the Survey map's spots

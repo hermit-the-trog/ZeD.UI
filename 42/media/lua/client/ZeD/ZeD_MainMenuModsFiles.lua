@@ -101,7 +101,7 @@ function ZeD_MMMods:fileRunsFrom(d, f)
     local m = model()
     for _, x in ipairs(l) do
         local run = x.e.winner
-        local pick = P.pickOf(x.path)
+        local pick = P.inForce() and P.pickOf(x.path) or nil
         local pd = pick and m and m.mods and m.mods[pick]
         if pd and pd.isActive then run = pick end
         if run ~= d.modId then return run end
@@ -113,13 +113,13 @@ end
 --- out of the mod), "off", "other" (another mod's copy runs in its place: fileRunsFrom), "on".
 function ZeD_MMMods:fileState(d, f)
     if F.isGameFile(f.path) then return "game" end
-    if P.offOf(f.path) == d.modId then return f.gone and "gone" or "off" end
+    if P.inForce() and P.offOf(f.path) == d.modId then return f.gone and "gone" or "off" end
     if self:fileRunsFrom(d, f) then return "other" end
     return "on"
 end
 
 -- the paths of this mod switched off now
-local function offCount(modId) return #P.offFor(modId) end
+local function offCount(modId) return P.inForce() and #P.offFor(modId) or 0 end
 
 -- ----------------------------------------------------------------------------
 -- SWITCHING

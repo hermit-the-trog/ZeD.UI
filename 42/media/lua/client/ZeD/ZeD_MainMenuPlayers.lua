@@ -545,6 +545,7 @@ MM.pages.invite = {
                 pcall(function()
                     g.listbox.selected = e.index
                     g:clickInvite()
+                    if g.saveInvitedFile then g:saveInvitedFile() end   -- (the next letter in Find reads the file back: QA's menu1-2)
                 end)
                 st.said, st.saidAt = getText("UI_InviteFriends_Invited", e.name), now()
             end, help = tr("UI_ZeD_MMHelp_Invite") }

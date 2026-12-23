@@ -117,7 +117,7 @@ BaseCraftingLogic = { getFavouriteModDataString = function(n) return "fav:" .. n
 
 local function scroller()
     return { scrollPos = 0, setScrollPos = function(s, v) s.scrollPos = math.max(0, math.min(1, v)) end, setBarSize = noop, draw = noop,
-             handleMouseWheel = function(s, d) s:setScrollPos(s.scrollPos + d * 0.05) end }
+             hitY = function() return nil end, handleMouseWheel = function(s, d) s:setScrollPos(s.scrollPos + d * 0.05) end }
 end
 ZeD_ScrollbarState = { new = scroller }
 local function freshZeD()
@@ -178,8 +178,11 @@ do
     end
     ISBuildMenu = { cheat = false }
     ISInventoryPaneContextMenu = { transferIfNeeded = function(_, it) act("ISInventoryTransferAction", { item = it }) end }
-    local INV, CRATE = { "inv" }, { "crate" }
-    local function item(n) return { n = n, getContainer = function() return CRATE end } end
+    -- (ROOM: how much more he can carry; WEIGHS: each thing of the pile; WHERE: the container the materials are in)
+    local ROOM, WEIGHS, WHERE = 50, 1, nil
+    local INV, CRATE, PACK = { isInCharacterInventory = function() return true end, hasRoomFor = function(_, _, w) return w <= ROOM end },
+        { isInCharacterInventory = function() return false end }, { isInCharacterInventory = function() return true end }
+    local function item(n) return { n = n, getContainer = function() return WHERE or CRATE end, getUnequippedWeight = function() return WEIGHS end } end
     local ITEMS, KEEP
     BuildLogic = { new = function()
         return setmetatable({ canPerformCurrentRecipe = function() return true end, getWallCoveringParams = noop,
@@ -242,6 +245,14 @@ do
         check("  ... walked to as the game does, north " .. tostring(north), s.walked == (north and "adj 12,20,0 not 10,20,0" or "adj 10,22,0 not 10,20,0") and (not BASE or was == s.walked), s.walked)
         check("  ... and counted", s.counted == 1, s.counted)
     end
+    -- (QA's read of the fixes: log stairs, 12 logs of 9.0 each, ended at the fifth; planks in the worn bag took 7 s each)
+    WEIGHS = 13
+    local far = start(ROOT, "WoodStairs", { north = true })
+    check("stairs from a pile he cannot hold together: nothing picked up, and built from where it lies", far.moves == 0 and far.last == "ISBuildAction" and far.counted == 1, far.text)
+    WEIGHS, WHERE = 1, PACK
+    local worn = start(ROOT, "WoodWall", { wall = true })
+    check("a wall from the bag he wears: used from the bag", worn.moves == 0 and worn.last == "ISBuildAction" and (worn.back or 0) == 0, worn.text .. " " .. tostring(worn.back))
+    WHERE = nil
     local asWas = is(M4 .. "ISPathFindAction ISBuildAction 1 1 squares 10,20,0")
     both("a cross (no wall): as before", function(r) local s = start(r, "Cross"); return table.concat({ s.text, s.counted, s.back, s.walked }, " ") end, asWas, asWas)
     both("a cross while something else runs: that goes on, as before", function(r) return start(r, "Cross", { busy = 1 })[1] end, is("ISReadABook"), is("ISReadABook"))

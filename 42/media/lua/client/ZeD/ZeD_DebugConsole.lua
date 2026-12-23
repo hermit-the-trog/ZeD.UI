@@ -687,6 +687,10 @@ function W:_padKeys()
     local text = self:padText()
     if text == "" then self._snipName = nil end   -- (an emptied box starts a new script)
     local prev, pc = self._padPrev, self._padCur
+    -- (so does one typed or pasted over whole, Ctrl+A first: the game puts the new words in at once, no empty box between.
+    -- QA's menu2-9: it saved over the script before it)
+    if prev and text ~= prev and (#text == 1 or (cursorOf(inp, text) == #text and text:sub(1, #prev) ~= prev
+        and prev:sub(1, #text) ~= text)) then self._snipName = nil end
     if prev and pc and text ~= prev and #text == #prev + 1 and inp:isFocused()
         and not (self._kbOpen and self._kbEntry == inp)
         and text:sub(1, pc) == prev:sub(1, pc) and text:sub(pc + 2) == prev:sub(pc + 1) then

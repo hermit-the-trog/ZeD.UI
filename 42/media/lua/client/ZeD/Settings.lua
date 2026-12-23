@@ -17,6 +17,7 @@
 require "PZAPI/ModOptions"
 require "ZeD/Tokens"
 require "ZeD/Tr"
+require "ZeD/ZeD_OptionLines"   -- (first: this file reads ModOptions.ini below, and that one mends it)
 
 ZeD = ZeD or {}
 

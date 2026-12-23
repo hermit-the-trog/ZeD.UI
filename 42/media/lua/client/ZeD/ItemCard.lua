@@ -1210,7 +1210,7 @@ function ZeD_ItemCard:_markedWith(item)
     for _, W in ipairs({ ZeD_CharacterWindow, ZeD_WorldWindow }) do
         local w = W and W.getWindow and W.getWindow(pn)
         local all = w and IR.padMarkedAll(w._mainContent)
-        if all and #all > 1 then
+        if all and IR.padMarkCount(w) > 1 then   -- (rows, not things: a closed stack is one)
             for _, it in ipairs(all) do if it == item then return all end end
         end
     end
@@ -1498,6 +1498,7 @@ function ZeD_ItemCard:_pointer()
         local held = leftDown(self, "_tapSeen")
         local lx, ly = getMouseX() - self:getAbsoluteX(), getMouseY() - self:getAbsoluteY()
         local on = lx >= 0 and ly >= 0 and lx < self:getWidth() and ly < self:getHeight()
+            and not (ZeD.PausedLook and ZeD.PausedLook.on() == true)   -- (look only: its glass is the window's own child. QA's cards-5)
             and pointerReaches(win)
         if held and self._ptrDown == false then self._ptrOwn = on end
         if not held then self._ptrDown = false elseif self._ptrDown == false then self._ptrDown = true end

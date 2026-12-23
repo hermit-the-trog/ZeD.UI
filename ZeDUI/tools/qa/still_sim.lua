@@ -49,6 +49,8 @@ end
 local Panel = { drawText = function() end, drawTextRight = function() end }
 Panel.__index = Panel
 function Panel:isMouseOver() return self.over == true end
+function Panel:getMouseX() return self.over == true and 5 or -1 end
+function Panel:getMouseY() return self.over == true and 5 or -1 end
 function Panel:getX() return self.x end
 function Panel:getY() return self.y end
 function Panel:getWidth() return self.w end

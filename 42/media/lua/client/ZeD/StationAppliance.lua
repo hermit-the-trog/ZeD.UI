@@ -1367,6 +1367,7 @@ SA.act = act
 function SA.onClick(win, state, st, x, y)
     local player = win._playerObj
     if ST.viewHeaderClick(state, player, x, y) then return true end
+    if ZeD.CraftingCore.barPress(state, x, y, state.scroll) then return true end   -- (its scroll bar: QA's craft1-2)
     if not ST.inView(state, y) then return true end   -- (a control scrolled out of sight takes no press)
     for _, z in ipairs(state.zones or {}) do
         if (z.type == "popout" or z.type == "popin") and hit(z, x, y) then act(player, st, z); return true end

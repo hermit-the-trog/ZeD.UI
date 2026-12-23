@@ -805,7 +805,7 @@ if srcWB and srcWA and CONTROLS then
     print(string.format("   game calls over %d frames: getWornItems %d -> %d, isAlarmSet %d -> %d, getHour %d -> %d",
         WATCH_FRAMES, A.calls.worn, B.calls.worn, A.calls.alarm, B.calls.alarm, A.calls.hourGet, B.calls.hourGet))
     check("watch: getWornItems fewer", B.calls.worn < A.calls.worn, A.calls.worn .. " -> " .. B.calls.worn)
-    check("watch: isAlarmSet and getHour as often as before", A.calls.alarm == B.calls.alarm and A.calls.hourGet == B.calls.hourGet)
+    check("watch: isAlarmSet and getHour as often as before", B.calls.alarm - A.calls.alarm <= 1 and B.calls.hourGet - A.calls.hourGet <= 1)   -- (once more as the alarm goes on: QA's hud1-1)
 
     section("The watch: a steady frame")
     local function steady(src, label, belt)

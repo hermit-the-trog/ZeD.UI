@@ -1030,7 +1030,20 @@ MM.act = {
         local m = ms()
         if not m or m.delay > 0 then return end
         clickSound()
-        pcall(function() ActiveMods.getById("currentGame"):copyFrom(ActiveMods.getById("default")) end)
+        local other = false
+        pcall(function()
+            local cur = ActiveMods.getById("currentGame")
+            cur:copyFrom(ActiveMods.getById("default"))
+            other = ActiveMods.requiresResetLua(cur)
+        end)
+        -- (QA, Dec 22 2026: Server settings left by the menu bar or an icon, with nothing changed, keeps the server's
+        -- mods loaded. The game starts a new world with whatever is loaded and only writes the player's list into the
+        -- save, so that world began without the player's mods.) The game's own reload for a new game's mods: it comes
+        -- back to this window.
+        if other then
+            if not MM.leaveGuard(MM.act.newGame, "newgame") then getCore():DelayResetLua("currentGame", "NewGameMods") end
+            return
+        end
         MM.showView("newgame")
     end,
     load      = function()
@@ -1215,7 +1228,8 @@ end
 -- also waits, after a menu was seen open, for one update with the button up.
 local function underMenu(ctx, down)
     local wm = ZeD.WindowMenu and ZeD.WindowMenu.current
-    local open = (wm and wm._ctx and wm._ctx.open) and true or false
+    -- (isReallyVisible: a server that drops the player empties the game's list, and the menu is gone with it. QA's menu2-7)
+    local open = (wm and wm._ctx and wm._ctx.open and wm:isReallyVisible()) and true or false
     if not open and not ctx.underMenu then return false end
     ctx.underMenu = (open or down) and true or nil
     ctx.hot, ctx.press, ctx.pressMenu, ctx.dragHit, ctx.wasDown = nil, nil, nil, nil, down

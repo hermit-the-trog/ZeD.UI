@@ -99,7 +99,7 @@ function ZeD_CharacterWindow.openTab(playerNum, tabId, toggle)
         local strip = win._tabStripPanel
         for _, z in ipairs(strip and strip._hitZones or {}) do
             if z.id == "tab:" .. tabId then
-                pending = false
+                pending, win._tabWant = false, nil
                 strip:onMouseDown(z.x + 2, z.y + 2)
                 return true
             end
@@ -110,10 +110,11 @@ function ZeD_CharacterWindow.openTab(playerNum, tabId, toggle)
         -- (the drawn frames, not the game's ticks: a paused game has no ticks, and the window opens while
         -- paused now)
         local ev = Events.OnRenderTick or Events.OnTick
+        win._tabWant = tabId   -- (out of the strip's sight: it scrolls there on its next draw)
         local tries = 0
         local function tick()
             tries = tries + 1
-            if attempt() or tries >= 20 then ev.Remove(tick) end
+            if attempt() or tries >= 20 then win._tabWant = nil; ev.Remove(tick) end
         end
         ev.Add(tick)
     end

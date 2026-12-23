@@ -64,6 +64,9 @@ local function hook()
         N._zedOpen = N.open
         function N.open(player, target, kind)
             if not (player and target) or ZeD.Safe.on() then return N._zedOpen(player, target, kind) end
+            -- (Neat Crafting's own window is the one in play: the mod's own way finds the row in it. QA's glue-3)
+            local neat = ISEntityUI._NC_new_OpenHandcraftWindow
+            if kind == "craft" and neat and ISEntityUI.OpenHandcraftWindow == neat then return N._zedOpen(player, target, kind) end
             local go = kind == "craft" and ISEntityUI.OpenHandcraftWindow or ISEntityUI.OpenBuildWindow
             go(player, nil, nil, nil, target)
             return true

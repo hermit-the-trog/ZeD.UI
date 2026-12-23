@@ -703,6 +703,7 @@ function ZeD.CraftingTab.render(panel, win, x, y, w, h)
 
     local view, st = stationView(win)
     if view then
+        if state._barHeld then CC.barHold(state, panel) end
         view.render(panel, win, x, y, w, h, state, st)
         return
     end

@@ -349,7 +349,7 @@ local function invStandIn(p)
     end
     -- (each test's answer is kept for the read: the menu asks the same few tests once per style, and the things carried
     -- do not change under it. Every style over every thing was the frame that hitched: tab speed, Dec 10 2026)
-    local found = {}
+    local found, tagged = {}, {}
     local function first(test)
         local v = found[test]
         if v == nil then
@@ -366,11 +366,13 @@ local function invStandIn(p)
         getFirstEval = function(_, test) return first(test) or nil end,
         -- (Dec 22 2026: the two the hair menu asks for an ordinary cut and for a buffont. They went to the real inventory
         -- once a style, and the scissors one called back into Lua for each item: what this stand-in is here to avoid)
+        -- (its answer is kept for the read as the others': the menu asks for scissors once a style. QA's guide-1)
         containsTagEvalRecurse = function(_, tag, test)
-            for _, it in ipairs(all()) do
-                if it:hasTag(tag) and (test == nil or test(it)) then return true end
-            end
-            return false
+            local by = tagged[tag] or {}
+            tagged[tag] = by
+            local k = test or "any"
+            by[k] = by[k] or function(it) return it:hasTag(tag) and (test == nil or test(it)) end
+            return first(by[k]) ~= false
         end,
         containsTypeRecurse = function(_, t)
             if type(t) ~= "string" or t:find("/", 1, true) then return real:containsTypeRecurse(t) end

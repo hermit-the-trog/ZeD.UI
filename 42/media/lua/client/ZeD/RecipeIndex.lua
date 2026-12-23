@@ -214,6 +214,9 @@ end
 
 -- The item card's rows: up to max, known first, then by name; the rest's count
 function RI.forCard(player, scriptItem, max)
+    -- (asked when the card has seen a change: what is known is looked at now, not up to half a second later. QA's cards-1)
+    local memo = player and _memo[player]
+    if memo then memo.at = 0 end
     local rows = {}
     for _, rec in ipairs(RI.usedInFor(player, scriptItem)) do
         rows[#rows + 1] = { rec = rec, known = knownMemo(player, rec) }

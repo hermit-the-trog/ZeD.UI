@@ -54,6 +54,14 @@ local function mp() local m = ms(); return m and m.multiplayer end
 local function cts() local m = ms(); return m and m.connectToServer end
 
 local function s(v) if v == nil then return "" end; return tostring(v) end
+-- a public row's description, mods and last wipe, asked for. The game empties the words first and fills them only for the
+-- row still picked when the answer comes: moving on, each row passed lost Modded and its description. (QA's menu1-1)
+local function askDetails(m, sv)
+    local mods, desc = s(sv:getMods()), s(sv:getDescription())
+    pcall(m.onSelectInternetServer, m, sv)
+    if s(sv:getMods()) == "" then sv:setMods(mods) end
+    if s(sv:getDescription()) == "" then sv:setDescription(desc) end
+end
 -- the game's own screen keeps the public list as it draws, and it never draws under ZeD (Dec 22 2026: the list, read on
 -- a thread, came in only at the next Refresh, and a list sorted by ping kept its first order). One pcall a frame.
 local function upkeep(m)
@@ -221,7 +229,7 @@ function ZeD_MMJoin:pick(r)
     self.sel = r.key
     if r.kind == "newServer" then self:openServerForm(nil); return end
     if r.kind == "newAccount" then self:openAccountForm(r.server, nil, false); return end
-    if r.server then pcall(function() m:onSelectInternetServer(r.server) end) end
+    if r.server then pcall(askDetails, m, r.server) end
     if double then self:connect() end
 end
 
@@ -789,7 +797,7 @@ function ZeD_MMJoin:drawList(x, y, w, h)
     self._rows = rows
     if (not self.sel or not self:selectedRow(rows)) and rows[1] and rows[1].kind ~= "newServer" then
         self.sel = rows[1].key
-        if rows[1].server and m then pcall(function() m:onSelectInternetServer(rows[1].server) end) end
+        if rows[1].server and m then pcall(askDetails, m, rows[1].server) end
     end
     if self.tab == "public" and MM.gamepad() then self:keepHand(rows) end
     -- the rows, scrolled as one
@@ -1174,7 +1182,7 @@ function ZeD_MMJoin:joyDir(dir)
                 self._lastClick = nil   -- (LJ18's rule: a move ends a double click)
                 -- (Dec 22 2026: a public row's description, mods and last wipe come only when asked for, as a click asks)
                 local m = mp()
-                if m and b.rowRef.kind == "public" then pcall(function() m:onSelectInternetServer(b.rowRef.server) end) end
+                if m and b.rowRef.kind == "public" then pcall(askDetails, m, b.rowRef.server) end
             end
             self.sel = b.rowRef.key
             local vh = self._list and self._list.h or 0

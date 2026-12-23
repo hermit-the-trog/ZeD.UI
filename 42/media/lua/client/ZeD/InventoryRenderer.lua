@@ -748,18 +748,14 @@ local function markCountOf(cnt)
 end
 function ZeD.InventoryRenderer.padMarkCount(w) return markCountOf(w and w._mainContent) end
 ZeD.InventoryRenderer.padMarkCountOf = markCountOf
--- every marked item of the content, list after list (the band's Take / Move marked); nil without any
+-- every marked item of the content, list after list (the band's Take / Move marked); nil without any. A closed stack's row
+-- is its whole stack, as the help line counts it (QA's lists-4: one thing of each stack went)
 function ZeD.InventoryRenderer.padMarkedAll(cnt)
     if not cnt then return nil end
-    local out, seenT, seenI = {}, {}, {}
-    local function add(t)
-        if not t or seenT[t] then return end
-        seenT[t] = true
-        for it in pairs(t) do if not seenI[it] then seenI[it] = true; out[#out + 1] = it end end
-    end
-    add(cnt._selectedItems)
-    for _, cs in ipairs(cnt._colStates or {}) do add(cs.selectedItems) end
-    if #out == 0 then return nil end
+    local set, n = ZeD.InventoryPicked.gather(cnt, cnt._colStates, cnt._playerObj)
+    if n == 0 then return nil end
+    local out = {}
+    for it in pairs(set) do out[#out + 1] = it end
     return out
 end
 -- hold A: mark or unmark the row (a stack header: its whole stack) and arm the painted run
@@ -788,9 +784,8 @@ end
 -- the marked rows of the row's own list, for X's menu; nil when nothing is marked
 function ZeD.InventoryRenderer.padMarkedItems(w, el)
     if ZeD.InventoryRenderer.padMarkCount(w) == 0 then return nil end
-    local sel = padSel(w, el)
-    local out = {}
-    for it in pairs(sel or {}) do out[#out + 1] = it end
+    local sel, cnt, cs = padSel(w, el)
+    local out = sel and ZeD.InventoryPicked.widen(cnt, cs, sel) or {}
     if #out == 0 then return nil end
     return out
 end
@@ -3979,8 +3974,9 @@ local function renderItemList(self)
                 local newOff = logicalY + (self._gv.on and self._gv.cell or rowH) - visibleH
                 scroll:setScrollPos(newOff / (totalContentH - visibleH))
             end
+            -- (only the column that holds the row has followed it: QA's lists-7)
+            self._lastPinnedRowItem = self._gpFocusedRowItem
         end
-        self._lastPinnedRowItem = self._gpFocusedRowItem
     end
     -- (Nov 15 2026, add-on hooks: the pad's place mode keeps its ghost in view the same way, GridLayout.lua)
     ZeD.GridLayout.followPad(self, inv, scroll, totalContentH, visibleH, contentTop)
@@ -4800,6 +4796,7 @@ local function renderMultiColumnContent(self)
             -- each column keeps its own open stacks
             self._expandedStacks = cs.expandedStacks or {}
             cs.expandedStacks    = self._expandedStacks
+            self._itemRenderYMap = cs.itemRenderYMap   -- (its own rows' places, for the scroll that follows the mark: lists-7)
 
             renderItemList(self)
 
@@ -5015,7 +5012,11 @@ local function pointerOverUI()
         local uis = UIManager.getUI()
         for i = uis:size() - 1, 0, -1 do   -- (the last is drawn on top)
             local ui = uis:get(i)
-            if ui:isPointOver(mx, my) then
+            -- (its own rectangle, as ZeD_Window:pointerOn: the engine's isPointOver is no for all that lies under a
+            -- see-through layer, a mod's over the whole screen too, and the things went to the floor. QA's click-2)
+            local x, y, h, most = mx - ui:getX(), my - ui:getY(), ui:getHeight(), ui:getMaxDrawHeight()
+            if most >= 0 and most < h then h = most end
+            if ui:isVisible() and x >= 0 and y >= 0 and x < ui:getWidth() and y < h then
                 -- a see-through overlay (it lets clicks through) is not a window
                 local okC, takes = pcall(function() return ui:isConsumeMouseEvents() end)
                 if not okC or takes then return ui end

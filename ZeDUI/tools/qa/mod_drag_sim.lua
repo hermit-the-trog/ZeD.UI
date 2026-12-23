@@ -35,7 +35,8 @@ getMouseX, getMouseY = function() return 5 end, function() return 5 end
 ISMouseDrag = {}
 local drop = assert(loadstring(cut(R, "local function pointerOverUI()") .. cut(R, "local function leaveForOthers(") ..
     "return function(items, srcIsFloor) local destContainer = nil\n" .. R:sub(a, b) .. "\nreturn 'ground' end"))()
-local function win(cls) return { isPointOver = function() return true end, isConsumeMouseEvents = function() return true end,
+local function win(cls) return { isPointOver = function() return true end, isVisible = function() return true end, getX = function() return -5 end, getY = function() return -5 end,
+    getWidth = function() return 9999 end, getHeight = function() return 9999 end, getMaxDrawHeight = function() return -1 end, isConsumeMouseEvents = function() return true end,
     getTable = function() return { Type = cls } end } end
 local items = { {} }
 under = win("SomeRackWindow")

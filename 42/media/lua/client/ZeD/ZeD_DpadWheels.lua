@@ -934,8 +934,10 @@ function H.charTab(p, pn, id)
                     break
                 end
             end
+            if not done then win._tabWant = id end   -- (out of the strip's sight: it scrolls there on its next draw)
         end
         if done or tries >= 30 then
+            if win then win._tabWant = nil end
             Events.OnTick.Remove(tick)
             local F = ZeD.Input and ZeD.Input.Focus
             if win and F and F.claimFocus and JoypadState.players[pn + 1] then pcall(F.claimFocus, win) end
@@ -1034,13 +1036,15 @@ function H.hasWeapon(p)
 end
 
 -- the weapons you carry (vanilla's D-pad Left list: the main inventory), one per kind, best condition first
-function H.weapons(p)
+-- but: the weapon to look past (the chord's pick: the one in the main hand), with those of its kind that are no better
+function H.weapons(p, but)
     local kinds, order = {}, {}
     local hb = ZeD.Belt and ZeD.Belt.hotbar and safe(ZeD.Belt.hotbar, p:getPlayerNum())
     local items = p:getInventory():getItems()
     for i = 0, items:size() - 1 do
         local it = items:get(i)
-        if instanceof(it, "HandWeapon") and it:getCondition() > 0 then
+        if instanceof(it, "HandWeapon") and it:getCondition() > 0
+            and not (but and it:getFullType() == but:getFullType() and it:getCondition() <= but:getCondition()) then
             local ft = it:getFullType()
             local k = kinds[ft]
             if not k then k = { item = it, n = 0 }; kinds[ft] = k; order[#order + 1] = k end
@@ -1185,7 +1189,7 @@ end
 -- (it says so) (QA K1-5)
 function C.weaponsPick(p, pn)
     local held = p:getPrimaryHandItem()
-    for _, e in ipairs(H.weapons(p)) do
+    for _, e in ipairs(H.weapons(p, held)) do   -- (a fresh one of the kind he holds counts: QA's menus-1)
         if e.run and not e.off and e.item ~= held then return e end
     end
     return { off = tr("UI_ZeD_Wheel_InYourHands") }   -- (no run: QuickChords says it and does nothing)

@@ -127,7 +127,7 @@ local function zed(more)
             { __index = function() return noop end }),
         Molecules = setmetatable({}, { __index = function() return function() return 0 end end }),
         Help = { set = noop }, Focus = { mark = noop }, Px = { k = function() return 1 end }, Plate = {}, PhysPx = {},
-        CraftingCore = { truncText = function(s) return s end }, Safe = { on = function() return false end },
+        CraftingCore = { truncText = function(s) return s end, barPress = function() return false end }, Safe = { on = function() return false end },
         StepAside = { ownerOfFn = noop },
     }
     for k, v in pairs(more or {}) do ZeD[k] = v end

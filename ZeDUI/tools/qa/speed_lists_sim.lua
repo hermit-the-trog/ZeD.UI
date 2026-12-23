@@ -84,6 +84,7 @@ do
     local Focus = {}
     assert(loadstring("local Focus = ...\nlocal function _zonePanel() return nil end\n" .. table.concat(parts, "\n")))(Focus)
     Focus.stopsMayWait = function() return waits end
+    Focus.getFocusedZone = function(w) return w._focusRing and w._focusRing[w._focusIdx or 1] end
     local buttons = 0
     ZeD.GridLayout = { active = function() return nil end }
     ZeD.InvFilter = {}
@@ -763,6 +764,46 @@ if hasMarks then
     onNow = true
     for _ = 1, 200 do NOW = NOW + 16; K.onTick() end
     check("CARRIED: on again: read after all", md[K.HAD]["last of all"] == true)
+end
+
+-- STOPS (WORLD)   the World window's own refresh (QA's lists-2): a list that only scrolls makes no stop again with the
+-- mouse in use, a thing gone does at once, and the controller's first press finds every place right
+do
+    local WWS = readFile(ROOT, "ZeD_WorldWindow.lua")
+    local code = cut(WWS, "    content._listStopsRefresh = function(self, Focus, waits)\n", "\n    content._focusRefresh = function(self)")
+    local fresh = cut(WWS, "    win._focusFresh = function(w)\n", "\n    -- The World window's per-frame stop refresh")
+    check("STOPS (WORLD): the window's pieces found", code ~= nil and fresh ~= nil)
+    if code and fresh then
+        local builds, geo, at = 0, false, 0
+        local list = {}; for i = 1, 300 do list[i] = { id = i } end
+        local els = {}
+        local Fo = { setRingZoneElements = function(_, z, e) els[z] = e end, setZoneFocusable = function() end, getFocusedZone = function() return nil end }
+        ZeD.Input = { Focus = Fo }
+        local WW = { _rowGeoChanged = function() local g = geo; geo = false; return g end, _groundIfNoRows = function() end }
+        local content = { _inventory = {}, _invRowItems = list, _tabStopsRefresh = function() end }
+        local win = { _focusRing = { { zone = "worldMainInv", focusedElementIdx = 1 } }, _mcSelected = {}, _activeTab = "loot", _mainContent = content }
+        local env = "local ZeD_WorldWindow, win, content, _buildWorldInvRowFocusables = ...\nlocal function _refreshWorldStripFocus() end\n"
+            .. "local function _closeCardIfItemGone() end\nlocal function _worldMCSlotStale() return false end\n"
+        assert(loadstring(env .. code .. "\n" .. fresh))(WW, win, content, function()
+            builds = builds + 1
+            local e = {}; for i, it in ipairs(content._invRowItems) do e[i] = { item = it, y = i * 20 - at } end
+            return e
+        end)
+        content._listStopsRefresh(content, Fo, true)
+        check("STOPS (WORLD): made once as the list comes", builds == 1, builds)
+        for i = 1, 60 do geo, at = true, i * 7; content._listStopsRefresh(content, Fo, true) end
+        check("STOPS (WORLD): 60 scrolled frames make none", builds == 1, builds)
+        win:_focusFresh()
+        check("STOPS (WORLD): the controller's first press finds them right", builds == 2 and els.worldMainInv[1].y == 20 - 420, builds .. " " .. tostring(els.worldMainInv[1].y))
+        win:_focusFresh()
+        check("STOPS (WORLD): and makes them once", builds == 2, builds)
+        local fewer = {}; for i = 2, 300 do fewer[i - 1] = list[i] end
+        content._invRowItems = fewer
+        content._listStopsRefresh(content, Fo, true)
+        check("STOPS (WORLD): a thing gone makes them at once", builds == 3 and #els.worldMainInv == 299, builds)
+        geo = true; content._listStopsRefresh(content, Fo, false)
+        check("STOPS (WORLD): with the controller in use, every scroll", builds == 4, builds)
+    end
 end
 
 print(string.format("speed_lists_sim: %d checks, %d failed", checks, failed))
