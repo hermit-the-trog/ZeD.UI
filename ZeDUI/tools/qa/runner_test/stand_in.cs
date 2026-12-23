@@ -4,14 +4,16 @@
 // zedqa.lua each time zedqa.go changes. Of a script it knows only the lines that start with --@ :
 //   --@ say <text>   --@ wait <ms>   --@ write <file under Zomboid>|<text>   --@ die
 // and a script that holds "quit" or EXIT leaves the save, or closes it at the main menu. STANDIN_LOAD: ms to load (3000);
-// STANDIN_DIE=load: it closes while loading.
+// STANDIN_DIE=load: it closes while loading. As jre64\bin\java.exe it is the test server; a script that connects to it brings
+// the game in (STANDIN_NEW=1: by way of the main menu, for a new character, once).
 using System; using System.IO; using System.Text; using System.Threading; using System.Globalization;
 static class StandIn {
   static string Z, con; static int f = 0;
   static string Read(string p) { for (int i = 0; i < 20; i++) { try { return File.ReadAllText(p); } catch (FileNotFoundException) { return null; } catch (DirectoryNotFoundException) { return null; } catch (IOException) { Thread.Sleep(20); } } return null; }
   static void Say(string t) { for (int i = 0; i < 50; i++) { try { File.AppendAllText(con, "LOG  : Lua          f:" + (++f) + "> " + t + "\r\n"); return; } catch (IOException) { Thread.Sleep(20); } } }
   static int Main(string[] a) {
-    Z = Path.Combine(Environment.GetEnvironmentVariable("USERPROFILE"), "Zomboid");
+    if (Array.IndexOf(a, "zombie.network.GameServer") >= 0) { Thread.Sleep(1500); Console.WriteLine("*** SERVER STARTED ***"); Console.Out.Flush(); Thread.Sleep(Timeout.Infinite); }
+    Z = Path.Combine(Environment.GetEnvironmentVariable("USERPROFILE"), "Zomboid"); bool fresh = Environment.GetEnvironmentVariable("STANDIN_NEW") == "1";
     foreach (string s in a) if (s.StartsWith("-cachedir=")) Z = s.Substring(10);
     con = Path.Combine(Z, "console.txt"); string lua = Path.Combine(Z, "Lua");
     string opt = Read(Path.Combine(Z, "options.ini"));
@@ -35,6 +37,11 @@ static class StandIn {
       if (go == "" || go == seen) continue;
       seen = go; string t = Read(Path.Combine(lua, "zedqa.lua")) ?? "";
       Say("[ZeD.QA] run #" + go + " ok=true");
+      if (!game && (t.IndexOf("ConnectToServer") >= 0 || t.IndexOf("vwin(") >= 0)) {
+        Thread.Sleep(1200);
+        if (fresh && t.IndexOf("ConnectToServer") >= 0) { fresh = false; Say("[ZeD.QA] bridge armed (main menu, stand-in)"); continue; }
+        game = true; Say("game loading took 1 seconds"); Say("[ZeD.QA] bridge armed (in game, stand-in)"); continue;
+      }
       bool own = false;
       foreach (string raw in t.Replace("\r", "").Split('\n')) {
         int i = raw.IndexOf("--@ "); if (i < 0) continue; own = true;

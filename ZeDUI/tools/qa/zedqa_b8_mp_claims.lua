@@ -28,6 +28,8 @@ local plan, pi, pt = {}, 1, getTimestampMs()
 local ins = nil
 local function push(e) if ins then table.insert(plan, ins, e); ins = ins + 1 else plan[#plan + 1] = e end end
 local function add(ms, fn) push({ ms = ms, fn = fn }) end
+local found = false   -- (bob has a house: the walk from place to place is over)
+local function hunt(ms, fn) push({ ms = ms, fn = fn, hunt = true }) end
 local function ticks(n, fn) push({ ticks = n, fn = fn }) end
 local function waitFor(maxMs, cond, fn) push({ cond = cond, max = maxMs, fn = fn }) end
 local function drive()
@@ -43,7 +45,7 @@ local function drive()
         local ok, v = pcall(st.cond)
         if not (ok and v) and now - st.started < st.max then return end
         timedOut = not (ok and v)
-    elseif now - pt < st.ms then return end
+    elseif now - pt < ((st.hunt and found) and 0 or st.ms) then return end   -- (a house is claimed: the other places need no wait)
     pt = now
     pi = pi + 1
     keepDown()
@@ -89,7 +91,6 @@ local function indoors(r)
     return nil
 end
 local SPOTS = { { 10795, 10030 }, { 10737, 10234 }, { 10650, 10267 }, { 10815, 10037 }, { 11900, 6900 }, { 8100, 11500 }, { 6300, 5300 }, { 10300, 12700 } }
-local found = false
 local function adminSt()
     local win = ZeD_WorldWindow.getWindow()
     return win, win and win._adminTab
@@ -111,10 +112,10 @@ add(500, function()
     if bobHouse() then found = true; note("bob already holds a safehouse") end
 end)
 for n = 1, #SPOTS do
-    add(300, function() if not found then goTo(SPOTS[n][1], SPOTS[n][2]) end end)
-    add(7000, function() end)
+    hunt(300, function() if not found then goTo(SPOTS[n][1], SPOTS[n][2]) end end)
+    hunt(7000, function() end)
     for try = 1, 3 do
-        add(300, function()
+        hunt(300, function()
             if found then return end
             lastIn = nil
             local x, y = indoors(40)
@@ -124,11 +125,11 @@ for n = 1, #SPOTS do
                 lastIn = true
             end
         end)
-        add(3000, function()
+        hunt(3000, function()
             if found or not lastIn then return end
             SendCommandToServer('/teleport "bob" "' .. me .. '"')
         end)
-        add(10000, function()
+        hunt(10000, function()
             if found or not lastIn then return end
             if bobHouse() then found = true; note("bob claimed at spot " .. n) end
         end)
@@ -257,6 +258,8 @@ end)
 waitFor(25000, function() return C.other and C.other.title == "QA b8 house" end, function(to)
     check(not to, "C8 2: Rename shows on the card and reaches the game", C.other and C.other.title or "no card")
     check(isClient() and getPlayerFromUsername("bob") ~= nil, "C8 2: bob is still on the server (no kick)")
+end)
+add(3000, function()   -- (3 s of the new name: bob's client looks twice a second)
     if C.other and oldTitle then C.rename(oldTitle, nil, C.other) end
 end)
 add(6000, function()

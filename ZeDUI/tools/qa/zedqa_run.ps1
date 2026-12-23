@@ -102,7 +102,8 @@ param(
     [switch]$Check,
     [switch]$StagedCopy,  # (the release check on a staged copy: allowed only when the staged copy carries the QA bridge)
     [switch]$Mp,          # (Nov 5 2026, multiplayer QA) launch with -nosteam, join the local test server (mp_server.ps1 -Start) as its admin from the main menu, run the manifest on the multiplayer client
-    [string]$ShotSave = ""   # (Nov 4 2026, the gallery) continue Saves/Sandbox/<ShotSave> (a ZeD-Shots-* save) instead of ZeD-QA; latestSave.ini is put back after
+    [string]$ShotSave = "",  # (Nov 4 2026, the gallery) continue Saves/Sandbox/<ShotSave> (a ZeD-Shots-* save) instead of ZeD-QA; latestSave.ini is put back after
+    [ValidateRange(1, 20)][int]$Rounds = 1   # (Dec 22 2026, QA) the whole list this many times in the same game, with what is alive in memory counted after each round: what goes on growing is never let go
 )
 
 # ============================================================================
@@ -944,6 +945,22 @@ function Invoke-QaScript($Item, $Res) {
         else { "PASS" })
 }
 
+# (Dec 22 2026, QA's bug hunt) What is alive in the game's memory after a full clean-up, by the JDK's jcmd (Lua's tables and
+# functions are Java objects here). One line for the report, "" when there is no JDK on this PC. The game stands still for a
+# second or two, so it is asked between two rounds only.
+$Jcmd = @(Get-ChildItem "$env:ProgramFiles\Java\*\bin\jcmd.exe" -ErrorAction SilentlyContinue | Select-Object -Last 1 -ExpandProperty FullName)[0]
+$script:Heap = New-Object System.Collections.Generic.List[psobject]
+function Measure-Heap([int]$Round) {
+    $g = Get-Process -Name ProjectZomboid64 -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $Jcmd -or -not $g) { Add-Note "memory after round $Round`: not counted ($(if ($g) { 'no jcmd.exe on this PC' } else { 'no game' }))"; return }
+    $t = (& $Jcmd $g.Id GC.class_histogram 2>&1 | Out-String)
+    $n = { param([string]$cls) $m = [regex]::Match($t, '(?m)^\s*\d+:\s+(\d+)\s+(\d+)\s+' + [regex]::Escape($cls) + '(\s|$)'); if ($m.Success) { [long]$m.Groups[1].Value } else { 0 } }
+    $all = [regex]::Match($t, '(?m)^Total\s+(\d+)\s+(\d+)')
+    if (-not $all.Success) { Add-Note "memory after round $Round`: not counted ($((($t -split '\r?\n') | Where-Object { $_.Trim() } | Select-Object -Last 1)))"; return }
+    $script:Heap.Add([pscustomobject]@{ Round = $Round; MB = [math]::Round([long]$all.Groups[2].Value / 1MB); Tables = (& $n "se.krka.kahlua.j2se.KahluaTableImpl"); Functions = (& $n "se.krka.kahlua.vm.LuaClosure"); Elements = (& $n "zombie.ui.UIElement"); Textures = (& $n "zombie.core.textures.Texture") })
+    [IO.File]::WriteAllText(($Report -replace '\.md$', "_heap$Round.txt"), $t)
+}
+
 # A result back to "not run", for the prelude's second try.
 function Reset-Result($Res) {
     $Res.Status = "SKIP"; $Res.Seconds = 0; $Res.Abort = $null
@@ -1046,6 +1063,16 @@ function Write-Report($Results, [string]$Path, $Info) {
         Add "## Run notes"
         Add ""
         foreach ($n in $script:RunNotes) { Add "- $n" }
+        Add ""
+    }
+    if ($script:Heap.Count) {
+        Add "## In memory after each round"
+        Add ""
+        Add "What is alive after a full clean-up, at the same point of each round. A number that goes on growing from the second round on is something never let go; the whole counts by kind are beside this report (_heap<round>.txt)."
+        Add ""
+        Add "| Round | MB | Lua tables | Lua functions | Screen elements | Textures |"
+        Add "|---:|---:|---:|---:|---:|---:|"
+        foreach ($h in $script:Heap) { Add "| $($h.Round) | $($h.MB) | $($h.Tables) | $($h.Functions) | $($h.Elements) | $($h.Textures) |" }
         Add ""
     }
     Add "## Results"
@@ -1163,6 +1190,14 @@ if ($Check) {
     exit 0
 }
 
+# the list again for each further round, in the same game
+$once = $items.Count
+if ($Rounds -gt 1) {
+    $all = New-Object System.Collections.Generic.List[psobject]
+    for ($r = 1; $r -le $Rounds; $r++) { foreach ($it in $items) { $c = $it.PSObject.Copy(); if ($r -gt 1) { $c.Rel = "$($it.Rel) (round $r)" }; $all.Add($c) } }
+    $items = $all
+}
+
 # refuse to start: a Workshop staging copy of ZeD-UI would shadow the dev mod (checked before the lock is read or written)
 $staged = @(Get-ChildItem -Path "$($env:USERPROFILE.Replace('\','/'))/Zomboid/Workshop/*/Contents/mods/*/42/mod.info", "$($env:USERPROFILE.Replace('\','/'))/Zomboid/Workshop/*/Contents/mods/*/common/mod.info", "$($env:USERPROFILE.Replace('\','/'))/Zomboid/Workshop/*/Contents/mods/*/mod.info" -ErrorAction SilentlyContinue |
     Where-Object { Select-String -LiteralPath $_.FullName -Pattern '^\s*id=ZeD_UI\s*$' -Quiet -ErrorAction SilentlyContinue } |
@@ -1253,6 +1288,7 @@ try {
         Write-Host ("[{0}/{1}] {2} ({3}) ..." -f ($i + 1), $items.Count, $it.Rel, $it.Tag) -NoNewline
         if (-not ($i -eq 0 -and $preludeFirst)) { Invoke-QaScript $it $res }
         Write-Host " $($res.Status) $($res.Seconds) s$(if ($res.Notes.Count) { ' - ' + ($res.Notes -join '; ') })"
+        if ($Rounds -gt 1 -and -not $res.Abort -and ($i + 1) % $once -eq 0) { Measure-Heap (($i + 1) / $once) }
         try { Write-Report $results $Report $info } catch { }
         if ($res.Abort) {
             for ($j = $i + 1; $j -lt $items.Count; $j++) { $results[$j].Notes.Add("not run: $($res.Abort)") }

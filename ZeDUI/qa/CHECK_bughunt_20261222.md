@@ -1,6 +1,6 @@
 # QA to Build: the full bug hunt (Dec 22 2026)
 
-Third edition, Dec 22, 15:40. New in it: QA has read all of your fixes (next section), and QA's own scripts are mended. The second edition's five open faults, each with a fix that was tried in the game, are still open and still first.
+Fourth edition, Dec 22, 16:45. New in it: your three commits after b6a6c61b0 are read (part 8 of read_of_fixes.md), and two players on a server were tried on 42.23. In the third: QA has read all of your fixes (next section), and QA's own scripts are mended. The second edition's five open faults, each with a fix that was tried in the game, are still open and still first.
 
 Hermit asked for a bug hunt that reads everything and tests everything: code, logic and processes. Are they done clean, lean and stable? This is the list of recommended changes.
 
@@ -18,7 +18,8 @@ Everything you changed on 1.2 from d9a51de3f to b6a6c61b0 was read line by line 
   - menus-1 The controller's weapon chord no longer takes the fresh one of the same kind from the bag.
 - Eight smaller ones are new too, 21 older ones of grade B, S1 or S2 came up beside the fixes, 19 small older ones, and 12 in the translations.
 - The stable line has every fix line that is not 1.2's own, but for one part of c01-B2 (WorldRoutes.lua, Check zone with two zones of one name).
-- Your three commits after b6a6c61b0 (clicks under a see-through layer, panels at rest) are being read now.
+- Your three commits after b6a6c61b0 (clicks under a see-through layer, panels at rest) are read too: part 8. The kept drawings hold. Three small ones are new with them (click-1, still-1, still-2: one line, four lines and three lines, all tried), and one older of grade B showed beside them: click-2, in the first tour a thing dragged or clicked with a small slip lands on the ground. Its fix is two lines in ZeD_Tutorial.lua. All four are on both lines but the two still- ones, which are 1.2's.
+- Your commits from fe024bd3f on (the two lists at rest, the first map, a car's pictures) are being read now; that comes as part 9.
 
 What reading can't settle is in bughunt_20261222/to_see_in_game.md, 77 lines. QA goes through it with the release test, once both lines are frozen. **Say when they are.**
 
@@ -30,8 +31,18 @@ The faults of p2 to p5 in the runner, the kit and the release test are fixed and
 - The runner does not start a release test when a static check fails (`python ZeDUI/tools/qa/static_checks.py`, ten seconds: the game's own compiler with and without -debug, and the guards).
 - A run that is killed leaves nothing of the player's changed: the next run puts it back. The lock names its owner, so a dead run no longer holds the game.
 - The runner needs zedqa_lib.ps1, beside it or in the tools folder it is pointed at. whole_run.py's changes to the runner were tried on it: all of them still find their places.
-- After a change to a script that starts the game: `pwsh -File ZeDUI/tools/qa/runner_test/run_tests.ps1` (three minutes, no game, 121 checks).
+- After a change to a script that starts the game: `pwsh -File ZeDUI/tools/qa/runner_test/run_tests.ps1` (four minutes, no game, 141 checks).
 - Seen in the game at 4K on main's code: 13 of 16 scripts pass. rt_kbmap fails until p5-B1 is on main (yours, on both other lines already). rt_windows fails on a fault of the mod's own that the old test could not see: pad-1 in read_of_fixes.md. rt_pad failed on a hand at the mouse; the runner now writes that down, and it passes.
+
+## Two players on a server, 42.23
+
+One script now drives a whole server run by itself: `mp_run.ps1 -Steps <list> -Report <name> -ZedDir <tree>` starts the test server, the admin's game and the second player's, plays the list and puts everything back (README, "On the test server"). First full run on 1.2 at fe024bd3f, 16:12 to 16:32: the trade from both sides, claims and safehouses, letters and the staff's cards. **No fault of the mod in it.** What failed was the old scripts' own (the same ones failed in November), and they are mended:
+
+- 42.23's server takes the health cheat only from staff, so the second player can't wound himself for the doctor's test any more.
+- A changed server option reaches the clients only after `/reloadoptions`. Your PvP log card sends it as it closes, so the mod is right; the test did not send it.
+- The first Escape puts an open card away and only the second opens the pause menu. The test pressed once.
+
+Still to run: being kicked, banned and coming back; what one player alone sees of a server; the cards' pictures.
 
 ## The short answer
 

@@ -3,7 +3,7 @@
 What Build changed on 1.2 today, from d9a51de3f to b6a6c61b0, was read again by readers who did not know Build's own
 checks: all 930 changed places in the code, each with the whole function around it, and all 1,677 changed lines of the
 translations. A second reader then tried to prove each finding in the code wrong. Only what stood is here. The three
-commits after b6a6c61b0 are being read on their own; what that gives comes as part 8.
+commits after b6a6c61b0 (24087f424, d72ccdc2a, 563305a68) were read the same way on their own: part 8.
 
 **The fixes hold.** No fault of grade A. Of the first list's 494 asked items (an id asked in two lots counts twice)
 405 are done, 29 partly and 60 not; most of those 60 are items the list itself said need no change.
@@ -16,7 +16,8 @@ commits after b6a6c61b0 are being read on their own; what that gives comes as pa
 | 4. The words | 12 | one pass over the files |
 | 5. The first list, id by id: partly and not done | 29 + 60 | read the notes; most need nothing |
 | 6. Seen in the game by QA's own scripts | 1 | with part 2 |
-| 7. Tools and leftovers | 9 | when convenient |
+| 7. Tools and leftovers | 11 | when convenient |
+| 8. The three commits after b6a6c61b0 | 3 new (C), 1 older (B) | four small edits, one sitting |
 
 Grades as in the first list: A loses something or takes the interface down, B a feature is broken or shows wrong
 information, C small or rare, S1 a cost a player can feel, S2 waste worth removing. Lines are those of b6a6c61b0.
@@ -1171,3 +1172,98 @@ Done: 405 of 494 (an id asked in two lots counts twice). Where a note says the l
    the test doing its job.
 9. After the fixes for lists-2 and craft1-2, FEATURE_MAP's rows for the World window's list and the Craft tab's bars
    want a check each; QA writes them when the fixes are in.
+10. outcam.py takes what is on the screen at the game's window. When the game is not the front window that is whatever lies
+   over it, so a picture can show the desktop or another program. Ask GetForegroundWindow first and, when it is not the
+   game's, take no picture and say so in the report.
+11. The stable line's cmap_zoom_sim.lua is an old copy and does not run clean; with 1.2's copy laid over it all 114 checks
+   pass on the stable line too. Carry the file. summercar_contract_sim and woundsov_sim stop on both lines only where the
+   other mods' folders are not on the disk they look at.
+
+## 8. The three commits after b6a6c61b0 (24087f424, d72ccdc2a, 563305a68)
+Read whole by two readers (31 changed places, each with its function, what it calls and who calls it), then by two more
+who tried to prove the findings wrong. **The kept drawings hold**: a draw that fails puts the panel back, click zones and
+surfaces stand between two real draws, a press, the pointer, the pad and a new list each make the next draw a real one,
+and at rest a look costs one compare a call. What a panel is not told of (a condition ring, a count, the watch face) is at
+most 0.32 s late, on the belt up to 0.9 s with its older kept boxes. Four findings, all with fixes that were tried:
+
+### click-1 (C, new with 24087f424, both lines) With the interface hidden, a click in the world works a window nobody sees
+- Where: Organisms.lua:1880, `ZeD_Window:pointerOn` (the stable line: 1784). Asked from `update()`, which goes on for a
+  hidden window: edges and corners 1547, close box 1921, window box 1935, pin 1951, the halves' pins WindowHalves.lua:260.
+- Case:
+  The game's Toggle UI key only calls setVisible(false) on each element; it stays in the list and its update() goes on.
+  `isMouseOver()` was false for a window that is not visible; the new walk asks isVisible of the elements above and answers
+  true at `el == me`. With Toggle UI on a key (it has none by default) and the Character window at 444 x 420: hidden, the
+  left button held a tenth of a second or more over its bottom edge and moved, and it comes back 444 x 300. The corner,
+  the close box, the pin and the window box answer too. The same for a pinned chat under the Escape menu on a server (its
+  edges and corners).
+- Fix: `if el == me then return me:isVisible() end   -- (hidden with the whole interface: still in the list)`
+  Tried: all five do nothing again when hidden, all five still answer when shown, 23 of the sims pass as before.
+- To see it: ISUIHandler.toggleUI(), the button held 200 ms at (w.x + 200, w.y + w.height - 3), 100 up, let go,
+  ISUIHandler.toggleUI(), read w.height.
+
+### click-2 (B, there before, both lines) In the first tour a thing dragged, or clicked with a slip of 4 pixels, lands on the ground
+- Where: ZeD_Tutorial.lua:234 and 377, the tour's see-through layer over the whole screen. It shows in
+  InventoryRenderer.lua:4810 (pointerOverUI), 4758 (stripDropTarget), 4958 and 4961 (handleDrop) and
+  ZeD_WorldWindow.lua:6322 (tryStripDrop); the stable line's InventoryRenderer.lua 4521, 4469, 4655, 4658.
+- Case:
+  The step says "Click an item and its card opens". He presses a row and the mouse slips 4 pixels: a drag. Under the layer
+  every isMouseOver() is false, pointerOverUI passes the layer over, gets no from both windows and answers "over nothing":
+  the thing (a closed stack whole, a held weapon too) is queued to the floor. The tour has paused the game, so he drops it
+  as the tour ends. A row let go on a crate, or a crate's row let go on his bag, goes to the floor too. This is a new
+  player's first five minutes, and it is the fault 24087f424 mended for the boxes, edges and cards.
+- Fix (smaller than asking each drop anew): the layer 1 x 1, as ZeD's other drawing layers are (ZeD_InvTip.lua:94,
+  ZeD_SpecialTip.lua:439, ZeD_Moodles.lua:987, ZeD_ActionBar.lua:808).
+
+  ```lua
+  local layer = ISPanel:new(0, 0, 1, 1)      -- ZeD_Tutorial.lua:234
+  -- and line 377 (R.layer:setWidth ... setHeight) goes
+  ```
+
+  Tried from press to release with the real files: every drop in the tour goes where it goes without it, 23 sims pass. The
+  balloon places itself by the screen, nothing reads the layer's size, Next and Stop tour are an element of their own above
+  it. By reading it also brings back the belt's pull (ZeD_Belt.lua:3181), the curtain's tab (WindowCurtain.lua:449) and the
+  tab strips' hover in the tour (still-1). Look once at the balloon and its two buttons in the game.
+  As a guard against another mod's layer: InventoryRenderer.lua:4810 asks the element's own rectangle, as pointerOn does.
+- To see it: Show me around, Next to "Click an item", press a row, move 10 pixels, let go, Stop tour.
+
+### still-1 (C, new with 563305a68) The words at a window's foot blink about five times a second under an open menu
+- Where: DrawTape.lua:592, DT.still.
+- Case:
+  World window open, nothing picked, the box at the right end of its title bar clicked and the pointer taken straight down
+  the menu. The menu is a panel over the whole screen, so `panel:isMouseOver()` is false for the tab strip under it and the
+  strip plays its last drawing back. Its own hover reads the raw pointer and gives the tab's words to the foot line; those
+  live one redraw and now come only on real ones: 14 of 180 redraws at 60 a second, before all 180. The same on the bags'
+  strip under the Character window's menu, on any strip under the open right-click menu, under another window, and in the
+  whole tour, where the hover wash also trails by up to 0.2 s.
+- Fix, the pointer's own place, as InventoryRenderer.lua:3323 asks it:
+
+  ```lua
+  if over == nil then
+      local mx, my = panel:getMouseX(), panel:getMouseY()
+      over = (_padWin ~= nil and win == _padWin) or (mx >= 0 and my >= 0 and mx < panel:getWidth() and my < panel:getHeight())
+  end
+  ```
+
+  still_sim.lua's stand-in panel then needs getMouseX and getMouseY (5 when self.over == true, else -1): all 80 pass.
+- To see it: as in the case; with `ZeD.DrawTape.stillOff = true` the line stands still.
+
+### still-2 (C, new with 563305a68) The Cooking tab goes away later than before, in a stocked kitchen about 0.4 s
+- Where: ZeD_CharacterWindow.lua:5287, the tab strip's `_onPrerender`, with CookingTab.lua:1860-1914 (visStep, CK.visible).
+- Case:
+  Only the strip's draw asks CK.visible, a step of 2 ms each time, and at rest it draws every 0.23 s. Average ms before and
+  after, one carrot: 300 things in reach, comes 501 and 553, goes 543 and 960; 1,000 things, comes 503 and 801, goes 553 and
+  1,406; 3,000 things, comes 526 and 1,551, goes 633 and 2,247. (Costs worked out outside the game.) The same commit moved
+  the bags' reading out of the draw for this reason (`_refreshBags`).
+- Fix, just before DT.still:
+
+  ```lua
+  local shown = 0
+  for _, t in ipairs(ZeD_CharacterWindow.TABS) do shown = shown * 2 + (ZeD_CharacterWindow.isTabVisible(t, win) and 1 or 0) end
+  DT.still(self, "tabs", self._drawNow, nil, nil, true, win._activeTab, win._drawerMode, win._drawerOpen, win._drawerItem, win._tabScrollOffset, shown)
+  ```
+
+  Tried: the old times are back, and the Radio and add-on tabs come and go at once too.
+
+Seen beside them, older (C): Balloon.lua:834, `B.redrawHeld` draws a held balloon without the bounds Atoms.lua:1626-1634
+gave it, so a name on the belt jumps above its control when the pointer goes onto it, and is gone a frame later (from the
+real files outside the game, not seen in it).

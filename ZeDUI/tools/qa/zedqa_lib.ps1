@@ -228,3 +228,34 @@ function Get-Owned([string]$File, [string]$Name) {
     return $p
 }
 function Remove-Owned([string]$File) { Remove-Item -LiteralPath $File, "$File.start" -Force -ErrorAction SilentlyContinue }
+
+# ---- "click to start" on one game's window when more than one is up (the test server's players): brought to the front, then
+# a click at its middle, but only when what lies under that point is that game (else it would land on somebody's own window)
+function Invoke-WindowClick($Process) {
+    if (-not $Process -or $Process.MainWindowHandle -eq [IntPtr]::Zero) { return "no click (no game window)" }
+    if (-not ('ZedQaClick' -as [type])) {
+        Add-Type -TypeDefinition @"
+using System; using System.Runtime.InteropServices;
+public static class ZedQaClick {
+  [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
+  [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
+  [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+  [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(POINT p);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, UIntPtr e);
+}
+"@
+    }
+    [void][ZedQaClick]::SetProcessDPIAware()
+    try { & (Join-Path $PSScriptRoot "pzfront.ps1") -ProcId $Process.Id | Out-Null } catch { }
+    $r = New-Object ZedQaClick+RECT; [void][ZedQaClick]::GetWindowRect($Process.MainWindowHandle, [ref]$r)
+    $pt = New-Object ZedQaClick+POINT; $pt.X = [int](($r.L + $r.R) / 2); $pt.Y = [int](($r.T + $r.B) / 2)
+    $under = [uint32]0; [void][ZedQaClick]::GetWindowThreadProcessId([ZedQaClick]::WindowFromPoint($pt), [ref]$under)
+    if ($under -ne [uint32]$Process.Id) { return "no click (process $under lies over the game)" }
+    [void][ZedQaClick]::SetCursorPos($pt.X, $pt.Y); Start-Sleep -Milliseconds 400
+    [void][ZedQaClick]::SetCursorPos($pt.X + 2, $pt.Y + 2); Start-Sleep -Milliseconds 300
+    [ZedQaClick]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 150; [ZedQaClick]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+    return "$($pt.X),$($pt.Y)"
+}

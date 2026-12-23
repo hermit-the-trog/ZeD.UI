@@ -78,6 +78,11 @@ local function condText(en)
     return table.concat(o, "; ")
 end
 local function ask() ISWorldObjectContextMenu.onMedicalCheck({}, p, bobp()) end
+local function cheatBob(what)
+    local b = bobp()
+    local hand = b and b:getBodyDamage() and b:getBodyDamage():getBodyPart(BodyPartType.Hand_L)
+    if hand then ISHealthPanel.onCheatOtherPlayer(hand, what, b, p) end
+end
 local function menuNames()
     local m = getPlayerContextMenu(0)
     local names = {}
@@ -92,8 +97,11 @@ add(300, function()
     wasSafe = optS and optS:getValue() or 1
     note("the admin's First Aid level " .. tostring(p:getPerkLevel(Perks.Doctor)))
     pcall(function() ISTimedActionQueue.clear(p) end)
-    ask()
+    -- (Dec 22 2026: since 42.23 the server asks for the right to it, so bob can not wound himself any more: the wound comes from
+    -- the admin by the game's own health cheat; its "player" is the patient and its "otherPlayer" the one who sends it)
+    cheatBob("deepWound")
 end)
+add(2500, function() ask() end)
 waitFor(60000, function() t = MC.current; return t ~= nil end, function(to)
     check(not to, "1: the check ran and ZeD's medical card opened", to and "no card in 60 s" or nil)
     check(ISMedicalCheckAction.getHealthWindowForPlayer(bobp()) == nil, "2: the game's health panel did not open")
@@ -267,6 +275,7 @@ add(2000, function()
     if w then pcall(function() w:removeFromUIManager() end); ISMedicalCheckAction.HealthWindows[bobp()] = nil end
     pcall(function() p:stopReceivingBodyDamageUpdates(bobp()) end)
     if optS then pcall(function() optS:setValue(wasSafe or 1) end) end
+    cheatBob("healthFullBody")
     manual("4: hover a figure part or an injury row; the right column shows that part")
     manual("6: paused (single player), 8: split screen, the controller walk (A opens the menu, B closes), and 4K and Deck pictures")
 end)

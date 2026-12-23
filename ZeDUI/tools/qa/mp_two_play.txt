@@ -1,0 +1,20 @@
+# ZeDUI/tools/qa/mp_two_play.txt  (Dec 22 2026, QA): two players on the test server, the admin (A) and bob (B): what they do with
+# each other. For mp_run.ps1, which says what each kind of line does. The scripts are November's (beta 8).
+B in
+A  | zedqa_b8_mp_stage.lua       | b8st  | 120     # bob brought over, things given, the jacket worn, the knife held
+B+ | zedqa_b8_mp_bob_trade.lua   | b8bt  | 480     # answers the five requests, plays bob
+A  | zedqa_b8_mp_trade.lua       | b8tr  | 600     # trade
+wait
+B+ | zedqa_b8_mp_bob_medic.lua   | b8bm  | 500     # the wound, three Yes answers
+A  | zedqa_b8_mp_medic.lua       | b8md  | 500     # the medical check, First Aid 0 and 5, the bandage, distance, safe mode
+wait
+B+ | zedqa_b8_mp_bob_claims.lua  | b8bc  | 900     # claims a house, makes a faction, watches
+A  | zedqa_b8_mp_claims.lua      | b8cl  | 900     # the stats card, the inventory card, the staff's claim cards
+wait
+A  | zedqa_b8_mp_stage.lua       | b8st  | 120     # together again for what follows
+A  | zedqa_b8_mp_admin_tools.lua | b8at  | 900     # users, statistics, the PvP log, climate, zones, the server's sandbox
+A  | zedqa_b8_mp_leftovers.lua   | b8lo  | 300     # the players page, options card, saving note, edit item, admin message
+B+ | zedqa_b8_mp_bob_mail.lua    | b8bml | 300
+A  | zedqa_b8_mp_mail.lua        | b8ml  | 300     # letters between two players who are both there
+wait
+A  | zedqa_b8_mp_cleanup.lua     | b8cu  | 120     # bans, mutes, claims, zones and rules put back

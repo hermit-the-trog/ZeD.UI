@@ -10,7 +10,7 @@
 #>
 param([string]$Tools = (Split-Path $PSScriptRoot), [string[]]$Only = @(), [string]$Case = "", [string]$Work = "")
 $ErrorActionPreference = "Stop"
-$All = "funcs", "run", "runkill", "two", "menu", "menukill", "win", "mods", "modskill", "stage", "relcheck", "client"
+$All = "funcs", "run", "runkill", "two", "menu", "menukill", "win", "mods", "modskill", "stage", "relcheck", "client", "mprun"
 
 if (-not $Case) {
     $Only = @($Only | ForEach-Object { $_ -split "," } | Where-Object { $_ }); if ($Only.Count -eq 0) { $Only = $All }
@@ -138,6 +138,7 @@ switch ($Case) {
         Is "all as found" (Diff $before (Snap)) ""; Is "nothing kept any more" (& $keeps) 0; Is "the lock" (Lock) "free"; Is "the game is closed" @(StandIns).Count 0
         Run "zedqa_run.ps1" @("-Manifest", "$T\bad.txt", "-Report", $rep); Is "a fail: 1" $code 1; Is "all as found after it" (Diff $before (Snap)) ""
         Is "it continued the test save" ((Get "console.txt") -match "WorldDictionary: .*\\ZeD-QA\\") "True"
+        Run "zedqa_run.ps1" @("-Manifest", "$T\ok.txt", "-Report", $rep, "-Rounds", "3"); $x = Get-Content $rep -Raw; Is "three rounds: 0, each in the report, one game" "$code $(([regex]::Matches($x, '(?m)^\| \d+ \| tp_ok\.lua')).Count) $($x -match 'round 3') $(@(StandIns).Count)" "0 3 True 0"; Is "all as found after them" (Diff $before (Snap)) ""
         Rename-Item "$Z\Saves\Sandbox\ZeD-QA" "gone"; Run "zedqa_run.ps1" @("-Manifest", "$T\ok.txt", "-Report", $rep); Is "no test save: 2" $code 2; Is "and the lock is free" (Lock) "free"; Is "and no game" @(StandIns).Count 0; Is "and his save to continue" (Get "latestSave.ini") "His own`r`nSandbox`r`n"
     }
     "runkill" {
@@ -191,6 +192,11 @@ switch ($Case) {
         Run "stage_branch_run.ps1" ($a + @("-Manifest", "$T\ok.txt")); Is "passes: 0" $code 0; Is "all as found" (Diff $before (Snap)) ""; Is "the lock" (Lock) "free"
         Run "stage_branch_run.ps1" ($a + @("-Manifest", "$T\bad.txt")); Is "a fail: 1" $code 1; Is "the lock after it" (Lock) "free"
         New-Item -ItemType Directory -Force "$home1\Papers" | Out-Null; [IO.File]::WriteAllText("$home1\Papers\mine.txt", "x"); Run "stage_branch_run.ps1" ($a + @("-Manifest", "$T\ok.txt", "-Stg", "$home1\Papers")); Is "a folder it did not make: 2, and left" "$code $(Test-Path "$home1\Papers\mine.txt")" "2 True"
+        Put "options.ini" ((Get "options.ini") + "uncappedFPS=false`r`nvsync=true`r`n"); $before = Snap; Run "stage_branch_run.ps1" ($a + @("-Manifest", "$T\ok.txt", "-Uncapped")); $o = [IO.File]::ReadAllText("$home1\ZomboidBranch\options.ini")
+        Is "no frame limit, in the run's own options only" "$code $($o -match 'uncappedFPS=true') $($o -match 'vsync=false') [$(Diff $before (Snap))]" "0 True True []"
+        Put "options.ini" ((Get "options.ini") + "language=EN`r`n"); $before = Snap
+        Run "stage_branch_run.ps1" ($a + @("-Manifest", "$T\ok.txt", "-Then", "$T\bad.txt", "-SaveAs", "ZeD-Shots-Gone", "-Language", "RU", "-Rounds", "2")); $o = [IO.File]::ReadAllText("$home1\ZomboidBranch\options.ini"); $r2 = $rep -replace '\.md$', '_after.md'
+        Is "two rounds, then a second start on the same copy, in Russian: 1 (the second list fails)" "$code $((Get-Content $rep -Raw) -match 'round 2') $((Get-Content $r2 -Raw) -match 'tp_worse') $($o -match 'language=RU') $([IO.File]::ReadAllText("$home1\ZomboidBranch\console.txt") -match 'WorldDictionary: .*\\ZeD-Shots-Gone\\') [$(Diff $before (Snap))]" "1 True True True True []"
         Put "Lua\zedqa.lock" "busy"; Run "stage_branch_run.ps1" ($a + @("-Manifest", "$T\ok.txt")); Is "busy: 2" "$code $(Lock)" "2 busy"
     }
     "relcheck" {
@@ -210,6 +216,28 @@ switch ($Case) {
         $p = Start-Process pwsh -PassThru -WindowStyle Hidden -ArgumentList "-NoProfile", "-Command", "Start-Sleep 90"; [IO.File]::WriteAllText("$Z\zedqa_p2\client.pid", "$($p.Id)")   # (left by a client that crashed; the number is another program's now)
         Run "mp_client2.ps1" @("-Click"); Is "another program is not clicked" $code 1; Run "mp_client2.ps1" @("-Stop"); Is "nor stopped" $p.HasExited "False"; Stop-Process -Id $p.Id -Force
         [IO.File]::WriteAllText("$Z\zedqa_mp\server.pid", "999999"); Run "mp_server.ps1" @("-Status"); Is "no server, an old number on file" "$code $($out.Trim())" "0 not running"
+    }
+    "mprun" {
+        # the test server with its two players: the stand-in is the server too, and makes each player's first join go by way of the menu
+        New-Item -ItemType Directory -Force "$Game\jre64\bin" | Out-Null; Copy-Item (Join-Path $Work "stand_in.exe") "$Game\jre64\bin\java.exe"; $env:STANDIN_NEW = "1"; $env:STANDIN_LOAD = "500"
+        Put "mods\ZeDQAShim\42\media\lua\server\ZeDQAShim\QARole.lua" "-- role"; Put "mods\ZeDQAShim\42\mod.info" "id=ZeDQAShim"; Put "zedqa_mp\Server\zedqa.ini" "Mods=ZeD_UI`r`nDoLuaChecksum=true`r`n"; Put "zedqa_mp\db\zedqa.db" "accounts"; Put "zedqa_mp\options.ini" "a=1"
+        [IO.File]::WriteAllText("$T\mp_pin_only.txt", "zedqa_pin_windows.lua | pnw | timeout=30`n"); Script "zedqa_pin_windows.lua" "say ZEDQA pnw PASS a", "say ZEDQA pnw DONE"
+        foreach ($n in "mp_newchar.lua", "mp_p2_newchar.lua") { [IO.File]::WriteAllText("$T\$n", "-- vwin(") }
+        Script "tb_ok.lua" "say ZEDQA tb PASS b", "say ZEDQA tb MANUAL look at it", "say ZEDQA tb DONE"; Script "ta_long.lua" "say ZEDQA ta PASS a", "say ZEDQA ta HALF", "wait 9000", "say ZEDQA ta DONE"; Script "tk.lua" "say ZEDQA tk DONE"
+        [IO.File]::WriteAllText("$T\mp.txt", "# all kinds of steps`nserver | PVP=true;Fresh=yes`nA | tk.lua | tk | 20 | setup`nA | tp_ok.lua | tp | 20`nA+ | ta_long.lua | ta | 60`nB | tb_ok.lua | tb | 20   # bob's`nA marker | ZEDQA ta HALF | 20`nwait`nB leave`nB join`nB | tb_ok.lua | tb | 20`nA rejoin`nA | tp_ok.lua | tp | 20`n")
+        [IO.File]::WriteAllText("$T\mpbad.txt", "A | tp_bad.lua | tp | 20`nA | tk.lua | tk | 20`nA | tp_never.lua | tp | 4`nA+ | tp_ok.lua | tp | 20`nA marker | never said | 3`nserver | Fresh=yes;DoLuaChecksum=maybe`n"); [IO.File]::WriteAllText("$T\mpnone.txt", "A | not_there.lua | tp | 20`nB dance`n")
+        $servers = { @(Get-Process java -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$Game*" }).Count }; $mine = { param($d) (($d -split ", ") -notmatch '^(zedqa_mp|zedqa_p2|mods\\ZeDQAShim)\\|^Lua\\zedqa_mp\.txt' | Where-Object { $_ }) -join ", " }
+        $before = Snap
+        Run "mp_run.ps1" @("-Steps", "mpnone.txt", "-Report", $rep, "-Check"); Is "steps that can't be: 2" "$code $($out -match 'no script not_there') $($out -match 'not a step: B dance')" "2 True True"
+        Run "mp_run.ps1" @("-Steps", "mp.txt", "-Report", $rep, "-Check"); Is "a good list: 0" "$code $($out -match '11 steps, 6 scripts')" "0 True"
+        Run "mp_run.ps1" @("-Steps", "mp.txt", "-Report", $rep); $r = [string](Get-Content $rep -Raw -ErrorAction SilentlyContinue)
+        Is "all passed: 0" $code 0; Is "and says so" ($r -match "every script passed") "True"; Is "six scripts, each with its side" ([regex]::Matches($r, "(?m)^\| [AB] \| \S+ \| PASS ")).Count 6; Is "what is left to look at stands there" ($r -match "tb MANUAL look at it") "True"; Is "the list's own settings too" ($r -match "PVP=true;Fresh=yes") "True"
+        Is "nothing left running" "$(@(StandIns).Count) $(& $servers)" "0 0"; Is "the lock is free" (Lock) "free"; Is "the server's settings and accounts are back" "$((Get 'zedqa_mp\Server\zedqa.ini') -match 'DoLuaChecksum=true') $(Get 'zedqa_mp\db\zedqa.db')" "True accounts"
+        Is "nothing else changed" (& $mine (Diff $before (Snap))) ""; if ($code -ne 0) { $out; $r }
+        Run "mp_run.ps1" @("-Steps", "mpbad.txt", "-Report", $rep, "-NewWorld"); $r = [string](Get-Content $rep -Raw -ErrorAction SilentlyContinue)
+        Is "four faults: 1" "$code $($r -match 'Verdict: 4 not passed')" "1 True"; $i = Get "zedqa_mp\Server\zedqa_new.ini"; Is "a setting changed, one added" "$($i -match '(?m)^DoLuaChecksum=maybe') $($i -match '(?m)^Fresh=yes')" "True True"; Is "a fail, nothing checked, no end, a line never said" "$($r -match 'tp FAIL b') $($r -match 'nothing checked') $($r -match 'no DONE in 4 s') $($r -match 'never said')" "True True True True"; Is "nothing left running then" "$(@(StandIns).Count) $(& $servers)" "0 0"
+        Put "Lua\zedqa.lock" "busy"; Run "mp_run.ps1" @("-Steps", "mp.txt", "-Report", $rep); Is "busy: 2" "$code $(Lock)" "2 busy"
+        Get-Process java -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$Game*" } | Stop-Process -Force
     }
 }
 StandIns | Stop-Process -Force

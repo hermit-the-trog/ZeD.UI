@@ -83,6 +83,8 @@ add(500, function()
     local ok = pcall(function() ToggleEscapeMenu(getCore():getKey(KeybindId.MAIN_MENU)) end)
     check(ok, "the pause screen opens")
 end)
+-- (a card open on a tab takes the first Escape and shuts: then a second one, as a player presses it)
+add(900, function() if not pauseUp() then pcall(function() ToggleEscapeMenu(getCore():getKey(KeybindId.MAIN_MENU)) end) end end)
 waitFor(8000, pauseUp, function(to)
     check(not to, "C1: the pause window is up", to and "not shown" or nil)
     if to then return end
@@ -126,7 +128,7 @@ end)
 
 -- ---- C2
 local S = ZeD.ServerTab
-local optName, optWas
+local optName, optWas, optRead
 add(800, function()
     ZeD_CharacterWindow.openTab(0, "server")
 end)
@@ -148,8 +150,12 @@ add(2500, function()
     for _, r in ipairs(rows or {}) do if r.name == optName then v = r.value end end
     note(optName .. " on the card reads '" .. tostring(v) .. "', the game says " .. tostring(optWas))
     check(v ~= nil, "C2 1: the option is a row")
+    optRead = v
     ticks(30, function() shot("lo_options") end)
-    if optWas ~= nil then SendCommandToServer('/changeoption ' .. optName .. ' "' .. tostring(not optWas) .. '"') end
+    if optWas ~= nil then
+        SendCommandToServer('/changeoption ' .. optName .. ' "' .. tostring(not optWas) .. '"')
+        SendCommandToServer("/reloadoptions")   -- (only this tells the clients, as the game's own window sends it on closing)
+    end
 end)
 add(7000, function()
     local win = ZeD_CharacterWindow.getWindow()
@@ -159,9 +165,12 @@ add(7000, function()
     for _, r in ipairs(rows or {}) do if r.name == optName then v = r.value end end
     local now = safe(function() return getServerOptions():getBoolean(optName) end, nil)
     check(optWas ~= nil and now == (not optWas), "C2 5: the game's own copy followed the change", tostring(now))
-    note("the card now reads '" .. tostring(v) .. "'")
+    check(v ~= nil and v ~= optRead, "C2 5: the card shows the new value", tostring(optRead) .. " -> " .. tostring(v))
     ticks(30, function() shot("lo_options_changed") end)
-    if optWas ~= nil then SendCommandToServer('/changeoption ' .. optName .. ' "' .. tostring(optWas) .. '"') end
+    if optWas ~= nil then
+        SendCommandToServer('/changeoption ' .. optName .. ' "' .. tostring(optWas) .. '"')
+        SendCommandToServer("/reloadoptions")
+    end
 end)
 add(6000, function()
     local now = safe(function() return getServerOptions():getBoolean(optName) end, nil)
@@ -200,7 +209,7 @@ add(1200, function()
 end)
 
 -- ---- C15: Edit item
-local axe, spy
+local axe, axeWas, spy
 local function axeFound()
     local l = p:getInventory():getItems()
     for i = 0, l:size() - 1 do if l:get(i):getType() == "Axe" then return l:get(i) end end
@@ -214,7 +223,7 @@ waitFor(12000, function() axe = axeFound(); return axe ~= nil end, function(to)
     local base = FC.open
     FC.open = function(sp) local c = base(sp); spy = { card = c, spec = sp }; return c end
     local was = { name = axe:getName(), weight = axe:getActualWeight(), cond = axe:getCondition() }
-    axe._b8was = was
+    axeWas = was
     local ok = L.openItemEditor(p, axe)
     FC.open = base
     check(ok == true, "C15 1: Edit item opens a card (not the game's panel)", tostring(ok))
@@ -231,8 +240,8 @@ add(1500, function()
     if save then pcall(save.run, spy.card) end
 end)
 add(2000, function()
-    if not axe or not axe._b8was then return end
-    local w = axe._b8was
+    if not axe or not axeWas then return end
+    local w = axeWas
     check(axe:getName() == w.name, "C15 2: the name is as it was", axe:getName())
     check(math.abs(axe:getActualWeight() - w.weight) < 0.0001, "C15 2: the weight keeps its full figure", axe:getActualWeight())
     check(axe:getCondition() == w.cond, "C15 2: the condition is as it was", axe:getCondition())

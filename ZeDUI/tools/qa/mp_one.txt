@@ -1,0 +1,22 @@
+# ZeDUI/tools/qa/mp_one.txt  (Dec 22 2026, QA): what one player of the staff does alone on a server, as steps for mp_run.ps1:
+# the server part's rules (who may do what, tickets, claims, community, the log, the extras), the Server tab, the chat window, then
+# each card of the Admin, Server and Claims tabs in every state, one picture each. "setup": the pictures check nothing but that nothing
+# is thrown; they are for looking at (Screenshots/mac_*, mtc_*, mcc_*, mcm_*, mxc_*, mlc_*).
+#   pwsh -File ZeDUI/tools/qa/mp_run.ps1 -Steps mp_one.txt -Report mp_one -ZedDir <worktree> -NewWorld
+server | PVP=true;SafetySystem=true
+A | mp_open.lua            | mop  | 60
+A | mp_srvtab.lua          | mst  | 240
+A | mp_tickets.lua         | mtk  | 300
+A | mp_admin.lua           | mad  | 300
+A | mp_claims.lua          | mcl  | 300
+A | mp_community.lua       | mcom | 300
+A | mp_log.lua             | mlg  | 300
+A | mp_extras.lua          | mex  | 240
+A | mp_admin_cards.lua     | mac  | 420
+A | mp_ticket_cards.lua    | mtc  | 420 | setup
+A | mp_claim_cards.lua     | mcc  | 420 | setup
+A | mp_community_cards.lua | mcm  | 420 | setup
+A | mp_extras_cards.lua    | mxc  | 300 | setup
+A | mp_log_cards.lua       | mlc  | 420 | setup
+A | rt_kit.lua             | rtk  | 60  | setup
+A | mp_chatwin.lua         | mp_chatwin | 900

@@ -1,7 +1,7 @@
 -- ZeDUI/tools/qa/zedqa_b8_mp_bob_medic.lua  (Nov 7 2026, QA; beta 8): on BOB's client, the patient for zedqa_b8_mp_medic.lua (start this first; it
--- waits up to 8 minutes). It gives bob a deep wound on the left hand, answers Yes to the admin's medical check requests (three of them: the
--- plain check, the check at First Aid 5, the check in safe mode), and reads that the admin's bandage reached bob's own hand. Puts bob's body
--- back to full health at the end. grep "ZEDQA b8bm".
+-- waits up to 8 minutes). The admin gives bob a deep wound on the left hand; this answers Yes to the admin's medical check requests (three of
+-- them: the plain check, the check at First Aid 5, the check in safe mode), and reads that the admin's bandage reached bob's own hand. The
+-- admin's script heals him at the end. grep "ZEDQA b8bm".
 local TAG = "b8bm"
 local function say(s) print("ZEDQA " .. TAG .. " " .. tostring(s)) end
 local npass, nfail = 0, 0
@@ -70,13 +70,12 @@ local function prompts()
 end
 add(500, function()
     -- (Nov 8 QA, round 3) on a server the SERVER holds a player's body, and that copy is what the doctor's client is sent: a wound set here with
-    -- part:generateDeepWound() lives on bob's client only, so the admin's check read a healthy bob. The game's own health cheat sends it to the
-    -- server (ISHealthPanel.onCheatCurrentPlayer: the "player" command, generateDeepWound there, syncBodyPart back to this client).
-    if isClient() then pcall(ISHealthPanel.onCheatCurrentPlayer, part, "deepWound", p)
-    else pcall(function() part:generateDeepWound() end) end
+    -- part:generateDeepWound() lives on bob's client only, so the admin's check read a healthy bob. (Dec 22 2026: 42.23's server takes the
+    -- game's health cheat only from somebody with the right to it, so the admin's script sends it, and the server tells this client)
+    if not isClient() then pcall(function() part:generateDeepWound() end) end
 end)
-waitFor(15000, function() return part:isDeepWounded() end, function(to)
-    check(part:HasInjury() or part:isDeepWounded(), "bob has a deep wound on the left hand", to and "the server's wound did not come back in 15 s" or tostring(part:isDeepWounded()))
+waitFor(60000, function() return part:isDeepWounded() end, function(to)
+    check(part:HasInjury() or part:isDeepWounded(), "bob has a deep wound on the left hand", to and "the admin's wound did not come in 60 s" or tostring(part:isDeepWounded()))
     note("bob's left hand: bandaged " .. tostring(part:bandaged()) .. ", deep wound " .. tostring(part:isDeepWounded()))
 end)
 local n = 0
@@ -107,8 +106,6 @@ waitFor(480000, function() return finished end, function(to)
     Events.OnTick.Remove(onTick)
     check(reqN >= 3, "bob answered all three medical check requests", reqN)
     check(seenBandage, "5: bob's hand showed the bandage")
-    if isClient() then pcall(ISHealthPanel.onCheatCurrentPlayer, part, "healthFullBody", p) end   -- (the server's copy too)
-    pcall(function() bd:RestoreToFullHealth() end)
-    note("bob's body put back to full health")
+    if not isClient() then pcall(function() bd:RestoreToFullHealth() end) end
 end)
 Events.OnTick.Add(drive)

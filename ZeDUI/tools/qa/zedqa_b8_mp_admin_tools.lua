@@ -197,12 +197,14 @@ add(3500, function()
     PT.origChat = o
     note("PVPLogToolChat is " .. tostring(o))
     SendCommandToServer('/changeoption PVPLogToolChat "' .. tostring(not o) .. '"')
+    SendCommandToServer("/reloadoptions")   -- (only this tells the clients, as the game's own window sends it on closing)
     ticks(25, function() shot("at_pvplog") end)
 end)
 add(4000, function()
     local o = safe(function() return getServerOptions():getBoolean("PVPLogToolChat") end, nil)
     check(PT.origChat ~= nil and o == (not PT.origChat), "P: the option changed on the server and the client sees it", tostring(o))
     SendCommandToServer('/changeoption PVPLogToolChat "' .. tostring(PT.origChat) .. '"')
+    SendCommandToServer("/reloadoptions")
 end)
 add(4000, function()
     local o = safe(function() return getServerOptions():getBoolean("PVPLogToolChat") end, nil)
@@ -322,8 +324,22 @@ add(1500, function()
     if not (st and st.card) then return end
     check(st.card.add == "safe", "Z: the safe zone starts on adding", st.card.add)
     D.setField(win, "zname", "QA b8 safe")
-    D.setField(win, "zowner", "bob")
     AZ.qaArea(st, zx + 14, zy + 14, zx + 20, zy + 20)
+end)
+-- (a field is made when it comes into view, and in a small window the owner's lies below: scrolled to, as a player does)
+local zpos = 0
+waitFor(8000, function()
+    local win, st = adminSt()
+    if D.fieldOf(win, "zowner") then return true end
+    local sc = st and ZeD.TicketCards.activeScroll(st)
+    zpos = zpos + 0.02
+    if zpos > 1 then zpos = 0 end
+    if sc then sc:setScrollPos(zpos) end
+    return false
+end, function(to)
+    local win = adminSt()
+    check(not to, "Z: the owner's field comes into view", to and "not within 8 s" or nil)
+    D.setField(win, "zowner", "bob")
 end)
 add(800, function()
     local win, st = adminSt()

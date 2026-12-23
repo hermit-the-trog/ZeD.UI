@@ -45,6 +45,41 @@ The release test runs at 3840 x 2160, full screen, and in a 1280 x 800 window (t
 
 The bridge polls OnFETick at the main menu and OnRenderTick in game (so it also runs while the pause menu is open). The window's client area is 1920 x 1080 at a desktop offset (find it with `GetClientRect` / `ClientToScreen`); real input: screen = offset + game coordinates.
 
+## On the test server (Dec 22 2026)
+
+`mp_run.ps1` starts the server that ships with the game on this PC (`mp_server.ps1`), brings in the admin and, when a step asks for it, a second player, all three on the ZeD of one folder, and works through a list of steps:
+
+```powershell
+pwsh -File ZeDUI/tools/qa/mp_run.ps1 -Steps mp_two_play.txt -Report two_play -ZedDir <a branch's folder> -NewWorld
+pwsh -File ZeDUI/tools/qa/mp_run.ps1 -Steps mp_two_play.txt -Report two_play -Check     # read the list only
+```
+
+| Steps | Covers |
+|---|---|
+| `mp_two_play.txt` | what two players do with each other: trade, the medical check, claims and factions, the staff's tools, letters |
+| `mp_two_out.txt` | one of them put out and coming back: kick, bans, his desk, letters, rules and a mute from while he was away |
+| `mp_one.txt` | what one player of the staff does alone, then every state of the cards only a server has (pictures to look at) |
+
+The top of the script says what each kind of step does and what is put back. Exit code 0 only when every script passed. `-NewWorld` makes a world for the run; without it the lasting test world is used and its settings and accounts are put back.
+
+## A branch from a folder of its own (Dec 22 2026)
+
+`stage_branch_run.ps1` runs a list on any copy of the mod (a branch's worktree, a clone) from a game folder it makes for the run (`ZomboidBranch`), with a copy of the test save, so nothing of the player's or of the main checkout is touched:
+
+```powershell
+pwsh -File ZeDUI/tools/qa/stage_branch_run.ps1 -ZedDir <a branch's folder> -Manifest release_test.txt -Report <name>
+```
+
+`-Mode windowed -Width 1280 -Height 800` for the Steam Deck's size, `-ExtraMod` and `-ExtraId` for another mod beside it. For the things a plain run never meets:
+
+| Switch | What it does |
+|---|---|
+| `-Then <second list>` | starts the game again on what the first list left: what is kept over a quit |
+| `-SaveAs ZeD-Shots-<letters>` | the copy of the save under a name of its own: a script in which the character dies |
+| `-Language RU` | the game in another language |
+| `-Rounds 3` | the list three times in one game; what is alive in memory is counted after each and stands in the report |
+| `-Uncapped` | no frame limit and no vsync, for times |
+
 ## Unattended regression (Oct 19 2026)
 
 `zedqa_run.ps1` runs the whole bridge library on its own and leaves a report, so keyboard-and-mouse QA can be replayed often at both of the director's setups. PowerShell 7, from any folder:

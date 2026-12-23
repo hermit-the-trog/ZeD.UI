@@ -1,0 +1,41 @@
+# ZeDUI/tools/qa/mp_two_out.txt  (Dec 22 2026, QA): two players on the test server, the admin (A) and bob (B): bob put out and coming
+# back. For mp_run.ps1, which says what each kind of line does. The scripts are November's (beta 8).
+B in
+A  | zedqa_b8_mp_stage.lua             | b8st  | 120
+# the kick
+B+ | zedqa_b8_mp_bob_leave_kick.lua    | b8bl  | 180    # reads the Disconnected screen, presses Exit
+A  | zedqa_b8_mp_kick.lua              | b8kk  | 120
+wait
+B menu
+# bans: an hour's ban by ZeD, lifted by ZeD, then a second one lifted by the game's own /unbanuser
+B join
+A+ | zedqa_b8_mp_bans.lua              | b8bn  | 1500
+B  | zedqa_b8_mp_bob_leave_ban.lua     | b8bq  | 240
+B menu
+B refused | 40
+A marker | ZEDQA b8bn (PASS|FAIL) 2: the game's ban was lifted | 420
+B join
+B  | zedqa_b8_mp_bob_leave_ban.lua     | b8bq  | 240
+wait
+B menu
+# at his desk
+B  | zedqa_b8_mp_bob_desk.lua          | b8bd  | 240    # the notes, Documents, a letter in his Outbox for the next join
+# muted, written to and given rules while he is away
+A  | zedqa_b8_mp_mute_set.lua          | b8mus | 90
+A  | zedqa_b8_mp_mail_offline_send.lua | b8mos | 90
+A+ | zedqa_b8_mp_rules_gate.lua        | b8ru  | 1100
+A marker | ZEDQA b8ru RULES SET | 90
+B join
+B  | zedqa_b8_mp_bob_join_gate.lua     | b8bj  | 200    # the rules, a command refused, agrees, let in
+B  | zedqa_b8_mp_bob_mail_offline.lua  | b8bmo | 400    # the letter sent while he was away; his own goes up
+wait
+A  | zedqa_b8_mp_mail_offline_read.lua | b8mor | 300
+# muted still, on a second connection
+A+ | zedqa_b8_mp_mute_after.lua        | b8mua | 1500
+A marker | ZEDQA b8mua KICKING BOB | 120
+B  | zedqa_b8_mp_bob_leave_kick.lua    | b8bl  | 180
+B menu
+A marker | ZEDQA b8mua BOB MAY JOIN AGAIN | 120
+B join
+wait
+A  | zedqa_b8_mp_cleanup.lua           | b8cu  | 120

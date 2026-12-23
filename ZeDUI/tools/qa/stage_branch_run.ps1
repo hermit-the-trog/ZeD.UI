@@ -19,6 +19,11 @@ param(
     [Parameter(Mandatory)] [string]$Report,
     [string]$Mode = "fullscreen4k",
     [int]$Width = 0, [int]$Height = 0,
+    [switch]$Uncapped,                            # no frame limit and no vsync, for times (in the staged options only)
+    [string]$Language = "",                       # the game's language, RU for one (in the staged options only)
+    [int]$Rounds = 1,                             # the list so many times in one game, what is alive in memory counted after each
+    [ValidatePattern('^$|^ZeD-Shots-[A-Za-z]+$')][string]$SaveAs = "",   # the copy of the test save under this name (a script in which the character dies asks for one)
+    [string]$Then = "",                           # a second list, run in a new start of the game on what the first left (save and reload)
     [string]$Stg = "$($env:USERPROFILE)\ZomboidBranch"
 )
 $Qa = $PSScriptRoot
@@ -55,25 +60,36 @@ try {
         $ids += $ExtraId
     }
     # the test save, the options and the ZeD settings, copied (the originals are never written)
-    Copy-Item "$Z\Saves\Sandbox\ZeD-QA" "$Stg\Saves\Sandbox\ZeD-QA" -Recurse
+    $save = $(if ($SaveAs) { $SaveAs } else { "ZeD-QA" })
+    Copy-Item "$Z\Saves\Sandbox\ZeD-QA" "$Stg\Saves\Sandbox\$save" -Recurse
     Copy-Item "$Z\options.ini" "$Stg\options.ini"
+    if ($Uncapped) { [IO.File]::WriteAllText("$Stg\options.ini", ([IO.File]::ReadAllText("$Z\options.ini") -replace '(?m)^uncappedFPS=\w+', 'uncappedFPS=true' -replace '(?m)^vsync=\w+', 'vsync=false')) }
+    if ($Language) { [IO.File]::WriteAllText("$Stg\options.ini", ([IO.File]::ReadAllText("$Stg\options.ini") -replace '(?m)^language=\w*', "language=$Language")) }
     if (Test-Path "$Z\version.txt") { Copy-Item "$Z\version.txt" "$Stg\version.txt" }
     Copy-Item "$Z\Lua\ModOptions.ini" "$Stg\Lua\ModOptions.ini" -ErrorAction SilentlyContinue
     Copy-Item "$Z\mods\reset-mods-*.txt" "$Stg\mods\" -ErrorAction SilentlyContinue   # (without it the game clears the mod list on its first start in a folder)
     $list = "VERSION = 1,`r`n`r`nmods`r`n{`r`n" + (($ids | ForEach-Object { "    mod = $_,`r`n" }) -join "") + "}`r`n`r`nmaps`r`n{`r`n}`r`n"
     Set-Content "$Stg\mods\default.txt" $list -NoNewline
-    Set-Content "$Stg\Saves\Sandbox\ZeD-QA\mods.txt" $list -NoNewline
-    Set-Content "$Stg\latestSave.ini" "ZeD-QA`r`nSandbox" -NoNewline
+    Set-Content "$Stg\Saves\Sandbox\$save\mods.txt" $list -NoNewline
+    Set-Content "$Stg\latestSave.ini" "$save`r`nSandbox" -NoNewline
     Set-Content "$Stg\Lua\zedqa.lock" "free" -NoNewline
     "staged: $Stg (ZeD from $ZedDir$(if ($ExtraMod) { ", $ExtraId from $ExtraMod" }))"
 
     $env:ZEDQA_NOSTEAM = "1"
     $env:ZEDQA_ZDIR = $Stg
     if ($ExtraQaDir) { $env:ZEDQA_EXTRA_QADIR = $ExtraQaDir }
-    $runArgs = @{ Manifest = $Manifest; Mode = $Mode; Report = $Report }
+    $runArgs = @{ Manifest = $Manifest; Mode = $Mode; Report = $Report; Rounds = $Rounds }
+    if ($SaveAs) { $runArgs.ShotSave = $SaveAs }
     if ($Width -gt 0) { $runArgs.Width = $Width; $runArgs.Height = $Height }
     & "$Qa\zedqa_run.ps1" @runArgs
     $code = $LASTEXITCODE
+    if ($Then -and $code -le 1) {
+        # (the runner puts the settings back after a run; a first half that saved its own leaves a copy)
+        if (Test-Path "$Stg\Lua\zedqa_reload_ini.txt") { Copy-Item "$Stg\Lua\zedqa_reload_ini.txt" "$Stg\Lua\ModOptions.ini" -Force }
+        $runArgs.Manifest = $Then; $runArgs.Report = $(if ($Report -match '\.md$') { $Report -replace '\.md$', '_after.md' } else { "${Report}_after" }); $runArgs.Rounds = 1
+        & "$Qa\zedqa_run.ps1" @runArgs
+        $code = [math]::Max($code, $LASTEXITCODE)
+    }
 } finally {
     Remove-Item Env:\ZEDQA_ZDIR -ErrorAction SilentlyContinue
     Remove-Item Env:\ZEDQA_EXTRA_QADIR -ErrorAction SilentlyContinue
