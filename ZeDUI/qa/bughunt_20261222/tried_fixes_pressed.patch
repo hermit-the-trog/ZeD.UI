@@ -1,0 +1,235 @@
+diff --git a/42/media/lua/client/ZeD/CraftingCore.lua b/42/media/lua/client/ZeD/CraftingCore.lua
+index d8c0e3c42..c44f223b7 100644
+--- a/42/media/lua/client/ZeD/CraftingCore.lua
++++ b/42/media/lua/client/ZeD/CraftingCore.lua
+@@ -4568,8 +4568,10 @@ function CC.cardFollow(state, el)
+     local span = g.total - g.h
+     local old = math.floor(sc.scrollPos * span)
+     local off = old
+-    if el.y < g.y then off = old - (g.y - el.y)
+-    elseif el.y + el.h > g.y + g.h then off = old + (el.y + el.h - g.y - g.h) end
++    -- (whole px, away from the edge: half a px short left the row cut, and Up from it went to the card's picture over
++    -- four rows. QA's hunt, card-1, Dec 22 2026)
++    if el.y < g.y then off = math.floor(old - (g.y - el.y))
++    elseif el.y + el.h > g.y + g.h then off = math.ceil(old + (el.y + el.h - g.y - g.h)) end
+     off = math.max(0, math.min(span, off))
+     if off ~= old then sc:setScrollPos((off + 0.5) / span) end
+ end
+@@ -5481,7 +5483,7 @@ function CC.buildFocusables(win, state, prefix, pinKey, startAction)
+     if not (win and state) then return {} end
+ 
+     -- Station dropdown open: focus is locked to its rows
+-    if state.stDropdownOpen and ZeD.Stations then
++    if ZeD.Stations and ZeD.Stations.dropdownDrawn(state) then
+         return ZeD.Stations.dropdownFocusables(state, win._playerObj, prefix)
+     end
+ 
+@@ -5566,6 +5568,16 @@ function CC.buildFocusables(win, state, prefix, pinKey, startAction)
+             -- Mirrors the right-click mouse path in CC.onRightClick.
+             if pinKey then
+                 el.onContextMenu = function(w, el)
++                    -- (the row goes to Pinned at the top, or back from it, out of the view: the mark stays where it is, on
++                    -- the row after it, or the one before the last. It went along and was gone from the screen. pin-1)
++                    local prev, nxt, seen = nil, nil, false
++                    for _, r in ipairs(state.zones or {}) do
++                        if r.type == "recipeRow" then
++                            if seen then nxt = r.id; break end
++                            if r.id == el.recipeId and r.y == el.y then seen = true else prev = r.id end
++                        end
++                    end
++                    if seen and (nxt or prev) then state._pinNext = "row:" .. tostring(nxt or prev) end
+                     local stateKey = "_" .. prefix .. "Pins"
+                     CC.togglePin(w, el.recipeId, pinKey, stateKey, "filterDirty")
+                     state.filterDirty = true
+@@ -5881,6 +5893,8 @@ function CC.buildFocusables(win, state, prefix, pinKey, startAction)
+             state._padAltIdx, elements._focusIdx = nil, slot
+         end
+     end
++    -- (a row pinned with X: once the list is made anew, the frame after, its neighbor has the mark)
++    if state._pinNext and not state.filterDirty then state._gpReturnTo, state._pinNext = state._pinNext, nil end
+     -- a list or a select has just shut: the controller comes back to the box that opened it
+     if state._gpReturnTo then
+         local want = prefix .. ":" .. state._gpReturnTo
+@@ -5927,8 +5941,8 @@ function CC.cardStopsInView(state, elements)
+     local top, bottom = cg.y, cg.y + cg.h
+     local above, below = {}, {}
+     for _, e in ipairs(elements) do
+-        if CARD_STOPS[e.craftKind] and type(e.y) == "number" and (e.y < top or e.y + (e.h or 0) > bottom) then
+-            local list = (e.y < top) and above or below
++        if CARD_STOPS[e.craftKind] and type(e.y) == "number" and (e.y < top - 1 or e.y + (e.h or 0) > bottom + 1) then
++            local list = (e.y < top - 1) and above or below
+             list[#list + 1] = e
+         end
+     end
+diff --git a/42/media/lua/client/ZeD/StationAppliance.lua b/42/media/lua/client/ZeD/StationAppliance.lua
+index 503f1650c..7760807da 100644
+--- a/42/media/lua/client/ZeD/StationAppliance.lua
++++ b/42/media/lua/client/ZeD/StationAppliance.lua
+@@ -1237,6 +1237,8 @@ function SA.render(panel, win, x, y, w, h, state, st, opts)
+         scroll:setScrollPos(0)
+     end
+     ST.followFocus(state, scroll, fid, viewY, viewH, totalH)
++    local F = ZeD.Input and ZeD.Input.Focus
++    if not opts and F and F.stampView then F.stampView(win, "_ovenView", scroll, viewY, viewH, off, needsScroll and totalH or viewH) end
+     panel:setStencilRect(x, viewY, cw, viewH)
+ 
+     -- the plate, fixed size, centred
+@@ -1403,7 +1405,7 @@ end
+ --- design lead's "Yes, all knobs": a knob is a stop the D-pad moves onto and off; A grabs it, the D-pad turns it
+ --- (Right / Up up, Left / Down down, with the D-pad's repeat), A or B lets go; B not grabbed still leaves.)
+ function SA.buildFocusables(win, state, st)
+-    if state.stDropdownOpen then return ST.dropdownFocusables(state, win._playerObj, "craft") end
++    if ST.dropdownDrawn(state) then return ST.dropdownFocusables(state, win._playerObj, "craft") end
+     local out = {}
+     local sel = ST.selectFocusable(state)
+     if sel then out[#out + 1] = sel end
+@@ -1418,8 +1420,14 @@ function SA.buildFocusables(win, state, st)
+         end
+     end
+     ST.addLeaveCancel(out, win, "craft")
+-    -- (the knobs last, so a grabbed knob's B lets go and a free one's still leaves: knobStop keeps that B)
++    -- (what is inside has no stop of its own: Down from the last control reads the list to its end. QA's hunt, st-2,
++    -- Dec 22 2026)
+     local F = ZeD.Input and ZeD.Input.Focus
++    if F and F.tagScroll then
++        if sel then sel.scrollView = false end   -- (the station select stands over the view)
++        F.tagScroll(out, F.viewOf(win, "_ovenView"))
++    end
++    -- (the knobs last, so a grabbed knob's B lets go and a free one's still leaves: knobStop keeps that B)
+     if F and F.knobStop then
+         for _, el in ipairs(out) do
+             if el.craftKind == "turn" then
+diff --git a/42/media/lua/client/ZeD/StationGeneral.lua b/42/media/lua/client/ZeD/StationGeneral.lua
+index 273584924..e7dacab8e 100644
+--- a/42/media/lua/client/ZeD/StationGeneral.lua
++++ b/42/media/lua/client/ZeD/StationGeneral.lua
+@@ -379,7 +379,7 @@ end
+ --- The controller's elements for this frame: the station select, then every
+ --- enabled zone, each activating as a click would.
+ function SG.buildFocusables(win, state, st)
+-    if state.stDropdownOpen then return ST.dropdownFocusables(state, win._playerObj, "craft") end
++    if ST.dropdownDrawn(state) then return ST.dropdownFocusables(state, win._playerObj, "craft") end
+     local out = {}
+     local sel = ST.selectFocusable(state)
+     if sel then out[#out + 1] = sel end
+diff --git a/42/media/lua/client/ZeD/StationMachine.lua b/42/media/lua/client/ZeD/StationMachine.lua
+index 9d77285a8..fefafd5fc 100644
+--- a/42/media/lua/client/ZeD/StationMachine.lua
++++ b/42/media/lua/client/ZeD/StationMachine.lua
+@@ -553,7 +553,7 @@ end
+ --- The controller's elements for this frame: the station select, then every
+ --- zone but the read-only drying slots, each activating as a click would.
+ function SM.buildFocusables(win, state, st)
+-    if state.stDropdownOpen then return ST.dropdownFocusables(state, win._playerObj, "craft") end
++    if ST.dropdownDrawn(state) then return ST.dropdownFocusables(state, win._playerObj, "craft") end
+     local out = {}
+     local sel = ST.selectFocusable(state)
+     if sel then out[#out + 1] = sel end
+diff --git a/42/media/lua/client/ZeD/StationPopout.lua b/42/media/lua/client/ZeD/StationPopout.lua
+index 9090fd813..e2024e82e 100644
+--- a/42/media/lua/client/ZeD/StationPopout.lua
++++ b/42/media/lua/client/ZeD/StationPopout.lua
+@@ -236,7 +236,7 @@ function ZeD_StationPopout:moveDir(dir)
+     local c = self:controls()
+     local N = ZeD.SpatialNav
+     local from = c[math.max(1, math.min(#c, self.fi))]
+-    if not (from and N and from.x and from.w) then return self:move((dir == "up" or dir == "left") and -1 or 1) end
++    if from and not (N and from.x and from.w) then return self:move((dir == "up" or dir == "left") and -1 or 1) end
+     local best, bt, bc = nil, nil, nil
+     for i, z in ipairs(c) do
+         if z ~= from and z.x and z.w then
+@@ -245,7 +245,8 @@ function ZeD_StationPopout:moveDir(dir)
+         end
+     end
+     if best then self.fi = best; self._grab = false; pcall(function() ZeD.uiSound("UISelectListItem") end); return end
+-    -- (no control that way: the list of what is inside scrolls, or the pad could not see its end. c19-B3)
++    -- (no control that way: the list of what is inside scrolls, or the pad could not see its end. c19-B3. An oven with
++    -- no power has no control at all: pop-1, Dec 22 2026)
+     local sc = self.state.scroll
+     if sc.visible and (dir == "up" or dir == "down") then
+         sc:setScrollPos(sc.scrollPos + (dir == "down" and 2 or -2) * sc:lineStep())
+diff --git a/42/media/lua/client/ZeD/Stations.lua b/42/media/lua/client/ZeD/Stations.lua
+index 9ea75e0e3..89a3af3cd 100644
+--- a/42/media/lua/client/ZeD/Stations.lua
++++ b/42/media/lua/client/ZeD/Stations.lua
+@@ -877,10 +877,19 @@ function ST.dropdownWheel(state, del)
+     return true
+ end
+ 
++--- Whether the open list's rows are drawn, so there are stops to give. It opens on a press and is drawn a frame later:
++--- with no stop at all for that frame the tab lost the controller, and the mark stood out on the tabs, the list open
++--- beside it. (QA's hunt, st-1, Dec 22 2026)
++function ST.dropdownDrawn(state) return state.stDropdownOpen == true and state._stLayout ~= nil end
++
+ --- The open dropdown's rows as controller elements; B closes the list. Up on the first shown and Down on the last
+ --- scroll it a row, the wheel's way (a tenth row could not be reached with the pad. QA's hunt c20-B2, Dec 22 2026)
+ function ST.dropdownFocusables(state, player, prefix)
+     local out = {}
++    -- (as it opens, the mark goes to the station he has, else the first row; as it shuts, back to the box)
++    local cur, want = player and ST.current(player), nil
++    if state._stPadIn ~= true then want = cur and (prefix .. ":st:" .. cur.key) or "" end
++    state._stPadIn = true
+     for _, L in ipairs(state._stLayout or {}) do
+         local fid = ST.rowFocusId(prefix, L.row)
+         if fid and not (L.row.kind == "station" and L.row.st.inUse) then
+@@ -901,6 +910,7 @@ function ST.dropdownFocusables(state, player, prefix)
+                     return true
+                 end,
+             }
++            if want and (fid == want or not out._focusIdx) then out._focusIdx = #out end
+         end
+     end
+     return out
+@@ -909,6 +919,11 @@ end
+ --- B leaves the station from anywhere in the Craft tab while one is bound.
+ function ST.addLeaveCancel(elements, win, prefix)
+     if prefix ~= "craft" then return end
++    local state = win and win._craftState
++    if state and state._stPadIn then
++        state._stPadIn = nil
++        for i, el in ipairs(elements) do if el.id == "craft:stDrop" then elements._focusIdx = i; break end end
++    end
+     local player = win and win._playerObj
+     if not (player and ST.current(player)) then return end
+     for _, el in ipairs(elements) do
+diff --git a/42/media/lua/client/ZeD/ZeD_CharacterWindow.lua b/42/media/lua/client/ZeD/ZeD_CharacterWindow.lua
+index f70d7da80..4c810d50d 100644
+--- a/42/media/lua/client/ZeD/ZeD_CharacterWindow.lua
++++ b/42/media/lua/client/ZeD/ZeD_CharacterWindow.lua
+@@ -451,6 +451,9 @@ local function applyCharState(win, cs)
+     if preTo then win._fitFromInvW, win._fitInvW = preFrom, preTo end
+     win:setX(x)
+     win:setY(y)
++    -- (a new window's least width is the library's, 360 units, until its first frame: one he made narrower came back
++    -- that wide, and was saved so. QA's hunt, win-1, Dec 22 2026)
++    win.minimumWidth = math.min(win.minimumWidth or w, w)
+     win:setWidth(w)
+     win:setHeight(h)
+     win._anchorRightEdge = anchor
+diff --git a/42/media/lua/client/ZeD/ZeD_WorldWindow.lua b/42/media/lua/client/ZeD/ZeD_WorldWindow.lua
+index 4f9e0fd42..487cabe0a 100644
+--- a/42/media/lua/client/ZeD/ZeD_WorldWindow.lua
++++ b/42/media/lua/client/ZeD/ZeD_WorldWindow.lua
+@@ -2924,6 +2924,9 @@ local function applyWorldState(win, ws)
+     if preTo then win._fitFromInvW, win._fitInvW = preFrom, preTo end
+     win:setX(x)
+     win:setY(y)
++    -- (a new window's least width is the library's, 360 units, until its first frame: one he made narrower came back
++    -- that wide, and was saved so. QA's hunt, win-1, Dec 22 2026)
++    win.minimumWidth = math.min(win.minimumWidth or w, w)
+     win:setWidth(w)
+     win:setHeight(h)
+ 
+diff --git a/ZeDUI/tools/qa/knob_grab_sim.lua b/ZeDUI/tools/qa/knob_grab_sim.lua
+index d701cfff0..97e986c4b 100644
+--- a/ZeDUI/tools/qa/knob_grab_sim.lua
++++ b/ZeDUI/tools/qa/knob_grab_sim.lua
+@@ -405,7 +405,7 @@ do
+     local acts, left = {}, 0
+     local ST = {
+         selectFocusable = function() return nil end,
+-        dropdownFocusables = function() return {} end,
++        dropdownFocusables = function() return {} end, dropdownDrawn = function() return false end,
+         addLeaveCancel = function(out)
+             for _, el in ipairs(out) do
+                 if not el.onCancel then el.onCancel = function() left = left + 1 end; el.promptB = "UI_ZeD_Station_Leave" end
