@@ -25,6 +25,7 @@ step(300, function()
     local ax = p:getInventory():AddItem("Base.Axe")
     p:setPrimaryHandItem(ax)
 end)
+step(2500, function() shot("hudset_first") end)     -- (the first picture of a run can come out black, the readout with it: this one is thrown away)
 for _, v in ipairs({ 100, 80, 60 }) do
     step(1500, function() pick(v) end)
     step(1500, function() shot("hudset_play_" .. v) end)
