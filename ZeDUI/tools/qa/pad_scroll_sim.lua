@@ -147,6 +147,40 @@ if Focus and Focus.scrollView and Focus.padScroll and Focus.dispatchJoypadDir th
     end
     check("held Down: 7 steps to the end (400 / 60), then the band", n == 8 and at(w) == "band" and v.off == 400,
         n .. " presses, " .. at(w) .. " off " .. tostring(v.off))
+    -- pad-1 (Dec 22 2026): rows under a heading pinned over their list (Skills, Equipment). A group's name stands over
+    -- the top row in view, so the heading is nearer than the row before it: Up reads the list to its top first
+    do
+        local sc = { p = 1, setScrollPos = function(s, n) s.p = n end }
+        local win = {}
+        local function build()
+            Focus.stampView(win, "_skillsView", sc, 100, 200, math.floor(sc.p * 425), 625)
+            local view, off = Focus.viewOf(win, "_skillsView"), math.floor(sc.p * 425)
+            local els = { { id = "head", x = 0, y = 76, w = 100, h = 24 } }
+            local cy = 0
+            for i = 1, 20 do
+                if i % 4 == 1 then cy = cy + 25 end          -- (a group's name)
+                els[#els + 1] = { id = "r" .. i, x = 0, y = 100 + cy - off, w = 100, h = 25, scrollView = view }
+                cy = cy + 25
+            end
+            return { _zedLabel = "sim", _focusIdx = 1, _tabPanel = panel(0, 0, 400, 400),
+                     _focusRing = { { zone = "charTabContent", focusable = true, elements = els, focusedElementIdx = 1 } } }
+        end
+        local seen, cur, presses = { "r20", r20 = true }, "r20", 0
+        while cur ~= "head" and presses < 60 do
+            local w2 = build()
+            cur = press(w2, cur, "up")
+            presses = presses + 1
+            local e = w2._focusRing[1].elements[w2._focusRing[1].focusedElementIdx]
+            if e.id ~= "head" then      -- (the tab's own follow: the row it stands on is brought in)
+                if e.y < 100 then sc.p = math.max(0, sc.p - (100 - e.y) / 425) end
+                if not seen[e.id] then seen[e.id] = true; seen[#seen + 1] = e.id end
+            end
+        end
+        check("Up through a scrolled list under a pinned heading: every row, then the heading at the list's top",
+            #seen == 20 and cur == "head" and sc.p < 0.01, table.concat(seen, " ") .. ", " .. cur .. ", at " .. tostring(sc.p) .. ", " .. presses .. " presses")
+        Focus.stampView(win, "_skillsView", sc, 100, 200, 0, 150)
+        check("a list that does not scroll has no view", Focus.viewOf(win, "_skillsView") == nil and Focus.viewOf({}, "_skillsView") == nil)
+    end
     -- a stop fixed outside the view that reads it (scrollFixed: a band's verb) moves from where it is
     w, v = makeWin(400, { 0, 40 })
     local bandEl = w._focusRing[1].elements[4]
@@ -290,6 +324,9 @@ do
     check("Mechanics: the right column is a scrolled view", has("MechanicsTab.lua", 'Fo.scrollView("mech:right"'))
     check("Mechanics: its follow runs once per stop", has("MechanicsTab.lua", "s._followRight ~= gpId"))
     check("Furniture: the body is a scrolled view", has("FurnitureTab.lua", 'Fo.scrollView("fur"'))
+    check("Skills and Equipment: the rows are in a scrolled view, the heading's stops are not", has("SkillsTab.lua", 'stampView(win, "_skillsView"')
+        and has("EquipmentTab.lua", 'stampView(win, "_equipView"') and has("ZeD_CharacterWindow.lua", 'tagScroll(_buildSkillRowFocusables(win), view)')
+        and has("ZeD_CharacterWindow.lua", 'viewOf(win, "_equipView")'))
     -- 258, main menu
     check("main menu: joyDir runs the pad scroll", has("ZeD_MainMenu.lua", "Fo.padScroll(cur.scrollView, dir"))
     check("main menu: MM.panePad and MM.paneView", has("ZeD_MainMenu.lua", "function MM.panePad(") and has("ZeD_MainMenu.lua", "function MM.paneView("))

@@ -1928,18 +1928,21 @@ local function _buildSkillsFocusables(win)
     if TF then TF.stops(win, "skills", elements) end
     -- the keys a mod's head block stamped (ZeD.SkillsTab.stampStop), right after the disclosure
     local stops = win._skillsStops
+    -- (all but the heading's stops scroll with the list: Up in it scrolls on before it goes to the pinned heading)
+    local Focus = ZeD.Input.Focus
+    local view = Focus.viewOf(win, "_skillsView")
     for i = 1, stops and stops.n or 0 do
         local s = stops[i]
         elements[#elements + 1] = {
-            x = s.x, y = s.y, w = s.w, h = s.h,
+            x = s.x, y = s.y, w = s.w, h = s.h, scrollView = view,
             id = "skills:stop:" .. tostring(s.id),
             skillsStopId = s.id,
             onActivate = function(w) if s.onPress then s.onPress(w) end end,
         }
     end
-    local rows = _buildSkillRowFocusables(win)
+    local rows = Focus.tagScroll(_buildSkillRowFocusables(win), view)
     for i = 1, #rows do elements[#elements + 1] = rows[i] end
-    local chevs = _buildTrainingChevronFocusables(win)
+    local chevs = Focus.tagScroll(_buildTrainingChevronFocusables(win), view)
     for i = 1, #chevs do elements[#elements + 1] = chevs[i] end
     if TF then
         -- Up from the top rows reaches a mod's key line before the heading; the field is
@@ -2937,6 +2940,8 @@ local function _buildEquipmentFocusables(win)
     -- The body-figure parts go in between the disclosure and the group
     -- headers: disclosure → parts → group headers → slots. (Cone-nav picks
     -- by place on screen; this order only matters for the first-stop seed.)
+    -- (from here on the stops scroll with the list, under the pinned heading's: they are told of the view below)
+    local inView = #elements + 1
     _buildEquipBodyParts()
 
     -- Group headers (HEAD+FACE, TORSO, etc.) — A toggles the group's
@@ -3031,6 +3036,10 @@ local function _buildEquipmentFocusables(win)
 
     -- an add-on's sections under the doll and the lists (ZeD.EquipmentTab.addSection), and where each lands the focus
     if win and ZeD.EquipmentTab then ZeD.EquipmentTab.extFocusables(win, elements) end
+    local view = win and ZeD.Input.Focus.viewOf(win, "_equipView")
+    for i = inView, view and #elements or 0 do
+        if elements[i].scrollView == nil then elements[i].scrollView = view end
+    end
     -- Back from a card: focus returns to the slot or row that opened it
     local equipGone = nil
     if win and win._equipCardSeed and not win._equipSelected then
