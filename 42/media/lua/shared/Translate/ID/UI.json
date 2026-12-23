@@ -5900,7 +5900,7 @@
     "UI_ZeD_Cl_HelpRelease": "Menyerahkan bangunan, untuk semua yang di dalamnya. Akan bertanya dulu.",
     "UI_ZeD_Cl_HelpRemove": "Keluarkan pemain ini dari daftar. Akan bertanya dulu.",
     "UI_ZeD_Cl_HelpRevert": "Mengembalikan tulisan seperti semula.",
-    "UI_ZeD_Cl_HelpRow": "Pilih untuk Ganti Pemilik dan Keluarkan.",
+    "UI_ZeD_Cl_HelpRow": "Pilih untuk %1 dan %2.",
     "UI_ZeD_Cl_HelpSafeMember": "Hanya pemilik yang bisa mengganti nama atau mengubah siapa yang di dalamnya.",
     "UI_ZeD_Cl_HelpSafeOwner": "Pilih judul untuk mengganti nama, pemain untuk ganti pemilik atau mengeluarkannya.",
     "UI_ZeD_Cl_HelpSave": "Menyimpan yang Anda ketik. Semua di dalamnya melihat perubahan.",

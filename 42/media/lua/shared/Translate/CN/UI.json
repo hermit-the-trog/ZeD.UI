@@ -5900,7 +5900,7 @@
     "UI_ZeD_Cl_HelpRelease": "放弃这栋建筑，对其中所有人生效。会先询问。",
     "UI_ZeD_Cl_HelpRemove": "把这位玩家从列表中移除。会先询问。",
     "UI_ZeD_Cl_HelpRevert": "把文字恢复原样。",
-    "UI_ZeD_Cl_HelpRow": "选中后可使用“更换所有者”和“移除”。",
+    "UI_ZeD_Cl_HelpRow": "选中后可使用“%1”和“%2”。",
     "UI_ZeD_Cl_HelpSafeMember": "只有所有者能重命名或更改成员。",
     "UI_ZeD_Cl_HelpSafeOwner": "选标题来重命名，选一位玩家来更换所有者或移除。",
     "UI_ZeD_Cl_HelpSave": "保存你输入的内容。其中所有人都会看到更改。",

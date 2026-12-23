@@ -188,7 +188,12 @@ local function onKey(key)
             if not ok then ZeD.logOnce("Escape taker", took) end
         end
     end
-    if previousToggle then return previousToggle(key) end
+    if not previousToggle then return end
+    -- (Options with changes not applied asks before the pause screen shuts)
+    local MM = ZeD.MainMenu
+    if pauseUp and not dragUp and isEscape(key) and MM and MM.pauseHolds
+        and MM.pauseHolds(function() previousToggle(key) end) then return end
+    return previousToggle(key)
 end
 
 -- (Nov 15 2026, punch list 241, QA: ZeD setup from the controller wheel with Messages or the Survival Guide open only

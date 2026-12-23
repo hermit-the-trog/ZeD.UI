@@ -313,7 +313,11 @@ end
 function X.drawMap(mp, win)
     local s = win._zedDraw
     if not (s and s.erasing and s.tool == "erase") then return end
-    if not mp._gpCursorLive and not isMouseButtonDown(0) then s.erasing = nil; return end
+    if not mp._gpCursorLive and not isMouseButtonDown(0) then
+        s.erasing = nil
+        if ZeD.MapNotes and ZeD.MapNotes.sync then ZeD.MapNotes.sync(mp) end   -- (let go over a window on top of the map: release() never hears of it)
+        return
+    end
     local x, y = ZeD.MapsTabExt.pointer(mp)
     eraseSweep(mp, win, x, y)
 end

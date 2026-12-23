@@ -339,12 +339,13 @@ ZeD.ItemCard.FACT_LABELS = {
     Amount = "Fluid_Amount", Calories = "Fluid_Prop_Calories", Proteins = "Fluid_Prop_Proteins",
     Carbs = "Fluid_Prop_Carbohydrates", Fat = "Tooltip_food_Fat", Quality = "Attributes_Type_Quality",
     Capacity = "Tooltip_container_Capacity", Skill = "IGUI_Skill", Level = "UI_ZeD_Card_Level",
-    Pages = "UI_ZeD_Loot_Pages", Brightness = "UI_characreation_colorpicker_brightness",
+    Pages = "UI_ZeD_Loot_Pages", Uses = "Attributes_Type_Uses", Brightness = "UI_characreation_colorpicker_brightness",
 }
 ZeD.ItemCard.FACT_VALUES = {
     Fast = "Sandbox_AnimalSpeed_option3", Normal = "IGUI_ItemType_Normal", Slow = "Sandbox_AnimalSpeed_option5",
     Hot = "IGUI_Temp_Hot", Cold = "IGUI_Temp_Cold", ["Better hot"] = "Tooltip_food_BetterHot",
     Cooked = "Tooltip_food_Cooked", Tainted = "Tooltip_tainted", Unknown = "Fluid_Unknown", On = "UI_On", Off = "UI_Off",
+    Cotton = "UI_ZeD_Card_Cotton", Denim = "UI_ZeD_Card_FlagDenim", Leather = "UI_ZeD_Card_FlagLeather",
 }
 ZeD.itemFacts = function(item)
     local facts = getStatsForItem(item)

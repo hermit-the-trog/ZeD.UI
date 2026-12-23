@@ -2015,6 +2015,7 @@ function ZeD.EquipmentTab.render(panel, win, x, y, w, h)
     if needsScroll then
         scrollOff = math.floor(scroll.scrollPos * math.max(0, totalH - scrollH))
     end
+    if ZeD.Input and ZeD.Input.Focus then ZeD.Input.Focus.stampView(win, "_equipView", scroll, scrollY, scrollH, scrollOff, totalH) end
 
     -- Scrollable content (stencil below pinned header)
     panel:setStencilRect(x, scrollY, contentW, scrollH)

@@ -193,7 +193,16 @@ function PB.inReach(chr, src)
     if not src or src:getType() == "floor" then return true end
     local ok, r = pcall(function()
         if src:isInCharacterInventory(chr) then return true end
-        local sq = src:getSquare()
+        -- (a bag that lies on the ground, or one inside it, stands where the bag does: once listed it points at the
+        -- windows' floor list, which has no place of its own)
+        local sq, c = nil, src
+        for _ = 1, 8 do
+            local wi = c and c:getWorldItem()
+            if wi then sq = wi:getSquare(); break end
+            local it = c and c:getContainingItem()
+            c = it and it:getContainer()
+        end
+        sq = sq or src:getSquare()
         if not sq then return true end
         local top = src:getOutermostContainer() or src
         local far = top:getVehiclePart() and PB.REACH_CAR or PB.REACH

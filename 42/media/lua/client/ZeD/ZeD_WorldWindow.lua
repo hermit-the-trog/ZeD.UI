@@ -2909,6 +2909,9 @@ local function applyWorldState(win, ws)
     if preTo then win._fitFromInvW, win._fitInvW = preFrom, preTo end
     win:setX(x)
     win:setY(y)
+    -- (a new window's least width is the library's, 360 units, until its first frame: one he made narrower came back
+    -- that wide, and was saved so. QA's hunt, win-1, Dec 22 2026)
+    win.minimumWidth = math.min(win.minimumWidth or w, w)
     win:setWidth(w)
     win:setHeight(h)
 
@@ -5721,7 +5724,7 @@ function ZeD_WorldWindow.toggle(playerNum)
                         .. ":" .. tostring(stk.catDropdownOpen) .. ":" .. tostring(stk.catDropdownScroll or 0)
                         -- (the band's stops are last and never move, so the card's and the
                         -- alternatives' scroll and the band's pop-up lists key the rebuild too)
-                        .. ":" .. tostring(stk._cardGeo and stk._cardGeo.off) .. ":" .. tostring(stk._cardGeo and stk._cardGeo.total)
+                        .. ":" .. tostring(stk._cardGeo and stk._cardGeo.off) .. ":" .. tostring(stk._cardGeo and stk._cardGeo.total) .. ":" .. tostring(stk._cardGeo and stk._cardGeo.x)
                         .. ":" .. tostring(stk._altGeo and stk._altGeo.off) .. ":" .. tostring(stk._leftOf)
                         .. ":" .. tostring(stk.sortMenuOpen) .. ":" .. tostring(stk.showMenuOpen)
                         -- (the band's shape, - n + or the one amount box, and the recipe it was drawn

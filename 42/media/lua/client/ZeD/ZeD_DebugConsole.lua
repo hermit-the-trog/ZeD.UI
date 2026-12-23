@@ -1591,7 +1591,12 @@ function W:useSide(it)
         end
     elseif it.t == "hist" then
         local c = S.history[it.i]
-        if c then self.pdraft = self.phi == nil and self:padText() or self.pdraft; self:loadCode(c, it.i) end
+        if c then
+            -- (a snippet shown as it came is no script being typed: the script under it still waits for Down)
+            local was = self:padText()
+            if self.phi == nil and (was ~= self._snipText or not (self.pdraft or ""):find("%S")) then self.pdraft = was end
+            self:loadCode(c, it.i)
+        end
     end
 end
 

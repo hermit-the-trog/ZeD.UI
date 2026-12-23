@@ -5900,7 +5900,7 @@
     "UI_ZeD_Cl_HelpRelease": "Geeft het gebouw op, voor iedereen erin. Er wordt eerst gevraagd.",
     "UI_ZeD_Cl_HelpRemove": "Haal deze speler van de lijst. Er wordt eerst gevraagd.",
     "UI_ZeD_Cl_HelpRevert": "Zet de woorden terug zoals ze waren.",
-    "UI_ZeD_Cl_HelpRow": "Kies voor Eigenaar wijzigen en Verwijderen.",
+    "UI_ZeD_Cl_HelpRow": "Kies voor %1 en %2.",
     "UI_ZeD_Cl_HelpSafeMember": "Alleen de eigenaar kan hernoemen of wijzigen wie erin zit.",
     "UI_ZeD_Cl_HelpSafeOwner": "Kies de titel om te hernoemen, een speler om de eigenaar te wijzigen of te verwijderen.",
     "UI_ZeD_Cl_HelpSave": "Slaat op wat je typte. Iedereen erin ziet de wijziging.",

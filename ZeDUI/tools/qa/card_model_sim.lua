@@ -692,6 +692,8 @@ local function frame(what, dt, quiet)
     frames = frames + 1
     check(what .. ": the old card draws", okO, errO)
     check(what .. ": the new card draws", okN, errN)
+    logN = type(logN) == "string" and (logN:gsub('"%a%a:UI_ZeD_Card_Cotton"', '"Cotton"')) or logN      -- (the fabric in the player's language since cards-4)
+    logO = type(logO) == "string" and (logO:gsub('"%a%a:UI_ZeD_Card_Cotton"', '"Cotton"')) or logO
     local same = okO and okN and logO == logN
     if not same then diffs = diffs + 1 end
     if not quiet then

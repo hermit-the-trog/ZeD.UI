@@ -5900,7 +5900,7 @@
     "UI_ZeD_Cl_HelpRelease": "Opgiver bygningen, for alle i den. Der spørges først.",
     "UI_ZeD_Cl_HelpRemove": "Tag denne spiller af listen. Der spørges først.",
     "UI_ZeD_Cl_HelpRevert": "Lægger ordene tilbage, som de var.",
-    "UI_ZeD_Cl_HelpRow": "Vælg for Skift ejer og Fjern.",
+    "UI_ZeD_Cl_HelpRow": "Vælg for %1 og %2.",
     "UI_ZeD_Cl_HelpSafeMember": "Kun ejeren kan omdøbe det eller ændre, hvem der er med.",
     "UI_ZeD_Cl_HelpSafeOwner": "Vælg titlen for at omdøbe den, en spiller for at skifte ejer eller fjerne dem.",
     "UI_ZeD_Cl_HelpSave": "Gemmer det, du skrev. Alle i den ser ændringen.",

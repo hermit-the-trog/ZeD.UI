@@ -553,7 +553,7 @@ end
 --- The controller's elements for this frame: the station select, then every
 --- zone but the read-only drying slots, each activating as a click would.
 function SM.buildFocusables(win, state, st)
-    if state.stDropdownOpen then return ST.dropdownFocusables(state, win._playerObj, "craft") end
+    if ST.dropdownDrawn(state) then return ST.dropdownFocusables(state, win._playerObj, "craft") end
     local out = {}
     local sel = ST.selectFocusable(state)
     if sel then out[#out + 1] = sel end

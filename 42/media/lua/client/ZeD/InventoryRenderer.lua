@@ -1391,9 +1391,9 @@ end
 
 -- the pointer's hover is off while the controller's mark shows (the mouse
 -- clears the mark; a pointer left resting never paints a second highlight)
-local function cuesOn()
+local function cuesOn(pn)      -- (pn: whose controller, player one's when left out)
     local Focus = ZeD and ZeD.Input and ZeD.Input.Focus
-    return Focus and Focus.cuesVisible and Focus.cuesVisible() or false
+    return Focus and Focus.cuesVisible and Focus.cuesVisible(pn) or false
 end
 
 local _tipRect = { x = 0, y = 0, w = 0, h = 0 }   -- (the hovered row or cell, handed to ZeD.InvTip.want)
@@ -3560,7 +3560,8 @@ local function renderItemList(self)
     local itemRenderYMap = self._itemRenderYMap or {}
     if self._gpFocusedRowItem
        and self._gpFocusedRowItem ~= self._lastPinnedRowItem
-       and totalContentH > visibleH then
+       and totalContentH > visibleH
+       and cuesOn(ZeD.playerNumOf(self)) then      -- (with the mouse in use the row is only remembered: the list sprang to its top each time its first thing left it)
         local focY = itemRenderYMap[self._gpFocusedRowItem]
         if focY then
             -- focY is the absolute y from last frame's draw. A row draws at
@@ -4176,7 +4177,7 @@ local function renderMultiColumnContent(self)
         -- (a click in another column leaves the panel on that column's picks: the card and the picked line read them
         -- there. They stay the panel's, and the last column keeps its own; it was handed the clicked column's, and its
         -- marks went out. The controller keeps one table, the panel's, for every column. Dec 22 2026, c09-B3)
-        local pad = JoypadState and JoypadState.players and JoypadState.players[ZeD.playerNumOf(self) + 1]
+        local pad = cuesOn(ZeD.playerNumOf(self))      -- (in use, not only assigned: a press in the main menu assigns one for good)
         if not pad then
             for i = 1, #colStates - 1 do
                 if colStates[i].selectedItems == self._selectedItems then held = colStates[i]; break end
@@ -4846,7 +4847,7 @@ function ZeD.InventoryRenderer.renderItemList(self)
     cs = cs and #cs == 1 and cs[1] or nil
     if not cs or cs.inventory == nil or cs.inventory ~= self._inventory then return renderItemList(self) end
     -- (what was put on the panel since the last frame goes to the column first, as at renderMultiColumnContent's top)
-    local pad = JoypadState and JoypadState.players and JoypadState.players[ZeD.playerNumOf(self) + 1]
+    local pad = cuesOn(ZeD.playerNumOf(self))      -- (in use, not only assigned: a press in the main menu assigns one for good)
     if pad or self._selectedItems ~= self._mcSel then cs.selectedItems = self._selectedItems end
     if pad or self._lastClickedItem ~= self._mcLast then cs.lastClickedItem = self._lastClickedItem end
     if not cs.wasDrawn or self._sortCol ~= self._mcSortCol or self._sortAsc ~= self._mcSortAsc then

@@ -4567,8 +4567,10 @@ function CC.cardFollow(state, el)
     local span = g.total - g.h
     local old = math.floor(sc.scrollPos * span)
     local off = old
-    if el.y < g.y then off = old - (g.y - el.y)
-    elseif el.y + el.h > g.y + g.h then off = old + (el.y + el.h - g.y - g.h) end
+    -- (whole px, away from the edge: half a px short left the row cut, and Up from it went to the card's picture over
+    -- four rows. QA's hunt, card-1, Dec 22 2026)
+    if el.y < g.y then off = math.floor(old - (g.y - el.y))
+    elseif el.y + el.h > g.y + g.h then off = math.ceil(old + (el.y + el.h - g.y - g.h)) end
     off = math.max(0, math.min(span, off))
     if off ~= old then sc:setScrollPos((off + 0.5) / span) end
 end
@@ -5480,7 +5482,7 @@ function CC.buildFocusables(win, state, prefix, pinKey, startAction)
     if not (win and state) then return {} end
 
     -- Station dropdown open: focus is locked to its rows
-    if state.stDropdownOpen and ZeD.Stations then
+    if ZeD.Stations and ZeD.Stations.dropdownDrawn(state) then
         return ZeD.Stations.dropdownFocusables(state, win._playerObj, prefix)
     end
 
@@ -5565,6 +5567,16 @@ function CC.buildFocusables(win, state, prefix, pinKey, startAction)
             -- Mirrors the right-click mouse path in CC.onRightClick.
             if pinKey then
                 el.onContextMenu = function(w, el)
+                    -- (the row goes to Pinned at the top, or back from it, out of the view: the mark stays where it is, on
+                    -- the row after it, or the one before the last. It went along and was gone from the screen. pin-1)
+                    local prev, nxt, seen = nil, nil, false
+                    for _, r in ipairs(state.zones or {}) do
+                        if r.type == "recipeRow" then
+                            if seen then nxt = r.id; break end
+                            if r.id == el.recipeId and r.y == el.y then seen = true else prev = r.id end
+                        end
+                    end
+                    if seen and (nxt or prev) then state._pinNext = "row:" .. tostring(nxt or prev) end
                     local stateKey = "_" .. prefix .. "Pins"
                     CC.togglePin(w, el.recipeId, pinKey, stateKey, "filterDirty")
                     state.filterDirty = true
@@ -5880,6 +5892,8 @@ function CC.buildFocusables(win, state, prefix, pinKey, startAction)
             state._padAltIdx, elements._focusIdx = nil, slot
         end
     end
+    -- (a row pinned with X: once the list is made anew, the frame after, its neighbor has the mark)
+    if state._pinNext and not state.filterDirty then state._gpReturnTo, state._pinNext = state._pinNext, nil end
     -- a list or a select has just shut: the controller comes back to the box that opened it
     if state._gpReturnTo then
         local want = prefix .. ":" .. state._gpReturnTo
@@ -5926,8 +5940,8 @@ function CC.cardStopsInView(state, elements)
     local top, bottom = cg.y, cg.y + cg.h
     local above, below = {}, {}
     for _, e in ipairs(elements) do
-        if CARD_STOPS[e.craftKind] and type(e.y) == "number" and (e.y < top or e.y + (e.h or 0) > bottom) then
-            local list = (e.y < top) and above or below
+        if CARD_STOPS[e.craftKind] and type(e.y) == "number" and (e.y < top - 1 or e.y + (e.h or 0) > bottom + 1) then
+            local list = (e.y < top - 1) and above or below
             list[#list + 1] = e
         end
     end

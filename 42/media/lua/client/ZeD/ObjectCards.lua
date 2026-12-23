@@ -479,7 +479,10 @@ function OC.browse(e, dir)
     -- (Kahlua's % keeps the sign of a negative number: add the count first)
     local i = ((e.idx or 1) - 1 + dir + n) % n + 1
     e.idx = i
+    local from = e.t
     e.t = e.list[i]
+    -- (the controller's way back to the button that opened the card goes along: the laundry's and the dishwasher's t.back)
+    if from ~= e.t and from.back then e.t.back, from.back = from.back, nil end
     e.t._refreshT = OC.REFRESH
 end
 

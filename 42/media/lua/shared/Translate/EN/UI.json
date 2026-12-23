@@ -5900,7 +5900,7 @@
     "UI_ZeD_Cl_HelpRelease": "Gives the building up, for everyone in it. It asks first.",
     "UI_ZeD_Cl_HelpRemove": "Take this player off the list. It asks first.",
     "UI_ZeD_Cl_HelpRevert": "Puts the words back as they were.",
-    "UI_ZeD_Cl_HelpRow": "Pick for Change Owner and Remove.",
+    "UI_ZeD_Cl_HelpRow": "Pick for %1 and %2.",
     "UI_ZeD_Cl_HelpSafeMember": "Only the owner can rename it or change who's in it.",
     "UI_ZeD_Cl_HelpSafeOwner": "Pick the title to rename it, a player to change owner or remove them.",
     "UI_ZeD_Cl_HelpSave": "Saves what you typed. Everyone in it sees the change.",

@@ -614,15 +614,17 @@ function MM.drawGameArt(p, id, tx, ty, tw, th, t, fresh)
             local vw = math.floor(th * 16 / 9)
             p:setStencilRect(tx, ty, tw, th)
             p:drawTextureScaled(v, tx - math.floor((vw - tw) / 2), ty, vw, th, 1, 1, 1, 1)
+            p:drawRect(tx, ty, tw, th, WALL_DIM, 0, 0, 0)      -- (inside the clip: in a window that scrolls the rect is one level up until its own clip is back)
             p:clearStencilRect()
-            p:drawRect(tx, ty, tw, th, WALL_DIM, 0, 0, 0)
             return
         end
     end
     drawTiles(p, WALL_TILES, tx, ty, tw, th, 1)
     local zap = zapLevel(t)
     if zap > 0 then drawTiles(p, WALL_ZAP_TILES, tx, ty, tw, th, zap) end
+    p:setStencilRect(tx, ty, tw, th)      -- (as the video's dim)
     p:drawRect(tx, ty, tw, th, WALL_DIM, 0, 0, 0)
+    p:clearStencilRect()
 end
 
 -- The tube's edges falling off into the dark, over everything on the screen.
@@ -2993,6 +2995,19 @@ function MM.leaveGuard(go, view)
     if not (ok and asked == true) then return false end
     MM.deskAt, MM.deskBack = nil, nil   -- (asked from an icon or the bar: the controller comes to the question)
     return true
+end
+
+--- Escape (or a controller's Start) with Options up on the pause screen: true when Options has changes not applied. Back's
+--- question comes up and go, back to the game, waits for its answer. The game puts them back without a word. With a
+--- question up already, the key keeps editing, as Escape does at the main menu. (Docs found it, Dec 22 2026)
+function MM.pauseHolds(go)
+    local m = ms()
+    if not (m and m.inGame and m:isVisible()) or m.respawn then return false end
+    local w = MM.pauseView == "options" and MM.pauseOpts or nil
+    if not (w and w.askLeave) or w.confirm == "key" then return false end   -- (a key being set takes Escape itself)
+    if w._palette or (w.confirm and w.confirm ~= "text") then return w:keyEscape() end
+    local ok, asked = pcall(w.askLeave, w, go)
+    return ok and asked == true
 end
 
 --- A window's leave answer (Discard, Save, Keep): the move it held back goes on, past every window's question

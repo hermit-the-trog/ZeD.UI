@@ -66,6 +66,7 @@ end
 
 -- hutches within reach, for the browse arrows
 def.browseLater = true   -- (OC.browseStart: one list, one walk of the squares)
+def.keepShown = true     -- (its table holds the boxes still to empty: t.eggChain)
 function def.nearby(player)
     local seen, out = {}, {}
     OC.eachSquare(player, def.leash + 1, function(sq)

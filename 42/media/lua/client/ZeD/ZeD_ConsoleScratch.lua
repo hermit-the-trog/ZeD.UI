@@ -83,7 +83,7 @@ function S.nameFrom(code)
     for _, l in ipairs(S.lines(code)) do
         local t = trim(l)
         if t ~= "" then
-            if #t > S.NAME_MAX then t = t:sub(1, S.NAME_MAX) end
+            if #t > S.NAME_MAX then t = trim(t:sub(1, S.NAME_MAX)) end   -- (trimmed again: saved so, and a name is looked for as it was saved)
             return t
         end
     end

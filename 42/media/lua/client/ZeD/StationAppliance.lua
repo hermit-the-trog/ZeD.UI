@@ -1220,6 +1220,8 @@ function SA.render(panel, win, x, y, w, h, state, st, opts)
         scroll:setScrollPos(0)
     end
     ST.followFocus(state, scroll, fid, viewY, viewH, totalH)
+    local F = ZeD.Input and ZeD.Input.Focus
+    if not opts and F and F.stampView then F.stampView(win, "_ovenView", scroll, viewY, viewH, off, needsScroll and totalH or viewH) end
     panel:setStencilRect(x, viewY, cw, viewH)
 
     -- the plate, fixed size, centred
@@ -1386,7 +1388,7 @@ end
 --- design lead's "Yes, all knobs": a knob is a stop the D-pad moves onto and off; A grabs it, the D-pad turns it
 --- (Right / Up up, Left / Down down, with the D-pad's repeat), A or B lets go; B not grabbed still leaves.)
 function SA.buildFocusables(win, state, st)
-    if state.stDropdownOpen then return ST.dropdownFocusables(state, win._playerObj, "craft") end
+    if ST.dropdownDrawn(state) then return ST.dropdownFocusables(state, win._playerObj, "craft") end
     local out = {}
     local sel = ST.selectFocusable(state)
     if sel then out[#out + 1] = sel end
@@ -1401,8 +1403,14 @@ function SA.buildFocusables(win, state, st)
         end
     end
     ST.addLeaveCancel(out, win, "craft")
-    -- (the knobs last, so a grabbed knob's B lets go and a free one's still leaves: knobStop keeps that B)
+    -- (what is inside has no stop of its own: Down from the last control reads the list to its end. QA's hunt, st-2,
+    -- Dec 22 2026)
     local F = ZeD.Input and ZeD.Input.Focus
+    if F and F.tagScroll then
+        if sel then sel.scrollView = false end   -- (the station select stands over the view)
+        F.tagScroll(out, F.viewOf(win, "_ovenView"))
+    end
+    -- (the knobs last, so a grabbed knob's B lets go and a free one's still leaves: knobStop keeps that B)
     if F and F.knobStop then
         for _, el in ipairs(out) do
             if el.craftKind == "turn" then

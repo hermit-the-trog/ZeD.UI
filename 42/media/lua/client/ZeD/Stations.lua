@@ -877,10 +877,19 @@ function ST.dropdownWheel(state, del)
     return true
 end
 
+--- Whether the open list's rows are drawn, so there are stops to give. It opens on a press and is drawn a frame later:
+--- with no stop at all for that frame the tab lost the controller, and the mark stood out on the tabs, the list open
+--- beside it. (QA's hunt, st-1, Dec 22 2026)
+function ST.dropdownDrawn(state) return state.stDropdownOpen == true and state._stLayout ~= nil end
+
 --- The open dropdown's rows as controller elements; B closes the list. Up on the first shown and Down on the last
 --- scroll it a row, the wheel's way (a tenth row could not be reached with the pad. QA's hunt c20-B2, Dec 22 2026)
 function ST.dropdownFocusables(state, player, prefix)
     local out = {}
+    -- (as it opens, the mark goes to the station he has, else the first row; as it shuts, back to the box)
+    local cur, want = player and ST.current(player), nil
+    if state._stPadIn ~= true then want = cur and (prefix .. ":st:" .. cur.key) or "" end
+    state._stPadIn = true
     for _, L in ipairs(state._stLayout or {}) do
         local fid = ST.rowFocusId(prefix, L.row)
         if fid and not (L.row.kind == "station" and L.row.st.inUse) then
@@ -901,6 +910,7 @@ function ST.dropdownFocusables(state, player, prefix)
                     return true
                 end,
             }
+            if want and (fid == want or not out._focusIdx) then out._focusIdx = #out end
         end
     end
     return out
@@ -909,6 +919,11 @@ end
 --- B leaves the station from anywhere in the Craft tab while one is bound.
 function ST.addLeaveCancel(elements, win, prefix)
     if prefix ~= "craft" then return end
+    local state = win and win._craftState
+    if state and state._stPadIn then
+        state._stPadIn = nil
+        for i, el in ipairs(elements) do if el.id == "craft:stDrop" then elements._focusIdx = i; break end end
+    end
     local player = win and win._playerObj
     if not (player and ST.current(player)) then return end
     for _, el in ipairs(elements) do

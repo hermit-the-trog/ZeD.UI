@@ -510,12 +510,17 @@ function L.addError(text, source, t)
     local mod, file, line = L.placeOf(text, msg)
     -- (Dec 22 2026: a scratchpad run that failed names no frame, and read as the game's own error)
     if source == "run" and file == "" then mod, file = CONSOLE, "console" end
+    -- (the game tells of that run too, in its box and in the F11 list, under a frame named "console": the run's row)
+    if source ~= "run" and L.byKey[msg .. "|console:nil"] then
+        local top = L.frames(text)[1]
+        if top and top.fn == "console" then mod, file, line = CONSOLE, "console", nil end
+    end
     local place = (file ~= nil and file ~= "" and line ~= nil) and (tostring(file) .. ":" .. tostring(line)) or nil
     local noMsg = msg == "" and place ~= nil
     if msg == "" and not noMsg then msg = first or "" end
     local key = msg .. "|" .. tostring(file) .. ":" .. tostring(line)
     local stack = L.stackLines(text)
-    local k = source == "f11" and "nF11" or "nBox"
+    local k = source == "f11" and "nF11" or (source == "run" and "nRun" or "nBox")
     local r = L.byKey[key]
     if not r or noMsg then r = rowAtPlace(place, k, noMsg) or r
     elseif not noMsg then foldTwin(r, place, k) end
@@ -533,7 +538,7 @@ function L.addError(text, source, t)
         local p = place and L.byPlace[place]
         if place and not (p and p ~= r and p.noMsg) then L.byPlace[place] = r end
         r[k] = (r[k] or 0) + 1
-        local n = math.max(r.nF11 or 0, r.nBox or 0)
+        local n = math.max(r.nF11 or 0, r.nBox or 0, r.nRun or 0)
         if n > r.n then
             L.errTotal = L.errTotal + (n - r.n)
             r.n = n
