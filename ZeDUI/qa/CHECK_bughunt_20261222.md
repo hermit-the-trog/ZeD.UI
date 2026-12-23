@@ -1,6 +1,6 @@
 # QA to Build: the full bug hunt (Dec 22 2026)
 
-Fourth edition, Dec 22, 16:45. New in it: your three commits after b6a6c61b0 are read (part 8 of read_of_fixes.md), and two players on a server were tried on 42.23. In the third: QA has read all of your fixes (next section), and QA's own scripts are mended. The second edition's five open faults, each with a fix that was tried in the game, are still open and still first.
+Fifth edition, Dec 22, 19:20. New in it: **part 9 of read_of_fixes.md, the lists at rest: fifteen findings, all on 1.2, all in one tried patch (bughunt_20261222/tried_fixes_lists.patch). Please put it into 1.2 before its release test.** The stable line does not have them; its release test is running now on 753c59983. Your mends of the evening are read too, both lines, and are right.
 
 Hermit asked for a bug hunt that reads everything and tests everything: code, logic and processes. Are they done clean, lean and stable? This is the list of recommended changes.
 
@@ -9,7 +9,7 @@ Hermit asked for a bug hunt that reads everything and tests everything: code, lo
 Everything you changed on 1.2 from d9a51de3f to b6a6c61b0 was read line by line by readers who did not know your own checks, and every finding in the code was then tried again by a second reader. The list, with the place, the case, the fix and a way to see each: bughunt_20261222/read_of_fixes.md.
 
 - The fixes hold. No fault of grade A in them. Of the 494 items asked for, 405 are done, 29 partly and 60 not, and most of those 60 need no change by the list's own words.
-- N14 to N18 are not in yet. Checked at 563305a68 and 68c92c53a: tried_fixes_1.2.patch now goes on both lines as it is, so tried_fixes_main.patch is not needed any more. N18 and N17 are the last two of grade A, so they come first.
+- N14 to N18 are in on both lines (67ad9a8d3, 2998b1540), and so are the five of grade B below.
 - Five of grade B are new with the fixes, so they come before the next send:
   - craft2-1 Log stairs can't be built from the Build tab any more, and wooden stairs or a log wall stop halfway when he already carries a fair load.
   - craft2-3 Planks in the backpack he wears are moved out first: a wall takes 20 seconds in place of 5.
@@ -19,7 +19,9 @@ Everything you changed on 1.2 from d9a51de3f to b6a6c61b0 was read line by line 
 - Eight smaller ones are new too, 21 older ones of grade B, S1 or S2 came up beside the fixes, 19 small older ones, and 12 in the translations.
 - The stable line has every fix line that is not 1.2's own, but for one part of c01-B2 (WorldRoutes.lua, Check zone with two zones of one name).
 - Your three commits after b6a6c61b0 (clicks under a see-through layer, panels at rest) are read too: part 8. The kept drawings hold. Three small ones are new with them (click-1, still-1, still-2: one line, four lines and three lines, all tried), and one older of grade B showed beside them: click-2, in the first tour a thing dragged or clicked with a small slip lands on the ground. Its fix is two lines in ZeD_Tutorial.lua. All four are on both lines but the two still- ones, which are 1.2's.
-- Your commits from fe024bd3f on (the two lists at rest, the first map, a car's pictures) are being read now; that comes as part 9.
+- Everything after them to 67ad9a8d3 and 2998b1540 is read: part 9. The two that matter most came with the lists at rest: Immersive Searching and Loot Tracker are no longer told of a container (press-1), and the wheel one crate too far and back, then a quick press, takes the other crate's thing (rows-1). tried_fixes_lists.patch has all fifteen, with a sim; tried_fixes_both.patch has two small ones for both lines.
+- Still open and not in build_answer.md: pad-1 (B, both lines), the only one of grade B left.
+- The 1.2 line and its tags are on this PC's one disk only. See the end of part 9.
 
 What reading can't settle is in bughunt_20261222/to_see_in_game.md, 77 lines. QA goes through it with the release test, once both lines are frozen. **Say when they are.**
 
@@ -42,7 +44,7 @@ One script now drives a whole server run by itself: `mp_run.ps1 -Steps <list> -R
 - A changed server option reaches the clients only after `/reloadoptions`. Your PvP log card sends it as it closes, so the mod is right; the test did not send it.
 - The first Escape puts an open card away and only the second opens the pause menu. The test pressed once.
 
-Still to run: being kicked, banned and coming back; what one player alone sees of a server; the cards' pictures.
+Then, on 0ea8d2ec6 and 67ad9a8d3: being kicked, being banned and refused, the leave screens, the rules at joining (asked, agreed, not answered and kicked after five minutes), a mute that lasts over a second connection, letters written off line. **No fault of the mod.** Still to run: what one player alone sees of a server, and the cards' pictures.
 
 ## The short answer
 
@@ -53,7 +55,7 @@ Still to run: being kicked, banned and coming back; what one player alone sees o
 
 ## New since this list first went up
 
-Five faults are open. Please take them before the next send, in this order. The fixes are ready to apply, the same lines for both, and since the afternoon one patch serves both lines: bughunt_20261222/tried_fixes_1.2.patch (made on bridges-12 at 03618984c with your compat group a8a2f22f2 joined in; its one place in SPNCC.lua needs that group) and tried_fixes_main.patch (made on punch-nov30 at 5b20b0400). Ten files, one of them new. Take them straight from git, so the line endings stay as made: `git show origin/main:ZeDUI/qa/bughunt_20261222/tried_fixes_1.2.patch | git apply --3way`. It finds its places when lines have moved, and the words are under each fault too. On both lines the sims pass with the patch in. The sims are in bughunt_20261222/sims: please copy them over ZeDUI/tools/qa. Two of them, lifestyle_dj_sim and lifestyle_looks_sim, stop at the start today, for they do not load Lifestyle's new file.
+**Done on both lines in the evening (67ad9a8d3, 2998b1540).** Five faults are open. Please take them before the next send, in this order. The fixes are ready to apply, the same lines for both, and since the afternoon one patch serves both lines: bughunt_20261222/tried_fixes_1.2.patch (made on bridges-12 at 03618984c with your compat group a8a2f22f2 joined in; its one place in SPNCC.lua needs that group) and tried_fixes_main.patch (made on punch-nov30 at 5b20b0400). Ten files, one of them new. Take them straight from git, so the line endings stay as made: `git show origin/main:ZeDUI/qa/bughunt_20261222/tried_fixes_1.2.patch | git apply --3way`. It finds its places when lines have moved, and the words are under each fault too. On both lines the sims pass with the patch in. The sims are in bughunt_20261222/sims: please copy them over ZeDUI/tools/qa. Two of them, lifestyle_dj_sim and lifestyle_looks_sim, stop at the start today, for they do not load Lifestyle's new file.
 
 1. N18 (A, both, in 1.1.7) The settings of every mod that is off are lost when ZeD saves one of its own. One change to the theme, or a press on the Equip tab's list or doll button, is enough. It is the game's own fault on 42.23, but ZeD saves far more often than the game does. Seen in this PC's own settings file and in the game, and right with the fix, which also brings back what had run together.
 2. N17 (A, both, in 1.1.7) New game can start a world without the player's mods. Open a server's settings, change nothing, pick New game from the menu bar: the server's mods are still the ones loaded. Rare, but it can't be put right afterwards. Seen in the game, right into the new world, and right with the fix.

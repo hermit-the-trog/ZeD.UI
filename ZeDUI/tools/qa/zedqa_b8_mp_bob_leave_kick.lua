@@ -1,8 +1,9 @@
 -- ZeDUI/tools/qa/zedqa_b8_mp_bob_leave_kick.lua / _ban.lua (one body, two files; Nov 7 2026, QA; beta 8): on BOB's client, started before the admin kicks
--- (or bans) him. Waits up to 150 s for ZeD's "Disconnected" desk screen (ZeD.LeftScreen), then reads it: the kind (kick expected),
+-- (or bans) him. Waits (up to 460 s) for ZeD's "Disconnected" desk screen (ZeD.LeftScreen), then reads it: the kind (kick expected),
 -- the head words, the game's words in the slot, the appeal line for a ban and none for a kick, the window inside the screen (at
 -- 4K and the Deck alike), the game's own screen kept out of sight for its two calls. Then Exit goes to the main menu: the desk comes back
--- and the next script (zedqa_b8_mp_bob_desk.lua) runs there. grep "ZEDQA b8bl" (the kick file) or "b8bq" (the ban file).
+-- and the next script (zedqa_b8_mp_bob_desk.lua) runs there. (The game clears every Lua event as that screen opens: from there on the
+-- screen's own desk carries this script, below.) grep "ZEDQA b8bl" (the kick file) or "b8bq" (the ban file).
 local TAG = "b8bl"
 local function say(s) print("ZEDQA " .. TAG .. " " .. tostring(s)) end
 local npass, nfail = 0, 0
@@ -58,8 +59,8 @@ end
 local LS, A2 = ZeD.LeftScreen, ZeD.Admin
 local seenAt
 local function up() return LS.win ~= nil end
-waitFor(150000, up, function(to)
-    check(not to, "C17: the desk's Disconnected screen came up on bob's client", to and "no screen in 150 s" or nil)
+waitFor(460000, up, function(to)     -- (as long as the list gives it: an unanswered question costs him his place after five minutes)
+    check(not to, "C17: the desk's Disconnected screen came up on bob's client", to and "no screen" or nil)
     if to then return end
     local w = LS.win
     local info = w.info or {}
@@ -88,5 +89,6 @@ add(2500, function()
     pcall(LS.exit)
 end)
 Events.OnTick.Add(drive)
--- (Nov 8 QA) after the kick or the ban the game is on the front end, where OnTick does not run: the script went quiet there and the batch waited for nothing. OnFETick carries it on.
-if Events.OnFETick then Events.OnFETick.Add(drive) end
+-- (Dec 22 2026: OnFETick does not run there either, LuaEventManager.ResetCallbacks has emptied it. The Nov 8 runs never read the screen.)
+local deskPre = ZeD_LeftDesk.prerender
+function ZeD_LeftDesk:prerender() deskPre(self); drive() end

@@ -76,10 +76,13 @@ local function copyRules(v)
     end
     return r
 end
+-- (Dec 22 2026: what staff may write stands in the view's edit part. Read beside it, these were nil since Nov 7 and the server
+-- refused every save as stale, so the rules never went up.)
+local function edit() return Cm.view and Cm.view.edit or {} end
 local function sameAsOrig()
     local v = Cm.view
     if not (v and orig) then return false end
-    if (v.ask == true) ~= (orig.ask == true) then return false end
+    if (edit().ask == true) ~= (orig.ask == true) or (edit().reask == true) ~= (orig.reask == true) then return false end
     if (v.rules and v.rules.n or 0) ~= (orig.rules and orig.rules.n or 0) then return false end
     return (v.motd or "") == (orig.motd or "") and (v.appeal or "") == (orig.appeal or "")
 end
@@ -90,17 +93,17 @@ waitFor(10000, function() return Cm.view ~= nil end, function(to)
     check(not to, "the admin holds the community view", to and "none" or nil)
     if not Cm.view then return end
     local v = Cm.view
-    orig = { motd = v.motd, appeal = v.appeal, ask = v.ask, reask = v.reask, base = v.base, rules = copyRules(v) }
-    note("before: ask " .. tostring(v.ask) .. ", " .. tostring(orig.rules.n) .. " rules, motd '" .. tostring(v.motd) .. "'")
+    orig = { motd = v.motd, appeal = v.appeal, ask = edit().ask, reask = edit().reask, rules = copyRules(v) }
+    note("before: ask " .. tostring(orig.ask) .. ", " .. tostring(orig.rules.n) .. " rules, motd '" .. tostring(v.motd) .. "'")
     check(Cm.canRules(), "the admin may write the rules")
-    local d = { motd = orig.motd or "", appeal = orig.appeal or "", ask = true, reask = false, base = orig.base,
+    local d = { motd = orig.motd or "", appeal = orig.appeal or "", ask = true, reask = true, base = edit().base,
         rules = { n = 2, { text = "B8 rule one: be kind to the other survivors." }, { text = "B8 rule two: no griefing the farms." } } }
     Cm.save(d, function(a) ans = a end)
 end)
 waitFor(15000, function() return ans ~= nil end, function(to)
     check(not to and ans and ans.ok ~= false, "the rules were saved with ask on", ans and (tostring(ans.ok) .. "/" .. tostring(ans.err)) or "no answer")
 end)
-waitFor(10000, function() return Cm.view and Cm.view.ask == true and Cm.view.rules and Cm.view.rules.n == 2 end, function(to)
+waitFor(10000, function() return edit().ask == true and Cm.view.rules and Cm.view.rules.n == 2 end, function(to)
     check(not to, "the admin's view shows two rules and ask on", to and "not seen" or nil)
     say("RULES SET")
 end)
@@ -130,7 +133,7 @@ end)
 -- put the rules back
 add(500, function()
     ans = nil
-    if orig then Cm.save(orig, function(a) ans = a end) end
+    if orig then orig.base = edit().base; Cm.save(orig, function(a) ans = a end) end
 end)
 waitFor(15000, function() return ans ~= nil end, function(to)
     check(not to and ans and ans.ok ~= false, "the rules are put back", ans and (tostring(ans.ok) .. "/" .. tostring(ans.err)) or "no answer")

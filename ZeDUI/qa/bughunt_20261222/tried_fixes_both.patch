@@ -1,0 +1,41 @@
+diff --git a/42/media/lua/client/ZeD/MapsTab.lua b/42/media/lua/client/ZeD/MapsTab.lua
+index 096bd17a6..5f129c20e 100644
+--- a/42/media/lua/client/ZeD/MapsTab.lua
++++ b/42/media/lua/client/ZeD/MapsTab.lua
+@@ -1053,6 +1053,8 @@ function ZeD_WorldMap:onMouseDown(x, y)
+     if self._parentWin and _styleMenuClick(self._parentWin, x + self:getX(), y + self:getY()) then
+         return true
+     end
++    -- the key and an add-on's list lie over the map: a press on them is theirs
++    if self._parentWin and Ext.onClick(self._parentWin, x + self:getX(), y + self:getY()) then return true end
+     -- an extension's tool takes the press (drawing: MapsTabExt.lua)
+     if self._parentWin and Ext.mouseDown(self, self._parentWin, x, y) then
+         self.dragging, self.dragMoved = true, true
+diff --git a/42/media/lua/client/ZeD/MechanicsTab.lua b/42/media/lua/client/ZeD/MechanicsTab.lua
+index 8c8238e5a..87bd2a1b5 100644
+--- a/42/media/lua/client/ZeD/MechanicsTab.lua
++++ b/42/media/lua/client/ZeD/MechanicsTab.lua
+@@ -1368,11 +1368,12 @@ local overlayInfo, partImgs, tex
+ -- window (MT.warm), and what a first draw still misses joins it over the next redraws, TEX_MS of each.
+ local TEX = {}
+ local TEX_MS = 4
+-local texStop = nil   -- (while the figure draws: when this redraw stops loading)
++local texStop, texOne = nil, false   -- (while the figure draws: when this redraw stops loading; one at least comes in each)
+ tex = function(name)
+     local t = TEX[name]
+     if t == nil then
+-        if texStop and now() >= texStop then return nil end
++        if texStop and texOne and now() >= texStop then return nil end
++        texOne = true
+         -- zm_: vanilla packs share the base names. Nearest filtering (3, as ZeD_PixelParts' textures): the
+         -- figures are pixel art and blur when filtered linearly
+         local path = "media/textures/ZeD/mech/zm_" .. name .. ".png"
+@@ -1669,7 +1670,7 @@ local function drawFigureNow(panel, s, fx, fy, fw, fh, v, parts, hlId, unknown,
+     return boxH   -- the height the figure took (Car parts to the sides, Nov 22 2026)
+ end
+ local function drawFigure(...)
+-    texStop = now() + TEX_MS
++    texStop, texOne = now() + TEX_MS, false
+     local h = drawFigureNow(...)
+     texStop = nil
+     return h
