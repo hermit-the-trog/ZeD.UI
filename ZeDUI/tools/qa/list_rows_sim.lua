@@ -609,5 +609,17 @@ now("a thing more in the second", function() two.k = 4 end)
 now("the second's scroll", function() A._colStates[2].scroll.scrollPos = 0.2 end)
 now("a row picked in the second", function() A._colStates[2].selectedItems[1] = true end)
 
+-- a side at rest whose panel was drawn otherwise in between (QA's proof draws it for real beside the kept drawing): a
+-- row's silent change still shows in its turn, and stays
+newPanels(20)
+redraws(60, 16, rested)
+A._tp = nil
+LIST.items[8].name = "Thing 8 (Worn)"
+local lastBad = 0
+for i = 1, 160 do
+    if not redraw(16, function(p) p._tp = nil; rested(p) end) then lastBad = i end
+end
+check("REST a silent change shows within 0.7 s and does not come and go", lastBad <= 44, lastBad .. " redraws")
+
 print("list_rows_sim: " .. checks .. " checks, " .. failed .. " failed")
 os.exit(failed == 0 and 0 or 1)

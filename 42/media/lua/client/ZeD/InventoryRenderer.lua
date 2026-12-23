@@ -3404,6 +3404,7 @@ end
 function U.run(self, tp)
     if self.isCollapsed then return end
     local s, us, scroll, GV = tp.s, tp.units, self._scroll, tp.gv
+    self._tp = s      -- (its rows are kept with it, whatever this panel drew since: a row looked at again here is written there)
     local IT, R = ZeD.InvTip, ZeD.RowMarks
     s.now = DT.now()
     s.q = IT and IT.queueMap and IT.queueMap(self) or nil

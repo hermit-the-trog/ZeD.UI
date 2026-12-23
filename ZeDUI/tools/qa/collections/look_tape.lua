@@ -264,6 +264,19 @@ local steps = {
     scene("the pointer drawn over the grid", function() local a = panels(); pick(a); drawn(a, 0.3, 0.02, 0.98) end, waitN(720)),
     scene("the grid, the pointer gone", off),
     scene("back to the list", function() getCore():TakeFullScreenshot("look_tape_grid.png"); flip() end),
+    -- what changes with no press to tell of it
+    scene("names and favorites changed", function()
+        for i = 1, #added, 2 do pcall(function() added[i]:setName("Renamed " .. i); added[i]:setCustomName(true) end) end
+        for i = 2, #added, 2 do pcall(function() added[i]:setFavorite(true) end) end
+    end),
+    scene("things worn down", function()
+        for _, it in ipairs(added) do pcall(function() if it:getConditionMax() > 1 then it:setCondition(math.max(1, flr(it:getConditionMax() / 3))) end end) end
+    end),
+    scene("one in hand, then none", function() pcall(function() p:setPrimaryHandItem(added[1]) end) end),
+    scene("... and put away", function()
+        p:setPrimaryHandItem(nil)
+        for i = 2, #added, 2 do pcall(function() added[i]:setFavorite(false) end) end
+    end),
     -- things waiting and moving
     scene("fourteen things put away, one after another", function()
         pcall(ZeD_WorldWindow.selectContainer, small, 200, 0)
