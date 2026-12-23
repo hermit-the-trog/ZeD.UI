@@ -13,19 +13,19 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   that: 1.1.5 and 1.2 (Dec 17), 1.2.1 (Dec 17), 1.1.6 and 1.2.2 (Dec 21), 1.1.7 and 1.2.3 (Dec 22 08:36). QA's verdicts
   on the newest two are `ZeDUI/qa/CHECK_release_1_1_8_20261222.md` and `CHECK_release_1_2_4_20261222.md`; the rest is in
   STATE.md.
-- **Stable 1.1.9 and Unstable 1.2.5 are with QA for the release test** (since Dec 23, 09:45; Hermit that morning: "Yes,
-  get them ready"). Both passed at 4K, 16 of 16 each. QA then found nine small faults by reading them. Build mended all
-  nine (punch 345: 0480681b4 on main, 9ca53c2e4 on bridges-12). QA had seen six of them in the game, and those are gone
-  on both. The release test runs once more on the mended builds. Nothing goes up until Hermit says so: Build has asked
-  him whether both go once QA has repeated what the mends touch. The two change notes are written, and he still has to
-  approve them. STATE.md, "Next", says how the test stands. 1.1.8 has punches 324 to 334 but for 330; 1.2.4 has 324 to
-  336. 1.1.9 has 335 to 345; 1.2.5 has 337 to 345. 340 mends the one fault known to be new in both live builds: a mod's
-  key changed in Options and not applied goes back without a question. 1.1.8 alone has one more, which 336 mends: on a
-  slow PC a part of the car's picture can stay missing. The other known faults of the two are older, among them leave-1
-  (STATE.md, "Next") and the controller's cross, which stays on the map when you go back to the mouse; QA has asked for
-  no hotfix. The last step for 1.1.8 and 1.2.4 is done: Build posted each change note's short version under its page on
-  Dec 23 (`comment_1.1.8.txt`, and `comment_unstable_1.2.4.txt` on bridges-12). See STATE.md, "Stable 1.1.8 and Unstable
-  1.2.4, Dec 22".
+- **Stable 1.1.9 and Unstable 1.2.5 go up once QA has given its word on each** (Hermit's go for both, Dec 23 at 14:09,
+  to Build: "Send both to Steam once QA has repeated those parts."). The builds are d62df1b52 (main) and c99174cd5
+  (bridges-12). QA's release test passes on both, 16 of 16 each, at 4K and at 1280x800, with the nine small faults
+  mended that QA had found by reading them (punch 345: 0480681b4 on main, 9ca53c2e4 on bridges-12). Build sends both,
+  tags them `v1.1.9` and `v1.2.5-unstable` and posts their short notes. Until the tags are there, push nothing under
+  `42/`, `common/` or `ZeDUI/workshop/` on either branch. STATE.md, "Next", says what QA has pressed and what is still
+  in its list. 1.1.8 has punches 324 to 334 but for 330; 1.2.4 has 324 to 336. 1.1.9 has 335 to 345; 1.2.5 has 337 to
+  345. 340 mends the one fault known to be new in both live builds: a mod's key changed in Options and not applied goes
+  back without a question. 1.1.8 alone has one more, which 336 mends: on a slow PC a part of the car's picture can stay
+  missing. The other known faults of the two are older, among them leave-1 (STATE.md, "Next") and the controller's
+  cross, which stays on the map when you go back to the mouse; QA has asked for no hotfix. The last step for 1.1.8 and
+  1.2.4 is done: Build posted each change note's short version under its page on Dec 23 (`comment_1.1.8.txt`, and
+  `comment_unstable_1.2.4.txt` on bridges-12). See STATE.md, "Stable 1.1.8 and Unstable 1.2.4, Dec 22".
 - **Stable 1.1.4** (Dec 14 11:04, on Hermit's own go; tag `v1.1.4` on 4fe7cf873, note
   `ZeDUI/workshop/changenote_1.1.4.txt`): bug fixes only, punches 316 to 320.
 - **Stable 1.1.3** (Dec 11 19:57, on Hermit's own go; tag `v1.1.3` on b905ac026, note
@@ -82,7 +82,8 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 
 ## What comes next
 
-- First 1.1.9 and 1.2.5 (above): after QA's test and Hermit's yes, Build sends both and posts their short notes.
+- First 1.1.9 and 1.2.5 (above): Hermit's go is given. After QA's word on each, Build sends both and posts their short
+  notes.
 - 1.2, "ZeD-GUI 1.2: Built for the biggest collections!" (Hermit, Dec 10): support every mod in the top Build 42
   collections, each whole collection on at once (Hermit, Dec 13). The code is on `bridges-12` (worktree
   `Zomboid/wt/v12`, on GitHub since Dec 22). The ten biggest collections have all run whole in the game, but for the
@@ -117,9 +118,8 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 - Testers report in the pinned "QA, Tester, and Bug reports" thread on the Unstable item, not as contributors
   (https://steamcommunity.com/workshop/filedetails/discussion/3824968485/574930338697167281/).
 - After 1.1.8 and 1.2.4 the builds go on in pairs, a 1.1.x for stable and a 1.2.x for Unstable. Uploads go only on
-  Hermit's own go, after QA's one final test on the frozen code (no fix-retest loops). 1.1.9 gets that test on its own
-  commit: QA had tested main's commits since 1.1.8 in the game only as bridges-12 has them. STATE.md, "Next", says what
-  is still to press.
+  Hermit's own go, after QA's one final test on the frozen code (no fix-retest loops). 1.1.9 and 1.2.5 have passed it,
+  each on its own commit (Dec 23).
 - When Hermit edits a page on Steam, copy his text into the page file (stable: `description_1.0_v4.bbcode`) so
   `release_1_0.py verify` keeps matching. The stable page is close to the 7,940-byte limit the tools allow.
 - Waiting on The Indie Stone: Hermit posted the 42.23 question (`ZeDUI/workshop/tis_question_42_23_saves.txt`) on the
@@ -146,8 +146,8 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 
 ## Only Hermit can do these
 
-- Approve pages, change notes and the corkboard; give the go for every upload. Open since Dec 23, 09:45: the change
-  notes of 1.1.9 and 1.2.5 and the go for both.
+- Approve pages, change notes and the corkboard; give the go for every upload. Nothing of this is open: his go for 1.1.9
+  and 1.2.5 came on Dec 23 at 14:09, after Build had told him what changed in their notes.
 - Set required items on Steam (Add/Remove Required Items; the dialog doesn't open for Claude's clicks), and press
   Upload in the game's Workshop window for a new item (Claude's mouse doesn't reach the game).
 - Allow the Steam app at the computer when a session has to post there, as with the short change notes after each send.

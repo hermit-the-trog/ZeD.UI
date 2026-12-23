@@ -415,21 +415,22 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
 
 ## Next
 
-- The next pair is stable 1.1.9 and Unstable 1.2.5 (Hermit, Dec 23 at 09:10: "Yes, get them ready"). QA has had both for
-  the release test since 09:45. Both passed at 4K, 16 of 16 each, on 8318834a4 (main) and f5b409a6b (`bridges-12`).
-  Reading the changes, QA then found nine small faults (leave-1 to leave-7, ctl-1 and rest-1) and saw six of them in the
-  game; none stops the send in its view. The gravest, leave-1, is in the live builds too: a quick action set on the
-  D-pad wheel after Options was left with Escape or Start is gone at the next pause. Build mended them all (punch 345:
-  0480681b4 on main, 9ca53c2e4 on `bridges-12`; rest-1 is of 1.2 alone) and saw most of the mends right in the game on
-  both lines. The builds that would go up now are d62df1b52 (main) and c99174cd5 (`bridges-12`). By 11:25 QA had pressed
-  the six it saw in the game again on both, and all six are gone. The release test runs on both once more, at 4K and at
-  1280x800. Nothing goes up until Hermit says so: Build has asked him whether both go once QA has repeated what the
-  mends touch.
+- The next pair is stable 1.1.9 and Unstable 1.2.5 (Hermit, Dec 23 at 09:10: "Yes, get them ready"). His go for both
+  came at 14:09, to Build: "Send both to Steam once QA has repeated those parts." Build sends them once QA has given its
+  word on each. The builds are d62df1b52 (main) and c99174cd5 (`bridges-12`); the tags will be `v1.1.9` and
+  `v1.2.5-unstable`. Until the tags are there, nothing goes in under `42/`, `common/` or `ZeDUI/workshop/` on either
+  branch. QA's release test passes on both, 16 of 16 each, at 1280x800 and at 4K (11:45 to 12:33). It had passed at 4K
+  that morning on the builds before them (8318834a4 and f5b409a6b). Reading the changes, QA then found nine small faults
+  (leave-1 to leave-7, ctl-1 and rest-1). The gravest, leave-1, is in the live builds too: a quick action set on the
+  D-pad wheel after Options was left with Escape or Start is gone at the next pause. Build mended all nine (punch 345:
+  0480681b4 on main, 9ca53c2e4 on `bridges-12`; rest-1 is of 1.2 alone). QA has pressed seven of them in the game on the
+  mended builds, and all seven are gone. The other two, leave-4 and leave-5, are rare cases in Options, tried in sims
+  alone.
 - Their change notes are written: `changenote_1.1.9.txt` on main and `changenote_unstable_1.2.5.txt` on `bridges-12`,
   each with its short version for the comment beside it (`comment_1.1.9.txt`, `comment_unstable_1.2.5.txt`). Docs had
   all four read line by line against the code on Dec 23, and Build mended what said more than the builds do (d62df1b52
-  and c99174cd5), so they differ from what it showed Hermit that morning. He still has to approve them. The corkboard
-  notes stay those of 1.1.8 and 1.2.4.
+  and c99174cd5), so they differ from what it showed Hermit that morning. Build told him what had changed at 11:05, and
+  his go came after that. The corkboard notes stay those of 1.1.8 and 1.2.4.
 - What is in the two: punches 335 to 345 in 1.1.9; 337 to 345 in 1.2.5, with the mend of tab-1 under 340 (1.2 alone).
   335 and 336 are above. 337 is the new cover on the game's Mods screen and 338 six small faults QA found by pressing.
   341 is QA's part 11 (above), six faults on 1.2 and five on stable. 343 is the five changes Hermit said yes to (below),
@@ -440,25 +441,27 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   lists side by side can be lost after a press on the controller), and what Build's answer lists as left
   (`ZeDUI/qa/bughunt_20261222/build_answer.md`), but for the six small calls and 1.2's copy on GitHub, which are
   settled.
-- What QA has pressed of 342 to 344 on both (Dec 23, by 11:17), all of it right: Start on a controller with a change not
-  applied, in Options, in Sandbox options and in Sandbox options opened from the Admin tab on a server, with every
-  answer but Apply in Sandbox options, also when the display was changed; the map's cross, back when a trigger zooms; Up
-  from the Craft tab's button "Bring it back"; the five changes of 343. On 1.1.8 the checks of 343 fail, as they should.
-- Still to press: The Shortcut's bar in QA's own run (rest-1; Build saw it right in the game); two players on a server;
-  1280x800; the words for one player or one ticket and the weight box (341; in QA's `mp_one.txt`, on 1.2.5 alone). Tried
-  in sims alone: leave-4 and leave-5, two rare cases in Options (345). On no list yet: Apply at the question in Sandbox
-  options (342); Start and Escape while a key is being set (344 and 339); A held with Draw On The Map's eraser after the
-  mouse was moved (344); the server's new limit, 20 commands in five seconds in place of ten (341); the new cover for
-  Picks and on the game's own Mods screen (337). A controller is plugged into this PC, but no script can press it: QA's
-  stand-in answers the game in its place, so Start on a real one still has to be tried by hand.
-- Seen right before QA's test: the rest of 337 to 342 on 1.2's code; on both lines, with a stand-in controller, Start
-  and two changes of 343 (First Aid 10 and the right-click words), 15 checks of 15 (Build's `collections/look_start.lua`
-  on `bridges-12`), on the code before 3f48dcdc8 and 8318834a4, which changed those words again. Not all of 335 and 336
-  has been seen, and both are new to stable in 1.1.9. Main's own code since 1.1.8 had run in the game only in that check
-  and in the Dishes session's tests of Dec 23, which look at Dishes alone. The simulations pass with 345 in, 354 of 355
-  on main and 430 of 431 on `bridges-12`; the one left needs Wounds Overhaul's files. QA ran all 430 sims on 1.2.4 with
-  the game's kind of tostring, and none showed a second place with the mistake behind 340 (a table's tostring used as
-  its name).
+- What QA has pressed on the two builds beside the release test (Dec 23, 11:17 to 14:08), all of it right. On both:
+  Start on a controller with a change not applied, in Options and in Sandbox options, with every answer but Apply in
+  Sandbox options, also when the display was changed; Escape with a mod's changed key in Options (339, 340); the map's
+  cross, gone once the mouse is in use and back when a trigger zooms; Up from the Craft tab's button "Bring it back";
+  the five changes of 343; the fixes of the bug hunt once more (15 of those checks found small known faults in 1.1.8,
+  none does in 1.1.9); the main menu's windows; the game closed and started again; two players on a server (trade,
+  medical check, safehouse, faction, the admin's tools and mail), 290 checks each. On 1.2.5 alone: a second player
+  kicked, banned, muted and asked to agree to the server's rules; other mods on. Sandbox options opened from the Admin
+  tab on a server are right on 1.1.9; on 1.2.5 they were right on the build before the mends of 345.
+- Still in QA's list at 14:15, for QA to say whether the send waits for it. On 1.2.5: the bans once more (running); what
+  one of the staff does alone on a server (`mp_one.txt`), with the words for one player or one ticket and the weight box
+  (341); the release test in Russian; a second set of mods, with Neat Crafting; pictures of the typing boxes. On both:
+  pictures of the role names. On no list yet: Apply at the question in Sandbox options (342); Start and Escape while a
+  key is being set (344 and 339); A held with Draw On The Map's eraser after the mouse was moved (344); the server's new
+  limit, 20 commands in five seconds in place of ten (341); the new cover for Picks and on the game's own Mods screen
+  (337). Not every part of 335 and 336 has been seen in the game, and both are new to stable in 1.1.9. A controller is
+  plugged into this PC, but no script can press it: QA's stand-in (`ZeDUI/tools/qa/fx_pad.lua`, 2695e3ae8) answers the
+  game in its place, so Start on a real one still has to be tried by hand.
+- The simulations pass with 345 in, 354 of 355 on main and 430 of 431 on `bridges-12`; the one left needs Wounds
+  Overhaul's files. QA ran all 430 sims on 1.2.4 with the game's kind of tostring, and none showed a second place with
+  the mistake behind 340 (a table's tostring used as its name).
 - Hermit said yes to all six of QA's small calls on Dec 23 at 09:09 ("Yes, all six"). Five are changes for both lines,
   which Build made that morning (punch 343; on main 2284fc29d, with the right-click menu mended twice more in 3f48dcdc8
   and 8318834a4): a filter stays only on the crate it was set on (c08-B3); Open window and Close window, which can never
