@@ -62,6 +62,7 @@ to mend.
 - rt_inventory.lua, rt_system.lua: they typed an English word into a Find field that lists names in the game's language.
 - zedqa_run.ps1: a read of the log while the game was writing could cut the next line, so a script that had passed was
   called a failure. It reads by bytes now and waits for what is still to come.
+  The runner's own tests: 155 checks, all right.
 - zedqa_b8_mp_bans.lua, zedqa_b8_mp_bob_join_gate.lua: one asked before the server had looked, one was the eleventh command
   in five seconds.
 - New: fx_mapcursor.lua (map-1), fx_next.lua (punch 339 and 340), fx_offmods.lua (N18), fx_look.lua (a picture of every
