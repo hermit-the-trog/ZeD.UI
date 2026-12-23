@@ -13,9 +13,10 @@
       B | ...                                  the same on bob's
       B in                                     bob's game starts and he is in the game (any B line does this when he is not up)
       A+ | ...   B+ | ...                      starts it and goes on with the next line; its lines are taken at "wait"
-      wait                                     waits for everything started with a "+"
+      wait   A wait   B wait                   waits for everything started with a "+", or for that side's alone
       A marker | <regex> | <seconds>           waits for a line in the console of A since its last "+" script began (B marker too)
-      B menu                                   waits until bob's game is back at its main menu (a kick, a ban, leaving)
+      B menu                                   waits until bob's game is back at its main menu (a kick, a ban, leaving); when it
+                                               does not come back that is a fail, his game is closed and the next B step starts it anew
       B join                                   bob, at his main menu, joins again and is in the game
       B refused | <seconds>                    he tries to join and must still be out after that time (a ban)
       B leave   A rejoin                       bob leaves to his main menu; the admin leaves and joins again
@@ -60,7 +61,7 @@ foreach ($sf in $Steps) {
             if (-not $f) { $bad += "$at no script $($p[1])" }
             $plan += @{ Do = "run"; S = $p[0].Substring(0, 1); With = $p[0].Length -gt 1; File = $f; Name = $p[1]; Tag = $p[2]; Sec = [int]$p[3]; Setup = $p.Count -eq 5; At = $at }
         }
-        elseif ($t -cmatch '^(wait|B in|B menu|B join|B leave|A rejoin)$') { $plan += @{ Do = $t; At = $at } }
+        elseif ($t -cmatch '^(wait|A wait|B wait|B in|B menu|B join|B leave|A rejoin)$') { $plan += @{ Do = $t; At = $at } }
         elseif ($p[0] -ceq "server" -and $p.Count -eq 2 -and $p[1] -match '^\w+=[^;]*(;\w+=[^;]*)*$') { $Set = "$Set;$($p[1])" }
         elseif ($p[0] -cmatch '^([AB]) marker$' -and $p.Count -eq 3 -and $p[2] -match '^\d+$') { $plan += @{ Do = "marker"; S = $p[0].Substring(0, 1); Re = $p[1]; Sec = [int]$p[2]; At = $at } }
         elseif ($p[0] -ceq "B refused" -and $p.Count -eq 2 -and $p[1] -match '^\d+$') { $plan += @{ Do = "refused"; Sec = [int]$p[1]; At = $at } }
@@ -196,23 +197,27 @@ try {
     Add-Note "the admin is in the game after $([int]((Get-Date) - $t00).TotalSeconds) s"
 
     foreach ($st in $plan) {
-        if (($st.S -eq "B" -or $st.Do -like "B *") -and -not (Up $Side.B)) { Start-Bob }
-        switch ($st.Do) {
-            "run" { $r = Begin-Script $st; if ($st.With) { $script:Open += $r; Start-Sleep 5 } else { End-Script $r } }
-            "wait" { foreach ($r in $script:Open) { End-Script $r }; $script:Open = @() }
-            "marker" {
+        $fresh = ($st.S -eq "B" -or $st.Do -match '^B (?!wait)') -and -not (Up $Side.B); if ($fresh) { Start-Bob }
+        switch -Regex ($st.Do) {
+            "^run$" { $r = Begin-Script $st; if ($st.With) { $script:Open += $r; Start-Sleep 5 } else { End-Script $r } }
+            "wait$" { $of = $(if ($st.Do -match '^([AB]) ') { $Matches[1] } else { "[AB]" }); foreach ($r in $script:Open | Where-Object { $_.S -match $of }) { End-Script $r }; $script:Open = @($script:Open | Where-Object { $_.S -notmatch $of }) }
+            "^marker$" {
                 $from = @($script:Open | Where-Object { $_.S -eq $st.S } | Select-Object -Last 1); $f0 = $(if ($from.Count) { $from[0].From } else { 0 })
                 try { Wait-Until $Side[$st.S] { (Since $Side[$st.S] $f0) -match $st.Re } $st.Sec "the line '$($st.Re)'" } catch { $script:Bad++; Add-Note "$($st.At): $($_.Exception.Message)" }
             }
-            "B menu" { $m = $Side.B.Menus; Wait-Until $Side.B { (Count-Of (Con $Side.B) $AtMenu) -gt $m } 240 "bob back at his main menu"; Start-Sleep 5; $Side.B.Menus = Count-Of (Con $Side.B) $AtMenu }
-            "B leave" { Send $Side.B "getCore():quit()"; $m = $Side.B.Menus; Wait-Until $Side.B { (Count-Of (Con $Side.B) $AtMenu) -gt $m } 120 "bob back at his main menu"; Start-Sleep 5; $Side.B.Menus = Count-Of (Con $Side.B) $AtMenu }
-            "B join" { $from = (Con $Side.B).Length; Send $Side.B ($Join.Replace("'zedqa', nil", "'bob', nil")); Wait-Bob $from }
-            "refused" {
+            "^B menu$" {
+                $m = $Side.B.Menus
+                try { Wait-Until $Side.B { (Count-Of (Con $Side.B) $AtMenu) -gt $m } 240 "bob back at his main menu"; Start-Sleep 5; $Side.B.Menus = Count-Of (Con $Side.B) $AtMenu }
+                catch { $script:Bad++; Add-Note "$($st.At): FAIL $($_.Exception.Message); his game is closed, the next step starts it anew"; & "$Qa\mp_client2.ps1" -Stop | Out-Null }
+            }
+            "^B leave$" { Send $Side.B "getCore():quit()"; $m = $Side.B.Menus; Wait-Until $Side.B { (Count-Of (Con $Side.B) $AtMenu) -gt $m } 120 "bob back at his main menu"; Start-Sleep 5; $Side.B.Menus = Count-Of (Con $Side.B) $AtMenu }
+            "^B join$" { if ($fresh) { break }; $from = (Con $Side.B).Length; Send $Side.B ($Join.Replace("'zedqa', nil", "'bob', nil")); Wait-Bob $from }
+            "^refused$" {
                 $from = (Con $Side.B).Length; Send $Side.B ($Join.Replace("'zedqa', nil", "'bob', nil")); Start-Sleep $st.Sec; $t = Since $Side.B $from
                 $said = @(($t -split "\r?\n") | Where-Object { $_ -match 'ban|refus|denied|disconnect' } | Select-Object -Last 3)
                 if ($t -match $InGame) { $script:Bad++; Add-Note "$($st.At): FAIL bob is in the game, he should have been refused" } else { Add-Note "$($st.At): bob was refused ($($said -join ' / '))" }
             }
-            "A rejoin" {
+            "^A rejoin$" {
                 $from = (Con $Side.A).Length; Send $Side.A "getCore():quit()"; Wait-Until $Side.A { (Since $Side.A $from) -match $AtMenu } 120 "the admin back at the main menu"; Start-Sleep 5
                 $from = (Con $Side.A).Length; Send $Side.A $Join; $t0 = Get-Date
                 Wait-Until $Side.A { if (((Get-Date) - $t0).TotalSeconds -gt 20 -and (Since $Side.A $from) -match 'game loading took|LoadingQueueState|entering InGameState') { [void](Invoke-WindowClick (Get-Process -Id $script:PidA)) }; (Since $Side.A $from) -match $InGame } 300 "the admin in the game again"; Start-Sleep 6

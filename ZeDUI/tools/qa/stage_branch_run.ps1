@@ -14,6 +14,7 @@ param(
     [Parameter(Mandatory)] [string]$ZedDir,       # the worktree (holds 42\ and mod.info under it)
     [string]$ExtraMod = "",                       # another mod's folder (holds 42\), optional
     [string]$ExtraId = "",                        # that mod's id from its 42\mod.info
+    [string]$ModFolders = "",                        # a file of more mods in load order, "<mod id> | <its folder>" a line; ZeD comes after them
     [string]$ExtraQaDir = "",                    # the add-on's own tests folder: its manifest may name scripts there by full path
     [Parameter(Mandatory)] [string]$Manifest,
     [Parameter(Mandatory)] [string]$Report,
@@ -36,6 +37,12 @@ $Mark = "$Stg\made_by_stage_branch_run.txt"
 if (Test-GameRunning) { "a game is running: not started"; exit 2 }
 if (-not (Test-Path "$ZedDir\42\mod.info")) { "no 42\mod.info in $ZedDir"; exit 2 }
 if ($ExtraMod -and -not (Test-Path "$ExtraMod\42\mod.info")) { "no 42\mod.info in $ExtraMod"; exit 2 }
+$others = @()
+if ($ModFolders) {
+    $others = @(Get-Content -LiteralPath $ModFolders -ErrorAction Stop | Where-Object { $_.Trim() -and $_ -notmatch '^\s*#' } | ForEach-Object { $id, $from = $_ -split '\|', 2 | ForEach-Object Trim; [pscustomobject]@{ Id = $id; From = "$from" } })
+    $gone = @($others | Where-Object { -not $_.From -or -not (Get-ChildItem -LiteralPath $_.From -Filter mod.info -Recurse -Depth 1 -ErrorAction SilentlyContinue) })
+    if ($gone) { "no mod.info for $($gone.Id -join ', ') ($ModFolders)"; exit 2 }
+}
 if ((Test-Path $Stg) -and (Split-Path $Stg -Leaf) -ne "ZomboidBranch" -and -not (Test-Path $Mark)) { "$Stg is there and this script did not make it: not started (the folder is emptied for each run)"; exit 2 }
 $held = Enter-Lock "stage_branch_run.ps1"
 if ($held) { "$LockFile says $held`: not started"; exit 2 }
@@ -59,6 +66,12 @@ try {
         else { New-Item -ItemType Directory -Force "$Stg\mods\$name\common" | Out-Null }
         $ids += $ExtraId
     }
+    foreach ($m in $others) {
+        $to = "$Stg\mods\$($m.Id -replace '[^\w.-]', '_')"
+        Copy-Item -LiteralPath $m.From $to -Recurse
+        New-Item -ItemType Directory -Force "$to\common" | Out-Null
+    }
+    $ids = @($others | ForEach-Object Id) + $ids
     # the test save, the options and the ZeD settings, copied (the originals are never written)
     $save = $(if ($SaveAs) { $SaveAs } else { "ZeD-QA" })
     Copy-Item "$Z\Saves\Sandbox\ZeD-QA" "$Stg\Saves\Sandbox\$save" -Recurse
@@ -73,7 +86,7 @@ try {
     Set-Content "$Stg\Saves\Sandbox\$save\mods.txt" $list -NoNewline
     Set-Content "$Stg\latestSave.ini" "$save`r`nSandbox" -NoNewline
     Set-Content "$Stg\Lua\zedqa.lock" "free" -NoNewline
-    "staged: $Stg (ZeD from $ZedDir$(if ($ExtraMod) { ", $ExtraId from $ExtraMod" }))"
+    "staged: $Stg (ZeD from $ZedDir$(if ($ExtraMod) { ", $ExtraId from $ExtraMod" })$(if ($others) { ", with $($others.Count) other mods from $ModFolders" }))"
 
     $env:ZEDQA_NOSTEAM = "1"
     $env:ZEDQA_ZDIR = $Stg

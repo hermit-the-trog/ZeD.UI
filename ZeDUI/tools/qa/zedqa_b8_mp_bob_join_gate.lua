@@ -63,7 +63,8 @@ local function prompts()
     for i = ui:size() - 1, 0, -1 do
         local t = nil
         pcall(function() t = ui:get(i):getTable() end)
-        if type(t) == "table" and t.Type == "ZeD_Prompt" and not t._dead and t:isVisible() then out[#out + 1] = t end
+        -- (a window of its own since the community cards, ZeD_JoinWindow; Dec 22 2026)
+        if type(t) == "table" and t.Type == "ZeD_JoinWindow" and not t.done and t:isVisible() then out[#out + 1] = t end
     end
     return out
 end
@@ -89,10 +90,10 @@ if MODE == "gate" then
         local ps = prompts()
         local pressed = false
         for _, q in ipairs(ps) do
-            if q.yes then q:press(q.yes); pressed = true; break end
+            q:press("agree"); pressed = q.done == true; break
         end
         if not pressed then Cm.agree() end
-        note("agreed through " .. (pressed and "the screen's button" or "ZeD.Community.agree"))
+        check(pressed, "gate: I agree on the join screen shuts it")
     end)
     add(4000, function()
         K.requestOn(Ml.MOD, "p_dial", { mutes = { n = 0 } }, function(a) ans2 = a end)
