@@ -1,0 +1,19 @@
+1.2.4: Other mods keep their settings, the first map and the first car open without a pause, and many bug fixes.
+
+- Mod settings: when ZeD-GUI saved a setting of its own, the settings of every mod that was turned off were lost. They are kept now, and settings lost this way come back if they are still in the game's file.
+- New game: after a look at a server's settings, a world could start without your mods. It starts with them now.
+- See-through: Light and High contrast can be see-through too, each with its own setting. The HUD (belt, moodles, watch and the rest) has a See-through setting of its own in ZeD setup.
+- The gray strip between the character and world windows is gone.
+- First openings: the map, a car's picture and the right-click menu no longer make the game stop for a moment the first time.
+- Lists: while nothing in them changes, the item lists cost about a third of what they did, also with bags or containers side by side.
+- Menus, maps, cards and other mods' support: many small speed fixes, for a steadier frame rate.
+- Notebooks: what you typed is kept when you lock the page, open another paper or get interrupted.
+- Tickets, letters, options and server settings: typed changes are kept, or you are asked before they are lost.
+- Animals: Create makes one zone and closes the question. A trailer's animal card no longer sets off safe mode.
+- Mouse: it works in the Messages window, the survival guide's window, the map's Sharing card and the admin's Edit item card.
+- Item lists: Take, Move and Drop move the whole of every closed stack you marked. The scroll bars in Craft, Build and the Journal's recipes answer a press.
+- Controller: Up in the Skills and Equipment tabs goes row by row, Back on the Craft tab goes to the row you came from, and in lists side by side the view follows the mark.
+- ZeD setup: its key opens it again.
+- Updated for the newest versions of Last Ones Standing, The Shortcut, You Are Here, A-Life and Lifestyle: Hobbies.
+
+Everything in 1.2 is below in the earlier change notes: the ten biggest Build 42 collections run whole in the game, every mod on at once.
