@@ -2875,8 +2875,11 @@ end
 
 -- A label / value row with no bar: the value at 100u, with a status square before it
 -- when the value carries a status (the number stays in the default text colour).
+-- w: the row's width, given where the value is words that can be long (no mark with it). It starts after a label longer
+-- than 100u, one with no room ends at the row's right end, and with no room there beside the label it has its own line
+-- under it, as drawCardStatRow's wrapValue does (Last milked on the half card, punch 359, Dec 24 2026).
 -- Returns the row height and the x the value ends at.
-local function drawTextRow(panel, x, y, label, value, mark)
+local function drawTextRow(panel, x, y, label, value, mark, w)
     local T = ZeD.T
     local A = ZeD.Atoms
     local tm = ZeD.TM
@@ -2890,8 +2893,24 @@ local function drawTextRow(panel, x, y, label, value, mark)
         A.drawStatusDot(panel, vx, y + math.floor((rowH - T.px(6)) / 2), mark, T.px(6))
         vx = vx + T.px(12)
     end
+    local vw = tm:MeasureStringX(valFont, value)
+    if w then
+        local lx = x + tm:MeasureStringX(T.fontF1, tc(label)) + T.px(6)
+        vx = math.max(vx, lx)
+        if vx + vw > x + w then
+            if vw > w then
+                value = A.truncateText(value, valFont, w)
+                vw = tm:MeasureStringX(valFont, value)
+            end
+            vx = x + w - vw
+            if vx < lx then
+                ty = ty + rowH
+                rowH = rowH * 2
+            end
+        end
+    end
     panel:drawText(value, vx, ty, T.text.r, T.text.g, T.text.b, T.text.a or 1, valFont)
-    return rowH, vx + tm:MeasureStringX(valFont, value)
+    return rowH, vx + vw
 end
 
 -- ============================================================================
@@ -3040,9 +3059,10 @@ local function drawProductionSection(panel, x, y, w, animal, player)
         local lastMilked = ad.getLastMilkedHours(animal)
         if lastMilked then
             local n = math.floor(lastMilked)
+            -- (its right end stays clear of the page's scrollbar, which is wider than the pad)
             curY = curY + drawTextRow(panel, x, curY, ZeD.tr("UI_ZeD_Animals_LastMilked"),
                 (n < 1 and ZeD.tr("UI_ZeD_ModScan_AgoHour")) or (n == 1 and ZeD.tr("UI_ZeD_ModScan_AgoHourOne"))
-                    or ZeD.tr("UI_ZeD_ModScan_AgoHours", n), nil)
+                    or ZeD.tr("UI_ZeD_ModScan_AgoHours", n), nil, w + ZeD.Molecules.getTabPad() - T.sp.scrollbarW)
         end
     end
 

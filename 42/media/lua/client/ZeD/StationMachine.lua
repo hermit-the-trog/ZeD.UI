@@ -395,8 +395,12 @@ function SM.render(panel, win, x, y, w, h, state, st)
     local tc = d.recipe and T.text or T.textDim
     local dur = d.time and ZeD.textCase(durationText(d.time)) or ""
     local durW = tm:MeasureStringX(T.fontF1, dur)
-    panel:drawText(ZeD.CraftingCore.truncText(rname, nf, iw - lw - durW - T.px(20)), lx + lw + T.px(8),
+    local shown = ZeD.CraftingCore.truncText(rname, nf, iw - lw - durW - T.px(20))
+    panel:drawText(shown, lx + lw + T.px(8),
         cy + math.floor((rowH - tm:getFontHeight(nf)) / 2), tc.r, tc.g, tc.b, tc.a or 1, nf)
+    -- (a name cut short is whole in the help line, with its time: the whole words of a time leave it less room in some
+    -- languages. punch 359, Dec 24 2026)
+    if shown ~= rname and hov(lx, cy, iw, rowH) then ZeD.Help.set(panel, ZeD.tr("UI_ZeD_Bar_Help", rname, dur)) end
     if dur ~= "" then A.drawTextRight(panel, dur, rx, cy + math.floor((rowH - tm:getFontHeight(T.fontF1)) / 2), T.fontF1, T.textDim) end
     cy = cy + rowH + gap
 

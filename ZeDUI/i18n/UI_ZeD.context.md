@@ -2876,7 +2876,7 @@ The Find field in the heading of the Character window's Skills and Equipment tab
 |---|---|---|---|
 | `UI_ZeD_ModScan_AgoDate` | `%1 %2, %3` | Mod manager: conflicts and Workshop state: a date, for an update older than two weeks. %1 month abbreviation, %2 day, %3 year | - |
 | `UI_ZeD_ModScan_AgoDays` | `%1 days ago` | Mod manager: conflicts and Workshop state: when a Workshop item was last updated. %1 is days (2 or more) | - |
-| `UI_ZeD_ModScan_AgoHour` | `within the hour` | Mod manager: conflicts and Workshop state: when a Workshop item was last updated. An animal's page, Last milked row | - |
+| `UI_ZeD_ModScan_AgoHour` | `within the hour` | Mod manager: conflicts and Workshop state: when a Workshop item was last updated. An animal's page, Last milked row. The hour gone by (less than an hour ago), not the one to come | - |
 | `UI_ZeD_ModScan_AgoHourOne` | `1 hour ago` | Mod manager: when a Workshop item was last updated. An animal's page, Last milked row | - |
 | `UI_ZeD_ModScan_AgoHours` | `%1 hours ago` | Mod manager: conflicts and Workshop state: when a Workshop item was last updated. An animal's page, Last milked row. %1 is whole hours (2 or more; on an animal's page it can be over 24). Whole words, not cut ones | - |
 | `UI_ZeD_ModScan_AgoYesterday` | `yesterday` | Mod manager: conflicts and Workshop state: when a Workshop item was last updated | - |

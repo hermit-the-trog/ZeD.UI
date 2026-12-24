@@ -1667,7 +1667,7 @@
     "UI_ZeD_Machine_HourEachOne": "câte o oră",
     "UI_ZeD_Machine_HoursEach": "câte %1 ore",
     "UI_ZeD_Machine_Left": "Rămas: %1",
-    "UI_ZeD_Machine_MinEach": "minute pe bucată: %1",
+    "UI_ZeD_Machine_MinEach": "minute/buc.: %1",
     "UI_ZeD_Machine_MinEachOne": "câte 1 minut",
     "UI_ZeD_Machine_NothingFits": "Nimic din ce ai la tine nu merge pe uscător.",
     "UI_ZeD_Machine_Recipe": "Rețetă",

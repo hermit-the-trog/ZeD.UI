@@ -5453,7 +5453,7 @@
     "UI_ZeD_Adm_SteamName": "Nome na Steam",
     "UI_ZeD_Adm_NoSteam": "fora da Steam",
     "UI_ZeD_Adm_Status": "Estado",
-    "UI_ZeD_Adm_LastHere": "visto há %1",
+    "UI_ZeD_Adm_LastHere": "visto %1",
     "UI_ZeD_Adm_NotOnMap": "fora do mapa",
     "UI_ZeD_Adm_Where": "Onde",
     "UI_ZeD_Adm_WarnFact": "Pontos de aviso",
