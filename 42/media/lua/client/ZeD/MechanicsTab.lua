@@ -2921,8 +2921,9 @@ local function renderSplit(panel, win, s, x, y, w, h, v, chr, inspected)
                 end
             else
                 s._followRight = nil
+                local foot = z.foot or (z.y + z.h)   -- (a row's own foot, where it has lines under its button)
                 if z.y < c.y then s.scrollY = math.max(0, s.scrollY - (c.y - z.y))
-                elseif z.y + z.h > c.y + c.h then s.scrollY = math.min(s.maxScroll or 0, s.scrollY + (z.y + z.h - (c.y + c.h))) end
+                elseif foot > c.y + c.h then s.scrollY = math.min(s.maxScroll or 0, s.scrollY + (foot - (c.y + c.h))) end
             end
         end
     end

@@ -5,6 +5,7 @@
 -- size), at both text sizes, in the list's two widths (beside the picture, and over it on the half card).
 --   APART   no word runs over another or over a button, and nothing leaves the list
 --   WHOLE   where it stands reads whole for 1 to 9 tiles, "At the back" and "In your hands"
+--   FOOT    a controller's stop on Put in knows where its row ends
 --   LINES   Put in stands 6 units clear of the rows' lines; a row's line comes after its last words
 --   MEAL    the animal's card: a long bag's name stops before the Water button
 -- What it can't show: the letters of Chinese, Japanese, Korean and Thai, which the game's own fonts draw (counted here
@@ -130,7 +131,7 @@ local function load(z, lang)
             for i = 1, select("#", ...) do s = s:gsub("%%" .. i, (tostring(select(i, ...)):gsub("%%", "%%%%"))) end
             return s
         end,
-        MechanicsTab = { _h = setmetatable({ now = function() return W.t end, stamp = function() end, focusFor = function() end }, { __index = function() return function() return 0 end end }) },
+        MechanicsTab = { _h = setmetatable({ now = function() return W.t end, stamp = function(s, id, _, y, _, h) s.byId = s.byId or {}; s.byId[id] = { y = y, h = h } end, focusFor = function() end }, { __index = function() return function() return 0 end end }) },
         AnimalsData = setmetatable({ getDisplayName = function(a) return a.name end, getAnimalType = function() return "cow" end,
             isFemale = function() return true end, getHealth = function() return 80 end, getStress = function() return 0 end,
             getHealthText = function() return "ok" end, getStressText = function() return "calm" end, getAgeText = function() return "2" end, getWeight = function() return 400 end, canSee = function() return true end },
@@ -188,6 +189,15 @@ for _, z in ipairs(SIZES) do
                 if hit then whole = whole + 1 else why = why or w end
             end
             check("WHOLE " .. at, whole == #want, why)
+            -- (353, C8) a controller on Put in brings the whole row into sight: its stop knows the row's foot
+            local feet, n = 0, 0
+            for id, st in pairs(s.byId or {}) do
+                if id:find("^mech:load:") then
+                    n = n + 1
+                    for _, ly in ipairs(W.lines) do if st.foot == ly + T.px(1) then feet = feet + 1 end end
+                end
+            end
+            check("FOOT " .. at, n == 11 and feet == 11, feet .. " of " .. n)
             -- the lines: one under each row, 6 units clear of the button over it and of the next one
             local clear = #W.lines == 11 and W.lines[11] < bottom
             for i, r in ipairs(rows) do
