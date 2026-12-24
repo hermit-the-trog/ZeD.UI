@@ -2,8 +2,8 @@
 
 Stable 83b32dc82 and Unstable d1001dd45, game 42.23, with the lists named in `to_press.md`. No code was mended in between.
 Each finding was pressed or seen in the game unless it says "read". Second readers then tried to refute F2 to F18 on both
-lines, on 1.1.9 (d62df1b52) and on 1.2.5 (c99174cd5); what that changed is worked in below. F19, F20 and F21 came after them and
-had none. No mend named here has been tried in the code; F20's order was, in the running game. Line numbers are the frozen
+lines, on 1.1.9 (d62df1b52) and on 1.2.5 (c99174cd5); what that changed is worked in below. F19, F20, F21 and F22 came after them
+and had none. No mend named here has been tried in the code; F20's order was, in the running game. Line numbers are the frozen
 stable's; Unstable's stand in brackets where they differ. Files are under `42/media/lua/client/ZeD`.
 
 ## Verdict
@@ -81,6 +81,13 @@ Most useful first.
   after the change answers with the old role. Mend in
   `ZeD_Admin.lua`, on the card itself: in setRole's answer `if M.cards[user] then M.cards[user].role = role end`, and in on.a_card,
   before the card is kept, `local s = M.roleSet[a.user]; if s and now() - s.t < 5000 then a.role = s.role end`.
+- **F22** (found after the verdict, on the live pair; the code is the same on the frozen one) Controller, Load order, a separator
+  with many mods under it: Down through its pane at the right never reaches the last button, Replace separators with folders. The
+  mark falls out of the pane and Down runs along the mod list. `ZeD_MainMenuModsFolders.lua` labelSwatches 251 to 284
+  (296 to 329): a color square is a stop only while it is whole in sight, so when the pane scrolls with the mark on one, the
+  stop is gone and focusPos puts the mark on the window's first control. A long folder's page on Mods draws the same squares
+  (read). Mend: add `sp` to `_specs` in and out of sight, as drawOrderDetail does with its buttons; only the drawing and the
+  hit stay inside the test. `ow_menu_many.lua` presses it (259).
 - **F19** He turns on the spot from one crate to another (One list off): now and then the World window stays on the crate he faced
   before, 2 times in 12 (`more_12_s`, `more_12_4k`). A read of the containers that falls into his turning animation notes the new
   facing as seen and then does nothing, and no later read asks again. `ZeD_WorldWindow.lua` 3535 to 3543 (3567 to 3574). Mend: keep

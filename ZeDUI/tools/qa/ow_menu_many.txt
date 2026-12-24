@@ -1,0 +1,7 @@
+# ZeDUI/tools/qa/ow_menu_many.txt  (Dec 23 2026, QA): at the main menu with 1,500 made-up mods on, punch 37, 41, 72c and 259. Both builds, with key_post.ps1 beside it.
+# First the mods, once, into a new folder outside the game's (it prints the path of their list; -Count 150 for a short rehearsal):
+#   pwsh -File ow_many_mods.ps1 -Out <a new folder> -Count 1500
+#   pwsh -File key_post.ps1 -Minutes 30
+#   pwsh -File stage_branch_run.ps1 -ZedDir <a copy of the mod> -Menu -Manifest ow_menu_many.txt -ModFolders <that folder>\ow_many_list.txt -Uncapped -Report ow_menu_many
+# The mods are on (no -ModsOff). The game takes longer to start with so many. The frame times stand in the lines of the report.
+ow_menu_many.lua | ow_many | timeout=900
