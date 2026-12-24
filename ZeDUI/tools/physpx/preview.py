@@ -107,9 +107,11 @@ def radio_display(cv, p, rd, now_ms=0, zones=None):
             v = rd.get(f["src"])
             v = "" if v is None else str(v)
             if not v: continue
-            if f.get("w"):
-                n = max(1, (f["w"] + 1) // 6)
+            face = f.get("font", "57")
+            if f.get("w") and text_w(v, face) > f["w"]:
+                n = max(1, (f["w"] + 1) // (4 if face == "35" else 6))
                 v = marquee(v, n, now_ms) if f.get("marquee") else v[:n]
+                while len(v) > 1 and text_w(v, face) > f["w"]: v = v[:-1]
             _text57(cv, v, ox + f["x"], oy + f["y"], col, f.get("font", "57"), f.get("align", "l"))
         elif t == "cells":
             v = rd.get(f["src"])

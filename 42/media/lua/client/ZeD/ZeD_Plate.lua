@@ -431,11 +431,15 @@ local function radioReadout(cv, p, st, ctx)
             elseif t == "text" then
                 local v = rd[f.src] ~= nil and tostring(rd[f.src]) or ""
                 if v ~= "" then
-                    if f.w then
-                        local n = math.max(1, math.floor((f.w + 1) / 6))
+                    local face = f.font or "57"
+                    -- measured, not counted: words that fit their glass stand still, longer ones use all of it (the small
+                    -- face is 4 to a letter, its M and W 6)
+                    if f.w and P.textWidth(v, face, 1) > f.w then
+                        local n = math.max(1, math.floor((f.w + 1) / (P.fontHeight(face) == 5 and 4 or 6)))
                         if f.marquee then v = marquee(v, n, now) else v = v:sub(1, n) end
+                        while #v > 1 and P.textWidth(v, face, 1) > f.w do v = v:sub(1, #v - 1) end
                     end
-                    P.text(cv, v, ox + f.x, oy + f.y, col, f.font or "57", 1, f.align or "l")
+                    P.text(cv, v, ox + f.x, oy + f.y, col, face, 1, f.align or "l")
                 end
             elseif t == "cells" then
                 local v = rd[f.src] ~= nil and tostring(rd[f.src]) or ""
