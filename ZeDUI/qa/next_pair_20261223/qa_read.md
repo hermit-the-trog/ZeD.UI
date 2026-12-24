@@ -43,7 +43,7 @@ QA's scripts and the taller rows of 351: 298 scripts were searched for places wo
 | B3 | Survival Guide at 1366x768 with Large text: the last lines and the caption of Skill Books' Occupations page stand up to 28 dots below the foot. | the guide's page layout | Measured on 1.1.9, picture to come |
 | B4 | The guide's TV page lists shows on a save whose TV channels have nothing on the air. | `ZeD_HiddenFacts.lua` 325 to 337 | Noted in a run |
 | B5 | Controller, the full watch: A on Start pauses the game, and then no button works. | `ZeD_Watch.lua` 447 | Seen on 1.2.5 (neither A nor B) |
-| B6 | Controller: Install furniture from an item's menu, then A goes to the window's row and not to the place in the world. Likely. | `Input/FocusManager.lua` gameCursor, near 2575 | Read |
+| B6 | Controller: Place object picked in an item's menu while a ZeD window is up. The controller stays on the window's row, so the next A opens that row's menu, and the furniture cursor is gone. By the code the game's other cursors get that press. Mend: in `passToCursor`, player 1's furniture cursor too, unless the controller is on the Furniture tab. | `Input/FocusManager.lua` gameCursor and passToCursor, 2575 to 2594 | Seen on 1.1.9 |
 | B7 | Controller, main menu: A on a typed field brings no keyboard: a Workshop item's title and change note, a page's text, Find on Mods, Load order and the picker. | `ZeD_MainMenuWorkshop.lua` 643, `ZeD_MainMenuDescEdit.lua` 454, `ZeD_MainMenuModsOrder.lua` 665 | Read |
 | B8 | Controller: a long letter read from the Back key jumps to its first line again. | `ZeD_TicketCards.lua` near 2566 to 2582 | Read |
 | B9 | 1.2 only: "This server allows 1 VIPs in a safehouse." | UI_ZeD_Sfm_VipFull | Read |
