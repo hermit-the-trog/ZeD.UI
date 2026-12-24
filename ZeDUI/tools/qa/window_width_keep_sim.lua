@@ -11,7 +11,8 @@
 --                  the window closed and opened
 --   VIEW           grid to list after a drag: the list as wide as the window was dragged; a grid never dragged gives
 --                  the list its old width back, to the pixel
---   HEIGHT         a drag of the foot, or out and back, leaves the list's width as it was
+--   HEIGHT         a drag of the foot leaves the list's width as it was
+--   BACK           a drag in and back out in one press, beside a tab, does too, with the list whole or partly held back
 --   CAP            a small screen's full card squeezes the list: a drag that finds no room is not taken for a new width
 --   FIT            a small screen's fitted width set again by a drag is the player's, saved as it is
 --   FOLD           a drag beside a drawer its half folded: kept, and the drawer's close adds nothing to it
@@ -275,13 +276,14 @@ local function frame(win)
 end
 local function frames(win, n) for _ = 1, n or 60 do frame(win) end end   -- (60: a drawer's slide and a rest)
 -- a drag of the window's free side edge (the Character window's left, the World window's right) or its foot, to the
--- pointer's px off the edge, in steps
-local function drag(win, dx, mode)
+-- pointer's px off the edge, in steps (back: and to where it began again before the button is let go)
+local function drag(win, dx, mode, back)
     local m = mode or ((win.key == "char") and "w" or "e")
     local ex = (m == "w" or m == "sw") and win:getX() or (win:getX() + win:getWidth())
     MX, MY, DOWN = ex, win:getY() + win:getHeight(), true
     win:_startResize(m)
     for i = 1, 8 do MX = ex + math.floor(dx * i / 8 + 0.5); frame(win) end
+    if back then for i = 7, 0, -1 do MX = ex + math.floor(dx * i / 8 + 0.5); frame(win) end end
     DOWN = false
     frames(win, 3)
 end
@@ -362,13 +364,26 @@ for _, su in ipairs(SETUPS) do
                 check(t2 .. ": the window closed and opened, the same", side(w) == s, s .. " back " .. side(w))
                 if s ~= s0 then check(t2 .. ": in its place", edge(w) == e, e .. " back " .. edge(w)) end
             end
-            -- HEIGHT: the foot; the corner out and back
+            -- HEIGHT: the foot; the corner pressed and let go
             w = fresh(k, grid)
             for _, open in ipairs({ false, true }) do
                 if open then tab(w, "press") end
                 drag(w, 0, "s")
                 drag(w, 0, "se")
                 check(tag .. (open and ", a tab open" or "") .. ": the foot dragged, the list's width is not taken", w._baseInvW == base0, w._baseInvW)
+            end
+            -- BACK: in by 40 and out again beside a tab, the tab closed both ways: the usual list, and one so wide that the
+            -- half screen holds part of it back
+            for _, u in ipairs(grid and {} or { false, 560 }) do
+                for _, how in ipairs({ "press", "loot" }) do
+                    w = fresh(k, false)
+                    if u then dragTo(w, u) end
+                    s = side(w)
+                    tab(w, "press")
+                    drag(w, (k == "char") and T.px(40) or -T.px(40), nil, true)
+                    tab(w, how)
+                    check(tag .. (u and ", a wide list" or "") .. ", BACK (" .. how .. "): in and out beside a tab, the list as wide as before", side(w) == s, s .. " now " .. side(w))
+                end
             end
             -- CAP: dragged out as far as the screen lets it, where there is no room for it
             w = fresh(k, grid)

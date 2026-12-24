@@ -1053,6 +1053,11 @@ function H.keepDrag(win, invW, still)
     if not win._dragFromW or win._resizing or not still then return end
     local moved = win:getWidth() ~= win._dragFromW
     win._dragFromW = nil
+    -- (in and back out beside a tab: what the half screen holds back of the list is owed again. The windows' frame let it
+    -- go as the window narrowed, and the tab closed on the held list, which was then the list's width)
+    if not moved and (win._drawerEffW or 0) >= 1 then
+        win._drawerCapLost = math.max(win._drawerCapLost or 0, win._dragFromLost or 0)
+    end
     -- (columns side by side have widths of their own, and a hidden or rolled list has none to keep)
     if not moved or invW <= 0 or win._invDrawerOpen == false or #(win._mcSelected or {}) > 0 then return end
     win._fitInvW, win._fitFromInvW = nil, nil   -- (his width from here on, not a small screen's fit: it is saved as it is)
