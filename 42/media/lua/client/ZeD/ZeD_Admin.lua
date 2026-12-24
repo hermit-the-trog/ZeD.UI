@@ -63,6 +63,7 @@ M.roleSet = M.roleSet or {}           -- username -> { role, t }: a role changed
 
 local function now() return getTimestampMs() end
 local ROLE_HOLD_MS = 120000   -- how long a role changed from here holds on its row if the lists never show it
+local ROLE_CARD_MS = 5000     -- and how long it holds on the player's card, whatever the server's answer still says
 local function safe(fn, d) local ok, v = pcall(fn); if ok and v ~= nil then return v end; return d end
 local function tr(k, ...) return ZeD.tr(k, ...) end
 --- Mark the model changed: M.seq bumps and the cards read it again.
@@ -269,7 +270,8 @@ function M.refreshRows()
         -- (a list this client can't read counts as showing it)
         local game = M.can("SeeNetworkUsers") and M.gameRoles[u] or s.role
         local srv = M.srvRows[u] and M.srvRows[u].role
-        if (game == s.role and (srv == nil or srv == s.role)) or t - s.t > ROLE_HOLD_MS then
+        -- (never sooner than the card lets go of it: on.a_card reads it here)
+        if (t - s.t > ROLE_CARD_MS and game == s.role and (srv == nil or srv == s.role)) or t - s.t > ROLE_HOLD_MS then
             M.roleSet[u] = nil
         elseif row then
             row.role = s.role
@@ -444,6 +446,8 @@ function M.setRole(user, role, keep, cb)
         if a and a.ok then
             -- the card and the rows show the new role at once (punch list 130), and the game is asked for its list again
             M.roleSet[user] = { role = role, t = now() }
+            -- (the badge and the Role box read the server's card first, and that one was sent before the change: QA's F18, Dec 24 2026)
+            if M.cards[user] then M.cards[user].role = role end
             pcall(requestUsers)
             M.refreshRows()
         end
@@ -771,7 +775,14 @@ function on.a_players(a)
 end
 
 function on.a_card(a)
-    if type(a.user) == "string" then M.cards[a.user] = a end
+    if type(a.user) == "string" then
+        -- a card asked for right after a role change can still come with the old role, the game's change not made yet: the
+        -- new one stands for a few seconds, then the server's word does, so a change the game refused shows as what it is
+        -- (QA's F18, Dec 24 2026)
+        local s = M.roleSet[a.user]
+        if s and now() - s.t <= ROLE_CARD_MS then a.role = s.role end
+        M.cards[a.user] = a
+    end
     M.bump()
 end
 

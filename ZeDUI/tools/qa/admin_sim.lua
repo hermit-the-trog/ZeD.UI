@@ -283,7 +283,8 @@ local function serverStart()
         local list = to and { to } or W.online
         for _, p in ipairs(list) do
             net(function()
-                p.box[#p.box + 1] = { module = module, cmd = command, args = copy }
+                -- (a copy of the run's own: the client may write on the table it was given)
+                p.box[#p.box + 1] = { module = module, cmd = command, args = copy and netCopy(copy) }
                 local cl = W.clients[p.name]
                 if cl and cl.up then cl.env.Events.OnServerCommand.fire(module, command, copy) end
             end)
@@ -2806,6 +2807,110 @@ do
     m.refreshRows()
     check("130 online: and after the lists come back", m.row("Ash").role == "user", m.row("Ash").role)
     W.userList = nil
+end
+
+section("F18: the open Player card shows the new role at once, and the truth after a refusal")
+do
+    -- the card as ZeD_AdminCards.lua reads it: the badge and the Role box take the server's card first, then the row
+    local function shown(m, user)
+        local v, r = m.cards[user], m.row(user)
+        return (v and v.role) or (r and r.role)
+    end
+    -- the game makes the change only when this run lets it (in the game the card's answer came with the old role)
+    local function slow(ca)
+        local real, held = ca.env.networkUserAction, {}
+        ca.env.networkUserAction = function(x, y, z) held[#held + 1] = { x, y, z } end
+        return function() for _, h in ipairs(held) do real(h[1], h[2], h[3]) end end
+    end
+    for _, way in ipairs({ { "moderator", "user" }, { "user", "moderator" } }) do
+        local a, ca = boot()
+        W.userList = true
+        local m = M(ca)
+        local o = player("Kade", way[1])
+        clientJoin(o)
+        advance(6000)
+        nolimit(a); m.watch(); m.loadCard("Kade", true); drain()
+        local tag = "F18 " .. way[1] .. " to " .. way[2] .. ": "
+        check(tag .. "the card starts with the old role", shown(m, "Kade") == way[1], shown(m, "Kade"))
+        local apply = slow(ca)
+        local atOnce, seq = nil, m.seq
+        nolimit(a)
+        m.setRole("Kade", way[2], {}, function(r)
+            ca.r = r
+            atOnce = shown(m, "Kade")
+            nolimit(a); m.loadCard("Kade", true)          -- (as the card does when it is changed: ZeD_AdminCards.lua)
+        end)
+        drain()
+        check(tag .. "the change acks", ca.r and ca.r.ok == true)
+        check(tag .. "the card shows the new one with the answer", atOnce == way[2], atOnce)
+        check(tag .. "and the cards are built again", m.seq > seq)
+        check(tag .. "the game has not made it yet", o.role == ROLES[way[1]])
+        check(tag .. "the card asked for right after says the old one, the card still shows the new", got(a, "a_card").role == way[1] and shown(m, "Kade") == way[2], shown(m, "Kade"))
+        advance(3000)
+        apply()
+        nolimit(a); m.watch(); m.loadCard("Kade", true); drain()
+        check(tag .. "the next answer agrees", got(a, "a_card").role == way[2] and shown(m, "Kade") == way[2], shown(m, "Kade"))
+        advance(6000)
+        nolimit(a); m.watch(); m.loadCard("Kade", true); drain()
+        m.refreshRows()
+        check(tag .. "and it stays", shown(m, "Kade") == way[2], shown(m, "Kade"))
+        check(tag .. "nothing held once the lists show it", next(m.roleSet) == nil)
+    end
+    -- the server says no: nothing on the card moves
+    do
+        local a, ca = boot()
+        local m = M(ca)
+        local o, r = player("Kade", "admin"), player("Rosa", "moderator")
+        local cr = clientJoin(r)
+        clientJoin(o)
+        local mr = M(cr)
+        advance(6000)
+        nolimit(r); mr.watch(); mr.loadCard("Kade", true); drain()
+        nolimit(r)
+        mr.setRole("Kade", "user", {}, function(x) cr.r = x end)
+        drain()
+        check("F18 refused by the server: said so", cr.r and cr.r.ok ~= true and cr.r.err == "rank", cr.r and cr.r.err)
+        check("F18 refused by the server: the card keeps the old role", shown(mr, "Kade") == "admin" and next(mr.roleSet) == nil, shown(mr, "Kade"))
+    end
+    -- the server says yes and the game never makes it: the card holds a few seconds, then shows what is
+    do
+        local a, ca = boot()
+        W.userList = true
+        local m = M(ca)
+        local o = player("Kade", "moderator")
+        clientJoin(o)
+        advance(6000)
+        nolimit(a); m.watch(); m.loadCard("Kade", true); drain()
+        slow(ca)
+        nolimit(a)
+        m.setRole("Kade", "user", {}, function(x) ca.r = x end)
+        drain()
+        advance(3000)
+        nolimit(a); m.loadCard("Kade", true); drain()
+        check("F18 never made by the game: the card holds the new one at first", shown(m, "Kade") == "user", shown(m, "Kade"))
+        advance(3000)
+        nolimit(a); m.loadCard("Kade", true); drain()
+        check("F18 never made by the game: then the role they have", shown(m, "Kade") == "moderator", shown(m, "Kade"))
+    end
+    -- a role of staff's own with neither list to read (no See Network Users, no See Players Connected): held for the card
+    -- all the same
+    do
+        local a, ca = boot()
+        local m = M(ca)
+        local o = player("Kade", "moderator")
+        clientJoin(o)
+        advance(6000)
+        local can = m.can
+        m.can = function(c) if c == "SeeNetworkUsers" or c == "SeePlayersConnected" then return false end return can(c) end
+        m.srvRows = {}
+        nolimit(a); m.loadCard("Kade", true); drain()
+        slow(ca)
+        nolimit(a)
+        m.setRole("Kade", "user", {}, function() nolimit(a); m.loadCard("Kade", true) end)
+        drain()
+        check("F18 with neither list: the card shows the new role", shown(m, "Kade") == "user", shown(m, "Kade"))
+        m.can = can
+    end
 end
 
 print("admin_sim: " .. checks .. " checks, " .. failed .. " failed")
