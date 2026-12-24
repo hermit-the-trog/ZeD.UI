@@ -238,11 +238,14 @@ end
 -- These are the best source for low-skill display (vague descriptors).
 -- ============================================================================
 
+-- (nothing for a baby whose age the game gives as "Baby", from Husbandry 4 up: the rows and the page say Baby in the
+-- sex's place already, "Lamb, Baby | Baby". "Juvenile" stays. QA's F4, Dec 24 2026)
 function AD.getAgeText(animal, player)
     if not animal or not animal.getAgeText then return "" end
     local lvl = AD.getSkillLevel(player)
     local ok, val = pcall(animal.getAgeText, animal, false, lvl)
-    return (ok and val) or ""
+    if not (ok and val) or (val == getText("IGUI_Animal_Baby") and AD.isBaby(animal)) then return "" end
+    return val
 end
 
 function AD.getHealthText(animal, player)

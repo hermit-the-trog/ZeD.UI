@@ -8,6 +8,7 @@
 --   OVER    a press on another window draws no corner (N10)
 --   PAGES   back from an animal of no zone, a refused Save, Rename let go, empty heads, the arrow, yields
 --           (c02-B2, B3, B4, B6, B7, B8); the help line on Back says where it goes (QA's F3, Dec 24 2026)
+--   AGE     a lamb's row, its page and its row in a trailer say Baby once (QA's F4, Dec 24 2026)
 --   CARD    a click through a window or a menu, the scroll bar's strip, a short tap, a name read as a number, a pour
 --           kept while the arrows step away (c16-B1, B2, B3, B5, c15-B3)
 --   FIRE    recipe clippings are kept from the fire (N1)
@@ -265,7 +266,8 @@ local function tab(old, AD, more)
     for k, v in pairs(more or {}) do ZeD[k] = v end
     chunk(src("AnimalsTab.lua", old) .. "\nZeD._t = { mouse = updateZoneCreateMouse, back = navigateBack, cancel = cancelRename,"
         .. " commit = commitRename, factors = YIELD_FACTORS, breeding = drawBreedingSection, production = drawProductionSection,"
-        .. " vitals = drawVitalsSection, band = drawZoneBand, bar = drawBackBar }", "AnimalsTab.lua")
+        .. " vitals = drawVitalsSection, band = drawZoneBand, bar = drawBackBar,"
+        .. " row = animalRowModel, head = drawAnimalHeader }", "AnimalsTab.lua")
     return ZeD.AnimalsTab, ZeD._t
 end
 local function box(text)
@@ -370,6 +372,46 @@ same("PAGES Back says its zone, the butcher list and the overview", function(old
         and backSays(old, "animal", "butcher", "Barn") == "UI_ZeD_Animals_HelpBackButcher"
         and backSays(old, "zone", "ranch", "Barn") == "UI_ZeD_Animals_HelpBackOverview"
 end)
+
+-- AGE: the real AnimalsData.lua under the row and the page's head; the game's own words for an age (IsoAnimal.getAgeText,
+-- 42.23: a baby is Juvenile below Husbandry 4, from there Baby in the first half of its growing up)
+local function lamb(months, baby)
+    local a = {}
+    function a:isBaby() return baby end
+    function a:isFemale() return true end
+    function a:getAnimalType() return baby and "lamb" or "ewe" end
+    function a:getAgeText(_, lvl)
+        if not baby then return months .. " months" end
+        return getText((lvl >= 4 and months < 2) and "IGUI_Animal_Baby" or "IGUI_Animal_Juvenile")
+    end
+    return a
+end
+local function says(old, a, husbandry)
+    Perks.Husbandry = "Husbandry"
+    local p = { getPerkLevel = function() return husbandry end, getPlayerNum = function() return 0 end }
+    zed()
+    chunk(src("AnimalsData.lua", old), "AnimalsData.lua")
+    local AD = ZeD.AnimalsData
+    AD.resolvePortrait, AD.getDisplayName, AD.getBreedLabel = noop, function() return "Woolly" end, noop
+    AD.getConditionTags, AD.canSee, AD.getWeight = function() return {} end, function() return false end, function() return 0 end
+    local _, L = tab(old, AD)
+    local words = {}
+    L.head(setmetatable({ drawText = function(_, s) words[#words + 1] = s end }, { __index = function() return noop end }), 0, 0, 300, a, p)
+    return L.row({}, a, p).info, table.concat(words, "; "), AD.getAgeText(a, p)
+end
+local BABY = "IGUI_AnimalType_lamb, IGUI_Animal_Baby"
+fault("AGE a young lamb's row says Baby once", function(old) local r = says(old, lamb(1, true), 4); return r == BABY, r end)
+fault("AGE ... and its page", function(old) local _, h = says(old, lamb(1, true), 4); return h == "Woolly; " .. BABY, h end)
+same("AGE below Husbandry 4 it is Baby and Juvenile, as the game says", function(old)
+    local r, h = says(old, lamb(1, true), 3)
+    return r == BABY .. " | IGUI_Animal_Juvenile" and h == "Woolly; " .. BABY .. "; IGUI_Animal_Juvenile", r
+end)
+same("AGE a half grown one the same", function(old) local r = says(old, lamb(3, true), 8); return r == BABY .. " | IGUI_Animal_Juvenile", r end)
+same("AGE a grown one keeps its age", function(old)
+    local r, h = says(old, lamb(14, false), 8)
+    return r == "IGUI_AnimalType_ewe, IGUI_Animal_Female | 14 months" and h:find("14 months", 1, true) ~= nil, r
+end)
+check("AGE the trailer's rows ask the same place", src("MechTrailer.lua"):find('local age = ad.getAgeText(m.a,', 1, true) ~= nil)
 
 -- drawing a zone by the mouse: one frame's look, then the button down
 local function draws(old, pn, over)
