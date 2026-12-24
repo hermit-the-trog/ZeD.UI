@@ -1,6 +1,6 @@
 # To press for the pair after 1.1.9 and 1.2.5 (Build, Dec 23 2026)
 
-Punch 346 to 350, one run on each line when the queue is called in. What each item mended is in ZeDUI/PUNCH_LIST.md. Build has seen in the running game, on both lines and with no errors, what `look_width.lua` and `look_edges.lua` cover (bridges-12, ZeDUI/tools/qa/collections). Below is what they do not.
+Punch 346 to 352, one run on each line when the queue is called in. What each item mended is in ZeDUI/PUNCH_LIST.md. Build has seen in the running game, on both lines and with no errors, what `look_width.lua` and `look_edges.lua` cover (bridges-12, ZeDUI/tools/qa/collections). Below is what they do not.
 
 ## QA's own scripts that want a change first
 
@@ -43,3 +43,22 @@ Punch 346 to 350, one run on each line when the queue is called in. What each it
 
 1. 21 commands in five seconds, then the Log card: "1 command dropped so far".
 2. Two unbans, or two vehicle claims, one right after the other: "Wait 1 second, then try again".
+
+## 351, lines and buttons (rows and bands are taller, so places moved)
+
+QA's own scripts first: any that press at a place worked out from the old numbers miss now. The foot band is 40 units tall (was 36) with its buttons 7 down (was 5); the item card's marks strip is 36 (was 24 or 28); a pick row on an object card is 36 (was 26); the strip between two containers is 34 wide, 28 with four or more (was 32 and 24). Asking the game for the control's own place is safe.
+
+1. Item card, wide and at half width: the four marks, then the top bar's Equip and More. A click on the edge of each works. The same with a controller, down the whole card.
+2. An object's card with a list longer than the card (a campfire with twelve kinds of fuel): wheel and D-pad to the last row. It is whole, and its button works.
+3. Journal: open a month, Delete on its first line; the page tabs. Animals: Ranch and Butcher, Sort and ? on a zone's page, rename a zone.
+4. Three and four containers side by side: the arrows between them, by click and by dragging onto them.
+5. Maps: the mark tools open, a note typed, at half width and in full view.
+6. At 1280x800 with Large text: a long item card, a prompt with three answers, the Mods, Load and Options windows, the car radio on the plain face. Every button is on the screen.
+7. On a server, the staff's cards: Remove on a player's row, Pin on a post, Level Up on a skill.
+
+## 352, the director's three answers
+
+1. New game, Looks: save an outfit, then save another look under the same name. The question names it. Cancel is back at the typed name, Replace writes over it and the list still holds one. The same with a controller: the hand lands on Cancel, B is Cancel.
+2. Sandbox options, Save preset: the same, and once with other capitals ("My Rules", then "my rules"). One file is in the Sandbox Presets folder after Replace.
+3. Animal Care 9 or higher, an animal born with traits: its card lists none that the game does nothing with (no Strong).
+4. On a server, the chat window's menu, Name color: the palette opens in the menu. Pick a color, say something: the name has it. **Leave to the main menu, close the game, come back and join: the color is still the picked one.** This is Hermit's condition. If it is not, say so and Name color goes back to opening Options.
