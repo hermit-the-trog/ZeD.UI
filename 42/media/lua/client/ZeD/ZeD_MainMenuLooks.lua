@@ -938,7 +938,10 @@ function ZeD_MMLooks:buildStrip(stripY, stripH, w)
         local firstBtn = w
         for _, b in ipairs(self._specs) do if b.row == row then firstBtn = math.min(firstBtn, b.x) end end
         local fh = T.px(24)
-        UI.styleEntry(self.field, fx, stripY + math.floor((stripH - fh) / 2), math.max(T.px(80), firstBtn - T.px(12) - fx), fh)
+        local fy, fw = stripY + math.floor((stripH - fh) / 2), math.max(T.px(80), firstBtn - T.px(12) - fx)
+        UI.styleEntry(self.field, fx, fy, fw, fh)
+        -- the name's controller stop, left of the buttons: A opens the pad keyboard (punch 352)
+        if UI.fieldStop then UI.fieldStop(self, self.field, "field:band", fx, fy, fw, fh, row, 0) end
     elseif self.confirm == "replace" then
         UI.stripSpecs(self, stripY, w, row, {}, {
             { "confirm:no", getText("UI_btn_cancel"), function() self:renameOutfit() end },
@@ -1080,6 +1083,7 @@ end
 function ZeD_MMLooks:joyBumper(dir) self:turn(dir) end
 function ZeD_MMLooks:joyB()
     if self._palette then self._palette = nil; return end
+    if self.confirm == "replace" then self:renameOutfit(); return end   -- (one step back, as its Cancel)
     if self.confirm then self:setConfirm(false); return end
     self:back()
 end
@@ -1104,6 +1108,7 @@ end
 
 function ZeD_MMLooks:keyEscape()
     if self._palette then self._palette = nil; return true end
+    if self.confirm == "replace" then self:renameOutfit(); return true end
     if self.confirm then self:setConfirm(false); return true end
     if self.fore:isFocused() then self.fore:unfocus(); return true end
     if self.sur:isFocused() then self.sur:unfocus(); return true end

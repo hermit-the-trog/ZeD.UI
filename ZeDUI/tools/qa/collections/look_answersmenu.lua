@@ -28,9 +28,16 @@ local function twice(tag, w, save, kept, size)
     step(300, function() local v = w(); v:setConfirm("save"); v.field:setText(NAME); save(v) end)
     step(900, function() local v = w(); check(v.confirm == "replace" and v.focusId == "confirm:no", tag .. ": the same name asks, on Cancel", tostring(v.confirm) .. " " .. tostring(v.focusId)) end)
     shot(size .. "_" .. tag)
-    step(300, function() check(press(w(), "confirm:no"), tag .. ": Cancel pressed") end)
+    step(300, function()       -- (Cancel in the small size, a controller's B in the large)
+        if size == "small" then check(press(w(), "confirm:no"), tag .. ": Cancel pressed") else w():joyB(); say(tag .. ": B pressed") end
+    end)
     step(600, function() local v = w(); check(v.confirm == "save" and v.field:getText() == NAME, tag .. ": back at the name", tostring(v.confirm) .. " " .. tostring(v.field:getText())) end)
-    step(300, function() save(w()) end)
+    step(300, function()
+        local at = nil
+        for _, b in ipairs(w()._specs or {}) do if b.id == "field:band" then at = b end end
+        check(at ~= nil, tag .. ": a controller reaches the name")
+        save(w())
+    end)
     step(600, function() check(press(w(), "confirm:yes"), tag .. ": Replace pressed") end)
     step(900, function() local v = w(); check(v.confirm == false and kept(), tag .. ": written, the band shut", tostring(v.confirm)) end)
 end

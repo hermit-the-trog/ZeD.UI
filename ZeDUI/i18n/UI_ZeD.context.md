@@ -473,8 +473,6 @@ Action bar over the character's head: one label per game action (pixel face, cap
 | `UI_ZeD_Animals_Dis_SmallEggs_Label` | `Small eggs` | Animals tab animal view, Genetics: name of a genetic trait or disorder badge (shown at Animal Care level 7 or 9) | 16 |
 | `UI_ZeD_Animals_Dis_Sterile_Desc` | `Cannot breed` | Animals tab animal view, Genetics: one-line explanation under the Sterile badge | 40 |
 | `UI_ZeD_Animals_Dis_Sterile_Label` | `Sterile` | Animals tab animal view, Genetics: name of a genetic trait or disorder badge (shown at Animal Care level 7 or 9) | 16 |
-| `UI_ZeD_Animals_Dis_Strong_Desc` | `Higher damage when attacking` | Animals tab animal view, Genetics: one-line explanation under the Strong badge | 40 |
-| `UI_ZeD_Animals_Dis_Strong_Label` | `Strong` | Animals tab animal view, Genetics: name of a genetic trait or disorder badge (shown at Animal Care level 7 or 9) | 16 |
 | `UI_ZeD_Animals_Dis_Thirsty_Desc` | `Drinks more than average` | Animals tab animal view, Genetics: one-line explanation under the Thirsty badge | 40 |
 | `UI_ZeD_Animals_Dis_WeakBirth_Desc` | `Offspring may die at birth` | Animals tab animal view, Genetics: one-line explanation under the Weak Birth badge | 40 |
 | `UI_ZeD_Animals_Dis_WeakBirth_Label` | `Weak birth` | Animals tab animal view, Genetics: name of a genetic trait or disorder badge (shown at Animal Care level 7 or 9) | 16 |

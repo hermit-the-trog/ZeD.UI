@@ -31,7 +31,8 @@ local function stripSpecs(self, _, _, _, left, right, ask)
     self._specs = {}
     return 0
 end
-UI = { stripSpecs = stripSpecs, styleEntry = function() end }
+local stop           -- the name's controller stop in the last band drawn
+UI = { stripSpecs = stripSpecs, styleEntry = function() end, fieldStop = function(_, _, id) stop = id end }
 MM = { ctx = {}, clickSound = function() end }
 ZeD = { T = { px = function(n) return n end }, tr = function(k, a) return a and (k .. ":" .. a) or k end }
 getText = function(k) return k end
@@ -44,6 +45,7 @@ do
         .. cut(src, "(function ZeD_MMLooks:commitText[^\n]*\n)", "commitText")
         .. cut(src, "(local SAFE_ANSWER = .-\nfunction ZeD_MMLooks:setConfirm.-\nend\n)", "setConfirm")
         .. cut(src, "(function ZeD_MMLooks:buildStrip.-\nend\n)", "buildStrip")
+        .. cut(src, "(function ZeD_MMLooks:joyB%(%).-\nend\n)", "joyB") .. cut(src, "(function ZeD_MMLooks:keyEscape.-\nend\n)", "keyEscape")
     ZeD_MMLooks = {}
     local file, writes = { Mine = "a", Work = "b" }, {}
     local V = { savedBuilds = { options = { "Mine", "Work" }, selected = 1 } }
@@ -71,9 +73,17 @@ do
     check("a new name saves at once", #writes == 2 and writes[2] == "Sunday" and w.confirm == false)
     w:setConfirm("save"); typed = "a/b"; w:saveOutfit()
     check("a name the game refuses writes nothing and asks nothing", #writes == 2 and w.confirm == "save")
-    -- B and Escape on the question
-    typed = "Work"; w:saveOutfit(); w:setConfirm(false)
-    check("B on the question leaves the outfit as it was", file.Work == "b" and #writes == 2 and w.focusId == "outfits")
+    -- B and Escape on the question: one step back, as its Cancel; once more shuts the band
+    for _, key in ipairs({ "joyB", "keyEscape" }) do
+        w:setConfirm("save"); typed = "Work"; w:saveOutfit(); typed = ""
+        w[key](w)
+        check(key .. " on the question goes back to the name, still typed", w.confirm == "save" and typed == "Work", tostring(w.confirm) .. " " .. typed)
+        w[key](w)
+        check(key .. " on the name shuts the band, the outfit as it was", w.confirm == false and file.Work == "b" and #writes == 2 and w.focusId == "outfits", w.focusId)
+    end
+    w:setConfirm("save"); stop = nil; w:buildStrip(0, 40, 800)
+    check("a controller reaches the name", stop == "field:band", stop)
+    w:setConfirm(false)
 end
 
 -- The Is Your Life's page: the same functions, its own band
@@ -82,6 +92,8 @@ do
     local code = cut(src, "(function ZeD_TIYLLooks:buildFoot.-\nend\n)", "buildFoot")
     ZeD_TIYLLooks = {}
     Z_ = { btn = function(id, label, fn, kind) return { id = id, label = label, fn = fn, kind = kind } end }
+    MM.ui, MM.bandH, MM.bandFieldX = UI, function() return 40 end, function() return 10 end
+    looks = function() return nil end
     assert(loadstring("local Z = Z_\n" .. code, "@tiyl"))()
     local foot
     local said = {}
@@ -91,6 +103,12 @@ do
     check("its band asks too", foot and foot.ask == "UI_ZeD_Looks_AskReplaceOutfit:Mine" and #foot.btns == 2, foot and foot.ask)
     if foot and #foot.btns == 2 then foot.btns[1].fn(); foot.btns[2].fn() end
     check("with Cancel back to the name and a red Replace", said[1] == "back" and said[2] == "replaced" and foot.btns[2].kind == "danger")
+    w.confirm, w.field, w.stripH, stop = "save", newField(), function() return 48 end, nil
+    w:buildFoot()
+    check("a controller reaches the name there too", stop == "field:band", stop)
+    local tr2 = read(Z .. "ModSupport/TIYL_Traits.lua")
+    check("its Traits page steps back from the question the same way", tr2:find('function ZeD_TIYLTraits:back()\n    if self.confirm == "replace" then self:renameBuild(); return end', 1, true) ~= nil
+        and tr2:find('function ZeD_TIYLTraits:keyEscape()\n    if self.confirm == "replace" then self:renameBuild(); return true end', 1, true) ~= nil)
 end
 
 -- ---------------------------------------------------------------------------------------------- sandbox presets
@@ -101,6 +119,8 @@ do
         .. cut(src, "(function ZeD_MMSandbox:commitText.-\nend\n)", "commitText")
         .. cut(src, "(local SAFE_ANSWER = .-\nfunction ZeD_MMSandbox:setConfirm.-\nend\n)", "setConfirm")
         .. cut(src, "(function ZeD_MMSandbox:buildStrip.-\nend\n)", "buildStrip")
+        .. cut(src, "(function ZeD_MMSandbox:renamePreset.-\nend\n)", "renamePreset")
+        .. cut(src, "(function ZeD_MMSandbox:joyB%(%).-\nend\n)", "joyB") .. cut(src, "(function ZeD_MMSandbox:keyEscape.-\nend\n)", "keyEscape")
     ZeD_MMSandbox = {}
     local writes = {}
     local S = { presets = { { name = "Apocalypse", userDefined = false }, { name = "Mine", userDefined = true } }, presetList = { selected = 2 } }
@@ -136,6 +156,20 @@ do
     check("a built-in's name asks nothing: no file of yours is lost", #writes == 2 and w.confirm == false and S.presetList.selected == 3, S.presetList.selected)
     w:setConfirm("save"); typed = "Winter"; w:savePreset()
     check("a new name saves at once", #writes == 3 and w.confirm == false)
+    for _, key in ipairs({ "joyB", "keyEscape" }) do
+        w:setConfirm("save"); typed = "winter"; w:savePreset(); typed = ""
+        w[key](w)
+        check(key .. " on the question goes back to the name, still typed", w.confirm == "save" and typed == "winter" and #writes == 3, tostring(w.confirm) .. " " .. typed)
+        w[key](w)
+        check(key .. " on the name shuts the band", w.confirm == false)
+    end
+    stop = nil; w:setConfirm("save"); w:buildStrip(0, 40, 800); w:setConfirm(false)
+    check("a controller reaches the name", stop == "field:band", stop)
+    -- a PC that tells capitals apart can hold both: the one of the same letters is the one asked about
+    S.presets[#S.presets + 1] = { name = "mine", userDefined = true }
+    w:setConfirm("save"); typed = "mine"; w:savePreset()
+    check("the preset of the same letters goes first", w.confirm == "replace" and w._replaceName == "mine", w._replaceName)
+    w:setConfirm(false)
     -- the windows built on this one never save a preset, or know the question
     for _, f in ipairs({ "ZeD_MainMenuServer.lua", "ZeD_SandboxInGame.lua" }) do
         local s = read(Z .. f)
@@ -182,6 +216,9 @@ do
     local src = read(Z .. "ZeD_Chat.lua")
     local code = cut(src, "(C%.PALETTE = %b{})", "PALETTE") .. "\n" .. cut(src, "(function C%.myColor.-\nend\n)", "myColor")
         .. cut(src, "(function C%.setMyColor.-\nend\n)", "setMyColor") .. cut(src, "(function C%.menuItems.-\nend\n)", "menuItems")
+    -- (the color kept by ZeD: the block runs as the file loads)
+    local keep = 'local COLOR_FILE = "c.txt"\n' .. cut(src, "(function C%.keepColor.-)\n%-%- the chat window's menu: Name color", "keepColor and what runs as the file loads")
+    local files = {}
     local function run(version, refuse)
         local core = { c = { r = 0.1, g = 0.1, b = 0.1 }, saves = 0 }
         core.getGameVersion = function() return { getMajor = function() return 42 end, getMinor = function() return version end } end
@@ -193,8 +230,11 @@ do
         getPlayer = function() return nil end
         ZeD = { logOnce = function(k, e) error(k .. " " .. tostring(e)) end }
         dofile(ROOT .. "42/media/lua/shared/ZeD/GameCompat.lua")
+        ZeD.Compat.fileWriter = function(n) local s = ""; return { write = function(_, t) s = s .. t end, close = function() files[n] = s end } end
+        ZeD.Compat.fileReader = function(n) local s = files[n]; if not s then return nil end
+            return { readLine = function() return (s:gsub("[\r\n]+$", "")) end, close = function() end } end
         C = { _names = {} }
-        assert(loadstring("local tr = function(k) return k end\nlocal safe = function(f, d) local ok, r = pcall(f); if ok then return r end; return d end\ngetTextOrNull = function() return nil end\n" .. code, "@chat"))()
+        assert(loadstring("local tr = function(k) return k end\nlocal safe = function(f, d) local ok, r = pcall(f); if ok then return r end; return d end\ngetTextOrNull = function() return nil end\n" .. code .. "\n" .. keep, "@chat"))()
         return core
     end
     for _, v in ipairs({ 22, 23 }) do
@@ -203,6 +243,32 @@ do
         check("42." .. v .. ": Name color opens the palette", #m == 1 and m[1].children and #m[1].children == 9 and m[1].onFire == nil)
         m[1].children[6].onFire()
         check("42." .. v .. ": a color is set and saved there and then", core.saves == 1 and core.c.b > 0.9 and C.menuItems()[1].children[6].checked() == true, core.saves)
+    end
+    -- the game forgets the color at every start: ZeD's file gives it back as the chat's file loads, before anything asks
+    do
+        MainOptions = nil
+        files = {}
+        local core = run(23, false)
+        check("no pick: the game's own color is left alone", core.c.r == 0.1 and files["c.txt"] == nil, core.c.r)
+        C.menuItems()[1].children[5].onFire()
+        local e = C.PALETTE[5]
+        core = run(23, false)
+        check("a picked color is there at the next start", math.abs(core.c.r - e.r) < 0.001 and math.abs(core.c.g - e.g) < 0.001 and math.abs(core.c.b - e.b) < 0.001, core.c.r)
+        -- Options' Apply: a color changed there is kept, an Apply that leaves it alone writes nothing
+        local pick
+        MainOptions = { apply = function(_, close) if pick then getCore():setMpTextColor(pick) end; return close end }
+        files = {}
+        run(23, false)
+        check("Options' Apply hands on what it was given and answers", MainOptions:apply("x") == "x" and files["c.txt"] == nil)
+        pick = { r = 0.25, g = 0.5, b = 0.75 }
+        MainOptions:apply()
+        check("a color changed in Options is kept too", files["c.txt"] ~= nil)
+        MainOptions = nil
+        core = run(23, false)
+        check("and there at the next start", core.c.r == 0.25 and core.c.g == 0.5 and core.c.b == 0.75, core.c.r)
+        files["c.txt"] = "garbage"
+        core = run(23, false)
+        check("a spoiled file changes nothing", core.c.r == 0.1)
     end
     -- a game that refuses it (42.23's release candidates): found out on the first try, then Options as before
     run(23, true)

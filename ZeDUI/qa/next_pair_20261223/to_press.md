@@ -58,7 +58,8 @@ QA's own scripts first: any that press at a place worked out from the old number
 
 ## 352, the director's three answers
 
-1. New game, Looks: save an outfit, then save another look under the same name. The question names it. Cancel is back at the typed name, Replace writes over it and the list still holds one. The same with a controller: the hand lands on Cancel, B is Cancel.
+1. New game, Looks: save an outfit, then save another look under the same name. The question names it. Cancel is back at the typed name, Replace writes over it and the list still holds one. With a controller: the hand lands on Cancel, B goes back to the name, Left from there reaches the name and A opens the keyboard. The Traits page's Save build: the same.
 2. Sandbox options, Save preset: the same, and once with other capitals ("My Rules", then "my rules"). One file is in the Sandbox Presets folder after Replace.
 3. Animal Care 9 or higher, an animal born with traits: its card lists none that the game does nothing with (no Strong).
-4. On a server, the chat window's menu, Name color: the palette opens in the menu. Pick a color, say something: the name has it. **Leave to the main menu, close the game, come back and join: the color is still the picked one.** This is Hermit's condition. If it is not, say so and Name color goes back to opening Options.
+4. On a server, the chat window's menu, Name color: the palette opens in the menu. Pick a color, say something: the name has it. **Then close the game all the way, start it and join again: the color is still the picked one, with its check in the menu.** This is Hermit's condition. Going to the main menu alone proves nothing: the game forgets the color at a start, and what holds it is ZeD's `ZeD_chatcolor.txt`.
+5. The same once with a color picked in Options (Personal text color, Apply).

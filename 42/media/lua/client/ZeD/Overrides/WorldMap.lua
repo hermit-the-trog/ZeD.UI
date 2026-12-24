@@ -128,8 +128,8 @@ end
 ZeD.WorldMapHook.show = ISWorldMap.ShowWorldMap   -- (ZeD's own: ZeD_GameMap.lua asks whether a mod wraps it)
 
 -- The game's own map is up (ZeD_GameMap.lua opened it, or it was wanted above): it is the one the key and the calls
--- put away. Its close saves the options, which 42.23 refuses to anything a mod's function is under, so there the game
--- runs it (ZeD_GameCall.lua).
+-- put away. Its close saves the options, which 42.23's release candidates refused to anything a mod's function is under, so
+-- on 42.23 the game runs it (ZeD_GameCall.lua).
 local function _gameMapUp()
     return ISWorldMap_instance ~= nil and ISWorldMap_instance:isVisible() == true
 end

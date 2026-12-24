@@ -1,6 +1,7 @@
 -- ZeDUI/tools/qa/collections/look_answers.lua  (Dec 23 2026, Build; tag lok): punch 352 in the game. A cow with six inherited
 -- traits, two of them names the game does nothing with: her page lists the other four. The chat window (it stands up in
--- single player for this look alone) with its menu's Name color open; one color picked, set and saved.
+-- single player for this look alone) with its menu's Name color open; one color picked, set and saved. With a color ZeD
+-- kept from an earlier start (ZeD_chatcolor.txt), the game has that one when this start asks.
 -- Pictures look_answers_<size>_<animal|chat|chatmenu>.png.
 --   py -3 whole_run.py 0 --look look_answers --wait 15 --gamecam
 local function say(s) print("ZEDQA lok " .. tostring(s)) end
@@ -10,6 +11,18 @@ local size0 = ZeD.currentSize
 local function step(ms, fn) steps[#steps + 1] = { ms, fn } end
 local function check(ok, name, d) if not ok then fails = fails + 1 end; say((ok and "PASS " or "FAIL ") .. name .. (d ~= nil and (" (" .. tostring(d) .. ")") or "")) end
 local function shot(name) step(300, function() getCore():TakeFullScreenshot("look_answers_" .. name .. ".png") end); step(2500, function() end) end
+local function kept()      -- the color ZeD keeps, as it is in its file
+    local r = ZeD.Compat.fileReader("ZeD_chatcolor.txt")
+    local s = r and r:readLine() or nil
+    if r then r:close() end
+    return s
+end
+local function now() local c = C.myColor(); return string.format("%.4f,%.4f,%.4f", c.r, c.g, c.b) end
+do
+    local k = kept()
+    if k then check(k == now(), "the color kept from an earlier start is the game's again", k .. " / " .. now()) else say("no color kept from an earlier start; the game's is " .. now()) end
+    check(MainOptions._zedColorOrig ~= nil and MainScreen.instance.mainOptions.apply == MainOptions.apply, "Options' Apply keeps a color changed there")
+end
 local TRAITS = { "strong", "fertile", "poorMilk", "blind", "poorLife", "craven" }
 step(300, function()
     p:setPerkLevelDebug(Perks.Husbandry, 10)
@@ -68,6 +81,7 @@ for _, size in ipairs({ "small", "large" }) do
         local c = C.myColor()
         check(math.abs(c.r - e.r) < 0.02 and math.abs(c.g - e.g) < 0.02, "the color is set: " .. e.k, string.format("%.2f,%.2f,%.2f", c.r, c.g, c.b))
         check(ZeD.Compat.saveOptions() == true and not ZeD.Compat.refuses("saveOptions"), "the game saves it for a mod")
+        check(kept() == now(), "ZeD keeps it for the next start", kept())
         X.win._dirty = true
     end)
     step(1200, function() end)

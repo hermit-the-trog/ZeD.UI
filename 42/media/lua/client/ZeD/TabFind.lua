@@ -598,24 +598,13 @@ end
 -- THE FIELDS (one per tab, children of the drawer)
 -- ============================================================================
 
--- A Find field with a clear x at its right while it holds text.
+-- A tab's Find field. While it holds text the game's own clear x stands at its right, as in every other Find field
+-- (until punch 351 this field drew a second one beside it, in a frame of its own).
 ZeD_TabFindField = ZeD_SearchField:derive("ZeD_TabFindField")
-
--- (this field draws its own x, which the pad reaches too: the text box's is off, or two x's stood side by side)
-function ZeD_TabFindField:createChildren()
-    ZeD_SearchField.createChildren(self)
-    if self.input and self.input.setClearButton then pcall(function() self.input:setClearButton(false) end) end
-end
 
 function ZeD_TabFindField:prerender()
     ZeD_SearchField.prerender(self)
     local T = ZeD.T
-    local has = self:getText() ~= ""
-    if self.input then
-        -- the typing room stops short of the clear box
-        local iw = self.width - T.px(self.iconAreaW) - (has and self.height or 0)
-        if self.input:getWidth() ~= iw then self.input:setWidth(iw) end
-    end
     -- focused (the controller's, or the keyboard's caret in it): the accent frame
     local typing = self.input and self.input.isFocused and self.input:isFocused()
     if self._padFocus or typing then
@@ -624,25 +613,19 @@ function ZeD_TabFindField:prerender()
     end
 end
 
+-- where the x stands: the help line's words for it, and a press the drawer gets first (F.onClick)
 function ZeD_TabFindField:render()
     ZeD_SearchField.render(self)
     self._overClear = false
     if self:getText() == "" then self._clearR = nil; return end
-    local T, tm = ZeD.T, ZeD.TM
-    local s = self.height - T.px(6)
-    local cx, cy = self.width - s - T.px(3), T.px(3)
+    local s = self.height
     -- (one box table, refilled each frame)
     local r = self._clearBox or {}
     self._clearBox = r
-    r.x, r.y, r.w, r.h = cx, cy, s, s
+    r.x, r.y, r.w, r.h = self.width - s, 0, s, s
     self._clearR = r
     local mx, my = self:getMouseX(), self:getMouseY()
-    self._overClear = mx >= cx and mx < cx + s and my >= cy and my < cy + s
-    -- (the x alone, as in every other field: a frame round it stood 3u inside the field's own: punch 351)
-    local c = self._overClear and T.text or T.textDim
-    local font = T.fontF1
-    self:drawText("x", cx + math.floor((s - tm:MeasureStringX(font, "x")) / 2),
-        cy + math.floor((s - tm:getFontHeight(font)) / 2) - T.px(1), c.r, c.g, c.b, c.a or 1, font)
+    self._overClear = mx >= r.x and mx < r.x + s and my >= 0 and my < s
 end
 
 function ZeD_TabFindField:onMouseDown(x, y)

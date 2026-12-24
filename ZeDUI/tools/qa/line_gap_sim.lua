@@ -44,11 +44,11 @@ do
     local con = cut(read("ZeD_DebugConsole.lua"), "function W:prerender()") or ""
     local fr, mn = con:find("ZeD_Window.prerender(self)", 1, true), con:find("self.minimumWidth, self.minimumHeight = px(U.MIN_W), px(U.MIN_H)", 1, true)
     check("the Lua console's least size is set after the frame's", fr and mn and mn > fr)
-    -- the tabs' Find field: one x, with no frame of its own inside the field's
+    -- the tabs' Find field: one x, the text box's own, as in every other Find field
     local tf = read("TabFind.lua")
-    check("the tabs' Find field turns the text box's own x off", (cut(tf, "function ZeD_TabFindField:createChildren()") or ""):find("setClearButton(false)", 1, true) ~= nil)
     local rn = cut(tf, "function ZeD_TabFindField:render()") or ""
-    check("and draws its x with no frame", rn:find('drawText("x"', 1, true) ~= nil and rn:find("drawRect", 1, true) == nil)
+    check("the tabs' Find field draws no x of its own", rn:find("_clearR = r", 1, true) ~= nil and rn:find("drawText(", 1, true) == nil and rn:find("drawRect", 1, true) == nil)
+    check("and leaves the text box's x on", tf:find("setClearButton", 1, true) == nil)
     -- the item card in the shortest window: a care band with no room is left out
     local ic = read("ItemCardOrganism.lua")
     local a1, b1 = ic:find("if self:getHeight() - self._headH < M.bandH() then maintVerbs = {} end", 1, true), ic:find("local verbStripResvH = (#maintVerbs > 0) and M.bandH() or 0", 1, true)

@@ -211,7 +211,9 @@ function ZeD_TIYLLooks:buildFoot()
         local fx = MM.bandFieldX(ask)
         local fh = T.px(24)
         local by = self.height - self:stripH() - MM.bandH()
-        MM.ui.styleEntry(self.field, fx, by + math.floor((MM.bandH() - fh) / 2), math.max(T.px(80), first - T.px(12) - fx), fh)
+        local fw = math.max(T.px(80), first - T.px(12) - fx)
+        MM.ui.styleEntry(self.field, fx, by + math.floor((MM.bandH() - fh) / 2), fw, fh)
+        MM.ui.fieldStop(self, self.field, "field:band", fx, by, fw, MM.bandH(), 1000, 0)   -- (the pad's way to the name, as on Traits)
     elseif self.confirm == "replace" then
         self:drawFoot({ Z.btn("confirm:no", getText("UI_btn_cancel"), function() self:renameOutfit() end),
                         Z.btn("confirm:yes", ZeD.tr("UI_ZeD_Traits_Replace"), function() self:saveOutfit(true) end, "danger") },

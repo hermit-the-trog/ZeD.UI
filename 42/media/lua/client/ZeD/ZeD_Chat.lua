@@ -30,6 +30,7 @@ require "ZeD/Molecules"
 require "ZeD/Organisms"
 require "ZeD/ZeD_TicketProto"
 require "Chat/ISChat"
+require "OptionScreens/MainOptions"
 
 ZeD = ZeD or {}
 ZeD.Chat = ZeD.Chat or {}
@@ -44,6 +45,7 @@ local U = { W = 360, H = 260, MIN_W = 260, MIN_H = 160, PAD = 8, GAP = 6, LINE_G
 local GHOST_A = 0.15
 C.GHOST_A = GHOST_A
 local MUTE_FILE = "ZeD_chatmute.txt"
+local COLOR_FILE = "ZeD_chatcolor.txt"
 local MUTE_MAX = 200             -- names kept for one server, oldest out
 local NOTE_MS = 6000             -- a press's answer stays in the help line this long
 
@@ -442,6 +444,7 @@ function C.setMyColor(e)
     local ok, err = pcall(function()
         getCore():setMpTextColor(ColorInfo.new(e.r, e.g, e.b, 1))
         ZeD.Compat.saveOptions()
+        C.keepColor()
         local p = getPlayer()
         if p then
             p:setSpeakColourInfo(getCore():getMpTextColor())
@@ -450,6 +453,42 @@ function C.setMyColor(e)
     end)
     if not ok then ZeD.logOnce("chat name color", err) end
     C._names = {}
+end
+-- YOUR COLOR, KEPT (punch 352). The game writes it to options.ini and never reads it back (42.23.0: Core.loadOptions fills
+-- the option, but Core.getMpTextColor looks at a field that is empty at every start and puts a random color in both), so a
+-- color picked here or in Options was gone when you came back. ZeD keeps the pick in a file of its own and gives it to the
+-- game as this file loads, before anything asks for it. No pick: the game's random one, as it is without ZeD.
+function C.keepColor()
+    local c = C.myColor()
+    if not c then return end
+    safe(function()
+        local w = ZeD.Compat.fileWriter(COLOR_FILE)
+        w:write(string.format("%.4f,%.4f,%.4f", c.r, c.g, c.b) .. "\r\n")
+        w:close()
+    end)
+end
+function C.restoreColor()
+    safe(function()
+        local rd = ZeD.Compat.fileReader(COLOR_FILE)
+        if not rd then return end
+        local line = rd:readLine()
+        rd:close()
+        local r, g, b = tostring(line or ""):match("^%s*([%d%.]+),([%d%.]+),([%d%.]+)")
+        r, g, b = tonumber(r), tonumber(g), tonumber(b)
+        if r and g and b and r <= 1 and g <= 1 and b <= 1 then getCore():setMpTextColor(ColorInfo.new(r, g, b, 1)) end
+    end)
+end
+C.restoreColor()
+-- the same color picked in Options (the game's Personal text color row): kept too, when its Apply changed it
+if MainOptions and MainOptions.apply and not MainOptions._zedColorOrig then
+    MainOptions._zedColorOrig = MainOptions.apply
+    function MainOptions:apply(...)
+        local was = C.myColor()
+        local r = MainOptions._zedColorOrig(self, ...)
+        local c = C.myColor()
+        if was and c and (math.abs(was.r - c.r) > 0.001 or math.abs(was.g - c.g) > 0.001 or math.abs(was.b - c.b) > 0.001) then C.keepColor() end
+        return r
+    end
 end
 -- the chat window's menu: Name color, the palette with a check by the one you have
 function C.menuItems()
