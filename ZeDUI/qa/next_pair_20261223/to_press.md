@@ -90,3 +90,10 @@ QA's own scripts for A1 to A15 and B10 to B12 first. What a script cannot see, a
 19. On a server, Rules and news as staff: Pin twice within half a second. The second answer has no word about your text. Change a rule and do it again: it has.
 20. 1280x800, three crates side by side, open a generator's card, turn to face another crate, close the card: the three are back. The same with an item's card opened in between for five seconds.
 21. Controller, a box that asks for a name open, the game paused with the keyboard's Pause key: A on the box's field, then A, X and the D-pad on the keys, B back to the box.
+
+## 356, its craft mend only: a craft across the room (both lines, no other mod)
+
+1. Wool in a crate beside him, a spinning wheel across the room picked by its right-click, Yarn: Craft. He takes the wool, walks and makes it. A log and an axe in the crate and a chopping block across the room: Craft is live, he makes the firewood and the axe goes back in the crate. Then with everything on him and the crate only standing there; then an amount of 3; then ingredients too heavy for one trip; then an ingredient chosen on the card.
+2. A bench behind a locked door: he walks, stops, says there is no way, the things go back. A craft across the room with the light turned off while he walks: he says it is too dark.
+3. Coffee, water and a mug: Make espresso beside the machine by right-click and by controller, and from across the room.
+4. Log stairs from a pile too heavy to pick up: placed beside the pile they are built, placed several tiles away he says what is missing.

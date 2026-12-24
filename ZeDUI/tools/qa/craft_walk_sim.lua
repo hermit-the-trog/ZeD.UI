@@ -463,5 +463,24 @@ CC.craftContainers = function() return list(INV) end
 ZeD.Appliances.makeEspresso(ME, across); DARK = true
 is(run() .. " " .. said(), "0, 0, 0, 0 IGUI_CraftingWindow_Error_TooDark", "the light goes out on the way: not started, and said")
 
+-- ---------------------------------------------------------------------------
+-- the list's answer at a bench across the room: an any-surface recipe is asked from the floor he stands on, or its row
+-- is short and Craft gray where Craft would walk him there
+-- ---------------------------------------------------------------------------
+local f = loadstring(cut(read("CraftingTab.lua"), "local function listLogic(playerObj, bench)") .. " return listLogic")
+local listLogic = f and f()
+is(type(listLogic), "function", "the list's own logic is there")
+if listLogic then
+    X, Y = 0.5, 0.5
+    local floor = object(0, 0)
+    ME.getCurrentSquare = function() return { getFloor = function() return floor end } end
+    LOGIC.setIsoObject = LOGIC.setIsoObject or function(l, o) l.obj = o end
+    local near, far = { obj = object(2, 0) }, { obj = object(6, 0) }
+    is(listLogic(ME, near).obj, near.obj, "a bench in reach: asked from the bench")
+    is(listLogic(ME, far).obj, floor, "a bench across the room: asked from where he stands")
+    is(listLogic(ME, far):isCharacterInRangeOfWorkbench(), true, "  ... so it is in the game's reach")
+    is(listLogic(ME, nil).obj, nil, "no bench: no object, as before")
+end
+
 print(string.format("craft_walk_sim: %d checks, %d failed", checks, failed))
 if failed > 0 then os.exit(1) end
