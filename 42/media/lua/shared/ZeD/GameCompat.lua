@@ -37,10 +37,11 @@ C.REFUSED_4223 = {
     getSaveInfo = true, getLastPlayedDate = true, getTextureFromSaveDir = true, deleteSave = true,
     renameSavefile = true, setSavefilePlayer1 = true, showFolderInDesktop = true, checkSaveFolderExists = true,
     saveOptions = true, quitToDesktop = true, savePresetFile = true,
-    serverSettingsLoad = true, initDefaultAnnotations = true, getFullSaveDirectoryTable = true,
+    initDefaultAnnotations = true, getFullSaveDirectoryTable = true,
     getSteamWorkshopStagedItems = true,   -- (builds a SteamWorkshopItem, whose constructor is refused: Dec 8 2026)
     -- (newSandboxOptions left the list Dec 9 2026: RC3 marks SandboxOptions' constructor AllowModCallers, and the
-    -- preset getter it fell back to is refused there; an earlier 42.23 that refuses it is remembered on the first try)
+    -- preset getter it fell back to is refused there; an earlier 42.23 that refuses it is remembered on the first try.
+    -- serverSettingsLoad left it Dec 23 2026: the released 42.23 reads a server's files for mods, "serverModsRead")
 }
 C._refused = C._refused or {}
 
