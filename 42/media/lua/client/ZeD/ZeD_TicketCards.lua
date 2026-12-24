@@ -1475,7 +1475,7 @@ end
 function D.loadAnswer(win, st, card, a)
     if a.ok ~= false or st.card ~= card then return end
     if a.err == "fail" and card.had then return end     -- (what it holds is on screen; a push may yet come)
-    D.flash(ts(st), (a.err == "fail") and tr("UI_ZeD_Tk_LoadFail") or C.errText(a.err))
+    D.flash(ts(st), (a.err == "fail") and tr("UI_ZeD_Tk_LoadFail") or C.errText(a.err, a.left, true))
     TC.back(win, st)
 end
 
@@ -1621,16 +1621,25 @@ function TC.back(win, st)
     D.focusId(win, st, card.from)
 end
 
+--- Whether a box of the card on show (or of the tab's list) has words in it.
+function D.hasWords(win, st)
+    for _, it in ipairs((st.card and ts(st).items or st.items) or {}) do
+        if it.key and D.fieldOf(win, it.key) and D.fieldText(win, it.key) ~= "" then return true end
+    end
+    return false
+end
+
 -- a command sent from a card: its buttons wait, the answer goes in the help line, typed words stay on a refusal
 -- (key: the field whose words it sends)
 function D.act(win, st, send, okText, after, key)
     local t = ts(st)
     local card = st.card
+    local bare = not key and not D.hasWords(win, st)
     t.busy = true
     send(function(a)
         t.busy = nil
         if a.ok == false then
-            D.flash(t, C.errText(a.err, a.left))
+            D.flash(t, C.errText(a.err, a.left, bare))
             if a.err == "gone" and st.card == card then TC.back(win, st) end
             return
         end

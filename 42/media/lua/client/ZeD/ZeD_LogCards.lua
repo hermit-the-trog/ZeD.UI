@@ -452,7 +452,7 @@ function P.refused(win, st, card, a)
     -- (a read that was dropped or went unanswered is asked again: a page the first read can't bring back would strand the card)
     if a.err == "wait" or a.err == "fail" then card.sentKey = nil end
     if a.err == "wait" then return end
-    D.flash(TC.qaState(st), F.errOf(a))
+    D.flash(TC.qaState(st), F.errOf(a, true))
     if a.err == "perm" or a.err == "gone" then TC.back(win, st) end
 end
 

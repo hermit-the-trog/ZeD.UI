@@ -92,12 +92,16 @@ function C.requestOn(module, cmd, args, cb)
 end
 
 --- The words for an error code in a t_ack (err: "many", "text", "wait", "fail" and the rest). left: the seconds to
---- wait, for "wait".
-function C.errText(err, left)
-    local key = "UI_ZeD_Tk_Err_" .. tostring(err or "fail")
+--- wait, for "wait". bare: nothing typed went with it, so no word of a text that is kept (an unban has none).
+local BARE = { fail = "UI_ZeD_Ex_Err_fail", wait = "UI_ZeD_Ex_Err_wait", wait1 = "UI_ZeD_Ex_Err_wait1", full = "UI_ZeD_Adm_Err_full" }
+function C.errText(err, left, bare)
+    err = tostring(err or "fail")
+    left = left or 1
+    local k = (err == "wait" and left == 1) and "wait1" or err
+    local key = bare and BARE[k] or ("UI_ZeD_Tk_Err_" .. k)
     if err == "many" then return ZeD.tr(key, L.OPEN_PER_PLAYER) end
     if err == "text" then return ZeD.tr(key, L.TEXT_MAX) end
-    if err == "wait" then return ZeD.tr((left or 1) == 1 and "UI_ZeD_Tk_Err_wait1" or key, left or 1) end
+    if err == "wait" then return ZeD.tr(key, left) end
     return ZeD.tr(key)
 end
 
