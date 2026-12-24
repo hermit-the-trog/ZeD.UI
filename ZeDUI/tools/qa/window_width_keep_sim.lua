@@ -32,6 +32,8 @@
 --                  Character window's right edge in its place; a column opened over a card stays open
 --   SHUT           the World window's columns closed at the screen's right edge, with no drawer open: moved from there, the next
 --                  tab's close and the next opening leave it where he put it
+--   ONE            one column (the main list or the floor hidden beside one pick) is the one list: a drag in and out beside a
+--                  card, or out as far as it goes, is kept, and what two columns were owed beside a card is not added to it
 --   ANY            two thousand steps in no order (drags, tabs, views, openings): the list is always as wide as the last
 --                  drag left it
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/window_width_keep_sim.lua
@@ -696,6 +698,43 @@ for _, su in ipairs(SETUPS) do
     check(su[1] .. " world, SHUT: a tab opened and closed, the window where he put it", w:getX() == x, x .. " now " .. w:getX())
     w = reopen(w)
     check(su[1] .. " world, SHUT: and opened again", w:getX() == x, x .. " now " .. w:getX())
+end
+
+-- ONE: one column, the first container hidden beside one pick
+for _, su in ipairs(SETUPS) do
+    setup(su)
+    for _, k in ipairs({ "char", "world" }) do
+        local name = su[1] .. " " .. k .. ", ONE: "
+        local function start()
+            local w = fresh(k, false); four(w)
+            if k == "world" then w._activeContainer = 4 end   -- (the floor on show, as main is in the Character window)
+            return w, w._activeContainer
+        end
+        local w, first = start()
+        local s, e = side(w), edge(w)
+        M[k].column(w, w._mainContent, 2); frames(w, 5)
+        M[k].column(w, w._mainContent, first); frames(w, 5)
+        check(name .. "one column, as wide as the list", #w._mcSelected == 1 and #w._mainContent._selectedContainers == 1 and side(w) == s, side(w))
+        card(w, true)
+        dragTo(w, 220); dragTo(w, 280)
+        check(name .. "beside a card, dragged in and out again: as wide as he left it, the other edge in its place",
+            side(w) == ZeD.T.px(280) and edge(w) == e, ZeD.T.px(280) .. " at " .. e .. ", now " .. side(w) .. " at " .. edge(w))
+        local s1 = side(w)
+        card(w, false)
+        check(name .. "the card closed, the same", side(w) == s1 and edge(w) == e, s1 .. " at " .. e .. ", now " .. side(w) .. " at " .. edge(w))
+        if k == "world" then w:setX(ZeD.T.px(20)); frames(w, 2); e = edge(w) end   -- (more than half the screen to go out in)
+        drag(w, (k == "char") and -w:getX() or SW - w:getX() - w:getWidth())
+        s1 = side(w)
+        check(name .. "dragged out as far as it goes, no wider than the one list", w:getWidth() <= w._maxWinW, w:getWidth() .. " of " .. w._maxWinW)
+        M[k].alone(w, w._mainContent, 3); frames(w, 5)
+        check(name .. "and a plain click on another container, as wide", side(w) == s1 and edge(w) == e, s1 .. " at " .. e .. ", now " .. side(w) .. " at " .. edge(w))
+        w, first = start()
+        M[k].column(w, w._mainContent, 2); frames(w, 5)
+        card(w, true)
+        M[k].column(w, w._mainContent, first); frames(w, 5)
+        card(w, false)
+        check(name .. "two columns beside a card, one hidden, the card closed: as wide as the list", side(w) == s, s .. " now " .. side(w))
+    end
 end
 
 -- ANY: steps in no order. The list's width is what the last drag that moved it left (never under a list's least), and

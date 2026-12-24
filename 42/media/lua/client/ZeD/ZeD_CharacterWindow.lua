@@ -867,6 +867,7 @@ local function mcToggleContainer(win, content, cIdx)
         local snapW = T.px(TAB_STRIP_W) + drawerW + baseInv + T.px(CONTAINER_STRIP_W)
         win.minimumWidth = math.min(snapW, win.minimumWidth or snapW)
         win:setWidth(snapW)
+        win._drawerCapLost = 0   -- (the list's whole width: what the columns were owed beside a card is not added to it)
     end
     local snapX = win._anchorRightEdge - win:getWidth()
     win:setX(snapX)
@@ -5759,8 +5760,12 @@ function ZeD_CharacterWindow.toggle(playerNum)
             local baseInv = T.px(win._baseInvW or 372)
             mcItemCap = T.px(TAB_STRIP_W) + baseInv + effectiveW + T.px(CONTAINER_STRIP_W)
         end
+        -- (one column is the one list, the main list hidden beside one pick: as wide as he drags it, to the half screen.
+        -- Held at its own width beside a card, an edge pulled in did not go out again and the right edge came in after it)
+        local one = mcActive and #win._mcSelected + (win._mainVisible and 1 or 0) == 1
+        if one and mcItemCap then mcItemCap = math.max(mcItemCap, win._maxWinW or 0) end
         local maxW = mcItemCap
-            or (mcActive and (screenW - T.px(10)))
+            or (mcActive and not (one and effectiveW == 0) and (screenW - T.px(10)))
             or (win._maxWinW or math.floor(screenW * 0.5))
 
         -- (a drawer its half folded, WindowHalves: the window narrows by the drawer alone, so the list beside it stays
@@ -5913,6 +5918,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
                     local R2 = getR()
                     R2.rebuildColStates(content)
                     content._activeCol = #colSel
+                    if #colSel == 1 then win._drawerCapLost = 0 end   -- (as mcToggleContainer's one column)
                 end
                 win._invDrawerTargetW = computeInvDrawerTarget(win)
                 -- Rebuild the per-column ring zones to reflect the new
