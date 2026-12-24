@@ -673,8 +673,9 @@ function W:_padSet(text, cur)
     self._padPrev, self._padCur = text, cur
 end
 
+-- (the key itself: the game's isShiftKeyDown is always false while a box has the keys, so Shift with Enter ran it; B2)
 local function shiftDown()
-    local ok, v = pcall(function() return isShiftKeyDown() end)
+    local ok, v = pcall(function() return Keyboard.isKeyDown(Keyboard.KEY_LSHIFT) or Keyboard.isKeyDown(Keyboard.KEY_RSHIFT) end)
     return ok and v == true
 end
 

@@ -381,7 +381,10 @@ function ISTextEntryBox:setMultipleLine(b) self.multi = b end
 function ISTextEntryBox:isMultipleLine() return self.multi == true end
 function ISTextEntryBox:setMaxLines(n) self.maxL = n end
 local SHIFT = false
-function isShiftKeyDown() return SHIFT end
+-- (as in the game: isShiftKeyDown is false while a box has the keys; Keyboard.isKeyDown tells the key itself; punch 353, B2)
+function isShiftKeyDown() return SHIFT ~= false and CORE.entry == nil end
+Keyboard.KEY_LSHIFT, Keyboard.KEY_RSHIFT = 42, 54
+Keyboard.isKeyDown = function(k) return SHIFT == k end
 -- typing into a box at its cursor; Enter on many lines is a newline there (the game's onKeyEnter)
 local function typeIn(e, s)
     local j = e.javaObject

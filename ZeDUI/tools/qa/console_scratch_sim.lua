@@ -402,7 +402,10 @@ function ISTextEntryBox:setMultipleLine(b) self.multi = b end
 function ISTextEntryBox:isMultipleLine() return self.multi == true end
 function ISTextEntryBox:setMaxLines(n) self.maxL = n end
 local SHIFT = false
-function isShiftKeyDown() return SHIFT end
+-- (as in the game: isShiftKeyDown is false while a box has the keys; Keyboard.isKeyDown tells the key itself; punch 353, B2)
+function isShiftKeyDown() return SHIFT ~= false and CORE.entry == nil end
+Keyboard.KEY_LSHIFT, Keyboard.KEY_RSHIFT = 42, 54
+Keyboard.isKeyDown = function(k) return SHIFT == k end
 -- typing into a box at its cursor; Enter on many lines is a newline there (the game's onKeyEnter)
 local function typeIn(e, s)
     local j = e.javaObject
@@ -528,10 +531,14 @@ win.pad:focus()
 local code = "local n = 0\nfor i = 1, 3 do n = n + i end\nprint('total', n)"
 win:_padSet(code)
 draw(win)
-SHIFT = true
-enter(win.pad)
-draw(win)
-check("Shift+Enter: a new line, nothing run", win:padText() == code .. "\n" and lastOf("ran") == nil)
+for _, k in ipairs({ { "left", Keyboard.KEY_LSHIFT }, { "right", Keyboard.KEY_RSHIFT } }) do
+    win:_padSet(code)
+    draw(win)
+    SHIFT = k[2]
+    enter(win.pad)
+    draw(win)
+    check("Shift+Enter: a new line, nothing run (B2, the " .. k[1] .. " Shift)", win:padText() == code .. "\n" and lastOf("ran") == nil, win:padText())
+end
 SHIFT = false
 win:_padSet(code)
 draw(win)
