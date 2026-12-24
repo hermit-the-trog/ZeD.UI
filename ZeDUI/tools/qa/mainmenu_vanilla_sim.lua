@@ -1,6 +1,6 @@
 -- ZeDUI/tools/qa/mainmenu_vanilla_sim.lua  (Nov 7 2026, Build): VANILLA_WINDOWS_20261107.md section A and D1 with no game running.
 -- The game's own screens are loaded from its install (ServerWorkshopItemScreen, BootstrapConnectPopup, ServerConnectPopup, WorldSelect,
--- ISTermsOfServiceUI), on Lua 5.1 stubs of the game's UI classes, and driven the way the game drives them (its events, its calls).
+-- ISTermsOfServiceUI, MultiplayerUI), on Lua 5.1 stubs of the game's UI classes, and driven the way the game drives them (its events, its calls).
 -- ZeD's side is the real files: Tokens, Tr, Atoms, Molecules, ZeD_MainMenu (the views, MM.redirect / MM.mirror, the menus), Saves,
 -- Join, Options, PadGlyphs and the four new files (JoinMore, World, Terms, OptionsSub). Each flow checks which view the desk shows,
 -- what the ZeD window draws (inside the window, the band's buttons and their grayed states), the controller's stops, and that every
@@ -1160,6 +1160,517 @@ do
     hw:joyB(); draw(hw, "A8 Host, after")
     check("A8 Host: shut, back on Delete world, the lists open again", hw.focusId == "delWorld" and click("host:settings") and MM.ctx.open == "host", hw.focusId)
     MM.ctx.open, MM.forceGamepad = nil, nil
+end
+
+-- ============================================================================
+-- A9: JOIN WITH MORE SERVERS THAN ITS LIST SHOWS (QA's F7, its second read, Dec 24 2026). A server just saved stood out of sight, the
+-- controller's hand went past the list to Streamer mode, and the next A turned that on. The lists here are kept by the game's own
+-- MultiplayerUI.lua, over a stand-in for its database that answers as the real one does (AccountDBHelper): every read makes
+-- the servers and their accounts anew, the server last played on comes first and those with no account last, and a server
+-- just added is not told its number.
+-- ============================================================================
+do
+    local GLOBALS, mpWas, layWas = {}, m.multiplayer, LAY      -- (put back at the end)
+    for k, v in pairs(_G) do GLOBALS[k] = v end
+    assert(loadfile(GAME .. "client/OptionScreens/MultiplayerUI.lua"))()
+    local jw = W.join
+    local DB, ids, clock = {}, 0, 0                 -- the saved servers' rows
+    local STREAMER, toggles = false, 0
+    local core = getCore
+    getCore = function()
+        local c = core()
+        c.getOptionStreamerMode = function() return STREAMER end
+        c.setOptionStreamerMode = function(_, v) STREAMER = v end
+        c.setAccountUsed, c.setNoSave = function() end, function() end
+        return c
+    end
+    local function class(fields)
+        local c = {}
+        c.__index = c
+        c.new = function()
+            local o = { accs = {} }
+            for k, v in pairs(fields) do o[k] = v end
+            return setmetatable(o, c)
+        end
+        for k, v in pairs(fields) do
+            c[(type(v) == "boolean" and "is" or "get") .. k] = function(o) return o[k] end
+            c["set" .. k] = function(o, x) o[k] = x end
+        end
+        return c
+    end
+    Server = class({ ID = 0, Name = "My Server", Ip = "127.0.0.1", Port = 16262, ServerPassword = "", Description = "", Mods = "", Ping = "-1", Version = "", MapName = "Default",
+                     Players = "0", MaxPlayers = "16", LastWipe = 0, LocalIP = "", Open = true, Public = true, Responded = false, PasswordProtected = false, Featured = false })
+    function Server:getAccounts() return jlist(self.accs) end
+    function Server:getDisplayIp() return STREAMER and "xxx.xxx.xxx.xxx" or self.Ip end
+    function Server:getDisplayPort() return STREAMER and "xxxxx" or tostring(self.Port) end
+    function Server:getDisplayAddress() return self:getDisplayIp() .. ":" .. self:getDisplayPort() end
+    function Server:getServerLoadingScreen() end
+    Account = class({ ID = 0, UserName = "", Pwd = "", AuthType = 1, SavePwd = false, TimePlayed = 0 })
+    Account.getUseSteamRelay, Account.setUseSteamRelay = function(a) return a.relay == true end, function(a, v) a.relay = v end
+    function Account:encryptPwd(p) self.Pwd = p end
+    function Account:getPlayerFirstAndLastName() end
+    function Account:setLastLogonNow() clock = clock + 1; self.last = clock end
+    function Account:getLastLogon() return self.last and ("day " .. self.last) or nil end
+    local SF, AF = { "Name", "Ip", "Port", "ServerPassword", "Description" }, { "UserName", "Pwd", "AuthType", "SavePwd", "relay", "last" }
+    local function copy(from, to, fields) for _, k in ipairs(fields) do to[k] = from[k] end; return to end
+    local function byId(list, id) for i, r in ipairs(list) do if r.ID == id then return r, i end end end
+    local function newId() ids = ids + 1; return ids end
+    local function lastOn(r) local t = 0; for _, a in ipairs(r.accs) do t = math.max(t, a.last or 0) end; return t end
+    function getServerList()
+        local out = {}
+        for i, r in ipairs(DB) do
+            local sv = copy(r, Server.new(), SF)
+            sv.ID, sv.at = r.ID, lastOn(r)
+            for n, a in ipairs(r.accs) do sv.accs[n] = copy(a, Account.new(), AF); sv.accs[n].ID = a.ID end
+            out[i] = sv
+        end
+        table.sort(out, function(a, b) if a.at ~= b.at then return a.at > b.at end; return a.ID < b.ID end)
+        return out
+    end
+    function addServerToAccountList(sv) DB[#DB + 1] = copy(sv, { ID = newId(), accs = {} }, SF) end
+    function updateServerToAccountList(sv) local r = byId(DB, sv.ID); if r then copy(sv, r, SF) end end
+    function deleteServerToAccountList(sv) local _, i = byId(DB, sv.ID); if i then table.remove(DB, i) end end
+    function addAccountToAccountList(sv, a) local r = byId(DB, sv.ID); if r then r.accs[#r.accs + 1] = copy(a, { ID = newId() }, AF) end end
+    function updateAccountToAccountList(a) for _, r in ipairs(DB) do local x = byId(r.accs, a.ID); if x then copy(a, x, AF) end end end
+    function deleteAccountToAccountList(a) for _, r in ipairs(DB) do local _, i = byId(r.accs, a.ID); if i then table.remove(r.accs, i) end end end
+    -- the public list: read on a thread (its count of updates tells the game), sorted and filtered by the game's Java
+    local PUBLIC, LISTED, updates, pings = {}, {}, 0, 0
+    function isPublicServerListAllowed() return true end
+    function isSteamServerBrowserEnabled() return false end
+    function getPublicServersListUpdates() return updates end
+    function getPublicServersList() return LISTED end
+    function getServerPingUpdates() return pings end
+    function requestPublicServersList() LISTED = {} end
+    function steamRequestInternetServersCount() return 0 end
+    function splitString(s) return { [0] = s } end
+    steamRequestInternetServersList, steamReleaseInternetServersRequest, stopSendSecretKey = function() end, function() end, function() end
+    function sortBrowserList(list, kind, down, filter)
+        local out = {}
+        for _, sv in ipairs(list) do if string.find(string.lower(sv.Name), string.lower(filter.name or ""), 1, true) then out[#out + 1] = sv end end
+        local function v(sv) if kind == "name" then return sv.Name end; return tonumber(kind == "ping" and sv.Ping or sv.Players) end
+        table.sort(out, function(a, b) local x, y = v(a), v(b); if x == y then return a.Port < b.Port end; if down then return x > y end; return x < y end)
+        return out
+    end
+    local function loaded() LISTED, updates = PUBLIC, updates + 1 end
+    for i = 1, 60 do
+        local sv = Server.new()
+        sv.Name, sv.Ip, sv.Port, sv.Players = "Public " .. i, "10.1.0." .. i, 20000 + i, tostring(i > 16 and 0 or 17 - i)
+        PUBLIC[i] = sv
+    end
+    -- the game's screen
+    MultiplayerUI.startRefreshTime = nil
+    local function tickBox() return { selected = { true } } end
+    ISButton.setImage = ISButton.setImage or function() end
+    local mpui = setmetatable({ created = true, accountList = ISScrollingListBox:new(0, 0, 10, 10), internetList = ISScrollingListBox:new(0, 0, 10, 10), serverList = {}, serverKeys = {},
+                                duplicateSteamServers = {}, publicServers = {}, publicServersUpdates = 0, listChanged = false, filterUpdateTimer = 10, sortListUpdateTicks = 100, sortType = "player",
+                                sortDown = true, pingSortTime = 0, pingUpdates = 0, filter = ISTextEntryBox:new("", 0, 0, 10, 10), rightPanelFavouritesButton = ISButton:new(0, 0, 10, 10, ""),
+                                serverDescription = ISRichTextPanel:new(0, 0, 10, 10), filterVersion = tickBox(), filterEmptyServer = tickBox(), filterFullServer = tickBox(),
+                                filterPwdProtected = tickBox(), filterWhitelistServer = tickBox(), filterModdedServer = tickBox() }, MultiplayerUI)
+    mpui.showIPAddressesTickBox = { isSelected = function() return STREAMER end, setSelected = function(_, _, v) STREAMER = v; toggles = toggles + 1 end }
+    m.multiplayer = mpui
+
+    -- a frame, a press of the controller; the screen as the game has it at a size, with a text size
+    local function fr() DRAWN = {}; jw:prerender(); jw:render() end
+    local function press(b) MM.joyDown(m, Joypad[b or "AButton"]); fr() end
+    local function dir(d) MM.joyDir(m, d); fr() end
+    local function screen(w, h, size)
+        CORE.screenW, CORE.screenH, ZEDQA_ROOT = w, h, h > 1000 and 2 or 1
+        ZeD.applyTheme("dark", "orange", size)
+        local room = MM.roomLayout()
+        LAY = MM.roomHolds(room) and room or (MM.leanLayout() or room)
+    end
+    local function account(name) local a = Account.new(); a.UserName, a.SavePwd = name, true; a:setLastLogonNow(); return a end
+    -- n saved servers, Saved 1 the last one played on; every one with an account but the last
+    local function seed(n)
+        DB, ids, clock = {}, 0, 0
+        for i = 1, n do
+            local sv = Server.new()
+            sv.Name, sv.Ip, sv.Port = "Saved " .. i, "10.0.0." .. i, 16260 + i
+            addServerToAccountList(sv)
+        end
+        for i = n - 1, 1, -1 do addAccountToAccountList(DB[i], account("jan" .. i)) end
+    end
+    local function open(n, pad)
+        MM.forceGamepad = pad
+        seed(n)
+        jw.page, jw.form, jw.tab, jw.sel, jw._showPick, jw._handWaits, jw._keptServer, jw._keptAccount = "list", nil, "saved", nil, nil, nil, nil, nil
+        MM.view = "main"; MM.showView("join"); fr()
+    end
+    local function rowOf(kind, name) for i, r in ipairs(jw._rows) do if r.kind == kind and r.server and r.server.Name == name then return r, i end end end
+    -- to a row as he goes there: the D-pad's last press, or the wheel and a click
+    local function goTo(r)
+        for i, x in ipairs(jw._rows) do
+            if x.key == r.key then
+                if MM.forceGamepad then
+                    jw.focusId = "row:" .. (i > 1 and i - 1 or i + 1)
+                    dir(i > 1 and "down" or "up")
+                else
+                    local y = 0
+                    for k = 1, i - 1 do y = y + ZeD.T.px(jw._rows[k].h) end
+                    jw.scroll = y; fr(); jw:pick(jw._rows[i]); fr()
+                end
+            end
+        end
+    end
+    -- the picked row whole in sight; with the controller, the hand on it
+    local function held()
+        local L = jw._list
+        for _, s in ipairs(jw._specs) do
+            if s.rowRef and s.rowRef.key == jw.sel then
+                local top = L.y + s.ry - jw.scroll
+                return top >= L.y and top + s.rh <= L.y + L.h and (not MM.forceGamepad or jw.focusId == s.id)
+            end
+        end
+        return false
+    end
+    -- the game's list, sorted and filtered again when its own wait is over (updateListSort: up to 100 frames)
+    local function resort() mpui.listChanged, mpui.filterUpdateTimer = true, 0; fr(); fr() end
+    local function where() local r = jw:selectedRow(); return jw.tab .. ", picked " .. tostring(r and (r.kind .. " " .. tostring(r.server and r.server.Name) .. " " .. tostring(r.account and r.account.UserName))) .. ", hand " .. tostring(jw.focusId) .. ", scroll " .. jw.scroll end
+    -- the picked row is the one it should be and in sight, and the next A leaves Streamer mode alone
+    local function land(what, kind, name, user)
+        local r = jw:selectedRow()
+        local right = r and r.kind == kind and (not name or r.server.Name == name) and (not user or r.account.UserName == user)
+        local ok, at = right and held(), where()
+        if MM.forceGamepad then
+            toggles = 0
+            MM.joyDown(m, Joypad.AButton)
+            ok = ok and toggles == 0
+            cts:setVisible(false)
+            if jw.page ~= "list" then jw:closeForm() end
+            MM.view = "join"; fr()
+        end
+        check("A9 " .. what, ok, at)
+    end
+    -- a button of the band, and Yes to the question it asks (a move from Cancel, where the hand is)
+    local function use(id) if MM.forceGamepad then jw.focusId = id; press() else stop(jw, id).fn(); fr() end end
+    local function yes() if MM.forceGamepad then dir("right"); press() else stop(jw, "confirm:yes").fn(); fr() end end
+
+    for _, sz in ipairs({ { 1280, 800, "small" }, { 1280, 800, "large" }, { 3840, 2160, "small" }, { 3840, 2160, "large" } }) do
+        screen(sz[1], sz[2], sz[3])
+        for _, n in ipairs({ 6, 40 }) do
+            for _, pad in ipairs({ true, false }) do
+                local at = sz[1] .. " by " .. sz[2] .. ", " .. sz[3] .. ", " .. n .. " servers, " .. (pad and "the controller" or "the mouse") .. ": "
+                open(n, pad)
+                if pad then draw(jw, "A9 Join " .. at) end
+                if pad then land(at .. "opened, the first server", "server", "Saved 1") end
+                -- Save this server, far down the public list
+                jw:setTab("public"); loaded(); fr()
+                goTo(jw._rows[31]); use("fav")
+                land(at .. "saved from Public, its row in Saved", "server", "Public 31")
+                -- Add server and its form
+                goTo(jw._rows[#jw._rows]); if pad then press() end
+                jw.fName:setText("From the form"); jw.fAddr:setText("10.9.9.9"); jw.fPort:setText("16270"); fr()
+                use("save")
+                land(at .. "added by the form, its row", "server", "From the form")
+                -- the game's own Add new account row under a server far down, and its form (the server then comes first)
+                goTo((rowOf("newAccount", "Public 31"))); if pad and jw.page == "list" then press() end
+                jw.fUser:setText("rosa"); jw.fPwd:setText("pw"); fr()
+                use("save")
+                land(at .. "an account added, its row", "account", "Public 31", "rosa")
+                -- an account deleted, far down
+                goTo((rowOf("account", "Saved " .. (n - 1)))); use("del"); yes()
+                land(at .. "an account deleted, its server's row", "server", "Saved " .. (n - 1))
+                -- a server removed, far down
+                local r, i = rowOf("server", "Saved " .. (n - 2))
+                goTo(r); use("del")
+                repeat i = i + 1 until jw._rows[i].kind == "server"
+                local after = jw._rows[i].server.Name
+                yes()
+                land(at .. "a server removed, the one now in its place", "server", after)
+                check("A9 " .. at .. "... and only that one", not rowOf("server", "Saved " .. (n - 2)) and rowOf("server", "Saved " .. (n - 3)) ~= nil and #DB == n + 1, #DB)
+                -- Forget, far down the public list
+                jw:setTab("public"); fr()
+                goTo((rowOf("public", "Public 31"))); use("fav"); yes()
+                land(at .. "Forget on Public, still its row", "public", "Public 31")
+                check("A9 " .. at .. "... and it is forgotten", mpui:getServerFeatured(PUBLIC[31]) == nil and #DB == n)
+                -- Connect on a public server saved with two accounts
+                addServerToAccountList(PUBLIC[31]); addAccountToAccountList(DB[#DB], account("ache")); addAccountToAccountList(DB[#DB], account("bob"))
+                for _, r in ipairs(DB) do for _, a in ipairs(r.accs) do if r.Name ~= "Public 31" then clock = clock + 1; a.last = clock end end end   -- (so it stands far down)
+                mpui:refreshList(); fr()
+                goTo((rowOf("public", "Public 31"))); use("connect")
+                land(at .. "Connect, two accounts: the first one's row in Saved", "account", "Public 31", "ache")
+                -- Join left with a server far down picked, and opened again
+                if pad then
+                    goTo((rowOf("server", "From the form")))
+                    MM.showView("main"); MM.showView("join"); fr()
+                    land(at .. "opened again, the last pick", "server", "From the form")
+                end
+            end
+        end
+    end
+
+    -- what could go wrong around it, at one size
+    screen(1280, 800, "small")
+    for _, pad in ipairs({ true, false }) do
+        local at = pad and "the controller, " or "the mouse, "
+        -- two saved servers on one address: Remove takes the one it names
+        open(40, pad)
+        local twin = Server.new()
+        copy(DB[20], twin, SF); twin.Name = "The twin"
+        addServerToAccountList(twin); mpui:refreshList(); fr()
+        goTo((rowOf("server", "The twin"))); use("del")
+        yes()
+        check("A9 " .. at .. "two servers on one address, the second removed: that one goes, the first keeps its account",
+              not rowOf("server", "The twin") and rowOf("server", "Saved 20") ~= nil and rowOf("account", "Saved 20") ~= nil, #DB)
+        land(at .. "... and a row in sight is picked", "server")
+        -- streamer mode on
+        STREAMER = true
+        jw:setTab("public"); loaded(); fr()
+        goTo(jw._rows[45]); use("fav")
+        land(at .. "Streamer mode on, saved from Public", "server", "Public 45")
+        check("A9 " .. at .. "... and Streamer mode still on", STREAMER)
+        STREAMER = false
+        -- a server with a password, saved from Public: its question first
+        PUBLIC[50].PasswordProtected = true
+        jw:setTab("public"); fr()
+        goTo(jw._rows[50]); use("fav")
+        check("A9 " .. at .. "a server with a password asks for it first", jw.confirm == "srvpwd" and jw.tab == "public", jw.confirm)
+        jw.field:setText("pw"); fr(); use("confirm:yes")
+        land(at .. "... and saved then, its row in Saved", "server", "Public 50")
+        PUBLIC[50].PasswordProtected = false
+        PUBLIC[50].ServerPassword = ""
+        -- the public list read anew as Join opens again: empty first, then its rows, the pick far down
+        jw:setTab("public"); fr()
+        goTo(jw._rows[31])
+        MM.showView("main"); nowMs = nowMs + 120000; MM.showView("join"); fr()
+        check("A9 " .. at .. "the public list being read: no rows", #jw._rows == 0, #jw._rows)
+        fr(); loaded(); fr()
+        if pad then land(at .. "its rows in: the last pick", "public", "Public 31") end
+        -- the game sorts it again under him, right after Forget
+        jw:setTab("saved"); jw:setTab("public"); fr()
+        goTo((rowOf("public", "Public 45"))); use("fav"); jw:setConfirm(false); fr()
+        use("fav"); yes()
+        PUBLIC[45].Ping, mpui.sortType = "5", "ping"; resort()
+        check("A9 " .. at .. "(sorted by the game, the row moved)", select(2, rowOf("public", "Public 45")) == 1, select(2, rowOf("public", "Public 45")))
+        if pad then land(at .. "sorted under him after Forget: the hand goes with its row", "public", "Public 45") end
+        PUBLIC[45].Ping, mpui.sortType = "-1", "player"; resort()
+        -- the pick typed out of sight in Find
+        goTo((rowOf("public", "Public 31")))
+        jw.find:setText("Public 5"); jw:findChanged(); resort()
+        check("A9 " .. at .. "Find: the pick out of the list, the first one left picked", not rowOf("public", "Public 31") and jw:selectedRow() == jw._rows[1] and #jw._rows == 11, where())
+        if pad then land(at .. "... the hand on it", "public", "Public 5") end
+        jw.find:setText(""); jw:findChanged(); resort()
+        -- a new account that connects at once, and back again
+        goTo((rowOf("public", "Public 40"))); use("connect")
+        jw.fUser:setText("rosa"); jw.fPwd:setText("pw"); fr()
+        use("save")
+        check("A9 " .. at .. "a new account's Connect goes to the game", MM.view == "connect", MM.view)
+        cts:setVisible(false); MM.showView("join"); fr(); fr()
+        land(at .. "back from a connection: a row in sight", "public")
+    end
+
+    for k in pairs(_G) do if GLOBALS[k] == nil then _G[k] = nil end end
+    for k, v in pairs(GLOBALS) do _G[k] = v end
+    m.multiplayer, LAY = mpWas, layWas
+    MM.view, MM.forceGamepad = "main", nil
+    CORE.screenW, CORE.screenH = 1280, 800
+    ZeD.applyTheme("dark", "orange", "small")
+end
+
+-- ============================================================================
+-- A10: HOST OUTSIDE STEAM, a question open over the account's name (QA's F10, its second read, Dec 24 2026). Delete player
+-- deletes the player named in that field as Yes is pressed, so under a question the field can't be clicked, reached or
+-- typed in. The pad keyboard is ZeD's own (ZeD_Keyboard.lua); its keys come to whichever field has the caret, as the game's.
+-- ============================================================================
+do
+    local steam, padFocus = STEAM, updateJoypadFocus
+    STEAM = false
+    ISTextEntryBox.setMultipleLine = ISTextEntryBox.setMultipleLine or function() end      -- (how MM.entryUnder knows a field)
+    ISTextEntryBox.isMasked, ISTextEntryBox.isMultipleLine = function(e) return e.masked == true end, function() return false end
+    queueCharEvent = function(ch) local e = MM.root.hostWin.account; if e:isFocused() then e:setText(e:getText() .. ch); e.onTextChange() end end
+    queueKeyEvent = function() end
+    updateJoypadFocus = function(jd) if jd.focus and jd.focus.onGainJoypadFocus then jd.focus:onGainJoypadFocus(jd) end end
+    require "ZeD/ZeD_Keyboard"
+    local KB = ZeD.Keyboard
+    ZeD_Keyboard.layout = function() end                    -- (its picture is not this test's)
+    OnScreenKeyboard = { Show = function(pn, e, jd)         -- (as Overrides/Prompts.lua)
+        local kb = KB.get()
+        kb.prevFocus = jd.focus
+        kb:show(pn, e, jd)
+        jd.focus = kb; updateJoypadFocus(jd)
+        return kb
+    end }
+    local hw = ZeD_MMHost:new()
+    hw:initialise(); hw:instantiate()
+    hw.zedOffNote = function() return nil end
+    MM.root.hostWin, MM.view = hw, "host"
+    local name, done = "jan", nil
+    coop.uiStatus, coop.accountNameEntry = "idle", { getText = function() return name end, setText = function(_, t) name = t end }
+    coop.onSoftResetStep2 = function(_, b) if b.internal == "YES" then done = "reset" end end
+    coop.onDeleteWorldStep2 = function(_, b) if b.internal == "YES" then done = "world" end end
+    coop.onDeletePlayerStep2 = function(c, b) if b.internal == "YES" then done = "player " .. c.accountNameEntry:getText() end end
+    coop.softResetButton, coop.deleteWorldButton, coop.deletePlayerButton = { enable = true }, { enable = true }, { enable = true }
+    local field = hw.account
+    field.javaObject.onTextChange = function() field.onTextChange() end
+    local function frame() DRAWN = {}; hw:prerender(); hw:render(); return hw.focusId end
+    -- a press of the mouse in the middle of the field: the desk's glass lets it through to a field that MM.entryUnder
+    -- names, and the game's text box takes the caret itself; then ZeD's own box there answers
+    local function mouse()
+        local x, y = field:getAbsoluteX() + field.width / 2, field:getAbsoluteY() + field.height / 2
+        if MM.entryUnder(x, y) == field then field:focus() end
+        for i = #hw._hits, 1, -1 do
+            local h = hw._hits[i]
+            if x >= h.x and x < h.x + h.w and y >= h.y and y < h.y + h.h then if h.fn and not h.disabled then h.fn() end; break end
+        end
+        return field:isFocused()
+    end
+    local pad = { id = 0, player = 0 }
+    for _, q in ipairs({ { "reset", "reset", "reset", "Soft reset" }, { "delWorld", "deleteWorld", "world", "Delete world" }, { "delPlayer", "deletePlayer", "player jan", "Delete player" } }) do
+        local at = "A10 Host, " .. q[4] .. ": "
+        for _, by in ipairs({ "the controller", "the mouse" }) do
+            PAD, pad.focus = by == "the controller" and pad or nil, m
+            name, done = "jan", nil
+            hw:onShow()
+            draw(hw, at .. by)
+            check(at .. by .. ", before it the field takes the caret", mouse())     -- (and it is still there as the question opens)
+            hw.focusId = by == "the controller" and q[1] or nil
+            stop(hw, q[1]).fn()
+            draw(hw, at .. by .. ", asked")
+            check(at .. by .. ", asked: the caret is out of the account", hw.confirm == q[2] and not field:isFocused(), hw.confirm)
+            check(at .. by .. ", asked: a click in the account gives it no caret", not mouse())
+            check(at .. by .. ", asked: no stop on the account", stop(hw, "account") == nil)
+            if PAD then
+                check(at .. "the hand on Cancel", hw.focusId == "confirm:no", hw.focusId)
+                local out = nil
+                for _, d in ipairs({ "up", "left", "up", "right", "down", "right", "up", "left", "left" }) do
+                    MM.joyDir(m, d); frame()
+                    if not string.find(tostring(hw.focusId), "^confirm:") then out = out or (d .. " to " .. tostring(hw.focusId)) end
+                end
+                MM.deskAt, MM.deskBack = nil, nil
+                check(at .. "the D-pad stays with its answers", out == nil, out)
+            end
+            queueCharEvent("x")
+            check(at .. by .. ", asked: nothing typed reaches the name", name == "jan", name)
+            -- B, or Escape
+            if PAD then MM.joyDown(m, Joypad.BButton) else hw:keyEscape() end
+            frame()
+            check(at .. by .. ", put away: nothing done, the hand back on its button", not hw.confirm and done == nil and (not PAD or hw.focusId == q[1]), hw.focusId)
+            check(at .. by .. ", put away: the account takes a click and a stop again", stop(hw, "account") ~= nil and mouse())
+            queueCharEvent("e")
+            check(at .. by .. ", put away: and the keys", name == "jane", name)
+            field:unfocus()
+            -- Yes acts on what it asked
+            name = "jan"; field:setText("jan")
+            stop(hw, q[1]).fn(); frame(); mouse(); queueCharEvent("x")
+            stop(hw, "confirm:yes").fn(); frame()
+            check(at .. by .. ", Yes: what it asked about", done == q[3], done)
+            field:unfocus()
+        end
+        -- the pad keyboard up on the account, and the mouse opens the question
+        PAD, pad.focus = pad, m
+        name, done = "jan", nil
+        hw:onShow(); frame()
+        hw.focusId = "account"; MM.joyDown(m, Joypad.AButton); frame()
+        check(at .. "(the pad keyboard is up on the account)", KB.isVisible() and pad.focus == KB.instance and field:isFocused())
+        KB.instance:typeChar("e")
+        check(at .. "(and types into it)", name == "jane", name)
+        stop(hw, q[1]).fn(); frame()
+        check(at .. "asked with the keyboard up: it goes, and the caret with it", not KB.isVisible() and not field:isFocused())
+        if KB.instance.textEntryBox then KB.instance:typeChar("x") end
+        check(at .. "... nothing more is typed", name == "jane", name)
+        check(at .. "... the controller back on the question, on Cancel", pad.focus == m and hw.focusId == "confirm:no", hw.focusId)
+        MM.joyDown(m, Joypad.BButton); frame()
+        check(at .. "... B: the hand back on the account", hw.focusId == "account" and stop(hw, "account") ~= nil, hw.focusId)
+        MM.joyDown(m, Joypad.AButton); frame()
+        check(at .. "... and A opens the keyboard on it again", KB.isVisible() and KB.instance.textEntryBox == field)
+        KB.instance:accept(); frame()
+    end
+    -- a list of the server's settings open as the question comes
+    PAD = nil
+    hw:onShow(); frame()
+    for _, h in ipairs(hw._hits) do if h.id == "host:settings" then h.fn() end end
+    check("A10 Host: the settings' list open", MM.ctx.open == "host", MM.ctx.open)
+    stop(hw, "delPlayer").fn(); frame()
+    check("A10 Host: Delete player shuts it, and the account takes no click", MM.ctx.open == nil and not mouse(), MM.ctx.open)
+    hw:setConfirm(false)
+    MM.root.hostWin, MM.view, MM.popup = nil, "main", nil
+    STEAM, updateJoypadFocus, OnScreenKeyboard, queueCharEvent, queueKeyEvent = steam, padFocus, nil, nil, nil
+end
+
+-- ============================================================================
+-- A11: IN MEMORIAM, the controller's hand with nobody remembered, after the last one is deleted, and far down a long list (QA's
+-- F7, its second read, Dec 24 2026). The reports are the real file's, kept in memory.
+-- ============================================================================
+do
+    require "ZeD/ZeD_InMemoriam"
+    require "ZeD/ZeD_MainMenuMemoriam"
+    local IM, FILE = ZeD.InMemoriam, nil
+    IM.io = {
+        reader = function()
+            if not FILE then return nil end
+            local at = 0
+            local lines = {}
+            for l in string.gmatch(FILE, "([^\n]*)\n") do lines[#lines + 1] = l end
+            return { readLine = function() at = at + 1; return lines[at] end, close = function() end }
+        end,
+        writer = function() return { write = function(_, t) FILE = t end, close = function() end } end,
+    }
+    local mw = ZeD_MMMemoriam:new()
+    mw:initialise(); mw:instantiate()
+    MM.root.memoriamWin = mw
+    local function frame() DRAWN = {}; mw:prerender(); mw:render(); return mw.focusId end
+    local function dead(n)
+        FILE = nil; IM.reset()
+        for i = n, 1, -1 do IM.add({ id = "r" .. i, name = "Survivor " .. i, prof = "Nurse", kills = i }) end
+        mw.sel, mw.scroll = nil, 0
+        MM.view = "main"; MM.showView("memoriam"); frame()
+    end
+    -- the picked row whole in sight; with the controller, the hand on it
+    local function held(id)
+        local L, st = mw._list, stop(mw, "row:" .. tostring(mw.sel))
+        return mw.sel == id and st ~= nil and st.y >= L.y and st.y + st.h <= L.y + L.h and (not MM.gamepad() or mw.focusId == st.id)
+    end
+    local function where() return "picked " .. tostring(mw.sel) .. ", hand " .. tostring(mw.focusId) .. ", scroll " .. mw.scroll end
+    -- to report i: the D-pad's last press, or the wheel and a click
+    local function goTo(i)
+        if MM.gamepad() then mw.focusId = "row:r" .. (i - 1); MM.joyDir(m, "down"); frame(); return end
+        mw.scroll = (i - 1) * stop(mw, "row:r1").h; frame()
+        for _, h in ipairs(mw._hits) do if h.id == "memoriam:row:r" .. i then h.fn() end end
+        frame()
+    end
+    local function delete()
+        if not MM.gamepad() then stop(mw, "delete").fn(); frame(); stop(mw, "confirm:yes").fn(); frame(); return end
+        mw.focusId = "delete"; MM.joyDown(m, Joypad.AButton); frame()
+        MM.joyDir(m, "right"); frame(); MM.joyDown(m, Joypad.AButton); frame()
+    end
+    MM.forceGamepad = true
+    dead(0)
+    draw(mw, "A11 In Memoriam, nobody")
+    check("A11 In Memoriam, nobody remembered: Find has the hand", mw.focusId == "find" and stop(mw, "find") ~= nil, mw.focusId)
+    for _, d in ipairs({ "left", "right", "down", "up" }) do
+        dead(0)
+        MM.joyDir(m, d)
+        if not MM.deskAt then check("A11 In Memoriam, nobody remembered, " .. d .. ": a control is marked", stop(mw, frame() or "") ~= nil, mw.focusId) end
+        MM.deskAt, MM.deskBack = nil, nil
+    end
+    MM.joyFocus(m)
+    check("A11 In Memoriam, nobody remembered, the controller taken up again: Find", frame() == "find", mw.focusId)
+    dead(1)
+    check("A11 In Memoriam, one report: the hand on it", held("r1"), where())
+    delete()
+    check("A11 In Memoriam, the last one deleted: Find has the hand", IM.count() == 0 and mw.focusId == "find", mw.focusId)
+    -- its report read, and closed
+    dead(3)
+    MM.joyDown(m, Joypad.AButton); frame()
+    check("A11 In Memoriam, a report open: the hand on Close", mw.open == "r1" and mw.focusId == "close" and stop(mw, "close") ~= nil, mw.focusId)
+    MM.joyDown(m, Joypad.BButton); frame()
+    check("A11 In Memoriam, B: back on its row", mw.open == nil and held("r1"), where())
+    -- a long list
+    for _, pad in ipairs({ true, false }) do
+        MM.forceGamepad = pad
+        local at = "A11 In Memoriam, forty reports, " .. (pad and "the controller" or "the mouse") .. ": "
+        dead(40)
+        goTo(30); delete()
+        check(at .. "one deleted far down, the next one in sight and picked", IM.count() == 39 and IM.get("r30") == nil and held("r31"), where())
+        goTo(40); delete()
+        check(at .. "the last in the list deleted, the one before it", IM.count() == 38 and IM.get("r40") == nil and held("r39"), where())
+        -- words typed in Find under the question: the report asked about goes, and the first one left is picked
+        goTo(20); stop(mw, "delete").fn(); frame()
+        mw.find:setText("Survivor 3"); mw.find.onTextChange(); frame()
+        stop(mw, "confirm:yes").fn(); frame()
+        check(at .. "deleted with other words in Find", IM.count() == 37 and IM.get("r20") == nil and held("r3"), where())
+    end
+    MM.root.memoriamWin, MM.view, MM.forceGamepad = nil, "main", nil
 end
 
 -- ============================================================================
