@@ -419,7 +419,13 @@ if newF and PICK then
     function he:getX() return 0.5 end
     he.getY, he.getZ = he.getX, function() return 0 end
     ISTimedActionQueue = { isPlayerDoingAction = function(p) return p.act end }
+    local fridge = false     -- (true: a fridge with its freezer on the square to the east, in place of the crate)
     local function read()
+        if fridge then
+            return { { inventory = inv("north"), sq = square(0, -1) }, { inventory = inv("fridge"), sq = square(1, 0) },
+                { inventory = inv("freezer"), sq = square(1, 0) }, { inventory = inv("south"), sq = square(0, 1) },
+                { inventory = inv("floor"), isFloor = true } }
+        end
         return { { inventory = inv("north"), sq = square(0, -1) }, { inventory = inv("east"), sq = square(1, 0) },
             { inventory = inv("south"), sq = square(0, 1) }, { inventory = inv("floor"), isFloor = true } }
     end
@@ -464,15 +470,19 @@ if newF and PICK then
     on = go(50, 400, nil, function(_, _, t) if t >= 300 and he.dir == "E" then he.dir, he.turnTo = "N", clock.ms + 400 end end)
     check("TURN: he turns back before it is over: the list never left", on == "north", on)
     -- his own pick in the middle of the turn, as the strip's press sets it (_autoInv = nil)
-    local undone = 0
-    for at = 0, 500, 20 do
-        local pressed = nil
-        local got = go(at, 700, nil, function(w, _, t)
-            if not pressed and t >= at + 450 then pressed = true; w._activeContainer, w._autoInv, w._mainVisible = 3, nil, true end
-        end)
-        if got ~= "south" then undone = undone + 1 end
+    -- (the first read of the turn comes up to 200 ms after it began, so the press comes before it and after it)
+    for _, wait in ipairs({ 30, 60, 100, 150, 450 }) do
+        local undone, m = 0, 0
+        for at = 0, 500, 20 do for _, long in ipairs({ 300, 500, 700 }) do
+            local pressed = nil
+            local got = go(at, long, nil, function(w, _, t)
+                if not pressed and t >= at + wait then pressed = true; w._activeContainer, w._autoInv, w._mainVisible = 3, nil, true end
+            end)
+            m = m + 1
+            if got ~= "south" then undone = undone + 1 end
+        end end
+        check("TURN: a crate he presses " .. wait .. " ms after the turn began stays", undone == 0, undone .. " of " .. m)
     end
-    check("TURN: a crate he presses before the turn is over stays", undone == 0, undone)
     -- he had picked the crate himself before: a turn moves on from it as from the window's pick
     on = go(50, 400, function(w) w._autoInv = nil end)
     check("TURN: from a crate he had picked himself too", on == "east", on)
@@ -483,6 +493,21 @@ if newF and PICK then
         if got ~= "north" then moved = moved + 1 end
     end
     check("TURN: a move's own turn leaves the list where it is", moved == 0, moved)
+    -- a short move is over before the turn it made (a thing of 0.1 kg takes a tenth of a second, ISInventoryTransferAction:new).
+    -- Out of the freezer, the second container on the square it turns him to; and into the east crate, not the one on show
+    for _, act in ipairs({ 17, 50, 100, 150 }) do
+        local m, left, jumped = 0, 0, 0
+        for at = 0, 500, 10 do for _, long in ipairs({ 200, 300, 500, 700 }) do
+            local function work(_, _, t) he.act = t >= at and t < at + act end
+            m = m + 1
+            fridge = true
+            if go(at, long, function(x) x._activeContainer, x._autoInv = 3, nil end, work) ~= "freezer" then left = left + 1 end
+            fridge = false
+            if go(at, long, nil, work) ~= "north" then jumped = jumped + 1 end
+        end end
+        check("TURN: a move of " .. act .. " ms out of the freezer: the list stays on it, not the fridge", left == 0, left .. " of " .. m)
+        check("TURN: a move of " .. act .. " ms into a crate not on show: the list stays where it is", jumped == 0, jumped .. " of " .. m)
+    end
     -- columns open: his own layout
     local _, _, w = go(50, 400, function(x) x._mcSelected = { 1, 3 } end)
     check("TURN: open columns stay", w._activeContainer == 1 and #w._mcSelected == 2 and w._lookDir == "E")
