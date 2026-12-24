@@ -1,7 +1,8 @@
 -- ZeDUI/tools/qa/collections/look_width.lua  (Dec 23 2026, Build; tag lok): punch 346 in the running game. A window's edge
 -- drawn in by its own resize (the pointer and the button stood in for), in Grid view and beside an open tab, then the pair
 -- closed and opened; a narrow window rolled up and down; Reset both windows in Grid view; two lists side by side, picks by
--- mouse, by the controller's A, and by mouse again; the black radio's and the CD player's line of words (pictures).
+-- mouse, by the controller's A, and by mouse again; an item's card open as the second list opens, and beside both as a tab
+-- opens; the black radio's and the CD player's line of words (pictures).
 --   py -3 whole_run.py 0 --look look_width --nodebug --wait 15 --gamecam [--ref punch-nov30]
 local function say(s) print("ZEDQA lok " .. tostring(s)) end
 local fails, S = 0, {}
@@ -133,6 +134,20 @@ step(700, function() F.qaButton("A", nil); check(picks(S.r) == S.right[3]:getNam
 step(300, function() Det.setLockedMode(S.mode) end)
 step(500, function() CW.toggleColumn(S.bag:getItemContainer(), 0) end)
 step(1200, function() check(#(RT.cw()._mcSelected or {}) == 0 and near(units(side("c")), 372), "the lists closed: one list at its own width", units(side("c")) .. " units") end)
+-- an item's card and the columns: the card open, a bag beside the list; then a card beside both and a tab over it
+local function right() local w = RT.cw(); return w:getX() + w:getWidth() end
+step(500, function() S.edge, S.u = right(), units(side("c")); press(S.right[1]) end)
+step(1500, function() check(RT.cw()._drawerItem == S.right[1], "one list: a click opens the item's card", tostring(RT.cw()._drawerItem and RT.cw()._drawerItem:getName())) end)
+step(300, function() CW.toggleColumn(S.bag:getItemContainer(), 0) end)
+step(1800, function() check(#(RT.cw()._mcSelected or {}) == 1 and #(cnt("c")._selectedContainers or {}) == 2, "the card open, a bag beside the list: the second list stays", #(cnt("c")._selectedContainers or {}) .. " columns") end)
+step(100, function() check(near(right(), S.edge), "and the window's right edge is in its place", S.edge .. ", now " .. right()) end)
+step(300, function() press(S.left[1]) end)
+step(1500, function() check(RT.cw()._drawerItem == S.left[1] and #(RT.cw()._mcSelected or {}) == 1, "a card opens beside both lists", tostring(RT.cw()._drawerItem and RT.cw()._drawerItem:getName()) .. ", " .. #(cnt("c")._selectedContainers or {}) .. " columns") end)
+shot("card_columns")
+step(300, function() RT.charTab("health") end)
+step(1500, function() check(#(RT.cw()._mcSelected or {}) == 0 and near(units(side("c")), S.u), "a tab over it: one list, as wide as before", S.u .. ", now " .. units(side("c"))) end)
+step(300, function() RT.charTab("loot") end)
+step(1500, function() check(near(units(side("c")), S.u) and near(right(), S.edge), "the tab closed: as wide, its right edge in its place", S.u .. ", now " .. units(side("c")) .. "; edge " .. S.edge .. ", now " .. right()) end)
 -- the radio's and the CD player's line
 local function face(ft, chan, name)
     step(500, function()
