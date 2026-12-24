@@ -677,7 +677,7 @@ function ZeD_MMTraits:prerender()
     end
     -- (QA's F7, Dec 24 2026: the hand on nothing yet starts on its place in the panes, the chosen occupation; the
     -- first press only put it there. With a question open it goes to the question, MM.ui.landHand)
-    if MM.gamepad() and not self.focusId and not self.confirm then self:setJoy(self.jcol, self.jidx, true) end
+    if MM.gamepad() and not self.focusId and not self.confirm then self:landJoy(true) end
     self:buildStrip(stripY, stripH, w, pts)
 end
 
@@ -1019,6 +1019,12 @@ function ZeD_MMTraits:setJoy(c, i, quiet)
     return true
 end
 
+-- The hand on nothing: back to its place in the panes, or to the first pane when that one has gone empty (its last
+-- trait given back: nothing was marked, and no press did anything. QA's F7, its second read, Dec 24 2026)
+function ZeD_MMTraits:landJoy(quiet)
+    return self:setJoy(self.jcol, self.jidx, quiet) or self:setJoy(1, self.jlast[1] or 1, quiet)
+end
+
 -- the stop to come back to in a pane: where the controller last was in it
 function ZeD_MMTraits:lastIn(c)
     local n = #self:stops(c)
@@ -1035,7 +1041,7 @@ function ZeD_MMTraits:joyDir(dir)
         end
         return ZeD_MMWindow.joyDir(self, dir)
     end
-    if not self.focusId then self:setJoy(self.jcol, self.jidx); return end
+    if not self.focusId then self:landJoy(); return end
     -- (Nov 16 2026, punch list 258: the pad scroll, FocusManager.lua's rule: a pane with more of it that way scrolls a
     -- step unless the next row is in sight or a step away, so a long card, and any words above the first row, are
     -- read before Down goes on)
