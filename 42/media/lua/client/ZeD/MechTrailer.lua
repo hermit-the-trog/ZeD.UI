@@ -924,21 +924,23 @@ local function drawLoadRow(panel, s, x, y, w, c, clip, primary, open)
     local szs = fmt(c.size)
     A.drawTextRight(panel, szs, right, y + math.floor((rh - T.fontF3H) / 2), T.fontF3, c.ok and T.text or T.textDim)
     right = right - TM:MeasureStringX(T.fontF3, szs) - T.px(10)
-    local blockH = T.fontF2H + T.px(1) + T.fontF1H
-    local ty = y + math.floor((rh - blockH) / 2)
     local maxW = right - tx
     local nm = c.name
     if TM:MeasureStringX(T.fontF2, nm) > maxW then nm = A.truncateText(nm, T.fontF2, math.max(T.px(20), maxW)) end
     local tc = c.ok and T.text or T.textDim
-    panel:drawText(nm, tx, ty, tc.r, tc.g, tc.b, tc.a or 1, T.fontF2)
+    panel:drawText(nm, tx, y + math.floor((rh - T.fontF2H) / 2), tc.r, tc.g, tc.b, tc.a or 1, T.fontF2)
+    -- where it stands: a line of its own under the name, the size and the button. Beside them there is room for
+    -- a word or two, and "1 tile from the back" ran over the size and under Put in (punch 353, B1)
+    local lw = x + w - pad - tx
+    local loc = c.loc
+    if TM:MeasureStringX(T.fontF1, loc) > lw then loc = A.truncateText(loc, T.fontF1, lw) end
     local dc = T.textDim
-    panel:drawText(c.loc, tx, ty + T.fontF2H + T.px(1), dc.r, dc.g, dc.b, dc.a or 1, T.fontF1)
-    local hh = rh
+    local hh = rh - T.px(4)
+    panel:drawText(loc, tx, y + hh, dc.r, dc.g, dc.b, dc.a or 1, T.fontF1)
+    hh = hh + T.fontF1H
     -- what keeps it from going in: a NEEDS line under the row, in vanilla's words
-    if c.why then
-        local nh = M.drawNeedsLine(panel, tx, y + rh - T.px(2), x + w - pad - tx, c.why)
-        hh = rh - T.px(2) + nh + T.px(4)
-    end
+    if c.why then hh = hh + T.px(3) + M.drawNeedsLine(panel, tx, y + hh + T.px(3), lw, c.why) end
+    hh = hh + T.px(5)
     A.drawDividerH(panel, x, y + hh - T.px(1), w, false)
     return hh
 end
@@ -1249,6 +1251,7 @@ function TR.renderAnimal(panel, win, s, x, y, w, h, v, chr)
         local tc = T.text
         panel:drawText(nm, tx, ty, tc.r, tc.g, tc.b, tc.a or 1, T.fontF2)
         local dc = T.textDim
+        if TM:MeasureStringX(T.fontF1, meta) > maxW then meta = A.truncateText(meta, T.fontF1, math.max(T.px(20), maxW)) end   -- (a bag's long name ran under the button)
         panel:drawText(meta, tx, ty + T.fontF2H + T.px(1), dc.r, dc.g, dc.b, dc.a or 1, T.fontF1)
         A.drawDividerH(panel, x + pad, cy + rh - T.px(1), cw - pad * 2, false)
         cy = cy + rh

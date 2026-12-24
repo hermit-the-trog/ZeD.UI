@@ -1,0 +1,231 @@
+-- ZeDUI/tools/qa/trailer_rows_sim.lua  (Dec 23 2026, Build; punch 353, B1)
+-- The rows of Load from here on an animal trailer's page: an animal's name, its size, Put in, and where it stands.
+-- "1 tile from the back" ran over the size and under Put in. The real MechTrailer.lua draws its sections on stubs,
+-- with the texts of every language (UI.json) and the widths of the mod's own letters (42/media/fonts/*.fnt, the 100%
+-- size), at both text sizes, in the list's two widths (beside the picture, and over it on the half card).
+--   APART   no word runs over another or over a button, and nothing leaves the list
+--   WHOLE   where it stands reads whole for 1 to 9 tiles, "At the back" and "In your hands"
+--   LINES   Put in stands 6 units clear of the rows' lines; a row's line comes after its last words
+--   MEAL    the animal's card: a long bag's name stops before the Water button
+-- What it can't show: the letters of Chinese, Japanese, Korean and Thai, which the game's own fonts draw (counted here
+-- as a full square each), and the real drawing.
+-- Run from the repo root:  lua51 ZeDUI/tools/qa/trailer_rows_sim.lua
+
+local ROOT = string.gsub(arg and arg[0] or "", "ZeDUI[/\\]tools[/\\]qa[/\\]trailer_rows_sim%.lua$", "")
+local print, checks, failed = print, 0, 0
+local function check(name, ok, detail)
+    checks = checks + 1
+    if not ok then
+        failed = failed + 1
+        print("FAIL " .. name .. (detail ~= nil and (" (" .. tostring(detail) .. ")") or ""))
+    end
+end
+local function readFile(p)
+    local f = assert(io.open(ROOT .. p, "rb"), p)
+    local s = f:read("*a"); f:close()
+    return s
+end
+
+-- the letters' widths
+local function code(ch)
+    local a, b, c, d = ch:byte(1, 4)
+    if a < 0x80 then return a end
+    if a < 0xE0 then return (a - 0xC0) * 64 + (b - 0x80) end
+    if a < 0xF0 then return (a - 0xE0) * 4096 + (b - 0x80) * 64 + (c - 0x80) end
+    return (a - 0xF0) * 262144 + (b - 0x80) * 4096 + (c - 0x80) * 64 + (d - 0x80)
+end
+local FACES = {}
+local function face(name)
+    local e = { w = {} }
+    for l in io.lines(ROOT .. "42/media/fonts/" .. name .. ".fnt") do
+        local id, adv = l:match("^char id=(%d+).-xadvance=(%d+)")
+        if id then e.w[tonumber(id)] = tonumber(adv) end
+        e.h = e.h or tonumber(l:match("^common lineHeight=(%d+)"))
+    end
+    FACES[name] = e
+    return name
+end
+local function measure(font, s)
+    local w, e = 0, FACES[font]
+    for ch in tostring(s):gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+        local c = code(ch)
+        -- (Thai's vowels and tones over and under a letter take no room)
+        if not (c == 0x0E31 or (c >= 0x0E34 and c <= 0x0E3A) or (c >= 0x0E47 and c <= 0x0E4E)) then w = w + (e.w[c] or e.h) end
+    end
+    return w
+end
+local SIZES = {
+    { name = "small", sc = 1,    f1 = face("sec"),   f2 = face("body"),   f3 = face("stat"),   buttonH = 26 },
+    { name = "large", sc = 1.15, f1 = face("secLg"), f2 = face("bodyLg"), f3 = face("statLg"), buttonH = 30 },
+}
+check("the faces' widths come from the .fnt files", measure("sec", "1a") == 14 and measure("secLg", "1a") == 16)
+
+local LANGS = {}
+for l in ("AR CA CH CN CS DA DE EN ES ES_CL ES_MX FI FR HU ID IT JP KO NL NO PL PT PTBR RO RU TH TR UA"):gmatch("%S+") do
+    local t = { id = l, text = {} }
+    for k, v in readFile("42/media/lua/shared/Translate/" .. l .. "/UI.json"):gmatch('"(UI_ZeD_Veh_[%w_]+)": "(.-)",?\r?\n') do t.text[k] = v end
+    LANGS[#LANGS + 1] = t
+end
+
+-- ---------------------------------------------------------------------------
+-- THE GAME, as far as the rows ask
+-- ---------------------------------------------------------------------------
+local W
+local function jlist(t)
+    return { size = function() return #t end, get = function(_, i) return t[i + 1] end, contains = function() return true end }
+end
+local col = { r = 0.5, g = 0.5, b = 0.5, a = 1 }
+require = function() end
+_G.print = function() end   -- (the file says it loaded, once a language)
+Events = nil
+getTimestampMs = function() return W.t end
+getText = function(k) return k == "IGUI_FeedingTroughUI_Water" and "Water" or k end
+getTextOrNull = function() return nil end
+getTexture = function() return nil end
+instanceof = function(o, c) return o ~= nil and o.cls == c end
+CharacterStat = { THIRST = "thirst", HUNGER = "hunger", STRESS = "stress" }
+AnimalContextMenu, ISVehicleMenu = {}, {}
+ISTimedActionQueue = { getTimedActionQueue = function() return { queue = {} } end }
+getSpecificPlayer = function() return W.chr end
+
+local function T_of(z)
+    local px = function(n) return math.floor(n * z.sc + 0.5) end
+    local T = { px = px, line = px, buttonH = z.buttonH, fillBarH = 13, borderW = 1, stripH = 24,
+                fontF1 = z.f1, fontF2 = z.f2, fontF3 = z.f3, fontF1H = FACES[z.f1].h, fontF2H = FACES[z.f2].h, fontF3H = FACES[z.f3].h,
+                sp = { buttonPadX = px(14), scrollbarW = px(14) }, disabledAlpha = 0.4 }
+    return setmetatable(T, { __index = function() return col end })
+end
+local function put(kind, x, y, w, h, s) W.ink[#W.ink + 1] = { kind = kind, x = x, y = y, w = w, h = h, s = s } end
+local function load(z, lang)
+    W = { t = 1000, ink = {}, lines = {} }
+    local T = T_of(z)
+    local function trunc(s, font, maxW)
+        if measure(font, s) <= maxW then return s end
+        while #s > 0 and measure(font, s .. "...") > maxW do s = s:gsub("[%z\1-\127\194-\244][\128-\191]*$", "") end
+        return s .. "..."
+    end
+    local A = setmetatable({
+        truncateText = trunc, mouseIn = function() return false end, statusColor = function() return col end,
+        drawTextRight = function(_, s, right, y, font) local w = measure(font, s); put("text", right - w, y, w, FACES[font].h, s) end,
+        drawDividerH = function(_, _, y) W.lines[#W.lines + 1] = y end,
+    }, { __index = function() return function() return 0 end end })
+    local M = setmetatable({
+        buttonW = function(s) return math.max(measure(z.f3, s) + T.sp.buttonPadX * 2, T.px(60)) end,
+        drawButton = function(_, x, y, w, h, s)
+            local bh = T.buttonH - T.px(4)
+            local by = y + math.floor((h - bh) / 2)
+            put("button", x, by, w, bh, s)
+            return x, by, w, bh
+        end,
+        drawNeedsLine = function(_, x, y, w, s) put("text", x, y, w, T.fontF2H, s); return T.fontF2H end,
+        drawCardBackBar = function(_, _, _, _, _, _, _, _, rects) rects.back = { x = 0, y = 0, w = 1, h = 1 }; return 24 end,
+        drawCategoryRow = function() return 20 end, bandH = function() return 40 end,
+    }, { __index = function() return function() return 0 end end })
+    ZeD = {
+        T = T, Atoms = A, Molecules = M, Disclose = { split = function(l) return l, {} end, needsLine = function() return "needs" end },
+        TM = { MeasureStringX = function(_, f, s) return measure(f, s) end, getFontHeight = function(_, f) return FACES[f].h end },
+        textCase = function(s) return s end, Help = { set = function() end }, uiSound = function() end,
+        tr = function(k, ...)
+            local s = lang.text[k] or k
+            for i = 1, select("#", ...) do s = s:gsub("%%" .. i, (tostring(select(i, ...)):gsub("%%", "%%%%"))) end
+            return s
+        end,
+        MechanicsTab = { _h = setmetatable({ now = function() return W.t end, stamp = function() end, focusFor = function() end }, { __index = function() return function() return 0 end end }) },
+        AnimalsData = setmetatable({ getDisplayName = function(a) return a.name end, getAnimalType = function() return "cow" end,
+            isFemale = function() return true end, getHealth = function() return 80 end, getStress = function() return 0 end,
+            getHealthText = function() return "ok" end, getStressText = function() return "calm" end, getAgeText = function() return "2" end, getWeight = function() return 400 end, canSee = function() return true end },
+            { __index = function() return function() return nil end end }),
+    }
+    assert(loadstring(readFile("42/media/lua/client/ZeD/MechTrailer.lua"), "@MechTrailer.lua"))()
+    W.panel = setmetatable({
+        drawText = function(_, s, x, y, _, _, _, _, font) put("text", x, y, measure(font, s), FACES[font].h, s) end,
+        drawTextRight = function() error("not here") end,
+    }, { __index = function() return function() return 0 end end })
+    return ZeD.MechTrailer, T
+end
+local function apart(ink, x, w)
+    for i, a in ipairs(ink) do
+        if a.x < x or a.x + a.w > x + w then return false, "'" .. a.s .. "' leaves the list" end
+        for j = i + 1, #ink do
+            local b = ink[j]
+            if a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h then
+                return false, "'" .. a.s .. "' over '" .. b.s .. "'"
+            end
+        end
+    end
+    return true
+end
+
+-- the page: an animal in his hands and one at each distance, 0 to 9 tiles off (past 3 the game calls it too far)
+local LIST = { { "beside the picture", 240 }, { "over the picture", 220 } }
+for _, z in ipairs(SIZES) do
+    for _, li in ipairs(LIST) do
+        for _, lang in ipairs(LANGS) do
+            local TR, T = load(z, lang)
+            local at = z.name .. ", " .. li[1] .. ", " .. lang.id
+            local near = {}
+            for d = 0, 9 do near[#near + 1] = { name = "Bess", d = d, getAnimalID = function() return d end, getData = function() return {} end, getAnimalTrailerSize = function() return 100 end } end
+            local held = { cls = "AnimalInventoryItem", getType = function() return "Animal" end,
+                           getAnimal = function() return { name = "Bess", getAnimalTrailerSize = function() return 100 end } end }
+            W.chr = { getPrimaryHandItem = function() return held end }
+            local sq = { getAnimals = function() return jlist(near) end, getDeadBodys = function() return jlist({}) end,
+                         getX = function() return 6 end, getY = function() return 6 end, getZ = function() return 0 end }
+            getSquare = function(x, y) if x == 6 and y == 6 then return sq end return nil end
+            local v = { getId = function() return 1 end, getSquare = function() return sq end, getPartById = function() return nil end,
+                        canAddAnimalInTrailer = function() return true end, getAreaDist = function(_, _, a) return a.d end }
+            local x, cw = 5, T.px(li[2]) - T.sp.scrollbarW
+            local s = { collapsed = {}, trModels = {} }
+            local bottom = TR.drawSections(W.panel, nil, s, x, 0, cw, v, W.chr, nil, nil)
+            local rows, whole, why = {}, 0, nil
+            for _, k in ipairs(W.ink) do if k.kind == "button" then rows[#rows + 1] = k end end
+            local ok, d = apart(W.ink, x, cw)
+            check("APART " .. at, ok and #rows == 11, d or #rows)
+            local want = { ZeD.tr("UI_ZeD_Veh_InYourHands"), ZeD.tr("UI_ZeD_Veh_AtBack"), ZeD.tr("UI_ZeD_Veh_TileFromBack", 1) }
+            for n = 2, 9 do want[#want + 1] = ZeD.tr("UI_ZeD_Veh_TilesFromBack", n) end
+            for _, w in ipairs(want) do
+                local hit = false
+                for _, k in ipairs(W.ink) do if k.s == w then hit = true end end
+                if hit then whole = whole + 1 else why = why or w end
+            end
+            check("WHOLE " .. at, whole == #want, why)
+            -- the lines: one under each row, 6 units clear of the button over it and of the next one
+            local clear = #W.lines == 11 and W.lines[11] < bottom
+            for i, r in ipairs(rows) do
+                local up, dn = W.lines[i - 1], W.lines[i]
+                if up and r.y - (up + 1) < T.px(6) then clear = false end
+                if not dn or dn - (r.y + r.h) < T.px(6) then clear = false end
+            end
+            for _, k in ipairs(W.ink) do
+                for _, ly in ipairs(W.lines) do if ly >= k.y and ly < k.y + k.h then clear = false end end
+            end
+            check("LINES " .. at, clear)
+        end
+    end
+end
+
+-- the animal's card: the water he carries, in a bag with a long name
+for _, z in ipairs(SIZES) do
+    for _, lang in ipairs(LANGS) do
+        local TR, T = load(z, lang)
+        local bag = { getContainingItem = function() return { getName = function() return "Large Military Backpack of the Survivor" end } end }
+        local bottle = { getName = function() return "Bottle" end, getContainer = function() return bag end,
+                         getFluidContainer = function() return { getAmount = function() return 1 end } end }
+        local cow = { name = "Bess", getAnimalID = function() return 7 end, isDead = function() return false end,
+                      getAnimalTrailerSize = function() return 100 end, getStats = function() return { get = function(_, k) return k == "stress" and 0 or 0.6 end } end }
+        W.chr = { getPrimaryHandItem = function() end, getSecondaryHandItem = function() end, getPlayerNum = function() return 0 end,
+                  getInventory = function() return { getAllWaterFluidSources = function() return jlist({ bottle }) end, getAllEvalRecurse = function() return jlist({}) end } end }
+        local v = { getId = function() return 1 end, getPartById = function() return nil end, getAnimals = function() return jlist({ cow }) end, getAnimalTrailerSize = function() return 400 end, getCurrentTotalAnimalSize = function() return 100 end }
+        local s = { collapsed = {}, cardScroll = 0, animal = cow, animalId = 7 }
+        TR.drawBand = function() return 0 end
+        local drew, e = pcall(TR.renderAnimal, W.panel, { playerNum = 0 }, s, 0, 0, T.px(240), 600, v, W.chr)
+        local btn, ok, d = nil, drew, e
+        for _, k in ipairs(W.ink) do if k.kind == "button" and k.s == "Water" then btn = k end end
+        for _, k in ipairs(W.ink) do
+            if btn and k ~= btn and k.y < btn.y + btn.h and btn.y < k.y + k.h and k.x + k.w > btn.x then ok, d = false, k.s end
+        end
+        check("MEAL " .. z.name .. ", " .. lang.id, ok and btn ~= nil, d)
+    end
+end
+
+print("trailer_rows_sim: " .. checks .. " checks, " .. failed .. " failed")
+os.exit(failed > 0 and 1 or 0)
