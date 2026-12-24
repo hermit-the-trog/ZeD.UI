@@ -21,6 +21,8 @@
 --   ZeD.trDefault(key, text)   registers the English fallback for a key, in code, so a
 --                              missing or broken translation file never shows raw keys.
 --   ZeD.trDefaults({ key = text, ... })   the same for several keys at once.
+--   ZeD.hm(minutes)            a span of time as hours:minutes, "1:20", "0:45", never "1 h 20 m".
+--   ZeD.ms(seconds)            the same as minutes:seconds, "0:45"; from an hour up "1:05:00".
 --   ZeD.trTestOn()             true while the hidden test language is on.
 --   ZeD.trStretch(text)        what the test language makes of a phrase (QA bridge).
 --
@@ -535,6 +537,24 @@ function ZeD.trEnglish(key, ...)
     local raw = defaults[key]
     if raw == nil then return key end
     return fill(raw, a1, a2, a3, a4)
+end
+
+-- ---------------------------------------------------------------------------
+-- A SPAN OF TIME is written one way everywhere, the plain time and no unit after it (the director's word, punch 359,
+-- Dec 24 2026): never a number and a letter after it, in any language. What is told in words has whole words ("3 hours
+-- ago"). To the nearest whole; a place that rounds up or down does so before it asks. Nothing or less is "0:00".
+-- ---------------------------------------------------------------------------
+--- hours:minutes from minutes ("1:20", "0:45", "0:00", "10:05")
+function ZeD.hm(minutes)
+    local m = math.max(0, math.floor((minutes or 0) + 0.5))
+    return string.format("%d:%02d", math.floor(m / 60), m % 60)
+end
+
+--- minutes:seconds from seconds ("1:20", "0:45"), and from an hour up hours:minutes:seconds ("1:05:00")
+function ZeD.ms(seconds)
+    local s = math.max(0, math.floor((seconds or 0) + 0.5))
+    if s < 3600 then return ZeD.hm(s) end   -- (the same sum, a step down)
+    return string.format("%d:%02d:%02d", math.floor(s / 3600), math.floor(s / 60) % 60, s % 60)
 end
 
 -- ---------------------------------------------------------------------------

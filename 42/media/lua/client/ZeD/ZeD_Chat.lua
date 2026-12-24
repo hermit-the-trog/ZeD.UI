@@ -1037,7 +1037,7 @@ function ZeD_ChatWindow:_drawBody()
     local shov = (not cues) and mx >= sx and mx < sx + sw and my >= iy and my < iy + ih
     local slow = C.slowLeft()
     local mutedMe = ZeD.Admin and ZeD.Admin.isMuted and ZeD.Admin.isMuted(ZeD.Admin.me())
-    local sendHelp = (mutedMe and tr("UI_ZeD_Adm_YouMuted")) or ((slow > 0) and tr("UI_ZeD_Chat_Slow", slow)) or tr("UI_ZeD_Chat_HelpSend")
+    local sendHelp = (mutedMe and tr("UI_ZeD_Adm_YouMuted")) or ((slow > 0) and tr("UI_ZeD_Chat_Slow", ZeD.ms(slow))) or tr("UI_ZeD_Chat_HelpSend")
     -- (ghosted: the button's ring nearly clear with the surfaces, its word whole)
     local sendCols = nil
     if self._ghost then
@@ -1181,7 +1181,7 @@ function ZeD_ChatWindow:getStatusLine()
     if self._ghost then return nil end   -- (ghosted: the help line says nothing)
     local note = C.noteNow()
     if note then return note end
-    if C.slowLeft() > 0 then return tr("UI_ZeD_Chat_Slow", C.slowLeft()) end
+    if C.slowLeft() > 0 then return tr("UI_ZeD_Chat_Slow", ZeD.ms(C.slowLeft())) end
     if self.picked then return tr("UI_ZeD_Chat_HelpMute") end
     if self.scroll > 0 then return tr("UI_ZeD_Chat_Older") end
     if #(self._rowHits or {}) > 0 then return tr("UI_ZeD_Chat_HelpPick") end

@@ -303,6 +303,7 @@ if has("ModSupport/GSA_M2FlamethrowerNew.lua") then
     local W0 = getText
     getText = function(k) return k end
     support("GSA_M2FlamethrowerNew.lua", { "GSA_M2FlamethrowerNew" }, nil, function()
+        assert(loadstring(read(ROOT .. "42/media/lua/shared/ZeD/Tr.lua"):match("function ZeD%.hm%(.-\nend\n")))()
         ZeD.HealthTab = { ex = {}, addExtras = function(id, d) ZeD.HealthTab.ex[id] = d end }
     end)
     BodyPartType = { Torso_Upper = 6, Hand_L = 0 }
@@ -314,7 +315,7 @@ if has("ModSupport/GSA_M2FlamethrowerNew.lua") then
     check("LUNGS well: nothing", lines(6) == nil)
     d = { GSA_M2ChemicalCoughUntil = 102.0625, GSA_M2ChemicalSeverity = 2 }
     local l = lines(6)
-    check("LUNGS its words and the time left", l and #l == 1 and l[1].text == "IGUI_GSA_Chem_Lungs2 (2h04min)" and l[1].severity == "warning", l and l[1].text)
+    check("LUNGS its words and the time left", l and #l == 1 and l[1].text == "IGUI_GSA_Chem_Lungs2 (2:04)" and l[1].severity == "warning", l and l[1].text)
     check("LUNGS only on the chest", lines(0) == nil)
     d.GSA_M2ChemicalSeverity = 9; l = lines(6)
     check("LUNGS the worst", l[1].text:find("Lungs3", 1, true) and l[1].severity == "danger" and l[1].color.g == 0.08)

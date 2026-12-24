@@ -5,7 +5,8 @@
 -- over the list of hurt parts on the game's Health page ("Strong lung irritation (2h 05min)") and paints a pair of
 -- lungs on the chest of the game's figure. ZeD shows its own Health tab, so the game's whole page came back as a
 -- second Health tab just for that line. Here the line is the upper torso's on ZeD's tab, in the mod's own words and
--- color, with the time left (ZeD.HealthTab.addExtras, partLines); the second tab goes (ZeD.StepAside.SUPPORTED).
+-- color, with the time left as ZeD writes it, "(2:05)" (ZeD.HealthTab.addExtras, partLines); the second tab goes
+-- (ZeD.StepAside.SUPPORTED).
 -- Asked of the mod's record on the character each time the tab reads the body; nothing is kept or changed.
 --
 -- ModSupport/<mod id>.lua returns at once unless that mod is on.
@@ -38,7 +39,7 @@ ZeD.HealthTab.addExtras("GSA_M2FlamethrowerNew", { partLines = function(char, bp
     if left <= 0 then return nil end
     local n = math.max(1, math.min(3, d.GSA_M2ChemicalSeverity or 1))
     local min = math.max(1, math.ceil(left * 60))
-    return { { text = getText("IGUI_GSA_Chem_Lungs" .. n) .. " (" .. string.format("%dh%02dmin", math.floor(min / 60), min % 60) .. ")",
+    return { { text = getText("IGUI_GSA_Chem_Lungs" .. n) .. " (" .. ZeD.hm(min) .. ")",
         color = COLORS[n], severity = n == 3 and "danger" or "warning" } }
 end })
 

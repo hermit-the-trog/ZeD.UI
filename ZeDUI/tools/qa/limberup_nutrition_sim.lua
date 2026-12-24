@@ -41,6 +41,8 @@ ZeD = { tr = function(k, a, b, c)
     for _, v in ipairs({ a, b, c }) do s = s .. "|" .. tostring(v) end
     return s
 end }
+-- (the plain time as Tr.lua writes it, punch 359)
+for _, n in ipairs({ "hm", "ms" }) do assert(loadstring(slurp("42/media/lua/shared/ZeD/Tr.lua"):match("function ZeD%." .. n .. "%(.-\nend\n")))() end
 ZeD.HealthTab = {}
 
 -- ZeD's moodles, as far as the hand-off leans on them
@@ -139,12 +141,12 @@ local m = out[1]
 ok(#out == 1 and m.level == 2 and m.gbn == 1, "2: the step read from currentTier is the level, a good moodle")
 ok(m.key == "LimberUp:Limber" and m.name == "Limber", "2: its key and the mod's own word for it")
 ok(m.tex and m.tex.path == "media/ui/LimberUp/Mood_Limber_48.png", "2: the mod's picture at the slot's size")
-ok(m.desc:find("UI_ZeD_LimberUp_Step|Warmed up|50|3", 1, true) ~= nil, "2: the note: the step, its cut, the minutes left")
+ok(m.desc:find("UI_ZeD_LimberUp_Step|Warmed up|50|0:03", 1, true) ~= nil, "2: the note: the step, its cut, the time left")
 ok(m.desc:find("UI_ZeD_LimberUp_Easing", 1, true) ~= nil, "2: the note: strain easing")
 TIER = 4
 out = {}
 list(P, 0, 64, out)
-ok(out[1].level == 4 and out[1].desc:find("UI_ZeD_LimberUp_Top|3", 1, true) ~= nil, "2: the top step")
+ok(out[1].level == 4 and out[1].desc:find("UI_ZeD_LimberUp_Top|0:03", 1, true) ~= nil, "2: the top step")
 ok(out[1].tex.path == "media/ui/LimberUp/Mood_Limber_64.png", "2: 64 px")
 TIER, BUSY = 0, true
 out = {}

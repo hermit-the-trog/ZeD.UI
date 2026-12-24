@@ -184,15 +184,6 @@ function OC.browseStep(job)
     return true
 end
 
--- "2 h 20 m" / "45 m" / "0 m"
-function OC.hm(minutes)
-    minutes = math.max(0, math.floor((minutes or 0) + 0.5))
-    local h, m = math.floor(minutes / 60), minutes % 60
-    if h > 0 and m > 0 then return ZeD.tr("UI_ZeD_ObjCard_HoursMinutes", h, m) end
-    if h > 0 then return ZeD.tr("UI_ZeD_ObjCard_Hours", h) end
-    return ZeD.tr("UI_ZeD_ObjCard_Minutes", m)
-end
-
 -- Where an item sits, for list rows: Inventory or the bag's name (as the game writes them).
 function OC.whereOf(item, player)
     local c = item and call(item, "getContainer")
@@ -898,7 +889,7 @@ function UI.cookRows(card, x, y, w, container, on)
                 local bx = rx - pctW - barW
                 local bh = A.fillBarCompactH()
                 A.drawFillBar(card, bx, y + math.floor((rowH - bh) / 2), barW, p, false, mc or T.textDim, bh, name)   -- ("Steak 64%")
-                local ptxt = left and ZeD.tr("UI_ZeD_ObjCard_MinLeft", left) or (mode == "pos" and ZeD.tr("UI_ZeD_ObjCard_Done") or (tostring(math.floor(p * 100 + 0.5)) .. "%"))
+                local ptxt = left and ZeD.hm(left) or (mode == "pos" and ZeD.tr("UI_ZeD_ObjCard_Done") or (tostring(math.floor(p * 100 + 0.5)) .. "%"))
                 A.drawTextRight(card, ptxt, rx, y + math.floor((rowH - tm:getFontHeight(T.fontF3)) / 2), T.fontF3, T.text)
             end
             card:drawRect(x, y + rowH - T.px(1), w, T.px(1), T.border.a, col(T.border))

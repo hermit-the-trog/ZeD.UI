@@ -350,11 +350,11 @@ local function _pollCooking()
                     if danger then
                         local span = math.max(1, toBurn - toCook)
                         percent = math.max(0, math.min(1, (ct - toCook) / span))
-                        timeStr = ZeD.tr("UI_ZeD_ItemAct_MinutesShort", math.max(0, math.ceil(toBurn - ct)))
+                        timeStr = ZeD.hm(math.ceil(toBurn - ct))
                         mode, label = "danger", ZeD.upper(ZeD.tr("IGUI_invpanel_Burning"))
                     else
                         percent = toCook > 0 and math.max(0, math.min(1, ct / toCook)) or 0
-                        timeStr = ZeD.tr("UI_ZeD_ItemAct_MinutesShort", math.max(0, math.ceil(toCook - ct)))
+                        timeStr = ZeD.hm(math.ceil(toCook - ct))
                         mode, label = "active", ZeD.upper(ZeD.tr("IGUI_invpanel_Cooking"))
                     end
                     local desc = { kind = "cooking", label = label, mode = mode, percent = percent, timeStr = timeStr, _action = nil }

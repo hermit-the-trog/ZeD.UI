@@ -95,13 +95,13 @@ local function words(lu, player, tier, busy)
     local lines = {}
     if tier > 0 then
         local secs = lu.tierSecondsLeft and tonumber(lu.tierSecondsLeft(player)) or 0
-        local mins = math.max(1, math.ceil(secs / 60))
+        local left = ZeD.hm(math.max(1, math.ceil(secs / 60)))
         if tier >= (lu.TIERS or 4) then
-            lines[#lines + 1] = ZeD.tr("UI_ZeD_LimberUp_Top", mins)
+            lines[#lines + 1] = ZeD.tr("UI_ZeD_LimberUp_Top", left)
         else
             local name = lu.TIER_NAMES and lu.TIER_NAMES[tier] or tostring(tier)
             local pct = lu.tierPercent and math.floor((tonumber(lu.tierPercent(tier)) or 0) + 0.5) or 0
-            lines[#lines + 1] = ZeD.tr("UI_ZeD_LimberUp_Step", name, pct, mins)
+            lines[#lines + 1] = ZeD.tr("UI_ZeD_LimberUp_Step", name, pct, left)
         end
     else
         lines[#lines + 1] = ZeD.tr("UI_ZeD_LimberUp_Stretching")

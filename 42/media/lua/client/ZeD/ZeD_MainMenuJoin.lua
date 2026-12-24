@@ -965,7 +965,7 @@ function ZeD_MMJoin:drawRow(r, x, y, w, h, onFocus)
         local name = s(acc:getUserName())
         if acc:getPlayerFirstAndLastName() then name = name .. "  (" .. s(acc:getPlayerFirstAndLastName()) .. ")" end
         self:drawText(ZeD.Atoms.truncateText(name, f2, w - T.px(46)), nx, y + T.px(5), tc.r, tc.g, tc.b, tc.a or 1, f2)
-        local played = acc:getTimePlayed() and ZeD.tr("UI_ZeD_Join_MinPlayed", s(acc:getTimePlayed())) or ZeD.tr("UI_ZeD_Join_NotPlayed")
+        local played = acc:getTimePlayed() and ZeD.tr("UI_ZeD_Join_MinPlayed", ZeD.hm(acc:getTimePlayed())) or ZeD.tr("UI_ZeD_Join_NotPlayed")
         local last = acc:getLastLogon() and (MM.DOT .. ZeD.tr("UI_ZeD_Join_LastOn", s(acc:getLastLogon()))) or ""
         self:drawText(ZeD.Atoms.truncateText(played .. last, f3, w - T.px(46)), nx, y + h - T.px(5) - MM.fontH(f3), d.r, d.g, d.b, d.a or 1, f3)
         -- the tree line from the server

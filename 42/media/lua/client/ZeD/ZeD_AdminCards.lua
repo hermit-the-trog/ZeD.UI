@@ -595,7 +595,7 @@ function ZeD_LeaveScreen:render()
         return
     end
     local left = math.max(0, math.ceil(((M.leaveAt or 0) - getTimestampMs()) / 1000))
-    self:drawText(tr("UI_ZeD_Adm_SeeLeaving", left), x, y, dc.r, dc.g, dc.b, dc.a or 1, T.fontF2)
+    self:drawText(tr("UI_ZeD_Adm_SeeLeaving", ZeD.ms(left)), x, y, dc.r, dc.g, dc.b, dc.a or 1, T.fontF2)
     y = y + fh + px(10)
     local label = tr("UI_ZeD_Adm_Leave")
     self.btn = { x = x, y = y, w = M2.buttonW(label), h = T.buttonH }
@@ -713,8 +713,8 @@ function P.message(out, win, st, t)
     local ctls = {}
     ctls[1] = F.gate({ id = "rep", style = "tick", text = tr("UI_ZeD_Adm_RepeatEvery"), on = st.msgRepeat, help = tr("UI_ZeD_Adm_HelpRepeat"),
         run = function() st.msgRepeat = not st.msgRepeat; M.bump() end }, nil, F.needPart)
-    for _, m in ipairs(Adm.EVERY) do
-        ctls[#ctls + 1] = F.gate({ id = "ev:" .. m, style = "chip", text = tr("UI_ZeD_Adm_EveryMin", m), on = (st.msgEvery or 60) == m, help = tr("UI_ZeD_Adm_HelpRepeat"),
+    for _, m in ipairs(Adm.EVERY) do   -- (the plain time: in words the four chips take a row more on a narrow card)
+        ctls[#ctls + 1] = F.gate({ id = "ev:" .. m, style = "chip", text = ZeD.hm(m), on = (st.msgEvery or 60) == m, help = tr("UI_ZeD_Adm_HelpRepeat"),
             run = function() st.msgEvery = m; M.bump() end }, nil, F.needPart)
     end
     ctls[#ctls + 1] = F.gate({ id = "send", text = tr("UI_ZeD_Adm_Send"), primary = true, push = true, help = tr("UI_ZeD_Adm_HelpSendMsg"),

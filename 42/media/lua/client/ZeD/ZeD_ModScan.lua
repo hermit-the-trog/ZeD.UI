@@ -511,12 +511,13 @@ local MONTHS = { "UI_ZeD_MainMenu_MonthJan", "UI_ZeD_MainMenu_MonthFeb", "UI_ZeD
     "UI_ZeD_MainMenu_MonthApr", "UI_ZeD_MainMenu_MonthMay", "UI_ZeD_MainMenu_MonthJun",
     "UI_ZeD_MainMenu_MonthJul", "UI_ZeD_MainMenu_MonthAug", "UI_ZeD_MainMenu_MonthSep",
     "UI_ZeD_MainMenu_MonthOct", "UI_ZeD_MainMenu_MonthNov", "UI_ZeD_MainMenu_MonthDec" }
---- A unix time as "within the hour", "2 h ago", "yesterday" or "3 days ago",
+--- A unix time as "within the hour", "2 hours ago", "yesterday" or "3 days ago",
 --- and past two weeks as a date, "Sep 30, 2026" ("" for none).
 function MS.ago(secs)
     if not secs or secs <= 0 then return "" end
     local d = getTimestamp() - secs
     if d < 3600 then return ZeD.tr("UI_ZeD_ModScan_AgoHour") end
+    if d < 7200 then return ZeD.tr("UI_ZeD_ModScan_AgoHourOne") end
     if d < 86400 then return ZeD.tr("UI_ZeD_ModScan_AgoHours", math.floor(d / 3600)) end
     if d < 86400 * 2 then return ZeD.tr("UI_ZeD_ModScan_AgoYesterday") end
     if d < 86400 * 14 then return ZeD.tr("UI_ZeD_ModScan_AgoDays", math.floor(d / 86400)) end
