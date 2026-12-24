@@ -110,7 +110,7 @@ function ZeD.SubTabs.fit(items, avail, active, focus)
         local tw = math.floor(tm:MeasureStringX(font, s) + padX * 2)
         if cap and tw > cap then
             s = A.truncateText(s, font, math.max(0, cap - padX * 2))
-            tw = cap
+            tw = math.min(cap, math.floor(tm:MeasureStringX(font, s) + padX * 2))   -- (the cut words' own width, as it is drawn: at the cap the strip's line stopped short of the tab)
         end
         _stTw[i], _stLab[i] = tw, s
     end
