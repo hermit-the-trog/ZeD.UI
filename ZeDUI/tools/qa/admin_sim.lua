@@ -452,8 +452,12 @@ local function clientJoin(p)
                 if W.dbDown then r = o and o.role end
                 if not W.dbDown or isOn then
                     local wl = not W.dbDown
+                    local none, zero = function() return "" end, function() return 0 end
+                    -- (all that ZeD_Admin.lua's Players rows ask of one: with a name missing its read failed and the rows had
+                    -- only the server's word. Dec 24 2026)
                     list[#list + 1] = { getUsername = function() return n end, getRole = function() return r end,
-                        isInWhitelist = function() return wl end }
+                        isInWhitelist = function() return wl end, isOnline = function() return isOn end, getLastConnection = none,
+                        getSteamid = none, getWarningPoints = zero, getKicks = zero, getIpBanned = function() end, getSteamIdBanned = function() end }
                 end
             end
             c.users = list
@@ -2910,6 +2914,122 @@ do
         drain()
         check("F18 with neither list: the card shows the new role", shown(m, "Kade") == "user", shown(m, "Kade"))
         m.can = can
+    end
+end
+
+section("F18: a role changed from here, then changed again another way inside the 5 seconds")
+do
+    local function shown(m, user)
+        local v, r = m.cards[user], m.row(user)
+        return (v and v.role) or (r and r.role)
+    end
+    -- the open tab: a frame each tenth of a second, the card's own asking every 3 seconds with it
+    local function frames(a, m, ms, each)
+        local t1 = W.clock + ms
+        while W.clock < t1 do
+            step(100)
+            nolimit(a); m.watch(); m.loadCard("Kade"); drain()
+            if each then each() end
+        end
+    end
+    -- Kade, a user, is made a moderator from here; toAsk: how long before the lists are asked again, toRead: before the
+    -- rows are read again (the game's list is asked with the change itself). blind: a power this role has not
+    local function start(toAsk, toRead, blind)
+        local a, ca = boot()
+        W.userList = true
+        local m = M(ca)
+        local o = player("Kade", "user")
+        clientJoin(o)
+        advance(6000)
+        if blind then
+            local can = m.can
+            m.can = function(c) if c == blind then return false end return can(c) end
+        end
+        frames(a, m, 6000)
+        m.askAt, m.readAt = W.clock - 5000 + toAsk, W.clock - 1000 + toRead
+        nolimit(a)
+        m.setRole("Kade", "moderator", {}, function(r) ca.r = r end)
+        drain()
+        return a, ca, m, o, W.clock
+    end
+    local function lists(m, role)     -- (what each list this client can read says)
+        local srv = m.srvRows.Kade and m.srvRows.Kade.role
+        return (not m.can("SeeNetworkUsers") or m.gameRoles.Kade == role) and (srv == nil or srv == role)
+    end
+    local n, late, early, seen, back, blinds = 0, 0, 0, 0, 0, { false, "SeeNetworkUsers", "SeePlayersConnected" }
+    local firstLate
+    for _, blind in ipairs(blinds) do
+        for toAsk = 100, 900, 200 do for toRead = 0, 900, 300 do for _, gap in ipairs({ 1500, 3000, 4500 }) do
+            local a, ca, m, o, t0 = start(toAsk, toRead, blind)
+            local tag = tostring(blind) .. ", asked in " .. toAsk .. ", read in " .. toRead .. ", again after " .. gap
+            n = n + 1
+            local agreed
+            frames(a, m, gap, function() agreed = agreed or lists(m, "moderator") end)
+            if agreed and m.row("Kade").role == "moderator" and shown(m, "Kade") == "moderator" then seen = seen + 1 end
+            -- another of the staff, or the console: the player's own role in the game, which every list reads
+            o.role = ROLES.user
+            local at, cardLeft
+            frames(a, m, t0 + 12000 - W.clock, function()
+                if m.row("Kade").role == "user" and not lists(m, "user") and not at then early = early + 1 end
+                if lists(m, "user") and not at then
+                    at = W.clock
+                    if m.row("Kade").role ~= "user" then late = late + 1; firstLate = firstLate or (tag .. ": the row says " .. tostring(m.row("Kade").role)) end
+                end
+                if W.clock - t0 <= 5000 and m.cards.Kade.role ~= "moderator" then cardLeft = true end
+            end)
+            if not cardLeft and m.cards.Kade.role == "user" and m.row("Kade").role == "user" and next(m.roleSet) == nil then back = back + 1 end
+        end end end
+    end
+    check("F18 again: shown by the lists within a second, on the row and the card", seen == n, seen .. " of " .. n)
+    check("F18 again: the row shows the second change at once when the lists do", late == 0, late .. " of " .. n .. ", first: " .. tostring(firstLate))
+    check("F18 again: and not before them", early == 0, early)
+    check("F18 again: the card keeps its 5 seconds, then says the same, and nothing is held", back == n, back .. " of " .. n)
+
+    -- a third role, set from here inside the hold: it stands on the row and the card while the lists still say the second
+    do
+        local a, ca, m, o = start(500, 0)
+        frames(a, m, 2000)
+        check("F18 again: seen by the lists, the row is theirs", m.row("Kade").role == "moderator" and lists(m, "moderator"))
+        local real = ca.env.networkUserAction
+        ca.env.networkUserAction = function() end            -- (the game makes it late)
+        nolimit(a)
+        m.setRole("Kade", "gm", {}, function(r) ca.r = r end)
+        drain()
+        local stood = true
+        frames(a, m, 4000, function() stood = stood and m.row("Kade").role == "gm" and shown(m, "Kade") == "gm" end)
+        check("F18 again: a second Set role from here holds on its own", ca.r.ok == true and stood and lists(m, "moderator"), m.row("Kade").role)
+        real("SetRole", "Kade", "gm")
+        frames(a, m, 6000)
+        check("F18 again: until the lists show that one", m.row("Kade").role == "gm" and lists(m, "gm") and next(m.roleSet) == nil, m.row("Kade").role)
+    end
+    -- he leaves inside the hold: his row says so, with the role he was given
+    do
+        local a, ca, m, o = start(500, 0)
+        frames(a, m, 2000)
+        offline(o)
+        frames(a, m, 10000)
+        local r = m.row("Kade")
+        check("F18 again: gone offline inside the hold, the role stays", r and r.on ~= true and r.role == "moderator" and next(m.roleSet) == nil, r and r.role)
+    end
+    -- the lists never show it: the row holds for two minutes, as before
+    do
+        local a, ca = boot()
+        W.userList = true
+        local m = M(ca)
+        local o = player("Kade", "user")
+        clientJoin(o)
+        advance(6000)
+        frames(a, m, 6000)
+        ca.env.networkUserAction = function() end
+        nolimit(a)
+        m.setRole("Kade", "moderator", {}, function() end)
+        drain()
+        local held = true
+        frames(a, m, 60000, function() held = held and m.row("Kade").role == "moderator" end)
+        check("F18 again: never shown by the lists, the row holds", held and lists(m, "user"))
+        W.clock = W.clock + 61000
+        frames(a, m, 1100)
+        check("F18 again: and lets go after two minutes", m.row("Kade").role == "user" and next(m.roleSet) == nil, m.row("Kade").role)
     end
 end
 
