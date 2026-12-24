@@ -398,7 +398,7 @@ do
                 return out
             end } }, { __index = function(_, k) if k == "T" then return T end end })
         run(env, "drawDetails", cut(root, F, "function ZeD_MMJoin:drawDetails("))
-        return setmetatable({ page = "list", selectedRow = function() return nil end }, { __index = env.ZeD_MMJoin })
+        return setmetatable({ page = "list", tab = "public", selectedRow = function() return nil end }, { __index = env.ZeD_MMJoin })
     end
     local new, old = view(ROOT), OLD and view(OLD)
     local function draw(v, w)
