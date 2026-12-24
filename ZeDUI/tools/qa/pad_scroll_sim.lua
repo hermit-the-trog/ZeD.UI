@@ -5,6 +5,9 @@
 --            once its end shows. The dry run (previewMove) never scrolls.
 --   CARD     the item card's Down (ItemCard.lua's gpDpad, run on stubs): the footer's verbs wait until the card is
 --            read to its foot
+--   EQUIP    punch 353's A5: the Equip tab's own card moves as every item card does (ZeD_CharacterWindow.lua's
+--            _buildEquipmentFocusables and content._tabStopsRefresh, run on stubs with the real D-pad): Down from its
+--            verbs reaches the name row and the marks, a long card reads on, the layer strip waits for its foot
 --   TOP      257: the station select scrolls the view to the very top (Stations.lua's followFocus, run on stubs)
 --   WIRED    the places 257 and 258 name use it: the radio faces, object cards, Server tab, ticket and mail cards,
 --            Mechanics, Furniture, the main menu's panes and Traits; 262: the Controller map no longer offers layout
@@ -290,6 +293,96 @@ do
         okR, r = pcall(ZeD_ItemCard.gpDpad, c, {}, body1, "down", "charItemCard")
         check("a short card: Down goes to the verbs at once", okR and r == false, tostring(r))
         Focus.getFocusedZone = realGFZ
+    end
+end
+
+-- ---------------------------------------------------------------------------
+section("EQUIP")
+-- ---------------------------------------------------------------------------
+do
+    local src = readFile(Z .. "ZeD_CharacterWindow.lua") or ""
+    local cardSrc = readFile(Z .. "ItemCard.lua") or ""
+    local build = src:match("\nlocal (function _buildEquipmentFocusables%(win%).-\nend)\n")
+    local fresh = src:match("content%._tabStopsRefresh = (function%(self, Focus%).-\n    end)\n")
+    check("CharacterWindow: the Equip tab's stops and their refresh found", build ~= nil and fresh ~= nil)
+    for _, n in ipairs({ "gpDpad", "getDisclosureYs", "scrollToContentY", "scrollToNextDisclosure", "scrollToPrevDisclosure" }) do
+        local s = cardSrc:match("\n(function ZeD_ItemCard:" .. n .. "%(.-\nend)\n")
+        if s then assert(loadstring(s))() else check("ItemCard: " .. n .. " found", false) end
+    end
+    if build and fresh then
+        local okB, errB = pcall(function() assert(loadstring(build))() end)
+        check("... and load", okB, errB)
+        _buildPanelFocusables = function(w) return _buildEquipmentFocusables(w) end
+        ZeD_CharacterWindow = { _extTabs = {}, extScrollKey = noop }
+        local hadDoll, hadTab = ZeD.EquipDoll, ZeD.EquipmentTab
+        ZeD.EquipDoll = { view = function() return "doll" end, stepLayer = noop }
+        ZeD.EquipmentTab = { extTakeoverFocusables = noop, extScrollKey = function() return "" end }
+        -- the drawer at (100, 50); its card 400 x 250 with the head at 0..24, and the layer strip at 250..280 under it
+        local function open(maxScroll, layers)
+            local id = 7
+            local c = setmetatable({ _gpZone = "charTabContent", _scrollPixels = 0, _headH = 24, _contentH = 226 + maxScroll,
+                        _sb = { visible = maxScroll > 0, setScrollPos = noop }, item = { getID = function() return id end } },
+                        { __index = ZeD_ItemCard })
+            function c:viewH() return 226 end
+            function c:isVisible() return true end
+            function c:getAbsoluteX() return 100 end
+            function c:getAbsoluteY() return 50 end
+            c._backBarRects = { back = { x = 4, y = 2, w = 60, h = 20 } }
+            local function stop(sid, x, y, w, o) local e = o or {}; e.id, e.x, e.y, e.w, e.h = sid, 100 + x, 50 + y, w, 20; return e end
+            function c:getActionStripElements()
+                local s = self._scrollPixels
+                return { stop("hverb_1", 180, 2, 90, { isStrip = true, isPrimary = true }), stop("hverb_2", 280, 2, 50, { isStrip = true }),
+                         stop("name_row", 10, 30 - s, 380), stop("toggle_FAV", 10, 60 - s, 60), stop("toggle_PROTECT", 80, 60 - s, 60) }
+            end
+            function c:getZoneDockElements() return { stop("dock_1", 300, 120 - self._scrollPixels, 80) } end
+            win = { _zedLabel = "sim", _activeTab = "equip", _equipSelected = "Jacket", _focusIdx = 1, _tabPanel = panel(0, 0, 400, 400),
+                    _drawerPanel = { _equipCard = c, getAbsoluteX = function() return 100 end, getAbsoluteY = function() return 50 end,
+                                     getWidth = function() return 400 end, getHeight = function() return 280 end },
+                    _equipLayerZones = layers and { { x = 340, y = 255, w = 50, h = 20, dir = 1, key = "__layer_1" } } or nil,
+                    _focusRing = { { zone = "charTabContent", focusable = true, elements = {}, focusedElementIdx = 1 } } }
+            local okF, refresh = pcall(function() return assert(loadstring("return " .. fresh))() end)
+            local function draw() refresh({}, Focus) end
+            return c, draw, okF
+        end
+        local function go(from, dir, draw)
+            local r = press(win, "equipcard:" .. from, dir)
+            draw()
+            return (tostring(r):gsub("^equipcard:", ""))
+        end
+        local c, draw, okF = open(0, false)
+        check("... the refresh loads", okF)
+        draw()
+        check("the card opens with the pad on its main verb", at(win) == "equipcard:hverb_1", at(win))
+        local a = go("hverb_1", "down", draw)
+        local b = go("name_row", "down", draw)
+        check("Down from the main verb: the name row, then the marks", a == "name_row" and b:sub(1, 7) == "toggle_", a .. ", " .. b)
+        a = go("toggle_PROTECT", "up", draw)
+        check("Up from a mark: the main verb", a == "hverb_1", a)
+        a = go("name_row", "up", draw)
+        check("Up from the name row: the main verb", a == "hverb_1", a)
+        a = go("hverb_1", "left", draw)
+        check("Left from the main verb: the back key", a == "back", a)
+        c, draw = open(0, true)
+        draw()
+        a = go("dock_1", "down", draw)
+        check("a card that fits: Down from its last stop is the layer strip", a == "__layer_1", a)
+        a = go("__layer_1", "up", draw)
+        check("Up from the layer strip: the main verb", a == "hverb_1", a)
+        a = go("hverb_1", "up", draw)
+        check("Up from the main verb of a card at its top: the layer strip (195)", a == "__layer_1", a)
+        -- a long card with no section to fold: it reads on by steps, the strip waits for its foot
+        c, draw = open(100, true)
+        draw()
+        a = go("dock_1", "down", draw)
+        check("a long card: Down from its last stop reads on, the strip waits", a == "dock_1" and c._scrollPixels == 60, a .. " scroll " .. c._scrollPixels)
+        local d = Focus.getFocusedElement(win)
+        check("... and the stops move with the card", d and d.y == 60, d and d.y)
+        go("dock_1", "down", draw)
+        a = go("dock_1", "down", draw)
+        check("... read to its foot: the layer strip", a == "__layer_1" and c._scrollPixels == 100, a .. " scroll " .. c._scrollPixels)
+        a = go("hverb_1", "up", draw)
+        check("Up on the main verb of a card read on: back to its top", a == "hverb_1" and c._scrollPixels == 0, a .. " scroll " .. c._scrollPixels)
+        ZeD.EquipDoll, ZeD.EquipmentTab, win, ZeD_CharacterWindow, _buildPanelFocusables = hadDoll, hadTab, nil, nil, nil
     end
 end
 

@@ -2755,6 +2755,9 @@ local function _buildEquipmentFocusables(win)
             w._equipSelected = nil
             w._gpFocusedEquipSlot = nil
         end
+        -- Up = to the main verb, Down = the next control, then read on: the D-pad of every item card (gpDpad). Down and
+        -- Up only stepped the card's sections here, and a wide card without any held the pad on its verbs (punch 353)
+        local function pad(w, el, dir) return eqCard:gpDpad(w, el, dir, "charTabContent") end
         local raw = eqCard:getActionStripElements() or {}
         for _, e in ipairs(eqCard:getZoneDockElements() or {}) do raw[#raw + 1] = e end
         for _, e in ipairs(raw) do
@@ -2764,13 +2767,10 @@ local function _buildEquipmentFocusables(win)
                 id = "equipcard:" .. tostring(e.id),
                 slotType = "__card_" .. tostring(e.id),
                 onFocus = function(w, el) w._gpFocusedEquipSlot = el.slotType; if orig then orig() end end,
+                isStrip = e.isStrip, isPrimary = e.isPrimary, isFooter = e.isFooter,
                 onActivate = e.onActivate,
                 onCancel = back,
-                onDpadDir = function(w, el, dir)
-                    if dir == "up" and eqCard.scrollToPrevDisclosure then eqCard:scrollToPrevDisclosure(); return end
-                    if dir == "down" and eqCard.scrollToNextDisclosure then eqCard:scrollToNextDisclosure(); return end
-                    return false
-                end,
+                onDpadDir = pad,
             }
         end
         local bb = eqCard._backBarRects and eqCard._backBarRects.back
@@ -2787,9 +2787,11 @@ local function _buildEquipmentFocusables(win)
             elements[#elements + 1] = {
                 x = z.x, y = z.y, w = z.w, h = z.h,
                 id = "equipcard:" .. z.key, slotType = z.key, dir = z.dir,
+                isFooter = true,   -- (under the card, as its care verbs: reached once the card is read to its foot)
                 onFocus = function(w, el) w._gpFocusedEquipSlot = el.slotType; eqCard._gpFocusedBtnId = nil end,
                 onActivate = function(w, el) ZeD.EquipDoll.stepLayer(w, el.dir) end,
                 onCancel = back,
+                onDpadDir = pad,
             }
         end
         -- a card just opened: focus starts on its first button (the main verb),
@@ -7301,6 +7303,9 @@ function ZeD_CharacterWindow.toggle(playerNum)
                     .. ":" .. tostring(dp and dp:getWidth()) .. ":" .. tostring(dp and dp:getHeight())
                     .. ":" .. tostring(win._equipSelected) .. ":" .. tostring(win._equipLayer)
                     .. ":" .. (ZeD.EquipmentTab and ZeD.EquipmentTab.extScrollKey(win) or "")
+                -- (the tab's own card: its last stop is fixed, while the ones on the card move as it scrolls)
+                local ec = win._equipSelected and dp and dp._equipCard
+                if ec and ec.item then scrollKey = scrollKey .. ":" .. tostring(ec._scrollPixels) .. ":" .. tostring(ec.item:getID()) end
                 if not dirty and snap and snap.scrollKey ~= scrollKey then dirty = true end
             end
             -- Health and Thermal: the last stop is in the pinned
