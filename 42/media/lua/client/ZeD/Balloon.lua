@@ -734,6 +734,12 @@ function B.held()
     return false
 end
 
+--- owner's balloon no longer keeps the slot because the pointer is on it: another of its controls (key) is under the
+--- pointer. (The belt: a name lies over the boxes beside its own.)
+function B.letGo(owner, key)
+    if S.owner == owner and S.key ~= key then S.box, S.corr = nil, nil end
+end
+
 --- May the balloon for key draw now? since = when its control was first pointed at / focused.
 function B.claim(key, prio, since)
     local t = now()

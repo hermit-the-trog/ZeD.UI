@@ -11,6 +11,9 @@
 --   ONE      one balloon at a time: a later control takes the slot from one still asked for, a menu's outranks a hint,
 --            the pointer on the balloon keeps it (where it is, also one kept inside a small window such as the belt),
 --            Escape / B hides it until the control changes
+--   OVER     (punch 353, A13) a belt's name lies over the boxes beside its own: with the pointer going onto the name, a name
+--            shows on every frame and the box under the pointer says its own at once (Atoms.lua's own request and draw);
+--            in a window a control under a balloon is left as it was
 --   REQ      the disassemble tooltip (built as ISDisassembleMenu builds it): the Name row left out, the tools one row each
 --            with their values one under another, the condition row with the dash dropped, game order kept; each word
 --            drawn once; checks and crosses in positiveText / dangerText; every value at one x; the picture first
@@ -375,6 +378,68 @@ do
     ok(B.warm(), "ONE: right after a balloon, the next shows at once")
     NOW = NOW + 1000
     ok(not B.warm(), "ONE: a second later, the pause is back")
+end
+
+-- ---------------------------------------------------------------- OVER (the belt's names over its own boxes)
+do
+    SW, SH = 1920, 1080
+    setT("dark", 1, "small")
+    local src = slurp(LUA .. "client/ZeD/Atoms.lua")
+    local from = src:find("\nlocal _hoverReq = {}", 1, true)
+    local to = select(2, src:find("\nfunction ZeD%.Atoms%.drawPendingHover%(.-\nend\n"))
+    ok(from and to, "OVER: Atoms.lua's hover requests and their draw found")
+    if from and to then
+        ZeD.HINT_DELAY_MS = tonumber(src:match("ZeD%.HINT_DELAY_MS = (%d+)"))
+        ZeD.Atoms.isAncestor = function() return false end
+        assert(loadstring("local HOVER_STALE_MS = " .. src:match("local HOVER_STALE_MS = (%d+)") .. "\n" .. src:sub(from, to)))()
+        local belt = slurp(LUA .. "client/ZeD/ZeD_Belt.lua")
+        local makes = belt:match("\nfunction ZeD_BeltHUD:new%(.-\nend\n") or ""
+        ok(makes:find("o._hintsOverBoxes = true", 1, true) ~= nil, "OVER: the belt says that its names lie over its boxes")
+        -- three boxes of a panel as low as the belt; each frame asks for the name of the one under the pointer
+        local function run(flag)
+            local pan = recorder(700, 1020)
+            pan.getWidth, pan.getHeight, pan._hintsOverBoxes = function() return 500 end, function() return 48 end, flag
+            local boxes = {}
+            for i = 1, 3 do boxes[i] = { x = 10 + (i - 1) * 50, y = 4, w = 44, h = 40 } end
+            local function frame()
+                NOW = NOW + 16
+                pan.texts = {}
+                for i, b in ipairs(boxes) do
+                    local x, y = MX - 700, MY - 1020
+                    if x >= b.x and x < b.x + b.w and y >= b.y and y < b.y + b.h then
+                        ZeD.Atoms.requestHint(pan, "slot" .. i, "Back place " .. i, pan, b)
+                    end
+                end
+                ZeD.Atoms.drawPendingHover(pan, pan)
+                local said = {}
+                for i, t in ipairs(pan.texts) do said[i] = t.s end
+                return #said > 0 and table.concat(said, " ") or "-"   -- (its lines: the box may break the words)
+            end
+            NOW = NOW + 5000
+            MX, MY = 700 + 30, 1020 + 24
+            local first
+            for i = 1, 40 do first = frame() end
+            local s = B._slot.box
+            local bx, on = boxes[2], false
+            MX, MY = 700 + bx.x + 20, 1020 + 24
+            if s and MX >= s.x and MX < s.x + s.w and MY >= s.y and MY < s.y + s.h then on = true end
+            local seen = {}
+            for i = 1, 14 do seen[i] = frame() end
+            MX, MY = -1, -1
+            return first, on, seen
+        end
+        local first, on, seen = run(true)
+        ok(first == "Back place 1" and on, "OVER: the first box's name is up and lies over the second box")
+        local none, second = 0, 0
+        for _, s in ipairs(seen) do
+            if s == "-" then none = none + 1 elseif s == "Back place 2" then second = second + 1 end
+        end
+        ok(none == 0, "OVER: the pointer goes onto the name: a name on every frame (" .. none .. " of 14 had none)")
+        ok(second == 14, "OVER: ... the name of the box it is on, at once (" .. second .. " of 14)")
+        first, on, seen = run(nil)
+        ok(first == "Back place 1" and on and seen[1] == "-" and seen[14] == "Back place 2",
+            "OVER: in a window, a control under a balloon waits until the balloon is stale, as it did")
+    end
 end
 
 -- ---------------------------------------------------------------- REQ
