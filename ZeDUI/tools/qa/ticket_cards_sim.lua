@@ -1298,5 +1298,20 @@ do
     end
 end
 
+do  -- (punch 353, C5) words ZeD put in a box itself are no typed text, until he changes them
+    local function box(s) return { getText = function() return s end } end
+    local w = { _tkFields = { motd = box("Be kind."), rule = box("No fires."), role = box("Keeps the peace") } }
+    local cd = { items = { { k = "field", key = "motd", seed = "Be kind." }, { k = "cmrow", key = "rule", seed = "No fires." } } }
+    local s = { items = cd.items }
+    local has = ZeD.TicketCards._D.hasWords
+    check("a card with only its saved words: nothing typed", has(w, s) == false)
+    w._tkFields.rule = box("No fires at night.")
+    check("... one of them changed: words", has(w, s) == true)
+    w._tkFields.rule = box("")
+    check("... one of them cleared: nothing to keep", has(w, s) == false)
+    s.items = { { k = "field", key = "role" } }
+    check("a box with words and no seed: words", has(w, s) == true)
+end
+
 print("ticket_cards_sim: " .. checks .. " checks, " .. failed .. " failed")
 if failed > 0 then os.exit(1) end
