@@ -2408,6 +2408,26 @@ function ZeD_WorldWindow._colCount(win)
     return n + 1
 end
 
+-- The columns an object's card pushed out (win._mcEvicted: the containers themselves), by their places in the list as it is
+-- now: a step while the card is open reads it again, in another order, and a kept place was another crate's. One out of
+-- reach, locked, or picked again since is left out. And how many columns they add: the one on show has its own already.
+function ZeD_WorldWindow._evictedNow(win)
+    local back, more = {}, 0
+    for _, inv in ipairs(win._mcEvicted) do
+        local at = nil
+        for i, c in ipairs(win._containers or {}) do
+            if c.inventory == inv and not c.locked then at = i; break end
+        end
+        for _, ci in ipairs(win._mcSelected) do if ci == at then at = nil; break end end
+        for _, ci in ipairs(back) do if ci == at then at = nil; break end end
+        if at then
+            back[#back + 1] = at
+            if not (win._mainVisible and at == win._activeContainer) then more = more + 1 end
+        end
+    end
+    return back, more
+end
+
 -- Compute inventory drawer target width based on current state.
 local function computeInvDrawerTargetWorld(win)
     local T = ZeD.T
@@ -2530,6 +2550,7 @@ end
 -- snaps to its base width (an open drawer keeps its own). shown: the container listed after it (none: the selection).
 exitWorldMC = function(win, content, shown)
     win._mcSelected = {}
+    win._mcEvicted, win._mcEvictedAt = nil, nil   -- (nor do the ones an object's card pushed out come back later)
     win._mainVisible = true
     ZeD.InventoryRenderer.keepPicks(content, (win._containers or {})[shown or win._activeContainer])
     content._colStates = nil
@@ -4940,10 +4961,12 @@ function ZeD_WorldWindow.toggle(playerNum)
         -- (they wait for the room: the drawer slides shut over a few frames, and a column put back on the first one was
         -- taken again by the eviction below while the card's width was still there; QA OC7 second pass. Given up
         -- after a few seconds, or when the columns change in between.)
-        local fits = false
+        local fits, back = false, nil
         if win._mcEvicted and not win._drawerObject and mcActive and #(win._mcSelected) > 0 then
             local R0 = getR()
-            local n = ZeD_WorldWindow._colCount(win) + #win._mcEvicted
+            local more
+            back, more = ZeD_WorldWindow._evictedNow(win)
+            local n = ZeD_WorldWindow._colCount(win) + more
             local xw = T.px(R0.getXferW and R0.getXferW(n) or 34)
             fits = (invW - (n - 1) * xw) / n >= T.px(R0.MIN_COL_W or 140)
             win._mcEvictedAt = win._mcEvictedAt or getTimestampMs()
@@ -4952,15 +4975,9 @@ function ZeD_WorldWindow.toggle(playerNum)
             win._mcEvicted, win._mcEvictedAt = nil, nil
         end
         if win._mcEvicted and fits then
-            local back = win._mcEvicted
             win._mcEvicted, win._mcEvictedAt = nil, nil
-            if mcActive and #(win._mcSelected) > 0 then
-                for i = #back, 1, -1 do
-                    local ci = back[i]
-                    local have = false
-                    for _, c in ipairs(win._mcSelected) do if c == ci then have = true; break end end
-                    if not have and win._containers and win._containers[ci] then table.insert(win._mcSelected, 1, ci) end
-                end
+            if #back > 0 then
+                for i = #back, 1, -1 do table.insert(win._mcSelected, 1, back[i]) end
                 local colSel = {}
                 for _, ci in ipairs(win._mcSelected) do colSel[#colSel + 1] = ci end
                 if win._mainVisible then
@@ -4991,9 +5008,10 @@ function ZeD_WorldWindow.toggle(playerNum)
             while perCol < minColW and #win._mcSelected > 0 do
                 local gone = table.remove(win._mcSelected, 1)
                 -- (an object card's room: kept, to come back when the card closes; QA OC7)
-                if win._drawerObject then
+                local c = win._containers and win._containers[gone]
+                if win._drawerObject and c then
                     win._mcEvicted = win._mcEvicted or {}
-                    win._mcEvicted[#win._mcEvicted + 1] = gone
+                    win._mcEvicted[#win._mcEvicted + 1] = c.inventory
                     win._mcEvictedAt = nil   -- (the wait for room starts once the card is gone)
                 end
                 totalCols = ZeD_WorldWindow._colCount(win)   -- (a hidden floor takes no column: one extra stays)
