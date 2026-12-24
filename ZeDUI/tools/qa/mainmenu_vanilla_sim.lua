@@ -1047,6 +1047,33 @@ do
     check("A7 Join, Public: the first server has the hand", jw.focusId == "row:1", jw.focusId)
     jw.focusId = "fav"
     pressBand(jw, "fav"); frame()
+    -- (QA's F13) the details at the right: the public pick on Public, nothing on Saved with no server saved
+    do
+        local function detail()      -- (the server's name is the pane's heading; its address and port stand under it)
+            local t = texts()
+            return t:find(open:getName(), 1, true) ~= nil, t:find("16270", 1, true) ~= nil
+        end
+        local keep = { saved[1], saved[2] }
+        open.getDisplayIp, open.getDisplayPort = function() return "10.0.0.1" end, function() return 16270 end
+        saved[1], saved[2] = nil, nil
+        mpui:refreshList()
+        jw.tab, jw.sel = "public", nil
+        frame()
+        local n, p = detail()
+        check("F13 Join, Public: the picked server's details", mpui.selectedInternetServer == open and n and p)
+        jw:setTab("saved"); frame()
+        n, p = detail()
+        check("F13 Join, Saved with no server saved: no server's details", not n and not p and #jw._rows == 1 and jw._rows[1].kind == "newServer", texts())
+        stop(jw, "addSrv").fn(); frame()
+        n, p = detail()
+        check("F13 Join, a new server's form: none either", jw.page == "server" and not n and not p)
+        jw:joyB()
+        for i, sv in ipairs(keep) do saved[i] = sv end
+        mpui:refreshList()
+        jw.sel = nil; frame()
+        check("F13 Join, Saved: the picked server's details as before", select(2, texts():gsub(saved[1]:getName(), "")) == 2, texts())
+        jw.sel = "s:10.0.0.1:16270"; jw.focusId = nil; frame()
+    end
     check("A7 Join, Save this server: the hand on its row in Saved", jw.tab == "saved" and #saved == 2 and jw:selectedRow().server == open and stop(jw, jw.focusId) and stop(jw, jw.focusId).rowRef.server == open, jw.focusId)
     MM.forceGamepad = nil
 end

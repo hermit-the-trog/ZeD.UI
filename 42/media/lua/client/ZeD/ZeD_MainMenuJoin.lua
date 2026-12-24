@@ -948,7 +948,9 @@ function ZeD_MMJoin:drawDetails(x, y, w, h)
     local bs = T.borderS
     ZeD.Atoms.frame(self, x, y, w, h, bs)
     local m = mp()
-    local sv = m and m.selectedInternetServer
+    -- (QA's F13, Dec 24 2026: the game's public pick shows on Public only; on Saved with no server saved it stood here,
+    -- a server nobody picked)
+    local sv = self.tab == "public" and m and m.selectedInternetServer or nil
     local r = self:selectedRow()
     if self.page == "list" and r and r.server then sv = r.server end
     if self.page ~= "list" and self.form then sv = self.form.server end
