@@ -61,7 +61,7 @@ local function listArea(w)
     local bodyY = T.titleBarH + pad
     local bodyH = stripY - T.titleBarH - pad * 2
     local ax, ay = w:getAbsoluteX(), w:getAbsoluteY()
-    return { x = ax + pad, y = ay + bodyY, w = T.px(210), h = bodyH, bot = ay + bodyY + bodyH, findH = MM.ui.findRowH() }
+    return { x = ax + pad, y = ay + bodyY, w = T.px(210), h = bodyH, bot = ay + bodyY + bodyH, findH = T.px(34) }
 end
 
 local function measure(w)

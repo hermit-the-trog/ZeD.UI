@@ -1253,7 +1253,7 @@ function Y.layout(ui)
     ui.viewW, ui.viewH = viewW, viewH
     ui.infoY = ui.viewY + viewH + 1 + pad
     ui.buttonH = T.buttonH
-    ui.buttonY = H - bandH + math.floor((bandH - T.buttonH) / 2)
+    ui.buttonY = H - bandH + px(5)
     ui:setWidth(W)
     ui:setHeight(H)
     ui:setX(math.floor((sw - W) / 2))

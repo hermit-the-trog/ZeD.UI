@@ -1044,10 +1044,9 @@ local function shownSwitches(player)
     return _shownSw, n
 end
 
-local SWITCH_TOP = 3   -- design units: with the row's own room, the first tick box stands 6u under the head's line (punch 351)
 local function switchesHeight(n)
     if n <= 0 then return 0 end
-    return ZeD.T.px(SUB_HEADER_H) + ZeD.T.px(SWITCH_TOP) + n * ZeD.T.px(SWITCH_ROW_H)
+    return ZeD.T.px(SUB_HEADER_H) + n * ZeD.T.px(SWITCH_ROW_H)
 end
 
 -- the switch the controller's mark is being asked about (one matcher, no closure a frame)
@@ -1071,7 +1070,7 @@ local function drawSwitches(panel, win, x, y, w, list, n)
     for i = n + 1, #zones do zones[i] = nil end
     if n <= 0 then return 0 end
     local T, A, tm = ZeD.T, ZeD.Atoms, ZeD.TM
-    local curY = y + drawSubHeader(panel, x, y, w, ZeD.tr("UI_ZeD_Forage_Highlights"), nil) + T.px(SWITCH_TOP)
+    local curY = y + drawSubHeader(panel, x, y, w, ZeD.tr("UI_ZeD_Forage_Highlights"), nil)
     local rowH = T.px(SWITCH_ROW_H)
     local inset = T.px(GRID_PAD_X)
     local cb = T.checkboxSz

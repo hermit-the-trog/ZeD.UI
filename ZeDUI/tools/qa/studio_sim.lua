@@ -416,7 +416,7 @@ local fh = io.open(ROOT .. "42/media/lua/client/ZeD/ZeD_CharacterWindow.lua", "r
 local addModel = cw:find("win:addChild(identityModel)", 1, true)
 local addCam = cw:find("win:addChild(cam)", 1, true)
 check("WIRED: the camera button added after the figure (over it)", addModel and addCam and addCam > addModel)
-check("WIRED: placed in the photo's corner", cw:find("cam:setX(identityModel.x + identityModel.width - s - T.px(6))", 1, true) ~= nil)   -- (4 before punch 351: clear of the photo's frame)
+check("WIRED: placed in the photo's corner", cw:find("cam:setX(identityModel.x + identityModel.width - s - T.px(4))", 1, true) ~= nil)
 check("WIRED: shown with the ID photo only", cw:find('local camOn = showAvatar and win._activeTab == "identity" or false', 1, true) ~= nil)
 
 local fp = io.open(ROOT .. "42/media/lua/client/ZeD/ZeD_PausedLook.lua", "rb"); local pl = fp:read("*a"); fp:close()

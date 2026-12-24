@@ -48,8 +48,6 @@ end
 
 local function rowH() return ZeD.T.px(ZeD.CraftingCore.ROW_H) end
 local function boxH() return ZeD.T.px(24) end
--- the room under a title row's line, so the first row's box stands 6u clear of it (punch 351)
-local function underHead(spec) return ZeD.T.px(spec.rows[1].kind == "list" and 3 or 1) end
 
 --- What the card needs at its foot, in px (0: no mod's choices). Keeps the specs on state for CO.draw.
 function CO.height(state, config, playerObj, w)
@@ -69,7 +67,6 @@ function CO.height(state, config, playerObj, w)
                 h = h + T.px(6)
                 if spec.title then h = h + T.px(20) end
                 if not (spec.title and state._modFold and state._modFold[s.id]) then
-                    if spec.title then h = h + underHead(spec) end
                     for _, r in ipairs(spec.rows) do
                         if r.kind == "list" then r._h = boxH() + T.px(6)
                         else
@@ -110,7 +107,7 @@ function CO.draw(panel, x, y, w, state, mx, my)
             o.hover, o.bleedLeft, o.h, o.inset, o.noArrow = inside(mx, my, x, y, w, hh), T.px(6), hh, 0, nil
             M.drawCategoryRow(panel, x + T.px(6), y, w - T.px(6), spec.title, nil, open, o)
             zones[#zones + 1] = { type = "modOptHead", id = spec.src, x = x, y = y, w = w, h = hh, _scrolled = true }
-            y = y + hh + (open and underHead(spec) or 0)
+            y = y + hh
         end
         for _, r in ipairs(open and spec.rows or {}) do
             local id = spec.src .. ":" .. tostring(r.id)

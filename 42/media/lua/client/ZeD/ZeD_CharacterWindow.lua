@@ -569,7 +569,7 @@ local function getMcCapacity(win)
     local availW = screenL + screenW - (win:getX() + T.px(TAB_STRIP_W)) - T.px(CONTAINER_STRIP_W)
     local maxN = 1
     for n = 2, 20 do
-        local xferW = T.px(R.getXferW and R.getXferW(n) or 34)
+        local xferW = T.px(R.getXferW and R.getXferW(n) or 32)
         local needed = n * minColW + (n - 1) * xferW
         if needed > availW then break end
         maxN = n
@@ -582,7 +582,7 @@ local function mcComputeTargetWidth(win, totalCols)
     local R = getR()
     local T = ZeD.T
     local comfortW = T.px(R.COMFORT_COL_W or 220)
-    local xferW = T.px(R.getXferW and R.getXferW(totalCols) or 34)
+    local xferW = T.px(R.getXferW and R.getXferW(totalCols) or 32)
     local xferTotal = (totalCols - 1) * xferW
     local effectiveDrawerW = math.floor(win._drawerEffW or 0)
     local idealInvW = totalCols * comfortW + xferTotal
@@ -5596,8 +5596,8 @@ function ZeD_CharacterWindow.toggle(playerNum)
         local cam = win._studioBtn
         if cam then
             local s = T.px(18)
-            cam:setX(identityModel.x + identityModel.width - s - T.px(6))   -- (and in IdentityTab.cameraZone)
-            cam:setY(identityModel.y + identityModel.height - s - T.px(6))
+            cam:setX(identityModel.x + identityModel.width - s - T.px(4))
+            cam:setY(identityModel.y + identityModel.height - s - T.px(4))
         end
         return true
     end
@@ -5915,14 +5915,14 @@ function ZeD_CharacterWindow.toggle(playerNum)
             local R = getR()
             local minColW = T.px(R.MIN_COL_W or 140)
             local totalCols = #win._mcSelected + (win._mainVisible and 1 or 0)
-            local xferW = T.px(R.getXferW and R.getXferW(totalCols) or 34)
+            local xferW = T.px(R.getXferW and R.getXferW(totalCols) or 32)
             local usable = invW - (totalCols - 1) * xferW
             local perCol = totalCols > 0 and (usable / totalCols) or 0
             local evicted = false
             while perCol < minColW and #win._mcSelected > 0 do
                 table.remove(win._mcSelected, 1)
                 totalCols = #win._mcSelected + (win._mainVisible and 1 or 0)   -- (a hidden main takes no column: one extra stays)
-                xferW = T.px(R.getXferW and R.getXferW(totalCols) or 34)
+                xferW = T.px(R.getXferW and R.getXferW(totalCols) or 32)
                 usable = invW - (totalCols - 1) * xferW
                 perCol = totalCols > 0 and (usable / totalCols) or invW
                 evicted = true

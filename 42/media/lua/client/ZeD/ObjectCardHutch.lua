@@ -31,7 +31,7 @@ local function txt(k, fb) local s = getTextOrNull and getTextOrNull(k) return s 
 local function col(c) return c.r, c.g, c.b end
 local function notBroken(item) return not item:isBroken() end
 
-local BOX_H = 104
+local BOX_H, BIRD_H = 104, 30
 
 local def = { id = "hutch", leash = 5 }
 
@@ -403,12 +403,11 @@ local function drawBox(card, x, y, w, t, b)
     local label = ZeD.tr("IGUI_Hutch_Grab")
     local enabled = (not b.hen) and b.eggs > 0 and b.nest ~= nil
     if enabled then
-        -- (6u clear of the box's edge, punch 351: the edge itself takes 1)
-        local bw = math.min(w - 2 * T.px(7), UI.buttonW(label))
+        local bw = math.min(w - T.px(12), UI.buttonW(label))
         local bh = T.buttonH - T.px(4)
-        local by = y + h - T.px(7) - bh
+        local by = y + h - T.px(6) - bh
         local bb = b
-        UI.button(card, x + T.px(7), by, label, { w = bw, h = bh, fid = fid, body = true, focus = card:focusOf(fid),
+        UI.button(card, x + T.px(6), by, label, { w = bw, h = bh, fid = fid, body = true, focus = card:focusOf(fid),
             help = ZeD.tr("UI_ZeD_Hutch_HelpGrabBox", b.i + 1), run = function(c, p) grabEggs(p, t.obj, { bb }, t) end })
     end
     return h
@@ -416,14 +415,14 @@ end
 
 local function drawBird(card, x, y, w, t, b)
     local T, tm = ZeD.T, ZeD.TM
-    local bh = T.buttonH - T.px(4)
-    local h = ZeD.Atoms.ctlRowH(bh)
+    local h = math.max(T.px(BIRD_H), T.buttonH + T.px(4))
     local isz = T.px(22)
     if b.tex then card:drawTextureScaledAspect(b.tex, x + T.px(2), y + math.floor((h - isz) / 2), isz, isz, 1, 1, 1, 1) end
     local grabTxt, infoTxt = ZeD.tr("IGUI_Hutch_Grab"), ZeD.tr("IGUI_Animal_Info")
     local gw, iw = UI.buttonW(grabTxt), UI.buttonW(infoTxt)
     local ix = x + w - T.px(2) - iw
     local gx = ix - T.px(4) - gw
+    local bh = T.buttonH - T.px(4)
     local by = y + math.floor((h - bh) / 2)
     local gf, inf = "hutch:bird:" .. b.i .. ":grab", "hutch:bird:" .. b.i .. ":info"
     local bb = b

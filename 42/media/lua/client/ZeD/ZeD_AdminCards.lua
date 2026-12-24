@@ -242,7 +242,7 @@ function F.drawCtl(panel, win, t, c, x, y, mx, my, ctx)
 end
 
 TC.items.aflow = {
-    gap = 6, room = 0,
+    gap = 6,
     layout = F.flowLayout,
     draw = function(panel, win, t, it, x, dy, w, mx, my, ctx)
         for _, c in ipairs(it.ctls) do F.drawCtl(panel, win, t, c, x + c.dx, dy + c.dy, mx, my, ctx) end
@@ -274,21 +274,17 @@ TC.items.aline = {
     stops = function() end,
 }
 
--- a row's first line: taller with a button in it, which stands clear of the row's own line and of the one over it (punch 351)
-function F.arowTop(it)
-    local h = ZeD.TM:getFontHeight(ZeD.T.fontF2) + 2 * px(ROW_V)
-    if it.ctl then h = math.max(h, ZeD.Atoms.ctlRowH(it.ctl.h)) end
-    return h
-end
-
 -- arow: a list row. left, tag { text, color }, meta, dot (a green mark before the meta), warn, right, rtag (a tag at its
 -- end), chev, lines under it, ctl (a button at its end), on
 TC.items.arow = {
     layout = function(win, it, w)
         local T = ZeD.T
         local f2h = ZeD.TM:getFontHeight(T.fontF2)
-        if it.ctl then it.ctl.w, it.ctl.h = ZeD.Molecules.buttonW(it.ctl.text), T.buttonH - px(4) end
-        local h = F.arowTop(it)
+        local h = f2h + 2 * px(ROW_V)
+        if it.ctl then
+            it.ctl.w, it.ctl.h = ZeD.Molecules.buttonW(it.ctl.text), T.buttonH - px(4)
+            h = math.max(h, it.ctl.h + 2 * px(3))
+        end
         if it.sub then
             if it.wrapW ~= w then
                 it.wrapW = w
@@ -302,7 +298,8 @@ TC.items.arow = {
         local T, A = ZeD.T, ZeD.Atoms
         local c = it.c
         local f2h = ZeD.TM:getFontHeight(T.fontF2)
-        local topH = F.arowTop(it)
+        local topH = f2h + 2 * px(ROW_V)
+        if it.ctl then topH = math.max(topH, it.ctl.h + 2 * px(3)) end
         local hov = c ~= nil and mx ~= nil and mx >= x and mx < x + w and my >= dy and my < dy + it.h
         if c and c.live then c.live(c) end
         if it.on then
@@ -396,16 +393,12 @@ TC.items.arow = {
     end,
     stops = function(it, x0, dy, w, add)
         if it.c then add(it.c, x0, dy, w, it.h, it.y) end
-        if it.ctl then
-            local down = math.floor((F.arowTop(it) - it.ctl.h) / 2)
-            add(it.ctl, x0 + w - it.ctl.w - px(4), dy + down, it.ctl.w, it.ctl.h, it.y + down)
-        end
+        if it.ctl then add(it.ctl, x0 + w - it.ctl.w - px(4), dy, it.ctl.w, it.ctl.h, it.y) end
     end,
 }
 
 -- atick: a tick with its line under it
 TC.items.atick = {
-    room = 1,
     layout = function(win, it, w)
         local T = ZeD.T
         local cb = T.checkboxSz or px(12)
@@ -474,7 +467,6 @@ TC.items.askill = {
 
 -- afind: a one-line field that answers as you type, with a chip after it
 TC.items.afind = {
-    room = 4,
     layout = function(win, it, w)
         local T = ZeD.T
         if it.chip then it.chip.w, it.chip.h = D.chipW(it.chip.text), D.chipH() end
@@ -522,14 +514,13 @@ TC.items.afind = {
 
 -- afield: the card's typed field, in a tab's list too
 TC.items.afield = {
-    room = 0,
-    layout = function(win, it, w, sh) return D.fieldH(win, it, w, sh) + px(6) end,
+    layout = function(win, it, w, sh) return D.fieldH(win, it, w, sh) + px(4) end,
     draw = function(panel, win, t, it, x, dy, w, mx, my, ctx)
         it.c.fullId = ctx.prefix .. it.c.id
-        D.drawField(panel, win, t, it, x, dy, w, it.h - px(6), ctx.viewY, ctx.viewH, ctx.covered)
+        D.drawField(panel, win, t, it, x, dy, w, it.h - px(4), ctx.viewY, ctx.viewH, ctx.covered)
         ctx.hits[#ctx.hits + 1] = { x = x, y = dy, w = w, h = it.h, c = it.c, keep = true }
     end,
-    stops = function(it, x0, dy, w, add) add(it.c, x0, dy, w, it.h - px(6), it.y) end,
+    stops = function(it, x0, dy, w, add) add(it.c, x0, dy, w, it.h - px(4), it.y) end,
 }
 
 -- ---------------------------------------------------------------------------
@@ -1505,11 +1496,10 @@ function P.capRows(items, card)
         items[#items + 1] = { k = "arow", left = tr(g.key), leftMin = 300, right = tr("UI_ZeD_Adm_NOfM", n, #list), chev = true, open = not shut,
             c = { id = "g:" .. gid, help = tr("UI_ZeD_Adm_HelpGroup"), run = function() card.closed[gid] = not shut or nil; M.bump() end } }
         if not shut then
-            for i, c in ipairs(list) do
+            for _, c in ipairs(list) do
                 local name = c
                 local help = getTextOrNull and getTextOrNull("IGUI_CapabilitiesTooltips_" .. name) or nil
-                items[#items + 1] = { k = "atick", top = (i == 1) and 5 or nil,   -- (the group's own line is right over the first)
-                    text = M.capWord(name), sub = isPower[name] and tr("UI_ZeD_Adm_PowerRoleLine") or nil,
+                items[#items + 1] = { k = "atick", text = M.capWord(name), sub = isPower[name] and tr("UI_ZeD_Adm_PowerRoleLine") or nil,
                     c = F.gate({ id = "cap:" .. name, on = d.caps[name] == true, help = help,
                         run = function()
                             d.caps[name] = (not d.caps[name]) or nil

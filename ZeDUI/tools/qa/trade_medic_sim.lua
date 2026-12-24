@@ -549,7 +549,6 @@ do
     for k, f in pairs(real) do impl[k] = f end
 end
 ZeD.Atoms = recorder("Atoms", {
-    ctlRowH = function(h) return h + 14 end,   -- (a row round a control: 7 over and under)
     textCase = function(s) return s end,
     truncateText = function(s) return s end,
     wrapText = function(s) return { s } end,

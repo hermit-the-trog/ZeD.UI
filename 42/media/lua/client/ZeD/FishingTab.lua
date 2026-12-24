@@ -491,10 +491,7 @@ local function measure(L, w, s)
     local y = 0
     for _, it in ipairs(L) do
         local k = it.k
-        if k == "head" and it.wall then
-            -- (the log's head holds the Trophy wall button: the button and the gap a line keeps from it, punch 351)
-            it.h = ZeD.Atoms.ctlRowH(T.buttonH - px(4))
-        elseif k == "head" or k == "fold" then it.h = px(HEAD_H)
+        if k == "head" or k == "fold" then it.h = px(HEAD_H)
         elseif k == "col" then it.h = px(COL_H)
         elseif k == "bait" or k == "log" then it.h = px(ROW_H)
         elseif k == "empty" then
@@ -892,8 +889,7 @@ local function follow(win, scroll, maxOff, sh)
     if fe and fe.fish and fe.cy and maxOff > 0 then
         local off0 = math.floor(scroll.scrollPos * maxOff)
         local off1 = off0
-        local fh = fe.ch or fe.h or 0   -- (ch: the row's height, where the stop is a button in it)
-        if fe.cy < off0 then off1 = fe.cy elseif fe.cy + fh > off0 + sh then off1 = fe.cy + fh - sh end
+        if fe.cy < off0 then off1 = fe.cy elseif fe.cy + (fe.h or 0) > off0 + sh then off1 = fe.cy + (fe.h or 0) - sh end
         if off1 ~= off0 then scroll:setScrollPos(math.max(0, math.min(1, off1 / maxOff))) end
     end
 end
@@ -1245,7 +1241,7 @@ function FT.buildFocusables(win)
     local function clip(e)
         n = n + 1
         e.listIdx, e.onDpadDir = n, listDir
-        st.listCy[n], st.listH[n] = e.cy, e.ch or e.h
+        st.listCy[n], st.listH[n] = e.cy, e.h
         out[n] = e
     end
     for _, it in ipairs(st.items or {}) do
@@ -1257,7 +1253,7 @@ function FT.buildFocusables(win)
         elseif it.k == "head" and it.wall then
             local bw = ZeD.Molecules.buttonW(tr("UI_ZeD_Fish_WallBtn", it.count or 0))
             local bh = ZeD.T.buttonH - px(4)
-            clip({ x = x0 + cw - px(PAD) - bw, y = dy + math.floor((it.h - bh) / 2), w = bw, h = bh, cy = it.y, ch = it.h, id = "fish:wall", fish = true,
+            clip({ x = x0 + cw - px(PAD) - bw, y = dy + math.floor((it.h - bh) / 2), w = bw, h = bh, cy = it.y, id = "fish:wall", fish = true,
                    promptA = tr("UI_ZeD_Fish_PromptWall"), onFocus = function() end, onActivate = function(w) FT.press(w, "wall") end })
         elseif it.k == "fold" then
             clip({ x = x0, y = dy, w = cw, h = it.h, cy = it.y, id = "fish:fold", fish = true, isDisclosure = true,

@@ -123,7 +123,7 @@ local WIN_TOP, WIN_TOP_FIRST = 20, 86   -- below the menu bar: with Continue / w
 -- multiple whose monitor holds the menu, the monitor whole on screen, LEAN_BEZEL desk px of the right bezel in
 -- view. The move between framings is a dip: DIP_MS to black, the switch, DIP_MS back.
 local SMALL_W, SMALL_H = 960, 720
-local SMALL_MAIN_MIN_W, SMALL_MAIN_H = 360, 475   -- the band's five buttons; the main window at small text
+local SMALL_MAIN_MIN_W, SMALL_MAIN_H = 360, 471   -- the band's five buttons; the main window at small text
 local LEAN_BEZEL = 10
 local DIP_MS = 100
 

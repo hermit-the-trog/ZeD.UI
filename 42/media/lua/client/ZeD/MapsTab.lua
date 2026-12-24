@@ -59,7 +59,7 @@ local MAP_ICON_BTN_GAP  = 4
 local MAP_COLOR_SZ      = 14
 -- (the toolbar row is row 1, ZeD.T.stripH, read at each draw, so it stays level with every other header:
 -- punch list 178)
-local MAP_TEXT_BOX_H    = 20   -- the note's box (its strip: ZeD.Atoms.ctlRowH)
+local MAP_TEXT_INPUT_H   = 24
 
 local MAP_DEFAULT_PINS = { "house", "target", "skull", "star", "cross", "checkmark" }
 
@@ -1517,12 +1517,6 @@ local function _markPic(icon)
     return t or _textGlyph(string.sub(icon.label, 1, 1))
 end
 
--- The room from a control to the card's right side: 6u clear of the line there (punch 351), which is the tab column's,
--- just past the drawer, and the window's own frame, inside it, once the map is unfolded.
-function ZeD.MapsTab.sideRight(win, panel)
-    return ZeD.T.px(Ext.isPopout(win, panel) and 7 or 6)
-end
-
 -- One tool button (a mark, or the note) at (bx, by), bs square; its zone goes
 -- in win._mapToolZones. focusId: its controller id; why: vanilla's reason it
 -- cannot be used (nil: it can); grid: a copy in the full set (a right-click or X
@@ -1715,23 +1709,22 @@ end
 -- (the header's stop, not a pinnable copy; noteWhy: why it cannot be used)
 local function _markGrid(panel, win, x, gy, w, pins, why, focId, hov, noteFolded, noteWhy)
     local T = ZeD.T
-    -- (pad: 7, as the line over the grid and the one at the card's left side lie inside the grid: 6 clear)
-    local bs, gap, pad = T.buttonH, T.px(MAP_ICON_BTN_GAP), T.px(7)
-    local maxCols = math.max(1, math.floor((w - pad - ZeD.MapsTab.sideRight(win, panel) + gap) / (bs + gap)))
+    local bs, gap = T.buttonH, T.px(MAP_ICON_BTN_GAP)
+    local maxCols = math.max(1, math.floor((w - T.px(8)) / (bs + gap)))
     local n = #MAP_ICONS + (noteFolded and 1 or 0)
-    local h = ZeD.Atoms.ctlRowH(math.ceil(n / maxCols) * (bs + gap) - gap)
+    local h = math.ceil(n / maxCols) * (bs + gap) + gap
     ZeD.Atoms.surfaceFill(panel, x, gy, w, h, "surf1")
     ZeD.Atoms.drawDividerH(panel, x, gy, w, false)
     local col, row = 0, 0
     if noteFolded then
-        _toolButton(panel, win, "text", _textGlyph("Aa"), "UI_ZeD_Map_NoteDefault", x + pad, gy + pad, bs,
+        _toolButton(panel, win, "text", _textGlyph("Aa"), "UI_ZeD_Map_NoteDefault", x + T.px(4), gy + gap, bs,
             "map:tool:text", focId, noteWhy, false, false, hov)
         col = 1
         if col >= maxCols then col, row = 0, 1 end
     end
     for _, icon in ipairs(MAP_ICONS) do
-        local bx = x + pad + col * (bs + gap)
-        local by = gy + pad + row * (bs + gap)
+        local bx = x + T.px(4) + col * (bs + gap)
+        local by = gy + gap + row * (bs + gap)
         _toolButton(panel, win, icon.id, _markPic(icon), icon.key, bx, by, bs, icon.gridFid, focId, why, true,
             _isIconPinned(pins, icon.id), hov)
         local rz = win._mapToolRMBZones
@@ -1780,8 +1773,7 @@ local function renderMapToolbar(panel, win, x, y, w)
     local nPins, nInk = 0, #MAP_COLORS
     for _, pid in ipairs(pins) do if MAP_ICON_BY_ID[pid] then nPins = nPins + 1 end end
     local chevW = math.max(T.px(8), math.floor(ZeD.TM:getFontHeight(T.fontF1) * 0.7)) + T.px(6)
-    local ux = x + w - ZeD.MapsTab.sideRight(win, panel) - bs   -- (full view's button, at the right end)
-    local room = (ux - btnGap) - (x + T.px(4) + chevW)
+    local room = (x + w - T.px(4) - bs - btnGap) - (x + T.px(4) + chevW)
     local inkW = colSz + btnGap
     local sGap, showNote = btnGap, true
     if _toolRowW(bs, btnGap, inkW, sGap, nPins, nInk, true) > room then sGap = T.px(1) end
@@ -1829,6 +1821,7 @@ local function renderMapToolbar(panel, win, x, y, w)
     -- right end: the unfold button (full view). Nothing else on the header
     -- strip: Survey / Color / Paper, the key and the list are the band's
     -- (renderMapBand).
+    local ux = x + w - T.px(4) - bs
     _unfoldButton(panel, win, ux, by, bs, focId, hov)
     local totalH = rowH
 
@@ -1844,17 +1837,16 @@ local function renderMapToolbar(panel, win, x, y, w)
     -- Inline text input (visible while the note is the tool in hand): surface 2,
     -- a content line on top
     if win._mapActiveTool == "text" then
-        local boxH = T.px(MAP_TEXT_BOX_H)
-        local ih = ZeD.Atoms.ctlRowH(boxH)
+        local ih = T.px(MAP_TEXT_INPUT_H)
         local inputY = y + totalH
         ZeD.Atoms.surfaceFill(panel, x, inputY, w, ih, "surf2")
         ZeD.Atoms.drawDividerH(panel, x, inputY, w, false)
         local te = win._mapTextEntry
         if te then
-            te:setX(x + T.px(7))
-            te:setY(inputY + math.floor((ih - boxH) / 2))
-            te:setWidth(w - T.px(7) - ZeD.MapsTab.sideRight(win, panel))
-            te:setHeight(boxH)
+            te:setX(x + T.px(4))
+            te:setY(inputY + T.px(2))
+            te:setWidth(w - T.px(8))
+            te:setHeight(ih - T.px(4))
             te:setVisible(true)
         end
         totalH = totalH + ih
@@ -1919,7 +1911,7 @@ local function renderMapBand(panel, win, x, y, w, footH, focId)
     local T = ZeD.T
     ZeD.Molecules.drawBand(panel, x, y, w, _bandSpec)   -- (the band's surface and line; its controls are drawn here)
     local bh, edge, gap = T.buttonH, T.px(8), T.px(8)
-    local by = y + math.floor((ZeD.Molecules.bandH() - bh) / 2)
+    local by = y + T.px(5)
     local right = x + w - edge
     local extW = Ext.buttonsW(win, panel, bh, true)
     if extW > 0 then
@@ -2083,7 +2075,7 @@ function ZeD.MapsTab.render(panel, win, x, y, w, h)
     if not win._mapTextEntry then
         -- (the world map's box takes up the words of the one it stands in for: openPopout, closePopout)
         local words = not win._mapPaperItem and win._mapNoteWords or ZeD.tr("UI_ZeD_Map_NoteDefault")
-        local te = ISTextEntryBox:new(words, 0, 0, T.px(100), T.px(MAP_TEXT_BOX_H))
+        local te = ISTextEntryBox:new(words, 0, 0, T.px(100), T.px(MAP_TEXT_INPUT_H) - T.px(4))
         te:initialise()
         te.zedEntry = true   -- typed text follows the UI scale (ZeD.Text.fitEntry)
         te:setVisible(false)

@@ -50,7 +50,7 @@ local U  = MM.U
 local UI = MM.ui
 
 -- design units
-local PAGES_W, PAGE_ROW_H = 210, 30
+local PAGES_W, FIND_H, PAGE_ROW_H = 210, 34, 30
 local ROW_H, HEAD_H, HELP_H = 32, 20, 54
 local LABEL_SHARE = 0.44
 local COMBO_W, SWATCH_W = 280, 48
@@ -1237,7 +1237,7 @@ function ZeD_MMOptions:drawPages(x, y, w, h, pages, finding)
     local bs, s2 = T.borderS, T.surf2
     local ax, ay = self:getAbsoluteX(), self:getAbsoluteY()
     UI.insetBox(self, x, y, w, h)
-    local fH = UI.findRowH()
+    local fH = T.px(FIND_H)
     ZeD.Surface.fill(self, x + T.px(1), y + T.px(1), w - 2 * T.px(1), fH - T.px(1), "surf2")
     ZeD.Atoms.drawDividerH(self, x, y + fH, w, true)
     local f2, c = T.fontF2, T.text
@@ -1879,13 +1879,6 @@ function ZeD_MMOptions:helpLinesFor(rows, w)
     return most
 end
 
--- The room before the first row and after the last one when it holds a control (punch 351): a box in it stands 6u
--- clear of the list's edge and of the help band's line. A heading or words have room of their own.
-local function edgePad(r)
-    if not r or r.kind == "header" or r.kind == "note" or r.kind == "desc" then return 0 end
-    return ZeD.T.px(3)
-end
-
 --- The rows list and the help band. A window built on this one bends it through hooks:
 --- noHelpBand / helpBandH, tagsW / drawRowTags, rowDisabled and drawHelp (Sandbox in game uses
 --- most of them; the Looks window has no help band; the Sandbox and server windows dim rows).
@@ -1919,8 +1912,7 @@ function ZeD_MMOptions:drawRows(x, y, w, h, rows, page, finding)
     local tagsW = self.tagsW and self:tagsW() or 0   -- (room at the right for a row's tags: Sandbox in game)
     local cw = x + inner - T.px(10) - cx0 - tagsW
     -- layout pass
-    local padT, padB = edgePad(rows[1]), edgePad(rows[#rows])
-    local total = padT + padB
+    local total = 0
     local room, lineH = lw - T.px(26), MM.fontH(T.fontF2) + T.px(2)
     if above then room = inner - T.px(36) end
     for _, r in ipairs(rows) do
@@ -1938,7 +1930,7 @@ function ZeD_MMOptions:drawRows(x, y, w, h, rows, page, finding)
     local clip = { y = vy, h = vh }
     local focusRow = nil
     self:setStencilRect(x + T.px(1), vy, w - T.px(2), vh)
-    local ry = vy - self.scroll + padT
+    local ry = vy - self.scroll
     local idx = 0
     local hovered = nil
     local mx, my = getMouseX() - ax, getMouseY() - ay
@@ -1980,9 +1972,7 @@ function ZeD_MMOptions:drawRows(x, y, w, h, rows, page, finding)
             -- (noStop: a row that only tells something, no stop and no wash either: a mod's line on the Character window)
             local dimRow = off or (r.moot and true) or r.noStop or (self.rowDisabled and self:rowDisabled(r)) or false
             if not (off or r.moot or r.noStop) then
-                -- (the list's ends belong to the first and the last row's stop: coming to it scrolls them in too)
-                local e0, e1 = (i == 1) and padT or 0, (i == #rows) and padB or 0
-                self._specs[#self._specs + 1] = { id = fid, listRow = true, row = idx, col = 1, rowRef = r, ry = ry + self.scroll - vy - e0, rh = rh + e0 + e1,
+                self._specs[#self._specs + 1] = { id = fid, listRow = true, row = idx, col = 1, rowRef = r, ry = ry + self.scroll - vy, rh = rh,
                     fn = function() self:activateRow(r) end }
             end
             local isFoc = gp and self.focusId == fid
@@ -2248,9 +2238,9 @@ function ZeD_MMOptions:render()
     if not p then return end
     local T = ZeD.T
     local ax, ay = self:getAbsoluteX(), self:getAbsoluteY()
-    local cell, pad = T.px(20), T.px(7)   -- (pad: the swatches 6u clear of the frame)
+    local cell = T.px(20)
     local cols, rowsN = 14, 6
-    local pw, ph = cols * cell + 2 * pad, rowsN * cell + 2 * pad
+    local pw, ph = cols * cell + T.px(8), rowsN * cell + T.px(8)
     local px = math.min(p.anchor.x - ax, self.width - pw - T.px(8))
     local py = p.anchor.y - ay + p.anchor.h + T.px(4)
     if py + ph > self.height - T.px(8) then py = p.anchor.y - ay - ph - T.px(4) end
@@ -2263,8 +2253,8 @@ function ZeD_MMOptions:render()
     self._hits[#self._hits + 1] = { id = self.kind .. ":pal", x = ax + px, y = ay + py, w = pw, h = ph }
     for i, code in ipairs(PALETTE) do
         local col = paletteColor(code)
-        local cx = px + pad + ((i - 1) % cols) * cell
-        local cy = py + pad + math.floor((i - 1) / cols) * cell
+        local cx = px + T.px(4) + ((i - 1) % cols) * cell
+        local cy = py + T.px(4) + math.floor((i - 1) / cols) * cell
         self:drawRect(cx + T.px(1), cy + T.px(1), cell - 2 * T.px(1), cell - 2 * T.px(1), 1, col.r, col.g, col.b)
         local isCur = i == p.near   -- (the swatch in use, or the nearest one to it: QA OP33, Nov 27 2026)
         if isCur or self:pctx().hot == self.kind .. ":pal:" .. i then

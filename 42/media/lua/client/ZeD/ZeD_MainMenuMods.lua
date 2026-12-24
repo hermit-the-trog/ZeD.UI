@@ -48,7 +48,7 @@ local K  = ZeD.ModKinds
 
 -- design units
 local LIST_SHARE = 0.48
-local TABS_H, ROW_H, ICON = 31, 42, 24   -- (TABS_H: a tab's top 6u clear of the list's edge, punch 351)
+local TABS_H, FIND_H, ROW_H, ICON = 30, 34, 42, 24
 local DETAIL_PAD, POSTER = 12, 128
 local KV_LABEL_W, KV_ROW_H = 96, 20
 local NOTE_MS = 6000
@@ -1824,7 +1824,7 @@ function ZeD_MMMods:drawList(x, y, w, h)
     if need > avail then self:clearStencilRect() end
     ZeD.Atoms.drawDividerH(self, x, y + tH, w, true)
     local fY = y + tH + T.px(1)
-    local fH = UI.findRowH(true)
+    local fH = T.px(FIND_H)
     ZeD.Surface.fill(self, x + T.px(1), fY, w - 2 * T.px(1), fH - T.px(1), "surf2")
     ZeD.Atoms.drawDividerH(self, x, fY + fH - T.px(1), w, true)
     local f2 = T.fontF2
@@ -2273,7 +2273,7 @@ function ZeD_MMMods:drawDetail(x, y, w, h)
         local bw = ZeD.Molecules.buttonW(text)
         if bx + bw > lx + lw and bx > lx then
             by = by + bh + T.px(6)
-            if by >= picBot then lx, lw = ix, iw; by = math.max(by, picBot + T.px(6)) end   -- (6u clear of the picture's frame)
+            if by >= picBot then lx, lw = ix, iw end
             bx = lx
         end
         if bw > lw and lx ~= ix then

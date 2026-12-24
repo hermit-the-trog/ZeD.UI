@@ -356,23 +356,23 @@ if okFT then
     check("two shown (a visible() that throws leaves its row out)", n == 2, n)
     check("in order: b (10) then a (20)", list[1].def.id == "b" and list[2].def.id == "a")
     check("the throw was logged", logged["add-on forage switch bad visible"] ~= nil)
-    check("height: the head and two rows", FT_HEIGHT(n) == 15 + 3 + 40, FT_HEIGHT(n))   -- (3: the first box stands clear of the head's line, punch 351)
+    check("height: the head and two rows", FT_HEIGHT(n) == 15 + 40, FT_HEIGHT(n))
 
-    mouse.x, mouse.y = 50, 100 + 15 + 3 + 20 + 5   -- on the second row (a)
+    mouse.x, mouse.y = 50, 100 + 15 + 20 + 5   -- on the second row (a)
     local h = FT_DRAW(panel, win, 0, 100, 300, list, n)
-    check("drawn height matches", h == 58, h)
+    check("drawn height matches", h == 55, h)
     check("the head says Highlights", heads[1] == "Highlights")
     check("two tick boxes, b on and a off", #boxes == 2 and boxes[1].on == true and boxes[2].on == false)
-    check("tick boxes at the grid's inset, in the rows", boxes[1].x == 12 and boxes[1].y == 118 + 4 and boxes[2].y == 138 + 4)
+    check("tick boxes at the grid's inset, in the rows", boxes[1].x == 12 and boxes[1].y == 115 + 4 and boxes[2].y == 135 + 4)
     check("the pointed row is hovered", boxes[2].hov == true and boxes[1].hov == false)
     check("the words after the box", drawnText[1] and drawnText[1].s == "Things to pick up" and drawnText[1].x == 12 + 12 + 6)
     check("the help line of the pointed row", helps[#helps] == "help a")
     local z = win._forageSwitchZones
-    check("a zone per row", z and #z == 2 and z[1].id == "b" and z[2].id == "a" and z[2].y == 138 and z[2].h == 20)
+    check("a zone per row", z and #z == 2 and z[1].id == "b" and z[2].id == "a" and z[2].y == 135 and z[2].h == 20)
 
     -- the click: in the body only
     win._forageBodyTop, win._forageBodyBottom = 100, 400
-    check("a click on row a turns a over", FT.onClick(win, 50, 143) == true and state.a == true and toggles[#toggles] == "a")
+    check("a click on row a turns a over", FT.onClick(win, 50, 140) == true and state.a == true and toggles[#toggles] == "a")
     win._forageBodyTop = 150
     local nT = #toggles
     check("not under the header (outside the body)", FT.onClick(win, 50, 120) == false and #toggles == nT)
@@ -386,7 +386,7 @@ if okFT then
     mouse.x, mouse.y = -1, -1
     list, n = FT_SHOWN(win._playerObj)
     FT_DRAW(panel, win, 0, 100, 300, list, n)
-    check("the mark on the focused row only", #marks == 1 and marks[1].y == 139, #marks)
+    check("the mark on the focused row only", #marks == 1 and marks[1].y == 136, #marks)
     check("its help shows while focused", helps[#helps] == "help a")
     focusId = nil
 
@@ -420,7 +420,7 @@ if okFT then
         local sw = {}
         for _, el in ipairs(els) do if el.forageSwitch then sw[#sw + 1] = el end end
         check("a stop per switch row", #sw == 2 and sw[1].id == "forage:switch:b" and sw[2].id == "forage:switch:a")
-        check("at the rows' places", sw[2] and sw[2].y == 138 and sw[2].h == 20 and sw[2].w == 300)
+        check("at the rows' places", sw[2] and sw[2].y == 135 and sw[2].h == 20 and sw[2].w == 300)
         check("A's prompt says what it does", sw[1] and sw[1].promptA == "Turn off" and sw[2].promptA == (state.a and "Turn off" or "Turn on"))
         local was = state.a
         if sw[2] then sw[2].onActivate(win, sw[2]) end

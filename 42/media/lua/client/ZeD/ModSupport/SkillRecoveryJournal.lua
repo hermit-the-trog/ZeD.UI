@@ -307,11 +307,11 @@ local function keyH() return ZeD.T.buttonH - ZeD.T.px(4) end
 -- the journal row's height for the journal shown (j, or nil for none)
 local function rowHFor(j)
     local lh = lineH()
-    if j and CTX() then return math.max(lh, ZeD.Atoms.ctlRowH(keyH())) end
+    if j and CTX() then return math.max(lh, keyH() + ZeD.T.px(2)) end
     return lh
 end
 
---- The journal row's height: a text line, or with the key the key's row (clear of the head's line: punch 351).
+--- The journal row's height: a text line, or the key's height (and a little air) when the key shows.
 function X.journalRowH(win)
     local char = win and win._playerObj
     return rowHFor(char and journalShown(char) or nil)

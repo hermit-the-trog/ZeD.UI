@@ -569,7 +569,7 @@ local _bandNat = {}   -- the View box's width: the longest view's words
 function ZeD.ThermalTab._renderBand(panel, win, x, y, w)
     local T, A, M = ZeD.T, ZeD.Atoms, ZeD.Molecules
     local bh, edge = T.buttonH, T.px(8)
-    local by = y + math.floor((M.bandH() - bh) / 2)
+    local by = y + T.px(5)
     local open = win._thermalMenuOpen == true
     local bz = win._thermalBand
     if not bz then bz = { box = {} }; win._thermalBand = bz end

@@ -124,6 +124,8 @@ local function tc(s) return ZeD.textCase(s) end
 -- CONSTANTS
 -- ============================================================================
 
+local BACK_PAD          = 4       -- space above and below the back key in its row
+
 -- Zone detail view
 local ZINF_PAD         = 6       -- zone info band internal padding
 local AROW_H           = 48      -- animal roster row height
@@ -1201,7 +1203,7 @@ end
 
 -- ============================================================================
 -- BACK — the library's back key in a row of its own (zone and animal views); not row 2 (punch list 178):
--- it holds a full-size button, so it is the button and the gap a line keeps from it (ZeD.Atoms.ctlRowH, punch 351)
+-- it holds a full-size button, so it is the button plus BACK_PAD above and below
 -- ============================================================================
 
 local function drawBackBar(panel, win, x, y, w)
@@ -1210,12 +1212,12 @@ local function drawBackBar(panel, win, x, y, w)
     local M = ZeD.Molecules
     local state = getState(win)
     local sz = T.buttonH
-    local h = A.ctlRowH(sz)
+    local h = sz + T.px(BACK_PAD) * 2
 
     A.surfaceFill(panel, x, y, w, h, "surf2")
     A.drawDividerH(panel, x, y + h - T.hair, w, true)
 
-    local bx, by = x + T.px(8), y + math.floor((h - sz) / 2)
+    local bx, by = x + T.px(8), y + T.px(BACK_PAD)
     local hover = A.mouseIn(panel, bx, by, sz, sz)
     if hover then
         if state.view == "zone" then help(panel, "UI_ZeD_Animals_HelpBackOverview")
@@ -1887,13 +1889,12 @@ local function drawZoneInfoBand(panel, win, x, y, w, summary)
         local panelOffX = panel:getAbsoluteX() - win:getAbsoluteX()
         local panelOffY = panel:getAbsoluteY() - win:getAbsoluteY()
         entry:setX(panelOffX + x + pad)
-        entry:setY(panelOffY + curY)
+        entry:setY(panelOffY + curY - T.px(2))
         entry:setWidth(entryW)
         entry:setVisible(true)
         -- (punch list 253: the box is a controller stop, A opens the keyboard; its mark frames the box)
-        win._animalsRenameFieldZone = { x = x + pad, y = curY, w = entryW, h = entry:getHeight() }
-        markId(panel, win, zoneStop("field"), x + pad - T.px(2), curY - T.px(2), entryW + T.px(4), entry:getHeight() + T.px(4))
-        nameH = math.max(nameH, entry:getHeight())   -- (the line of species starts under the box, not behind its foot)
+        win._animalsRenameFieldZone = { x = x + pad, y = curY - T.px(2), w = entryW, h = entry:getHeight() }
+        markId(panel, win, zoneStop("field"), x + pad - T.px(2), curY - T.px(4), entryW + T.px(4), entry:getHeight() + T.px(4))
     else
         -- The name is pressable (it starts a rename): the hover wash says so
         -- (punch list 253: a controller stop too, A renames, X the zone's menu)
@@ -2117,10 +2118,10 @@ end
 
 -- ============================================================================
 -- M-STRUCT — HUTCHES / FEEDING TROUGHS / HOOKS rows
--- One 36u row per structure: tile icon, name, a line of state, a tag and
+-- One 34px row per structure: tile icon, name, a line of state, a tag and
 -- Open (the object card; walks there first when it is out of reach).
 -- ============================================================================
-local STRUCT_H = 36   -- (a small button and its gap: ZeD.Atoms.ctlRowH)
+local STRUCT_H = 34
 
 local function ocall(o, m, ...)
     if o == nil or not o[m] then return nil end
@@ -2683,10 +2684,8 @@ local function drawZoneRosterHead(panel, win, x, secY, w, hdrH, rosterCount, inC
     local sortText = ZeD.tr("UI_ZeD_Animals_SortBy", sortLabel)
     local sortW = M.buttonW(sortText)
     local sortX = x + w - pad - sortW
-    local sz = T.buttonH - T.px(4)
-    local btnY = secY + math.floor((hdrH - sz) / 2)
-    local sbx, sby, sbw, sbh = M.drawButton(panel, sortX, btnY, sortW, sz, sortText, "default", false, nil, {
-        compact = true, hover = inClip and A.mouseIn(panel, sortX, btnY, sortW, sz), win = win,
+    local sbx, sby, sbw, sbh = M.drawButton(panel, sortX, secY, sortW, hdrH, sortText, "default", false, nil, {
+        compact = true, hover = inClip and A.mouseIn(panel, sortX, secY, sortW, hdrH), win = win,
         focus = focusFor(win, "animals:sort"), help = ZeD.tr("UI_ZeD_Animals_HelpSort") })
     win._animalsSortZone = { x = sbx, y = sby, w = sbw, h = sbh }
 
@@ -2694,10 +2693,10 @@ local function drawZoneRosterHead(panel, win, x, secY, w, hdrH, rosterCount, inC
     -- help line says its opening sentence. The note never comes up on its own under ZeD's window.
     local WR = ZeD.WorldRoutes
     if WR and WR.zoneHelp then
-        local hx = sortX - T.px(6) - sz
-        local hHover = inClip and A.mouseIn(panel, hx, btnY, sz, sz)
+        local hx = sortX - T.px(6) - hdrH
+        local hHover = inClip and A.mouseIn(panel, hx, secY, hdrH, hdrH)
         local hOn = isOn(win, "animals:zonehelp")
-        local hzx, hzy, hzw, hzh = M.drawIconButton(panel, hx, btnY, sz, "help", {
+        local hzx, hzy, hzw, hzh = M.drawIconButton(panel, hx, secY, hdrH, "help", {
             hover = hHover, win = win, focus = focusFor(win, "animals:zonehelp"),
             hint = ZeD.tr("UI_ZeD_Wheel_Help"), id = "animals:zonehelp" })
         if (hHover or hOn) and WR.zoneNoteLead and ZeD.Help and ZeD.Help.set then
@@ -2723,7 +2722,7 @@ local function drawZoneBody(panel, win, x, top, w, h, summary, player)
     local pad = M.getTabPad()
     local scrollW = T.sp.scrollbarW
     local rowH = T.px(AROW_H)
-    local hdrH = A.ctlRowH(T.buttonH - T.px(4))   -- (the head holds Sort and Help)
+    local hdrH = T.buttonH
     local bot = top + h
 
     local animals = AP().getAnimalsInZone(state.zoneName, WPN(win))
@@ -4110,8 +4109,7 @@ function ZeD.AnimalsTab.render(panel, win, x, y, w, h)
 
     -- the tab opens with its title in row 1 (T.stripH), as every tab does (C1, D6); the sub-tab strip under it,
     -- and a gap under the strip so the first heading ("Zones (1)") does not touch it
-    -- (the sub-tabs stand 6u clear of the title's line)
-    local titleH = M.drawTabHeader(panel, x, y, w, ZeD.tr("UI_ZeD_World_TabAnimals"), false, false, true) + T.px(6)
+    local titleH = M.drawTabHeader(panel, x, y, w, ZeD.tr("UI_ZeD_World_TabAnimals"), false, false, true)
     y = y + titleH
     h = h - titleH
 

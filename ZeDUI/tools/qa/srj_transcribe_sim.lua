@@ -95,7 +95,6 @@ ZeD = {
         drawStatusDot = noop, drawStatusHollow = noop, drawLegendSwatch = noop, drawDividerH = noop, drawTextRight = noop,
         truncateText = function(_, s) return s end,
         mouseIn = function() return false end,
-        ctlRowH = function(h) return h + 14 end,   -- (a row with a control in it: punch 351)
     },
     Molecules = {
         drawSectionHeader = function() return 20 end,
@@ -190,7 +189,6 @@ check("journal: enabled", b.opts and b.opts.disabled == false)
 check("journal: one stop, in the key's place", win._skillsStops.n == 1 and win._skillsStops[1].id == "srj-transcribe"
     and win._skillsStops[1].x == b.x and win._skillsStops[1].w == b.w and win._skillsStops[1].y == b.y)
 check("journal: the key at the right end of the row", b.x + b.w == 400, b.x + b.w)
-check("journal: the key stands 6 to 10 clear of the head's line (its last row is 19)", b.y - 20 >= 6 and b.y - 20 <= 10, b.y - 20)   -- (punch 351)
 -- a press (the mouse's route and the controller's: the same onPress)
 local took = ZeD.SkillsTab.onClick(win, b.x + 2, b.y + 2)
 check("press: the tab took it", took == true)

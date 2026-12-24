@@ -621,7 +621,7 @@ local function drawPapersBand(panel, win, x, y, w, frozen)
     M.drawBand(panel, x, y, w, _papersBand)
     local modes = showModes()
     local bh = T.buttonH
-    local bx, by = x + T.px(8), y + math.floor((M.bandH() - bh) / 2)
+    local bx, by = x + T.px(8), y + T.px(5)
     local bw = math.min(showBoxW(s, modes), w - T.px(16))
     if frozen then s.showOpen, s.showZones = nil, nil end
     local open = s.showOpen == true

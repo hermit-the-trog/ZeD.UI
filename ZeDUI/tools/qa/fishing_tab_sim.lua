@@ -420,17 +420,16 @@ ZeD.Help = { set = function() end }
 ZeD.Atoms = setmetatable({
     wrapText = function(s) return { s } end, truncateText = function(s) return s end, tagW = function(s) return #s * 7 + 12 end,
     radioSize = function() return 12 end, mouseIn = function() return false end,
-    ctlRowH = function(h) return h + 2 * ZeD.T.px(7) end,
 }, { __index = function() return function() drawn = drawn + 1; return 0 end end })
 ZeD.Molecules = setmetatable({
-    getTabHeaderH = function() return 37 end, getTabPad = function() return 8 end, bandH = function() return 38 end,   -- (24 + 2 x 7, punch 351)
+    getTabHeaderH = function() return 37 end, getTabPad = function() return 8 end, bandH = function() return 34 end,
     buttonW = function(s) return #s * 7 + 20 end,
     drawSectionHeader = function(_, _, _, _, _, _, _, _, _, _, _, h) return h or 20 end,
     drawBand = function(_, x, y, w, spec)
         local out = { buttons = {}, lead = {} }
-        for i, b in ipairs(spec.buttons or {}) do out.buttons[i] = { x = x + w - i * 90, y = y + 7, w = 80, h = 24, id = b.id } end
-        for i, b in ipairs(spec.lead or {}) do out.lead[i] = { x = x + i * 90, y = y + 7, w = 80, h = 24, id = b.id } end
-        return 38, out
+        for i, b in ipairs(spec.buttons or {}) do out.buttons[i] = { x = x + w - i * 90, y = y + 5, w = 80, h = 24, id = b.id } end
+        for i, b in ipairs(spec.lead or {}) do out.lead[i] = { x = x + i * 90, y = y + 5, w = 80, h = 24, id = b.id } end
+        return 34, out
     end,
     drawCardBackBar = function(_, x, y, w, name, v, pa, c, rects) rects.back = { x = x + 6, y = y + 6, w = 24, h = 24 }; return 37 end,
 }, { __index = function() return function() drawn = drawn + 1; return 0 end end })

@@ -92,7 +92,7 @@ local MM = { U = { BAR_H = 24, STACK_PAD = 12 }, ctx = {}, now = function() retu
 MM.layout = function() return LAYOUT end
 MM.fontH = fontH
 MM.textW = width
-MM.bandH = function() return ZeD.T.px(40) end
+MM.bandH = function() return ZeD.T.px(36) end
 MM.gamepad = function() return false end
 MM.rowLook = function() return false end
 MM.focusOpts = function() return {} end

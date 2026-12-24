@@ -622,8 +622,7 @@ end
 -- ---------------------------------------------------------------------------
 -- A ROW: label | value | control (the control on a line of its own when the three do not fit)
 -- ---------------------------------------------------------------------------
--- (a line of words alone; a line that holds a control is ZeD.Atoms.ctlRowH tall, its line clear of the control: 351)
-local function rowH() return ZeD.T.px(32) end
+local function rowH() local T = ZeD.T; return math.max(T.px(24), T.buttonH + T.px(6)) end
 
 local function valueW(text, share)
     local T = ZeD.T
@@ -724,18 +723,16 @@ local function row(panel, x0, y, w, c, x, face, hits, draw, fo)
     local lw = tm:MeasureStringX(T.fontF1, label)
     local vw = valueW(text, share)
     local two = cw > 0 and (lw + gap + vw + gap + cw > inner)
-    local bh = T.buttonH
-    local ch = A.ctlRowH(bh)
-    if cw > 0 and not two then lh = ch end
-    local h = two and (lh + ch) or lh
+    local h = two and (lh + lh) or lh
     if not draw then return h end
     local ac = T.textDim   -- (card labels dim, not accent: visual noise audit 47)
     local lx = x0 + pad
     panel:drawText(label, lx, y + math.floor((lh - tm:getFontHeight(T.fontF1)) / 2), ac.r, ac.g, ac.b, 1, T.fontF1)
     local right = x0 + w - pad
+    local bh = T.buttonH
     if two then
         drawValue(panel, lx + lw + gap, y, right - (lx + lw + gap), lh, text, dot, share, label)
-        drawControl(panel, right - cw, y + lh + math.floor((ch - bh) / 2), bh, c, x, face, hits, fo)
+        drawControl(panel, right - cw, y + lh + math.floor((lh - bh) / 2), bh, c, x, face, hits, fo)
     else
         local vRight = (cw > 0) and (right - cw - gap) or right
         drawValue(panel, lx + lw + gap, y, vRight - (lx + lw + gap), lh, text, dot, share, label)

@@ -149,7 +149,7 @@ end
 -- one kind of thing in your main inventory: icon, name (and how many), Add all for a stack, Add
 local function groupRow(card, x, y, w, s, g, why)
     local T, tm = ZeD.T, ZeD.TM
-    local h = UI.pickH()
+    local h = math.max(T.px(26), T.buttonH)
     local isz = T.px(16)
     local first = g.items[1]
     local tex = OC.call(first, "getTex")

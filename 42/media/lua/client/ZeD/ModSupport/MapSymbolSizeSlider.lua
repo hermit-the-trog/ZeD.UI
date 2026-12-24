@@ -84,7 +84,7 @@ local X = { order = 30 }
 
 -- under the mark grid (the toolbar's disclosure)
 function X.gridRow(win)
-    return { draw = function(ctx)
+    return { h = 32, draw = function(ctx)
         ctx:label(ZeD.tr("IGUI_Map_MapSymbolSize"))
         ctx:slider("size", { w = ctx.narrow and 120 or 150, min = SCALE_MIN, max = SCALE_MAX, step = SCALE_STEP, tick = S.DEFAULT,
             get = S.get, set = S.set, help = ZeD.tr("UI_ZeD_Map_HelpSymbolSize"),

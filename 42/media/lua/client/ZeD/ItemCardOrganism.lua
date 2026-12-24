@@ -1281,7 +1281,7 @@ local function compactVerbs(verbs, w)
     if grab then
         local T = ZeD.T
         local gap, pad = T.px(4), T.px(8)
-        local room = w - T.px(7) * 2 - (T.buttonH - T.px(4)) - gap
+        local room = w - T.px(4) * 2 - (T.buttonH - T.px(4)) - gap
         local need = 0
         for _, v in ipairs({ grab, out[1], out[2] }) do
             need = need + ZeD.TM:MeasureStringX(T.fontF3, ZeD.btnCase(v.label or "")) + pad * 2 + gap
@@ -1298,7 +1298,7 @@ local function compactVerbs(verbs, w)
     -- else they are in More's menu as before (the director's call 8: Lite and the 220 card)
     local T = ZeD.T
     local gap, pad = T.px(4), T.px(8)
-    local room = w - T.px(7) * 2 - (T.buttonH - T.px(4)) - gap
+    local room = w - T.px(4) * 2 - (T.buttonH - T.px(4)) - gap
     local function used()
         local n = 0
         for _, v in ipairs(out) do n = n + ZeD.TM:MeasureStringX(T.fontF3, ZeD.btnCase(v.label or "")) + pad * 2 + gap end
@@ -1553,6 +1553,7 @@ function ZeD_ItemCard:renderBody(ctx)
     --      `_renaming` / `_renameInput` branch is left from the card's own
     --      inline field, which is never started (renaming goes through
     --      ZeD.ItemMenu.rename's prompt), so the name always draws.
+    local hasMarks = not (ZeD.Settings and ZeD.Settings.lite and ZeD.Settings.lite())
     do
         local nameFont = T.fontF4
         local nameH    = T.fontF4H or ZeD.TM:getFontHeight(nameFont)
@@ -1560,18 +1561,25 @@ function ZeD_ItemCard:renderBody(ctx)
         local nameHPad = math.max(T.px(10), math.floor((T.fontF1H or T.px(10)) * 1.0))
         local rowH     = nameH + nameVPad * 2
         -- (no fill of its own: the card's drawer surface is under it, one layer)
-        local nsep = T.border
-        self:drawRect(0, cy + rowH - T.px(1), w, T.px(1), nsep.a or 1, nsep.r, nsep.g, nsep.b)
+        -- (its line only where no marks follow it, in the Lite look: the marks' strip has the line the body scrolls under,
+        -- and the marks touched both. pressH: the row that is pressed, clear of the marks. Punch 351)
+        local pressH = rowH - T.px(1)
+        if hasMarks then
+            pressH = rowH - M.cardFlagLift(compact) - T.px(3)
+        else
+            local nsep = T.border
+            self:drawRect(0, cy + rowH - T.px(1), w, T.px(1), nsep.a or 1, nsep.r, nsep.g, nsep.b)
+        end
         -- A press renames: the pointer's hover wash and help, the controller's mark
         local onName = false
         if not self._renaming then
-            if ZeD.Atoms.mouseIn(self, 0, cy, w, rowH - T.px(1)) then
+            if ZeD.Atoms.mouseIn(self, 0, cy, w, pressH) then
                 local hv = T.hover
-                self:drawRect(0, cy, w, rowH - T.px(1), hv.a, hv.r, hv.g, hv.b)
+                self:drawRect(0, cy, w, pressH, hv.a, hv.r, hv.g, hv.b)
                 ZeD.Help.set(self, ZeD.tr("UI_ZeD_Card_HelpRename"))
             end
             local nf = self.focusFor and self:focusFor("name_row") or nil
-            if nf then onName = ZeD.Focus.mark(self, 0, cy, w, rowH - T.px(1), nf) and true or false end
+            if nf then onName = ZeD.Focus.mark(self, 0, cy, w, pressH, nf) and true or false end
         end
         if self._renaming and self._renameInput then
             -- Position input across the name row (overlay)
@@ -1591,7 +1599,7 @@ function ZeD_ItemCard:renderBody(ctx)
                 nc.r, nc.g, nc.b, nc.a or 1, nameFont)
             if self._renameInput then self._renameInput:setVisible(false) end
         end
-        self._nameRowRect = {x = 0, y = cy, w = w, h = rowH}
+        self._nameRowRect = {x = 0, y = cy, w = w, h = hasMarks and pressH or rowH}
         cy = cy + rowH
     end
 
@@ -1612,7 +1620,7 @@ function ZeD_ItemCard:renderBody(ctx)
     -- (beta 21, Lite: the marks strip (Favorite, No-craft, Dispose, an add-on's) is ZeD's own; Lite leaves it out, and the game's
     -- Favorite is still in More, the full right-click menu. No rects, so no clicks and no controller stops land there.)
     local fsH = 0
-    if not (ZeD.Settings and ZeD.Settings.lite and ZeD.Settings.lite()) then fsH = M.drawCardFlagStrip(self, 0, cy, w, marks, compact, flagRects, fo) end
+    if hasMarks then fsH = M.drawCardFlagStrip(self, 0, cy, w, marks, compact, flagRects, fo) end
     self._flagRects = flagRects
     cy = cy + (fsH or 0)
 
@@ -1638,9 +1646,6 @@ function ZeD_ItemCard:renderBody(ctx)
     -- sit in the band at the foot (the library's band, M.bandH() tall); none
     -- left, no band. The rest wait behind the folded row after the body.
     local maintVerbs, hiddenVerbs = careVerbs(self, item, model.cat)
-    -- (the window at its shortest: with no room for the band under the head it is left out, not drawn over the marks or
-    -- the running action's Cancel: punch 351)
-    if self:getHeight() - self._headH < M.bandH() then maintVerbs = {} end
     local verbStripResvH = (#maintVerbs > 0) and M.bandH() or 0
     self._verbStripResvH = verbStripResvH
     local sbW = (self._sb and self._sb.visible) and self._sb.width or 0

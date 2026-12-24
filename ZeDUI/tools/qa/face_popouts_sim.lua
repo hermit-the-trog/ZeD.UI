@@ -242,8 +242,8 @@ do
     v:update(); v:prerender()
     -- (QA's visual noise audit 21, Nov 20 2026: the "Click a control.  Esc closes." caption is gone)
     check("HELP off the controls: no strip", #strips == nStrips, #strips)
-    -- (Dec 1 2026: the close box over the face, 13 + 6u since punch 351, then the face, 3u, then the strip)
-    check("PLACE the close box, the face, 3u, then the strip", v.height == (13 + 6) + 50 * 2 + 1 + 3 + 20, v.height)
+    -- (Dec 1 2026: the close box over the face, 13 + 3u, then the face, 3u, then the strip)
+    check("PLACE the close box, the face, 3u, then the strip", v.height == (13 + 3) + 50 * 2 + 1 + 3 + 20, v.height)
     check("PLACE the close box at the face's top-left corner", v._popClose and v._popClose.x == 0 and v._popClose.y == 0 and v._popClose.w == 13)
     -- Escape
     check("ESC Escape closes it first", F.takeEscape() == true and not v.visible)
