@@ -4878,6 +4878,9 @@ function ZeD_WorldWindow.toggle(playerNum)
             if win._rolled and effectiveW > 0 and win:getWidth() > effectiveW + T.px(ACTION_TAB_STRIP_W) + 1 then
                 win:setWidth(effectiveW + T.px(ACTION_TAB_STRIP_W))
             end
+            -- (a drawer that is shut owes nothing, as in the Character window: a push left from the columns closing at the
+            -- screen's edge was saved on top of the window's place, and moved it right as the next tab closed)
+            if effectiveW == 0 then win._drawerCapPush, win._drawerCapLost = 0, 0 end
             -- (a window the player made narrower than the cap has nothing to give back)
             if (win._drawerCapLost or 0) > 0 and win:getWidth() + (win._rolled and (win._rollW or 0) or 0) < maxW - 1 then win._drawerCapLost = 0 end
         end

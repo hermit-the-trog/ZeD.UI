@@ -30,6 +30,8 @@
 --   CARD           an item's card open beside the columns: a tab pressed, a plain click on another container and the card
 --                  closed, or a column opened and closed again, leave the list as wide as it was dragged and the
 --                  Character window's right edge in its place; a column opened over a card stays open
+--   SHUT           the World window's columns closed at the screen's right edge, with no drawer open: moved from there, the next
+--                  tab's close and the next opening leave it where he put it
 --   ANY            two thousand steps in no order (drags, tabs, views, openings): the list is always as wide as the last
 --                  drag left it
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/window_width_keep_sim.lua
@@ -677,6 +679,23 @@ for _, su in ipairs(SETUPS) do
         tab(r, "press")
         check(su[1] .. " " .. k .. ", HIDDEN: the tab closed on a side rolled up too: down, the list at its width", not r._rolled and side(r) == s, tostring(r._rolled) .. ", " .. s .. " now " .. side(r))
     end
+end
+
+-- SHUT: a wide list's columns are narrower than it. Closed at the screen's right edge, the window goes left for the list;
+-- with no drawer open that is its place, and no later close or save takes it back
+for _, su in ipairs(SETUPS) do
+    setup(su)
+    local w = fresh("world", false); four(w)
+    dragTo(w, 700)
+    W.column(w, w._mainContent, 2); frames(w, 5)
+    w:setX(SW - w:getWidth()); frames(w, 2)
+    W.alone(w, w._mainContent, 2); frames(w, 5)
+    w:setX(ZeD.T.px(60)); frames(w, 2)
+    local x = w:getX()
+    tab(w, "press"); tab(w, "press")
+    check(su[1] .. " world, SHUT: a tab opened and closed, the window where he put it", w:getX() == x, x .. " now " .. w:getX())
+    w = reopen(w)
+    check(su[1] .. " world, SHUT: and opened again", w:getX() == x, x .. " now " .. w:getX())
 end
 
 -- ANY: steps in no order. The list's width is what the last drag that moved it left (never under a list's least), and
