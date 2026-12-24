@@ -4970,13 +4970,22 @@ function ZeD.InventoryRenderer.rested(self, win, draw)
     local CG = ZeD.ContainerGates
     if cols >= 2 then
         -- (side by side: the panel is asked whether the pointer is on it. The numbers of all of them in one)
+        -- (for real at once too when the columns are not what the window has now: one's container left reach, or the
+        -- window let go of the picks it reads, for an object's card opened from the world. No press tells of either, and
+        -- the rows stayed lit, or the crate's things listed, for up to a third of a second. Dec 23 2026)
+        local list, at, own = win._containers or _noneSel, self._selectedContainers or _noneSel, self._selectedItems
         for i, cs in ipairs(self._colStates or _noneSel) do
+            local c = at[i] and list[at[i]]
+            if not c or c.inventory ~= cs.inventory then over = true end
+            if cs.selectedItems == own then own = nil end
             local a, b = sizeOf(cs.inventory)
             if CG then CG.seen(self, cs.inventory, self._playerObj) end
             size, weight = size * 7 + a, weight * 7 + b
             pos = pos * 7 + (cs.scroll and cs.scroll.scrollPos or 0)
             for _ in pairs(cs.selectedItems or _noneSel) do sel = sel + i end
         end
+        if own ~= nil then over = true end
+        cols = cols + 100 * (win._activeContainer or 0)      -- (another on show, every column still in the list: one locked to him)
         what = self._colStates
     else
         local list = win._containers
