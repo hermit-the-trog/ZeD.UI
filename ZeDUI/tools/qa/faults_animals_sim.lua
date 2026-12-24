@@ -7,7 +7,7 @@
 --   SPLIT   a second player draws with his own view and keeps the first one's run (c02-B5, c01-B4)
 --   OVER    a press on another window draws no corner (N10)
 --   PAGES   back from an animal of no zone, a refused Save, Rename let go, empty heads, the arrow, yields
---           (c02-B2, B3, B4, B6, B7, B8)
+--           (c02-B2, B3, B4, B6, B7, B8); the help line on Back says where it goes (QA's F3, Dec 24 2026)
 --   CARD    a click through a window or a menu, the scroll bar's strip, a short tap, a name read as a number, a pour
 --           kept while the arrows step away (c16-B1, B2, B3, B5, c15-B3)
 --   FIRE    recipe clippings are kept from the fire (N1)
@@ -265,7 +265,7 @@ local function tab(old, AD, more)
     for k, v in pairs(more or {}) do ZeD[k] = v end
     chunk(src("AnimalsTab.lua", old) .. "\nZeD._t = { mouse = updateZoneCreateMouse, back = navigateBack, cancel = cancelRename,"
         .. " commit = commitRename, factors = YIELD_FACTORS, breeding = drawBreedingSection, production = drawProductionSection,"
-        .. " vitals = drawVitalsSection, band = drawZoneBand }", "AnimalsTab.lua")
+        .. " vitals = drawVitalsSection, band = drawZoneBand, bar = drawBackBar }", "AnimalsTab.lua")
     return ZeD.AnimalsTab, ZeD._t
 end
 local function box(text)
@@ -349,6 +349,27 @@ local function back(old, zoneName)
 end
 fault("PAGES Back from an animal of no zone goes to the overview", function(old) local v = back(old, nil); return v == "overview", v end)
 same("PAGES Back from an animal in a zone goes to its zone", function(old) return back(old, "Barn") == "zone" end)
+-- what the help line says with the pointer on Back
+local function backSays(old, view, submode, zoneName)
+    local AT, L = tab(old)
+    local win, said = { playerNum = 0 }, nil
+    local st = AT.getState(win)
+    st.view, st.submode, st.zoneName, st.animalRef = view, submode, zoneName, {}
+    ZeD.T.hair, ZeD.Atoms.mouseIn = 1, function() return true end
+    ZeD.Help.set = function(_, s) said = s end
+    L.bar(setmetatable({}, { __index = function() return noop end }), win, 0, 0, 300)
+    return said
+end
+fault("PAGES Back on an animal of no zone says the overview", function(old)
+    local s = backSays(old, "animal", "ranch", nil)
+    return s == "UI_ZeD_Animals_HelpBackOverview", s
+end)
+same("PAGES Back says its zone, the butcher list and the overview", function(old)
+    return backSays(old, "animal", "ranch", "Barn") == "UI_ZeD_Animals_HelpBackZone Barn"
+        and backSays(old, "animal", "butcher", nil) == "UI_ZeD_Animals_HelpBackButcher"
+        and backSays(old, "animal", "butcher", "Barn") == "UI_ZeD_Animals_HelpBackButcher"
+        and backSays(old, "zone", "ranch", "Barn") == "UI_ZeD_Animals_HelpBackOverview"
+end)
 
 -- drawing a zone by the mouse: one frame's look, then the button down
 local function draws(old, pn, over)
