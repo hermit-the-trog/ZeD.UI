@@ -404,8 +404,8 @@ function ZeD_MMMail:drawLeft(b, x, y, w, h)
         self._specs[#self._specs + 1] = { id = "tab:" .. f, listRow = true, row = 20, col = i, x = tx, y = ty, w = tw, h = T.tabH, fn = function() self:pickFolder(f) end }
         tx = tx + tw + T.sp.tabGap
     end
-    -- the letters
-    local ly = ty + T.tabH
+    -- the letters (the box's top edge is the tabs' foot, one line and not two. Place 8, the director's pick, Dec 24 2026)
+    local ly = ty + T.tabH - T.hair
     local lh = y + h - ly
     UI.insetBox(self, x, ly, w, lh)
     local list = self:letters()

@@ -93,7 +93,6 @@ end
 -- ---------------------------------------------------------------------------
 -- body pieces
 -- ---------------------------------------------------------------------------
-local function col(c) return c.r, c.g, c.b end
 
 -- why Add is grayed (nil when it can run)
 local function addWhy(s)
@@ -188,7 +187,7 @@ local function groupRow(card, x, y, w, s, g, why)
     local nstr = ZeD.CraftingCore and ZeD.CraftingCore.truncText(name, T.fontF2, math.max(T.px(20), rx - nx)) or name
     local tc = T.text
     card:drawText(nstr, nx, y + math.floor((h - tm:getFontHeight(T.fontF2)) / 2), tc.r, tc.g, tc.b, tc.a or 1, T.fontF2)
-    card:drawRect(x, y + h - T.px(1), w, T.px(1), T.border.a, col(T.border))
+    -- (no line under it: it lay on Add's foot. Place 6, the director's pick, Dec 24 2026)
     return h
 end
 

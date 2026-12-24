@@ -391,6 +391,8 @@ local function measure(L, w)
         elseif it.k == "tk" then
             it.h = ZeD.TicketCards.itemH(it, w - 2 * px(PAD))
         elseif it.k == "cl" then
+            -- (an invitation's box stood on the foot of See server options. Place 14, the director's pick, Dec 24 2026)
+            if it.t == "note" and i > 1 and L[i - 1].k == "btn" then y = y + px(BTN_GAP) end
             it.h = ZeD.ClaimCards.itemH(it, w - 2 * px(PAD))
         end
         it.y = y

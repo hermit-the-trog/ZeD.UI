@@ -1302,7 +1302,8 @@ local function renderJournal(panel, win, x, y, w, h)
             local gHover = hoverIn(panel, x, headerY, drawW, gh, y, y + h)
             if gHover then help(win, ZeD.tr(collapsed and "UI_ZeD_Journal_HelpGroupShow" or "UI_ZeD_Journal_HelpGroupHide", group.label)) end
             curY = curY + M.drawCategoryRow(panel, x, curY, drawW, group.label, group.count, not collapsed,
-                { hover = gHover, focus = focusOf(win, "journal:group:" .. tostring(group.key)), inset = T.px(2) })
+                { hover = gHover, focus = focusOf(win, "journal:group:" .. tostring(group.key)), inset = T.px(2),
+                  noLine = not collapsed })   -- (an open month's line lay on its first entry's X. Place 2, the director's pick, Dec 24 2026)
             groupZones[#groupZones + 1] = { id = group.key, x = x, y = headerY, w = drawW, h = gh }
 
             -- Entries (if not collapsed)
@@ -1917,7 +1918,7 @@ local function drawHeader(panel, win, x, y, w)
     local cur = win._journalSubTab or 1
     -- row 1: the page's search across it (QA's visual noise audit 3, Nov 20 2026: the word "Journal" stood here under
     -- the title bar's "+ Journal" and over the first page's tab, also "Journal" then, now "Log"; the search has the row)
-    M.drawTabHeader(panel, x, y, w, "", false, false, true)
+    -- (no line over the pages' tabs: it lay on their tops. Place 1, the director's pick, Dec 24 2026)
     local sx = x + M.getTabPad()
     placeSearch(panel, win, cur, sx, rowY, x + w - pad - sx, ih)
     -- row 2: the pages

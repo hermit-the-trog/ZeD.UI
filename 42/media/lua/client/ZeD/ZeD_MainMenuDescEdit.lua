@@ -487,7 +487,7 @@ function ZeD_MMDescEdit:drawPreview(x, y, w, h)
                                           fn = function() self.view = t[1]; self.pscroll = 0 end, row = 900, col = (t[1] == "steam") and 1 or 2 }
         tx = tx + tw + T.sp.tabGap
     end
-    local py, ph = y + tH, h - tH
+    local py, ph = y + tH - T.hair, h - tH + T.hair   -- (its top edge is the tabs' foot, one line. Place 8)
     -- Steam's page is dark whatever the theme: the preview keeps the base fill
     local b = T.base
     self:drawRect(x, py, w, ph, 1, b.r, b.g, b.b)

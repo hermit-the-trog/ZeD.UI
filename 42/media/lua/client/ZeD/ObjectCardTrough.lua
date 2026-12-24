@@ -26,7 +26,6 @@ local call = OC.call
 local DOT = OC.DOT
 
 local function txt(k, fb) local s = getTextOrNull and getTextOrNull(k) return s or fb or k end
-local function col(c) return c.r, c.g, c.b end
 local function L(v) return string.format("%.1f L", v or 0) end
 local function rgb(c) return c and { r = c:getRedFloat(), g = c:getGreenFloat(), b = c:getBlueFloat(), a = 1 } or nil end
 
@@ -175,7 +174,6 @@ local function pickWithAll(card, x, y, w, opts, allLabel, allFid, allHelp, allRu
     local by = y + math.floor((h - bh) / 2)
     UI.button(card, x + w - aw - T.px(2), by, allLabel, { w = aw, h = bh, disabled = opts.enabled == false, fid = allFid,
         body = true, run = allRun, help = allHelp, focus = card.focusOf and card:focusOf(allFid) or nil })
-    card:drawRect(x + w - aw - gap, y + h - T.px(1), aw + gap, T.px(1), T.border.a, col(T.border))
     return h
 end
 

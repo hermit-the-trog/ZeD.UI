@@ -1638,7 +1638,8 @@ function ZeD_MMMods:drawList(x, y, w, h)
     for _, t in ipairs(tabs) do self._tabOrder[#self._tabOrder + 1] = t[1] end
     local tH = T.px(TABS_H)
     ZeD.Surface.fill(self, x + T.px(1), y + T.px(1), w - 2 * T.px(1), tH, "surf2")
-    local tY = y + tH - T.tabH
+    local tY = y + tH - T.tabH + T.line(T.borderW)   -- (their foot is the line under the row, one line and not two:
+                                                     -- place 8, the director's pick, Dec 24 2026)
     -- the tabs fit the list's width (at 1280x720 with Large text, Workshop ran under the pane):
     -- tighter first (padding, then gaps), and if they still do not fit the row slides so the
     -- open tab is in view, clipped to the list, never cut by the pane

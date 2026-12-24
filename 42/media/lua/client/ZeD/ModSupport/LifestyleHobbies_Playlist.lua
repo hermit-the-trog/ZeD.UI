@@ -706,8 +706,9 @@ function ZeD_LSPlaylist:prerender()
         hits[#hits + 1] = { x = r.x, y = r.y, w = r.w, h = r.h, kind = "tab", n = n }
         stops[#stops + 1] = { x = r.x, y = r.y, w = r.w, h = r.h, key = "id:tab" .. n, foc = { id = "tab" .. n } }
         if onF then self._focRect = r end
-        x = x + tw2
+        x = x + tw2 - bw   -- (neighbors share one upright line: the director's pick, Dec 24 2026)
     end
+    x = x + bw
     local bc = T.borderS
     if x < w - L.pad then self:drawRect(x, L.tabY + L.tabH - bw, w - L.pad - x, bw, bc.a or 1, bc.r, bc.g, bc.b) end
     -- the heads: Styles over the left, Find over the middle (a child), the name over the right

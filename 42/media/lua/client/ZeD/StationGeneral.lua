@@ -305,7 +305,7 @@ function SG.render(panel, win, x, y, w, h, state, st)
             local kw = kindWord(e)
             if kw then lw = lw + T.px(8) + label(panel, kw, lx + lw + T.px(8), cy, rowH, T.textDim) end
             if e.kind == "item" and e.cap > 0 then label(panel, tostring(e.n) .. " / " .. tostring(e.cap), lx + lw + T.px(8), cy, rowH, T.textDim) end
-            A.drawDividerH(panel, lx, cy + rowH - T.px(1), iw, false)
+            -- (no line under the two heads: it lay on the first row's Take or Add. Place 6, the director's pick, Dec 24 2026)
         elseif r.kind == "stored" then
             local bw = button("craft:g:take:" .. tostring(r.e.res) .. ":" .. r.g.type, getText("ContextMenu_Take"), "default", true,
                 { type = "gTake", res = r.e.res, group = r.g })
@@ -321,7 +321,6 @@ function SG.render(panel, win, x, y, w, h, state, st)
             M.drawEmptyLine(panel, lx, mid(f2), iw, getText("ContextMenu_Empty"))
         elseif r.kind == "bagsHead" then
             label(panel, ZeD.tr("UI_ZeD_Machine_FromBags"), lx, cy, rowH)
-            A.drawDividerH(panel, lx, cy + rowH - T.px(1), iw, false)
         elseif r.kind == "nothingFits" then
             M.drawEmptyLine(panel, lx, mid(f2), iw, ZeD.tr("UI_ZeD_Machine_NothingFitsAny"))
         elseif r.kind == "bag" then

@@ -776,7 +776,8 @@ function UI.pick(card, x, y, w, opts)
     card:drawText(nstr, nx, y + math.floor((h - tm:getFontHeight(T.fontF2)) / 2), nc.r, nc.g, nc.b, nc.a or 1, T.fontF2)
     UI.button(card, bx, by, label, { w = bw, h = bh, disabled = opts.enabled == false, fid = opts.fid, body = true,
         run = opts.run, help = opts.help, focus = opts.fid and card.focusOf and card:focusOf(opts.fid) or nil })
-    card:drawRect(x, y + h - T.px(1), w, T.px(1), T.border.a, col(T.border))
+    -- (no line under it: the button is nearly the row's height, so the line lay on its foot. Place 6,
+    -- the director's pick, Dec 24 2026)
     return h
 end
 

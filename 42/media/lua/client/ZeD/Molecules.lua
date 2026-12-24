@@ -1853,8 +1853,10 @@ function ZeD.Molecules.drawSectionHeader(panel, x, y, w, text, count, expanded, 
         onFocus = ZeD.Focus.mark(panel, x - bleed, y, w + bleed, h, opts.focus)
     end
 
-    -- Bottom content line — same bleed (the category row's hairline)
-    ZeD.Atoms.drawDividerH(panel, x - bleed, y + h - (T.hair or T.px(1)), w + bleed, false)
+    -- Bottom content line — same bleed (the category row's hairline); none with opts.noLine (a button in the head)
+    if not opts.noLine then
+        ZeD.Atoms.drawDividerH(panel, x - bleed, y + h - (T.hair or T.px(1)), w + bleed, false)
+    end
 
     -- the line's ink: the category row's (T.toneLo), the focus ink on the controller's mark
     local tc = onFocus and T.textOnFocus or (T.toneLo or T.textDim)
@@ -1911,7 +1913,8 @@ local CATEGORY_H = 15   -- design units
 --- Draw a category row.
 -- @param count     number (or text) shown as "(n)", nil for none
 -- @param expanded  the group is open (triangle down) or folded (triangle right)
--- @param opts      Optional { hover, noArrow, bleedLeft, h (px), focus (mark opts), inset (text inset px) }
+-- @param opts      Optional { hover, noArrow, bleedLeft, h (px), focus (mark opts), inset (text inset px),
+--                  noLine (no line under it: a row whose line would lie on a button's edge) }
 -- @return height
 function ZeD.Molecules.drawCategoryRow(panel, x, y, w, text, count, expanded, opts)
     local T = ZeD.T
@@ -1942,7 +1945,7 @@ function ZeD.Molecules.drawCategoryRow(panel, x, y, w, text, count, expanded, op
     if count ~= nil then s = s .. " (" .. tostring(count) .. ")" end
     s = A.truncateText(s, font, x + w - T.px(6) - cx)
     panel:drawText(s, cx, y + math.floor((h - tm:getFontHeight(font)) / 2), tc.r, tc.g, tc.b, tc.a or 1, font)
-    A.drawDividerH(panel, x - bleed, y + h - T.hair, w + bleed, false)
+    if not opts.noLine then A.drawDividerH(panel, x - bleed, y + h - T.hair, w + bleed, false) end
     return h
 end
 

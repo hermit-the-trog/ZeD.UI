@@ -496,8 +496,7 @@ function SM.render(panel, win, x, y, w, h, state, st)
         M.drawButton(panel, rx - addW, ay, addW, bh, addL, "default", false, nil,
             { hover = hov(rx - addW, ay, addW, bh), focus = (fid == id) or nil })
         zones[#zones + 1] = { type = "mAdd", fid = id, group = g, x = rx - addW, y = ay, w = addW, h = bh }
-        A.drawDividerH(panel, lx, cy + rowH - T.px(1), iw, false)
-        cy = cy + rowH
+        cy = cy + rowH   -- (no line under it: it lay between one Add and the next. Place 10, the director's pick, Dec 24 2026)
     end
 
     panel:clearStencilRect()

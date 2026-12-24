@@ -342,6 +342,8 @@ function X.drawTranscribe(panel, win, char, j, x, y, w, rowH)
     return bx
 end
 
+local NO_LINE = { noLine = true }   -- (the head's line lay on Transcribe's top: the director's pick, Dec 24 2026)
+
 --- The key block at the top of the Skills tab: journal row, then the four words.
 function X.drawHead(panel, win, x, y, w)
     local T, tm, A, M = ZeD.T, ZeD.TM, ZeD.Atoms, ZeD.Molecules
@@ -350,7 +352,7 @@ function X.drawHead(panel, win, x, y, w)
     local lh = lineH()
     local ts, tx = T.textSec, T.text
     -- the section head: the mod's name, and at the right what is not yet written
-    local hh = M.drawSectionHeader(panel, x, y, w, ZeD.tr("IGUI_CraftCategory_SkillJournal"), nil, true, false, nil, nil, nil, nil, true)
+    local hh = M.drawSectionHeader(panel, x, y, w, ZeD.tr("IGUI_CraftCategory_SkillJournal"), nil, true, false, nil, nil, nil, nil, true, NO_LINE)
     local nw = notWrittenTotal(char)
     if nw > 0 then
         A.drawTextRight(panel, ZeD.tr("UI_ZeD_SRJ_NotWrittenTotal", round(nw)), x + w - T.px(6), y + math.floor((hh - tm:getFontHeight(f1)) / 2), f1, ts)
