@@ -57,6 +57,7 @@ local EN = {
     ContextMenu_Rest = "Rest", UI_ZeD_Map_ChangeColor = "Change color", UI_ZeD_Map_CellGrid = "Show cell grid",
     UI_ZeD_Map_TileGrid = "Show tile grid", UI_ZeD_Map_ShowAll = "Show the whole map", IGUI_Map_Sharing = "Sharing",
     UI_ZeD_Espresso_Make = "Make espresso",
+    ContextMenu_Blue = "Blue", ContextMenu_White = "White", ContextMenu_Paint = "Paint",
 }
 
 -- the drawings
@@ -163,7 +164,7 @@ check("BUG: rows under any other row are left as they were", d.children and d.ch
 print("-- BED")
 instanceof = function(o, cls) return type(o) == "table" and o._iso == true and cls == "IsoObject" end
 local function iso(props) return { _iso = true, getProperties = function() return { get = function(_, k) return props[k] end } end } end
-local bed, chair = iso({ BedType = "goodBed" }), iso({})
+local bed, chair = iso({ BedType = "goodBed", GroupName = "Simple", CustomName = "Bed" }), iso({})
 menu.subs[7] = { options = { opt("Rest", { param1 = bed }), opt("Sleep", { param1 = bed }) } }
 d = make(opt("Double Bed", { iconTexture = tex("furniture_bedding_01_8"), subOption = 7 }))
 check("BED: a bed's row draws ZeD's bed", d.pxIcon == "bed", d.pxIcon)
@@ -184,9 +185,38 @@ check("THING: a single bed draws the bed, not the gun of Single", d.pxIcon == "b
 menu.subs[22] = { options = { opt("Rest", { param1 = chair }) } }
 d = make(opt("Blue Armchair", { iconTexture = seat, subOption = 22 }))
 check("THING: a blue armchair draws the chair, not the paint", d.iconTexture == seat and d.pxIcon == nil and not d.iconTintable, d.pxIcon)
-menu.subs[23] = { options = { opt("Rest", { param1 = iso({ BedType = "averageChair" }) }), opt("Sleep", { param1 = iso({ BedType = "averageChair" }) }) } }
-d = make(opt("Blue Armchair", { iconTexture = seat, subOption = 23 }))
-check("THING: ... one that can be slept in too, no bed", d.iconTexture == seat and d.pxIcon == nil, d.pxIcon)
+-- (C3: the names and bed types of the game's own tiles) seats that can be slept in draw the seat, beds the bed
+for _, t in ipairs({ { "averageBed", "Blue Comfy", "Chair" }, { "averageBed", "Brown Lazy", "Couch" }, { "badBed", "Red Theatre", "Chair" }, { "badBed", "Park", "Bench" },
+    { "badBed", "Flat", "Coffin" }, { "badBed", nil, "Stump" }, { "averageChair", "Blue", "Armchair" } }) do
+    local o = iso({ BedType = t[1], GroupName = t[2], CustomName = t[3] })
+    menu.subs[23] = { options = { opt("Rest", { param1 = o }), opt("Sleep", { param1 = o }) } }
+    d = make(opt((t[2] and t[2] .. " " or "") .. t[3], { iconTexture = seat, subOption = 23 }))
+    check("THING: " .. tostring(d.name) .. ", which can be slept in too: no bed", d.iconTexture == seat and d.pxIcon == nil, d.pxIcon)
+end
+for _, t in ipairs({ { "goodBed", "Twin", "Beds" }, { "badBed", "Blue", "Cheap Sleeping Bag" }, { "badBed", "Green", "Tent" }, { "badBed", "Tarp", "Shelter" } }) do
+    menu.subs[23] = { options = { opt("Rest", { param1 = iso({ BedType = t[1], GroupName = t[2], CustomName = t[3] }) }) } }
+    d = make(opt(t[2] .. " " .. t[3], { iconTexture = seat, subOption = 23 }))
+    check("THING: " .. d.name .. ": the bed", d.pxIcon == "bed", d.pxIcon)
+end
+do  -- (C4) a dryer's row has a list and no picture
+    local keepT, keepG = Translator, getTexture
+    Translator = { getMoveableDisplayName = function(n) return n end }
+    local cutTex = tex("appliances_laundry_01_12")
+    getTexture = function(n) return n == "appliances_laundry_01_12" and { splitIcon = function() return cutTex end } or keepG(n) end
+    local dryer = iso({ GroupName = "White", CustomName = "Clothing Dryer" })
+    dryer.getSpriteName = function() return "appliances_laundry_01_12" end
+    menu.subs[24] = { options = { opt("Turn on", { param1 = dryer }) } }
+    d = make(opt("White Clothing Dryer", { subOption = 24 }))
+    check("THING: a dryer draws the dryer, not the paint", d.iconTexture == cutTex and d.pxIcon == nil and not d.iconTintable, d.pxIcon)
+    dryer.getSpriteName = function() return nil end
+    d = make(opt("White Clothing Dryer", { subOption = 24 }))
+    check("THING: ... with no picture of its own, none", d.iconTexture == nil and d.pxIcon == nil, d.pxIcon)
+    d = make(opt("Paint", { subOption = 24 }))
+    check("THING: a verb with a list keeps its icon", d.pxIcon ~= nil and d.pxIcon == id("Paint"), d.pxIcon)
+    d = make(opt("White paint", { subOption = 24 }))
+    check("THING: a row that is not named as the thing in its list keeps its icon", d.pxIcon ~= nil and d.pxIcon == id("White paint"), d.pxIcon)
+    Translator, getTexture = keepT, keepG
+end
 d = make(opt("Blue Armchair", { iconTexture = seat, subOption = 22 }))
 check("THING: ... and again from the kept names", d.iconTexture == seat and d.pxIcon == nil, d.pxIcon)
 local cut = tex("furniture_seating_01_9")

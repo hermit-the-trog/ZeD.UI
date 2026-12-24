@@ -797,8 +797,10 @@ end
 
 -- (punch 313) The game names a bed's row for its tile and draws a cut piece of the bed's sprite there; the row opens
 -- Rest and Sleep (ISWorldObjectContextMenuLogic.doBedMenu; a chair's row opens Rest too). True when a child row acts
--- on something with a bed type, the property the game's own sleep reads. (Seats have one too, "badChair" and
--- "averageChair": an armchair's row is a chair's. Seen in the game, punch 353, B10)
+-- on something with a bed type, the property the game's own sleep reads, that is named as one: seats, benches and
+-- coffins have a bed type too ("Blue Comfy Chair" is an averageBed). CustomName is the game's own English, in every
+-- language. (punch 353, B10 and C3)
+local BED_NAMES = { "Bed", "Sleeping Bag", "Tent", "Shelter" }
 local function opensBed(children)
     for _, ch in ipairs(children) do
         local o = ch.vanillaRef
@@ -807,8 +809,11 @@ local function opensBed(children)
             for i = 1, 4 do
                 local c = cands[i]
                 local ok, bed = pcall(function()
-                    local t = instanceof(c, "IsoObject") and c:getProperties() and c:getProperties():get("BedType")
-                    return t and string.find(tostring(t), "Chair", 1, true) == nil
+                    local pr = instanceof(c, "IsoObject") and c:getProperties()
+                    if not pr or pr:get("BedType") == nil then return false end
+                    local nm = tostring(pr:get("CustomName") or "")
+                    for _, b in ipairs(BED_NAMES) do if string.find(nm, b, 1, true) then return true end end
+                    return false
                 end)
                 if ok and bed then return true end
             end
@@ -831,9 +836,38 @@ end
 -- "Single", "Blue Armchair" the paint. how: what resolveIconForName found the icon by. A piece of furniture in the
 -- Disassemble list carries its moveProps; the world menu's rows for a bed, a chair or a sink open a list and have the
 -- thing's own picture ("Fill <bucket>" with a list says what it does, so a pattern keeps its icon there).
-local function namesAThing(option, how)
+-- The clothing dryer's row, and a combo washer/dryer's, open a list and have no picture: named after a thing when the
+-- list's first row acts on one of that name; its picture then, cut as the game cuts the others' (C4).
+local function listsAThing(option, menu)
+    local ok, tex = pcall(function()
+        local sub = menu:getSubMenu(option.subOption)
+        local o = sub and sub.options and sub.options[1]
+        if not o then return nil end
+        local cands = { o.target, o.param1, o.param2, o.param3 }
+        for i = 1, 4 do
+            local c = cands[i]
+            local pr = c ~= nil and instanceof(c, "IsoObject") and c:getProperties()
+            local nm = pr and pr:get("CustomName")
+            if nm then
+                local gr = pr:get("GroupName")
+                if Translator.getMoveableDisplayName(gr and (gr .. " " .. nm) or nm) == option.name then
+                    local t = c:getSpriteName() and getTexture(c:getSpriteName())
+                    return t and t:splitIcon() or true
+                end
+            end
+        end
+        return nil
+    end)
+    return ok and tex or nil
+end
+
+local function namesAThing(option, how, menu)
     if how == nil then return false end
-    if how == "word" and option.subOption and option.iconTexture then return true end
+    if how == "word" and option.subOption then
+        if option.iconTexture then return true end
+        local tex = listsAThing(option, menu)
+        if tex then return true, tex ~= true and tex or nil end
+    end
     local cands = { option.target, option.param1, option.param2, option.param3 }
     for i = 1, 4 do
         local ok, props = pcall(function() local c = cands[i]; return type(c) == "table" and c.moveProps end)
@@ -861,19 +895,23 @@ local function makeActionDef(option, index, vanillaMenu, target)
     -- name-to-icon map, no bag fallback, no tint, and one group for every row, so no rule splits the rows.
     -- (QA belt row run, Nov 22 2026)
     local keep = Registry.keepsOrder ~= nil and Registry.keepsOrder(vanillaMenu)
+    local own   -- (a thing's own picture, where the game gave its row none)
     if keep then
         def.category = "ACTION"
         def.iconTexture = option.iconTexture or nil
     else
         local how
         def.iconTexture, def.pxIcon, how = resolveIconForName(option.name)
-        if how and namesAThing(option, how) then def.iconTexture, def.pxIcon = nil, nil end
+        if how then
+            local thing, tex = namesAThing(option, how, vanillaMenu)
+            if thing then def.iconTexture, def.pxIcon, own = nil, nil, tex end
+        end
     end
     if def.iconTexture then
         -- (a kept-order row's own texture is already colored: never tinted)
         def.iconTintable = not keep
     else
-        def.iconTexture = option.iconTexture or nil
+        def.iconTexture = option.iconTexture or own or nil
         if not def.iconTexture and option.itemForTexture and option.itemForTexture.getTexture then
             local ok, tex = pcall(function() return option.itemForTexture:getTexture() end)
             if ok then def.iconTexture = tex end
