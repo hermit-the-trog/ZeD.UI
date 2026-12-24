@@ -19,7 +19,8 @@
 --   RESET          Reset this window after a drag: the usual width in the usual place, and it comes back so; a grid
 --                  turned to a list beside a tab after it has that width too, not the one from before the reset
 --   ROLL           a narrow window rolled up to its title bar and down again, and a first opening at a width under the
---                  library's least: as wide as it was, in its place
+--                  library's least: as wide as it was, in its place. Rolled up by the pointer (in the update) and by a
+--                  controller's aiming (in the tick, so its frame draws once before the game's next resize)
 --   HIDDEN         the list hidden beside a tab and shown again, or the tab closed on it: the list at its own width
 --   HELD BACK      what the half screen has no room for beside a tab: the list has it again as the tab closes
 --   COLUMNS        the Character window's grid after its columns close: the grid's own width again; open, whole cells
@@ -205,8 +206,8 @@ check("SRC the World window's restore comes before that line",
     (wwSrc:find("    restoreWorldState(win, playerObj)", 1, true) or 1e9) < (wwSrc:find("\n    win._baseInvW = ", 1, true) or 0))
 
 -- the least size the window's own frame sets each time it draws (ZeD_Window:_drawFrame)
-local leastSize = assert(loadstring("local self, T = ...\nlocal tbH = T.titleBarH\n"
-    .. cut(slurp(CLIENT .. "Organisms.lua"), "    self.minimumWidth = T.minWinW\n    self.minimumHeight = (self.windowShaded", "or T.minWinH", true)))
+local leastSize = assert(loadstring("local self, T = ...\nlocal tbH, w = T.titleBarH, self:getWidth()\n"
+    .. cut(slurp(CLIENT .. "Organisms.lua"), "    -- Reactive minimums", "\n\n", true)))
 
 local M
 local OPEN = {}
@@ -255,7 +256,7 @@ local function drawList(win)
     local n = math.max(1, #(c._selectedContainers or {}))
     c._hugN, c._hugXfer, c._hugCols = win.grid and n or nil, n > 1 and ZeD.T.px(32) or 0, n
 end
-local function frame(win)
+local function frame(win, tick)
     CLOCK = CLOCK + 16
     -- the update: the drag's step (ZeD_Window:_updateResize), then the game's onResize (never under the least width)
     if win._resizing then
@@ -266,6 +267,7 @@ local function frame(win)
         if win.width < (win.minimumWidth or 0) then win.width = win.minimumWidth end
         if win.height < (win.minimumHeight or 0) then win.height = win.minimumHeight end
     end
+    if tick then tick() end   -- (the game's tick: after the windows' update, before they draw, GameWindow.logic)
     -- the draw: the window's own frame sets the library's least size first, then its children draw (none while it is rolled
     -- up), the drawer setting the window's own least width
     leastSize(win, ZeD.T)
@@ -481,11 +483,14 @@ for _, su in ipairs(SETUPS) do
             dragTo(r, 200)
             for _, open in ipairs({ false, true }) do
                 if open then tab(r, "press") end
-                local s1, e1, b1 = side(r), edge(r), r._baseInvW
-                r:setWindowShaded(true); frames(r, 5)
-                r:setWindowShaded(false); frames(r, 5)
-                check(tag .. (open and ", a tab open" or "") .. ", ROLL: up and down, the same width in the same place",
-                    side(r) == s1 and edge(r) == e1 and r._baseInvW == b1, s1 .. " at " .. e1 .. ", now " .. side(r) .. " at " .. edge(r))
+                for _, by in ipairs({ "the pointer", "a controller's aiming" }) do
+                    local s1, e1, b1 = side(r), edge(r), r._baseInvW
+                    if by == "the pointer" then r:setWindowShaded(true) else frame(r, function() r:setWindowShaded(true) end) end
+                    frames(r, 5)
+                    r:setWindowShaded(false); frames(r, 5)
+                    check(tag .. (open and ", a tab open" or "") .. ", ROLL: up by " .. by .. " and down, the same width in the same place",
+                        side(r) == s1 and edge(r) == e1 and r._baseInvW == b1, s1 .. " at " .. e1 .. ", now " .. side(r) .. " at " .. edge(r))
+                end
             end
             MD, OPEN.char, OPEN.world = {}, nil, nil
             r = openWin(k, grid)
