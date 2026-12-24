@@ -1640,7 +1640,8 @@ local function resetWorld(worldWin, defW, defH, gap, screenW, screenL, screenT)
     worldWin:setHeight(defH)
     worldWin:setX(screenL + math.floor(screenW / 2) + gap)
     worldWin:setY(screenT)
-    worldWin._anchorRightEdge = worldWin:getX() + defW
+    -- (no _anchorRightEdge: that is the Character window's, which keeps its right edge. This one keeps its left, and
+    -- with an anchor from here its grid slid the window right as it hugged its cells)
     -- (what the half-screen cap pushed or took before the reset is not owed to the reset's place: a push kept from
     -- before was saved on top of the new x and given back when the next drawer closed, 4 px right at Deck size,
     -- punch list 125)

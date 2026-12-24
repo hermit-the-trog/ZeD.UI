@@ -871,7 +871,7 @@ do
             check("SPLIT: the first player's line is the one it always was", (disk["ZeD_window_places.txt"] or ""):find("\nchar|", 1, true) ~= nil)
             local w2 = win("world", 1, 700)
             P.save(w2); w2.x = 0; P.goTo(w2)
-            check("SPLIT: the second player's World window keeps its right edge", w2.x == 700 and w2._anchorRightEdge == 1000, w2._anchorRightEdge)
+            check("SPLIT: the second player's World window goes back to its left edge", w2.x == 700 and w2._anchorRightEdge == nil, w2.x)
             local g = { Type = "ZeD_GuideWindow", playerNum = 1 }
             check("SPLIT: a window outside the pair too", P.keyOf(g) == "ZeD_GuideWindow.p1", P.keyOf(g))
         end

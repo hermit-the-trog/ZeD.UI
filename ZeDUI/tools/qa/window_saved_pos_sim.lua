@@ -234,7 +234,7 @@ WW.x, WW.y, WW._drawerOpen, WW._drawerMode, WW._activeTab = 900, 200, false, nil
 P.goTo(WW)
 check("PAIR: the World window back at 700, 20", WW.x == 700 and WW.y == 20, WW.x .. "," .. WW.y)
 check("PAIR: its drawer open on its tab again", WW._drawerOpen == true and WW._activeTab == "build")
-check("PAIR: its anchor its right edge", WW._anchorRightEdge == WW.x + WW.w)
+check("PAIR: no anchor on its right edge, which only the Character window keeps", WW._anchorRightEdge == nil)
 check("EACH: the Character window did not move", CW.x == 100 and CW.y == 40)
 
 -- ---------------------------------------------------------------- a plain window
