@@ -2684,6 +2684,8 @@ do
         return r and r.k == "community" and M0.lineText(r) or nil
     end
     check("a save's words", sayOf("rules saved") == "saved the rules: 2 in all, 2 new or changed, and the message of the day or the appeal line", sayOf("rules saved"))
+    local function keyOf(text) return W.server.ZeD.Lg.lineWords({ k = "community", what = "rules saved", text = text }, { w = function(key) return key end }) end
+    check("one rule changed has its own words", keyOf("8 rules, 1 new or changed") == "UI_ZeD_Log_C_Saved1" and keyOf("8 rules, 11 new or changed") == "UI_ZeD_Log_C_Saved", keyOf("8 rules, 1 new or changed"))
     check("a post's, on one line", sayOf("news posted") == 'posted news #1: "Trader at noon"', sayOf("news posted"))
     check("a pin's", sayOf("news pinned") == "pinned news #1", sayOf("news pinned"))
     check("an unpin's", sayOf("news unpinned") == "unpinned news #1", sayOf("news unpinned"))

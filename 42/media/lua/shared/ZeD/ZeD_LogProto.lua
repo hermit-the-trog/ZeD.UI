@@ -315,7 +315,7 @@ function WHAT.community(r, c)
     if what == "rules saved" then
         local n, fresh = string.match(text, "^(%d+) rules, (%d+) new or changed")
         if not n then return nil end
-        local s = c.w(Lg.COMMUNITY[what], n, fresh)
+        local s = c.w(fresh == "1" and "UI_ZeD_Log_C_Saved1" or Lg.COMMUNITY[what], n, fresh)
         if string.find(text, ", message or appeal changed", 1, true) then s = c.w("UI_ZeD_Log_C_SavedMsg", s) end
         return s
     end
@@ -452,6 +452,7 @@ Lg.EN = {
     UI_ZeD_Log_T_Removed = "removed %1 %2 on the game's window", UI_ZeD_Log_T_Full = "could not file a ticket, the tickets are full: %1",
     UI_ZeD_Log_T_RepAnswered = "answered the report on %1, ticket #%2", UI_ZeD_Log_T_RepClosed = "closed the report on %1, ticket #%2",
     UI_ZeD_Log_T_RepSpam = "marked the report on %1 as spam, ticket #%2", UI_ZeD_Log_T_RepDeleted = "deleted the report on %1, ticket #%2",
+    UI_ZeD_Log_C_Saved1 = "saved the rules: %1 in all, %2 new or changed",
     UI_ZeD_Log_C_Saved = "saved the rules: %1 in all, %2 new or changed", UI_ZeD_Log_C_SavedMsg = "%1, and the message of the day or the appeal line",
     UI_ZeD_Log_C_NoAnswer = "was asked to agree to the rules and has not answered", UI_ZeD_Log_C_Post = "posted news #%1: %2",
     UI_ZeD_Log_C_Del = "deleted news #%1: %2", UI_ZeD_Log_C_Pushed = "pushed news #%1 by %2 off the board: %3", UI_ZeD_Log_C_Pin = "pinned news #%1",

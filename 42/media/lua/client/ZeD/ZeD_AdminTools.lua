@@ -385,7 +385,7 @@ TC.kinds.pvplog = {
     items = function(win, st, t, card) return P.pvpItems(win, st, t, card) end,
     flag = function(panel, win, t, card, data, x, y, w, bar)
         local T = ZeD.T
-        ZeD.Atoms.drawTextRight(panel, tr("UI_ZeD_Adm_PvpCount", #P.events), x + w - px(10), y - bar + math.floor((bar - ZeD.TM:getFontHeight(T.fontF3)) / 2), T.fontF3, T.textDim)
+        ZeD.Atoms.drawTextRight(panel, tr(#P.events == 1 and "UI_ZeD_Adm_PvpCount1" or "UI_ZeD_Adm_PvpCount", #P.events), x + w - px(10), y - bar + math.floor((bar - ZeD.TM:getFontHeight(T.fontF3)) / 2), T.fontF3, T.textDim)
         return 0
     end,
     foot = function(win, st, t, card)

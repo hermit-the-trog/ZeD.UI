@@ -4662,6 +4662,7 @@ Limits here are estimates from the English: the cards wrap, buttons and tags do 
 | `UI_ZeD_Tk_NoteOpen` | `Open` | Tickets: a player asks the admins; staff queue, thread, private notes. Help lines show in a band at the foot of the card | 14 |
 | `UI_ZeD_Tk_NoteOpenHelp` | `Open this ticket in the Server tab.` | Tickets: a player asks the admins; staff queue, thread, private notes. Help lines show in a band at the foot of the card | 49 |
 | `UI_ZeD_Tk_Err_perm` | `Your role can't do this on this server.` | A refusal, shown as a short message. Tickets: a player asks the admins; staff queue, thread, private notes. Help lines show in a band at the foot of the card | 53 |
+| `UI_ZeD_Tk_Err_wait1` | `Wait %1 second, then try again. Your text is kept.` | A refusal, shown as a short message. Tickets: a player asks the admins; staff queue, thread, private notes. Help lines show in a band at the foot of the card | - |
 | `UI_ZeD_Tk_Err_wait` | `Wait %1 seconds, then try again. Your text is kept.` | A refusal, shown as a short message. Tickets: a player asks the admins; staff queue, thread, private notes. Help lines show in a band at the foot of the card | - |
 | `UI_ZeD_Tk_Err_many` | `You already have %1 open tickets. Add to one of those instead.` | A refusal, shown as a short message. Tickets: a player asks the admins; staff queue, thread, private notes. Help lines show in a band at the foot of the card | - |
 | `UI_ZeD_Tk_Err_full` | `The server can't take more tickets for now. Your text is kept.` | A refusal, shown as a short message. Tickets: a player asks the admins; staff queue, thread, private notes. Help lines show in a band at the foot of the card | - |
@@ -5033,6 +5034,7 @@ Limits here are estimates from the English: the cards wrap, buttons and tags do 
 | `UI_ZeD_Ex_Err_soon` | `The server hasn't saved this car yet. Try again in a minute.` | A refusal, shown as a short message. Server extras: vehicle claims, safehouse protection, map teleport, container log | - |
 | `UI_ZeD_Ex_Err_taken` | `Someone has already claimed this car.` | A refusal, shown as a short message. Server extras: vehicle claims, safehouse protection, map teleport, container log | 51 |
 | `UI_ZeD_Ex_Err_text` | `The server couldn't read that.` | A refusal, shown as a short message. Server extras: vehicle claims, safehouse protection, map teleport, container log | 44 |
+| `UI_ZeD_Ex_Err_wait1` | `Wait %1 second, then try again.` | A refusal, shown as a short message. Server extras: vehicle claims, safehouse protection, map teleport, container log | 46 |
 | `UI_ZeD_Ex_Err_wait` | `Wait %1 seconds, then try again.` | A refusal, shown as a short message. Server extras: vehicle claims, safehouse protection, map teleport, container log | 46 |
 | `UI_ZeD_Ex_Head` | `This server's extras` | Server extras: vehicle claims, safehouse protection, map teleport, container log | 30 |
 | `UI_ZeD_Ex_Help` | `Each is off by default. Saved to the server; a server that drops ZeD just loses the extras.` | Server extras: vehicle claims, safehouse protection, map teleport, container log | - |
@@ -5719,6 +5721,7 @@ Limits here are estimates from the English: the cards wrap, buttons and tags do 
 | `UI_ZeD_Tk_ReportSeed` | `About %1: ` | Tickets: a player asks the admins; staff queue, thread, private notes. Help lines show in a band at the foot of the card | 16 |
 | `UI_ZeD_Tk_ShortDate` | `%1 %2` | Tickets: a player asks the admins; staff queue, thread, private notes. Help lines show in a band at the foot of the card | 14 |
 | `UI_ZeD_Log_Kind_community` | `Community` | The Log card, staff only. A_, P_, V_, S_, F_ lines are read straight after a player's name, so write a verb phrase: 'Pat killed %1'. Kind_ names a filter | 15 |
+| `UI_ZeD_Log_C_Saved1` | `saved the rules: %1 in all, %2 new or changed` | The Log card, staff only. A_, P_, V_, S_, F_ lines are read straight after a player's name, so write a verb phrase: 'Pat killed %1'. Kind_ names a filter | - |
 | `UI_ZeD_Log_C_Saved` | `saved the rules: %1 in all, %2 new or changed` | The Log card, staff only. A_, P_, V_, S_, F_ lines are read straight after a player's name, so write a verb phrase: 'Pat killed %1'. Kind_ names a filter | - |
 | `UI_ZeD_Log_C_SavedMsg` | `%1, and the message of the day or the appeal line` | The Log card, staff only. A_, P_, V_, S_, F_ lines are read straight after a player's name, so write a verb phrase: 'Pat killed %1'. Kind_ names a filter | - |
 | `UI_ZeD_Log_C_NoAnswer` | `was asked to agree to the rules and has not answered` | The Log card, staff only. A_, P_, V_, S_, F_ lines are read straight after a player's name, so write a verb phrase: 'Pat killed %1'. Kind_ names a filter | - |
@@ -5990,6 +5993,7 @@ Staff-only cards that take over the game's admin windows. Button and tag lengths
 | `UI_ZeD_Adm_HelpPvpOpt` | `A server option: every PvP line goes to chat, or to the server's log file. It holds for every client once this card closes.` | Admin tab, staff only: the PvP log card | - |
 | `UI_ZeD_Adm_PvpNone` | `No PvP lines yet.` | Admin tab, staff only: the PvP log card | - |
 | `UI_ZeD_Adm_PvpPlace` | `%1 x %2, floor %3` | Admin tab, staff only: the PvP log card | - |
+| `UI_ZeD_Adm_PvpCount1` | `%1 line` | Admin tab, staff only: the PvP log card | - |
 | `UI_ZeD_Adm_PvpCount` | `%1 lines` | Admin tab, staff only: the PvP log card | - |
 | `UI_ZeD_Adm_PvpClearAsk` | `Clear every line of the PvP log?` | Admin tab, staff only: the PvP log card | - |
 | `UI_ZeD_Adm_HelpPvpClear` | `Clears the game's PvP log.` | Admin tab, staff only: the PvP log card | - |
