@@ -1,0 +1,7 @@
+# ZeDUI/tools/qa/ow_animals.txt  (Dec 23 2026, QA): row S87, the animal trailer's buttons and a card past its leash, on the farm field. Both builds. No keys posted:
+#   pwsh -File stage_branch_run.ps1 -ZedDir <a copy of the mod> -Manifest ow_animals.txt -Report ow_animals
+zedqa_prelude.lua | pre | timeout=120
+zedqa_farm_spot.lua | farm | timeout=120
+rt_kit.lua | rtk | timeout=60
+fx_pad.lua | fxp | timeout=30
+ow_animals.lua | ow_animals | timeout=330

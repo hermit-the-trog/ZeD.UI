@@ -6,6 +6,7 @@
 --   by ZeD's words point at a key ZeD has in English; the easel's two jobs read apart; without the mod on, the file
 --   does nothing.
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/lifestyle_sim.lua [path to the mod's TimedActions folder]
+-- (that folder is <the mod>/common/media/lua/shared/TimedActions; with it the mod's real note is tried too)
 local ROOT = string.gsub(arg and arg[0] or "", "ZeDUI[/\\]tools[/\\]qa[/\\]lifestyle_sim%.lua$", "")
 if ROOT == "" then ROOT = "./" end
 local MOD_TA = arg and arg[1]
@@ -213,6 +214,27 @@ watch._belt = true; watch.getAbsoluteX = function() return 1080 end
 local note3 = { x = 880, y = 110 }
 LS.fitNote(note3, 880, 110, 300, 50, { nil, "short" })
 check("the note: a watch on the belt is not in the corner", note3.y == 110, note3.y)
+-- (Dec 22 2026: from 0.4.1.1 the mod sizes and scales its own note when the game's letters are tall (LSUIScale). ZeD's type on
+-- top of that made giant letters, so then the font and the size are the mod's; the note still goes under the corner watch,
+-- once the mod's initialise has given it its size and place)
+LSUIScale = { active = function() return true end }
+local function scaled(modY)
+    local o = { x = 880, y = 160, width = 300, height = 50, font = "the mod's", initialise = function(s) s.y = modY end,
+        getX = function(s) return s.x end, getY = function(s) return s.y end, getWidth = function(s) return s.width end, setY = function(s, v) s.y = v end }
+    LS.fitNote(o, 880, 110, 300, 50, { nil, long })
+    return o
+end
+watch._belt = false
+local note4 = scaled(120)
+check("the note: with the mod's own scaling on, its font and size stay", note4.font == "the mod's" and note4.width == 300 and note4.height == 50,
+    tostring(note4.font) .. " " .. note4.width .. "x" .. note4.height)
+note4:initialise()
+check("the note: under the corner watch again after the mod has scaled it", note4.y == 160, note4.y)
+watch._belt = true
+local note5 = scaled(120)
+note5:initialise()
+check("the note: with no watch in the corner it stays where the mod put it", note5.y == 120, note5.y)
+LSUIScale = nil
 
 -- the main menu: the parts added again over the desk once; the bubbles hidden there (they live in the Lifestyle
 -- folder, piece 5), the disco ball shown once the folder has thrown it
@@ -337,18 +359,93 @@ KEEP = true
 ZeD.Messages = nil
 check("pop-ups: without Messages, the mod's own", not LS.catching())
 
+-- the mod's real note and its real scaling (client/ISUI beside the folder given), over stand-ins for the game's elements:
+-- once with the game's letters as they are and once tall, as at 4K
+local function realNotes(dir)
+    local kept = { UIFont = UIFont, getCore = getCore, getTextManager = getTextManager, LSNote = LSNote, LSUIScale = LSUIScale, split = LSUtil.splitLiteral }
+    local H
+    local El = {}
+    function El:derive(t) local o = { Type = t }; setmetatable(o, self); self.__index = self; return o end
+    function El:new(x, y, w, h) local o = { x = x, y = y, width = w, height = h, kids = {} }; setmetatable(o, self); self.__index = self; return o end
+    for _, k in ipairs({ "X", "Y", "Width", "Height" }) do
+        local f = k:lower()
+        El["get" .. k] = function(s) return s[f] end
+        El["set" .. k] = function(s, v) s[f] = v end
+    end
+    function El:addChild(c) self.kids[#self.kids + 1] = c end
+    function El:getChildren() return self.kids end
+    for _, k in ipairs({ "initialise", "instantiate", "insertNewLineOfButtons", "setScrollHeight" }) do El[k] = function() end end
+    for _, n in ipairs({ "ISUIElement", "ISPanel", "ISButton", "ISImage", "ISRichTextPanel", "ISScrollingListBox", "ISTextEntryBox", "ISComboBox", "ISLabel", "ISPanelJoypad" }) do
+        _G[n] = El:derive(n)
+        package.preload["ISUI/" .. n] = function() return true end
+    end
+    package.preload["ISUI/NoteMng"] = function() return true end
+    package.preload["ISUI/LSUIScale"] = function() return true end
+    -- (the game's own rule, as far as the note needs it: words go on to the next line where the width ends)
+    function ISRichTextPanel:paginate()
+        local wide, tm = self.width - self.marginLeft - self.marginRight, getTextManager()
+        self.lines, self.widest = 0, 0
+        for line in (self.text .. "<LINE>"):gmatch("(.-)<LINE>") do
+            local cur = ""
+            for word in line:gmatch("%S+") do
+                local try = cur == "" and word or (cur .. " " .. word)
+                if cur ~= "" and tm:MeasureStringX(self.defaultFont, try) > wide then self.lines = self.lines + 1; try = word end
+                cur = try
+                self.widest = math.max(self.widest, tm:MeasureStringX(self.defaultFont, cur))
+            end
+            self.lines = self.lines + 1
+        end
+        if self.autosetheight then self.height = self.marginTop + self.lines * H[self.defaultFont] + self.marginBottom end
+    end
+    UIFont = { Small = "Small", Medium = "Medium", Large = "Large", NewSmall = "NewSmall" }
+    getCore = function() return { getScreenWidth = function() return 3840 end, getScreenHeight = function() return 2160 end } end
+    getTextManager = function() return { getFontHeight = function(_, f) return H[f] end, MeasureStringX = function(_, f, t) return math.ceil(#t * H[f] * 0.45) end,
+        MeasureStringY = function(_, f, t) local n = 1; for _ in t:gmatch("<LINE>") do n = n + 1 end; return n * H[f] end } end
+    LSUtil.splitLiteral = function(t) local r = {}; for l in (t .. "<LINE>"):gmatch("(.-)<LINE>") do r[#r + 1] = l end; return r end
+    watch._belt = false
+    local args = { pl, "Your Music skill went up<LINE>" .. string.rep("word ", 30), false, "media/ui/x.png", 10, false, false, false }
+    for _, way in ipairs({ { "letters as they are", false, { Small = 16, Medium = 23, Large = 26, NewSmall = 16, F5 = 20 } },
+                           { "tall letters", true, { Small = 31, Medium = 45, Large = 52, NewSmall = 31, F5 = 30 } } }) do
+        H = way[3]
+        LSUIScale, LSNote = nil, nil      -- (the mod keeps each font's zoom once worked out: both files anew)
+        dofile(dir .. "LSUIScale.lua")
+        dofile(dir .. "LSNote.lua")
+        local at = "the mod's real note, " .. way[1] .. ": "
+        check(at .. "its scaling is " .. (way[2] and "on" or "off"), LSUIScale.active() == way[2])
+        local o = LSNote:new(1000, 110, 300, 50, args)
+        LS.fitNote(o, 1000, 110, 300, 50, args)
+        o:initialise()
+        local hd = o.Header
+        local z = hd.lsZ or 1
+        local want, got = way[2] and 16 * o.lsS or H.F5, H[hd.defaultFont] * z
+        check(at .. "its letters are drawn at the size meant", math.abs(got - want) <= 1, got .. " px, wanted " .. want)
+        check(at .. "every line is as wide as its box or less", hd.widest * z <= hd.width + 1, hd.widest * z .. " in " .. hd.width)
+        check(at .. "the words end inside the note", hd.y + hd.height <= o.height + 3, hd.y + hd.height .. " in " .. o.height)
+        check(at .. "it starts under the corner watch", o.y >= 160, o.y)
+    end
+    watch._belt = true
+    UIFont, getCore, getTextManager, LSNote, LSUIScale, LSUtil.splitLiteral = kept.UIFont, kept.getCore, kept.getTextManager, kept.LSNote, kept.LSUIScale, kept.split
+end
+if MOD_TA then
+    local dir = MOD_TA .. "/../../client/ISUI/"
+    local f = io.open(dir .. "LSUIScale.lua", "rb")
+    check("the mod's note and its scaling are there", f ~= nil, dir)
+    if f then f:close(); realNotes(dir) end
+end
+
 -- every action the mod itself derives (its TimedActions folder, when given) that shows a bar has words
+local UNRELEASED = { ["LS_TA.readMusicSheet"] = true, LSS3Action = true, LSS3Social = true }   -- (features the mod has switched off or not released)
 if MOD_TA then
     local p = io.popen('dir /b "' .. MOD_TA:gsub("/", "\\") .. '\\*.lua" 2>nul') or io.popen('ls "' .. MOD_TA .. '"')
     local n = 0
     for name in p:lines() do
         local s = read(MOD_TA .. "/" .. name)
-        local t = s:match("([%w_]+)%s*=%s*ISBaseTimedAction:derive%(%s*[\"']([%w_]+)")
-        t = select(2, s:match("([%w_]+)%s*=%s*ISBaseTimedAction:derive%(%s*[\"']([%w_]+)")) or t
+        local t = s:match("([%w_]+)%s*=%s*ISBaseTimedAction:derive%(%s*[\"']([%w_%.]+)")
+        t = select(2, s:match("([%w_]+)%s*=%s*ISBaseTimedAction:derive%(%s*[\"']([%w_%.]+)")) or t
         local nobar = s:find("useProgressBar%s*=%s*false") ~= nil
         if t and not nobar then
             n = n + 1
-            local has = LS.SAME_AS[t] or LS.WORDS[t] or t == "LSCanvasAction"
+            local has = LS.SAME_AS[t] or LS.WORDS[t] or t == "LSCanvasAction" or UNRELEASED[t]
             check(t .. " (the mod's, with a bar) has words", has)
         end
     end

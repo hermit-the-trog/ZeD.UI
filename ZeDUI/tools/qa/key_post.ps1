@@ -52,6 +52,7 @@ function Send-Mouse([IntPtr]$w, [string]$what, [string]$b, [int]$x, [int]$y) {
     if ($what -eq 'DOWN') { $script:held = $script:held -bor $m[2] } else { $script:held = $script:held -band (-bnot $m[2]) }
     [void][ZedPost]::PostMessage($w, $(if ($what -eq 'DOWN') { $m[0] } else { $m[1] }), [IntPtr][long](([long]$m[3] -shl 16) -bor $script:held), $at)
 }
+"pid $PID"
 $log, $end, $at, $seen, $sent, $born = "$Stg\console.txt", (Get-Date).AddMinutes($Minutes), 0L, $false, 0, $null
 while ((Get-Date) -lt $end) {
     $p = Get-Ours
