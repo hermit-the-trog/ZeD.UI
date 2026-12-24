@@ -180,6 +180,7 @@ function ZeD_MMDocs:prerender()
             local vy0, vy1 = math.max(ry, ly), math.min(ry + rh, ly + lh)
             local nid = n.id
             self._hits[#self._hits + 1] = { id = hid, x = ax + lx, y = ay + vy0, w = lw, h = vy1 - vy0, fn = function()
+                if self.confirm then return end   -- (QA's F10, Dec 24 2026: the notes wait while Rename or Delete is open)
                 -- (a second click on the picked note within 450 ms opens it, as on the desktop)
                 local now = MM.now()
                 if self.sel == nid and self._lastAt and now - self._lastAt < 450 then self:open(); return end
@@ -189,7 +190,10 @@ function ZeD_MMDocs:prerender()
         end
         local nid = n.id
         self._specs[#self._specs + 1] = { id = id, listRow = true, listId = "docs", clip = self._list, row = 10 + i, col = 1, x = lx, y = ry, w = lw, h = rh,
-                                          chosen = isSel, fn = function() if self.sel == nid then self:open() else self.sel = nid; MM.hoverSound() end end }
+                                          chosen = isSel, fn = function()
+                                              if self.confirm then return end
+                                              if self.sel == nid then self:open() else self.sel = nid; MM.hoverSound() end
+                                          end }
     end
     self:clearStencilRect()
     local row = 1000

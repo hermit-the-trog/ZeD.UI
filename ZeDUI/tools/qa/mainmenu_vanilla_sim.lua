@@ -1052,6 +1052,47 @@ do
 end
 
 -- ============================================================================
+-- A8: HOST, a question open over its lists (QA's F10, Dec 24 2026): the server's settings picked under Delete world were the
+-- world it deleted
+-- ============================================================================
+do
+    CoopConnection = { servername = "servertest" }
+    checkServerName = checkServerName or function() return nil end
+    getCurrentUserProfileName = getCurrentUserProfileName or function() return "Jan" end
+    getAbsoluteSaveFolderName = getAbsoluteSaveFolderName or function(p) return "/Saves/" .. tostring(p) end
+    isValidUserName = isValidUserName or function() return true end
+    require "ZeD/ZeD_MainMenuHost"
+    local hw = ZeD_MMHost:new()
+    hw:initialise(); hw:instantiate()
+    hw.zedOffNote = function() return nil end          -- (its read of the server's files is not this test's)
+    local function combo(...) local c = ISComboBox:new(0, 0, 10, 10); for _, t in ipairs({ ... }) do c:addOption(t) end; return c end
+    coop.uiStatus, coop.serverStatus = "idle", ""
+    coop.settingsComboBox, coop.memoryComboBox = combo("servertest", "nightly"), combo("2 GB", "4 GB")
+    coop.softResetButton, coop.deleteWorldButton, coop.deletePlayerButton, coop.abortButton = { enable = true }, { enable = true }, { enable = true }, { enable = true }
+    coop.accountNameEntry = { getText = function() return "jan" end }
+    coop.getServerSaveFolder = function(c) return c.settingsComboBox:getOptionText(c.settingsComboBox.selected) end
+    local function click(id) for _, h in ipairs(hw._hits) do if h.id == id then h.fn(); return true end end return false end
+    MM.forceGamepad = true
+    hw:onShow()
+    draw(hw, "A8 Host")
+    check("A7 Host: opened by the controller, the hand on the server's settings", hw.focusId == "settings", hw.focusId)
+    MM.ctx.open = nil
+    check("A8 Host: the settings' list opens", click("host:settings") and MM.ctx.open == "host", MM.ctx.open)
+    MM.ctx.open = nil
+    hw.focusId = "delWorld"
+    stop(hw, "delWorld").fn()
+    draw(hw, "A8 Host, Delete world")
+    check("A8 Host: Delete world asks, the hand on Cancel", hw.confirm == "deleteWorld" and hw.focusId == "confirm:no", hw.focusId)
+    click("host:settings")
+    check("A8 Host, Delete world open: a click on the settings opens nothing", MM.ctx.open == nil, MM.ctx.open)
+    stop(hw, "settings").fn(); click("host:memory")
+    check("A8 Host, Delete world open: nor the controller, nor the memory", MM.ctx.open == nil, MM.ctx.open)
+    hw:joyB(); draw(hw, "A8 Host, after")
+    check("A8 Host: shut, back on Delete world, the lists open again", hw.focusId == "delWorld" and click("host:settings") and MM.ctx.open == "host", hw.focusId)
+    MM.ctx.open, MM.forceGamepad = nil, nil
+end
+
+-- ============================================================================
 -- IN GAME: a hidden window never takes a press (the game runs update() on hidden
 -- children too, and the in-game Options and Sandbox windows share MM.ctx)
 -- ============================================================================
