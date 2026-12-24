@@ -823,8 +823,10 @@ function ZeD.InventoryRenderer.padPick(w, el, on)
 end
 -- the open card goes with the focus: its pick moves to the row landed on, out of the list it was in. Not into another
 -- list that has picks of its own (the mouse's: the controller's marks shut the card): they stay, and the card where it
--- is. True when it moved
+-- is. Nor when the controller's first touch lights the list's first row (Focus.ensureEntry): the card the mouse had
+-- opened went there, and its row's pick with it. True when it moved
 function ZeD.InventoryRenderer.padFollow(w, el)
+    if w._focusEntering then return false end
     local sel, cnt, cs = padSel(w, el)
     if not sel then return false end
     local from = cnt._selectedItems

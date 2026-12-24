@@ -7,11 +7,13 @@
 --   ALL      what reads the picks after it: the foot's marked rows, the picked line, X, a drag, the right-click's menu
 --   CARD     A opens a row's card and the row is picked in its own list; the card goes with the focus, one list to another,
 --            but takes no picks the mouse made; A on it is its menu; B on the list lets go of all
+--   ENTER    the controller's first touch of a window the keyboard opened (a stick will do) lights the list's first row
+--            (FocusManager's own ensureEntry): the card the mouse opened and its pick stay till the focus is moved
 --   MARKS    held A marks in each list, a painted run, an open stack's heading; the row a Shift-click runs from is the list's own
 --   CLEAR    the window letting go of the picks (an object's card) lets go of the list the panel was on
 --   ONE      one column left, and the one list without columns
 -- The files as they were: PICKS_BASE, a folder with the older 42/media/lua in it; without it today's alone.
--- What it can't show: where the D-pad's first press lands (FocusManager), the drawn rows, the foot's buttons themselves.
+-- What it can't show: where a D-pad press lands (FocusManager), the drawn rows, the foot's buttons themselves.
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/column_picks_sim.lua
 -- It prints FAIL lines and a last line "column_picks_sim: N checks, M failed", and exits 1 if any failed.
 
@@ -47,7 +49,8 @@ for _, root in ipairs({ BASE and (BASE .. "/") or false, ROOT }) do
     if root then
         local t = { root = root, old = BASE ~= nil and root ~= ROOT }
         t.IR, t.CW, t.WW = readFile(root, "InventoryRenderer.lua"), readFile(root, "ZeD_CharacterWindow.lua"), readFile(root, "ZeD_WorldWindow.lua")
-        if t.IR and t.CW and t.WW then TREES[#TREES + 1] = t end
+        t.FM = readFile(root, "Input/FocusManager.lua")
+        if t.IR and t.CW and t.WW and t.FM then TREES[#TREES + 1] = t end
     end
 end
 check("today's files are there", TREES[#TREES] ~= nil and not TREES[#TREES].old)
@@ -266,6 +269,19 @@ local function list(t, side)
         end
     end
     L.focus, L.a, L.holdA, L.paint, L.x, L.b = press("onFocus"), press("onActivate"), press("onHoldActivate"), press("onPaint"), press("onContextMenu"), press("onCancel")
+    -- the first touch: the window's rows made, its focus still to land (win._focusPendingEntry, as the windows open)
+    function L.enter()
+        local ring = { { zone = "main", focusable = true, elements = buildMain(win) } }
+        if content._colStates and #content._colStates > 1 then ring[2] = { zone = "mc1", focusable = true, elements = buildMC(win, 1) } end
+        win._focusRing, win._focusIdx, win._focusEntryZone, win._focusPendingEntry = ring, 1, "main", true
+        assert(loadstring("local Focus, _fresh = {}, function() end\n"
+            .. "local function _resolveZoneIdx(w, name) for i, z in ipairs(w._focusRing) do if z.zone == name then return i end end end\n"
+            .. "local function _clampIdx(i, els) return math.max(1, math.min(i or 1, #els)) end\n"
+            .. "local function _fireCb(_, f, w, e) if f then f(w, e) end end\n"
+            .. fn(t.FM, "local function _focusLive(w)") .. fn(t.FM, "function Focus.ensureEntry(w)") .. "return Focus.ensureEntry\n", "focus"))()(win)
+        L.pad()
+        return win._gpFocusedRowItem
+    end
     -- what is lit in each list and the card: "left|right|card"
     function L.look()
         return table.concat(content.drawn[left] or {}, "+") .. "|" .. table.concat(content.drawn[right] or {}, "+") .. "|" .. (win._drawerItem and win._drawerItem.name or "")
@@ -444,6 +460,37 @@ same("CARD: no card open: the focus picks nothing", function(t, side)
     L.focus(l.cup); L.focus(r.coat)
     return L.look()
 end, "|axe+belt|")
+
+-- ---------------------------------------------------------------------------
+print("-- ENTER")
+-- ---------------------------------------------------------------------------
+fault("ENTER: one picked left by the mouse: it stays, and its card", function(t, side)
+    local L, l, r = list(t, side)
+    L.click(l.book)
+    local on = L.enter()
+    L.mouse()
+    return L.look() .. (on == r.axe and " on the first row" or "")
+end, "|axe|axe on the first row", "book||book on the first row")
+fault("ENTER: one picked in each: both stay", function(t, side)
+    local L, l, r = list(t, side)
+    L.click(r.coat); L.click(l.book)
+    L.enter(); L.mouse()
+    return L.look()
+end, "|axe|axe", "book|coat|book")
+fault("ENTER: one list, no columns: the row picked stays", function(t, side)
+    local L, _, r = list(t, side)
+    L.content._colStates, L.content._selectedContainers, L.win._mcSelected = nil, nil, {}
+    L.frame(2)
+    L.click(r.coat)
+    L.enter(); L.mouse()
+    return L.look()
+end, "|axe|axe", "|coat|coat")
+same("ENTER: then the card goes with the focus as before", function(t, side)
+    local L, _, r = list(t, side)
+    L.click(r.coat)
+    L.enter(); L.focus(r.belt)
+    return L.look()
+end, "|belt|belt")
 
 -- ---------------------------------------------------------------------------
 print("-- MARKS")
