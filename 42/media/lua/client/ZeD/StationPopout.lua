@@ -58,7 +58,8 @@ function ZeD_StationPopout:close()
     self:setVisible(false)
     self:removeFromUIManager()
     if JoypadState.players[self.playerNum + 1] and JoypadState.players[self.playerNum + 1].focus == self then
-        setJoypadFocus(self.playerNum, nil)
+        -- (the pad goes back to the window it came from, as the car radio's does; it was left on nothing. QA's F8, Dec 24 2026)
+        if ZeD.Seats and ZeD.Seats.padBack then ZeD.Seats.padBack(self) else setJoypadFocus(self.playerNum, nil) end
     end
 end
 

@@ -17,6 +17,10 @@
 --   INSTALL  (punch 353, B6) Install furniture from an item's menu: the pad goes from the window's row to the furniture
 --            cursor (the real FurnitureTab.lua beside the real FocusManager.lua), the windows staying up; the tab's own
 --            cursor leaves it in the tab
+--   FACE     (QA's F8, Dec 24 2026) a machine's face popped out (the real TwoWayFull.lua) and the four other pop-outs that
+--            stay on top (their own close, cut from the files), opened from a window that holds the pad: closed, the pad is
+--            that window's again and nothing presses the face that is gone; the face opened with the mouse, from another
+--            window or with the window gone too
 -- Run from the repo root: lua51 ZeDUI/tools/qa/pad_audit_228_sim.lua
 -- It prints FAIL lines and a last line "pad_audit_228_sim: N checks, M failed", and exits 1 if any failed.
 
@@ -347,6 +351,114 @@ do
             JD.focus = win
         end
     end
+end
+
+-- FACE (QA's F8)
+do
+    local keep = { ISPanel, ZeD.TwoWay, ZeD.Px, ZeD.PadGlyphs, instanceof, Keyboard }
+    ISPanel = {}
+    function ISPanel:derive(name) local c = setmetatable({}, { __index = self }); c.Type = name; return c end
+    function ISPanel:new() return { shown = false } end
+    for _, n in ipairs({ "initialise", "instantiate", "addToUIManager", "setAlwaysOnTop", "setWantKeyEvents", "setCapture" }) do ISPanel[n] = noop end
+    function ISPanel:removeFromUIManager() self.shown = false end
+    function ISPanel:setVisible(v) self.shown = v end
+    function ISPanel:isReallyVisible() return self.shown end
+    Keyboard = { KEY_ESCAPE = 1 }
+    instanceof = function() return false end
+    ZeD.TwoWay, ZeD.Px = { nearest = noop }, { k = function() return 1 end }
+    local okT, errT = pcall(dofile, Z .. "TwoWayFull.lua")
+    check("FACE: TwoWayFull.lua loads", okT, errT)
+    local TF = ZeD.TwoWayFull
+    local presses = 0
+    local drv = { objOf = noop, press = function() presses = presses + 1 end }
+    local chr = { getPlayerNum = function() return 0 end }
+    local other = ui("World")
+    Focus.registerWindow(other)
+    -- as the game: the button goes to whatever holds the engine's focus
+    local function send(b) local h = JD.focus; if h and h.onJoypadDown then h:onJoypadDown(b, JD) end end
+    local function open(holder, from)
+        Focus.releaseFocus(0)
+        JD.focus = nil
+        if holder then Focus.claimFocus(holder) end
+        local v = TF.open(chr, { name = "oven" }, from, drv)
+        v.focusId = "power"
+        return v
+    end
+    local v = open(other, other)
+    check("FACE: the face takes the pad as it opens, its window still the focused one", JD.focus == v and Focus.getFocusedWindow(0) == other)
+    send(Joypad.AButton)
+    check("FACE: A presses its control", presses == 1, presses)
+    send(Joypad.BButton)
+    check("FACE: B shuts it", v:isReallyVisible() == false)
+    check("FACE: the pad is the window's it was opened from", JD.focus == other, JD.focus == v and "the face that is gone" or JD.focus)
+    send(Joypad.AButton)
+    check("FACE: A presses nothing on the face that is gone", presses == 1, presses)
+    -- opened again from there and shut by the tab's own button
+    v = open(other, other)
+    TF.toggle(chr, v.dev, other, drv)
+    check("FACE: put away by the tab's button too", v:isReallyVisible() == false and JD.focus == other)
+    -- opened with the mouse: no window had the pad, so there is one to claim
+    v = open(nil, other)
+    send(Joypad.BButton)
+    check("FACE: opened with the mouse: the window gets the pad", JD.focus == other and Focus.getFocusedWindow(0) == other)
+    -- the other window had it
+    v = open(win, other)
+    send(Joypad.BButton)
+    check("FACE: opened from one window while the other had the pad: the one it was opened from", JD.focus == other and Focus.getFocusedWindow(0) == other)
+    -- a machine clicked in the world while the Character window has the pad and the World window is shut: no window to name
+    v = open(win, nil)
+    send(Joypad.BButton)
+    check("FACE: opened from the world: back to the window that had the pad", JD.focus == win, JD.focus == nil and "nothing" or JD.focus)
+    -- nothing up: the game's again
+    other.shown = false
+    v = open(nil, other)
+    send(Joypad.BButton)
+    check("FACE: with no window left the pad is the game's", JD.focus == nil)
+    other.shown = true
+    -- something else took the pad meanwhile (the naming box): it keeps it
+    v = open(other, other)
+    local named = ui("text box")
+    JD.focus = named
+    v:close()
+    check("FACE: shut while something else holds the pad: that keeps it", JD.focus == named)
+
+    -- the four others, by their own close and what their opening notes (S.padFrom, where the file calls it)
+    local S = {}
+    ZeD.Seats = S
+    local SC = slurp(Z .. "ZeD_SeatChooser.lua")
+    local back = assert(loadstring("local S = ...\n" .. (cut(SC, "function S.padBack(self)") or "") .. (cut(SC, "function S.padFrom(w, pn)") or "")))
+    back(S)
+    check("FACE: the seat chooser's way back is found", S.padBack ~= nil and S.padFrom ~= nil)
+    for _, p in ipairs({ { "ZeD_CarRadio.lua", "ZeD_CarRadio" }, { "ZeD_SirenController.lua", "ZeD_SirenController" },
+                         { "ZeD_SeatPopout.lua", "ZeD_SeatPopout" }, { "StationPopout.lua", "ZeD_StationPopout" } }) do
+        local src = slurp(Z .. p[1])
+        local body = cut(src, "function " .. p[2] .. ":close()")
+        local cls = ISPanel:derive(p[2])
+        local ok, e = pcall(function() assert(loadstring("local " .. p[2] .. ", S, SA = ...\n" .. body))(cls, S, { popped = {} }) end)
+        check("FACE: " .. p[2] .. "'s close is found", ok, e)
+        for _, from in ipairs({ "a window", "the belt", "nothing" }) do
+            Focus.releaseFocus(0)
+            JD.focus = nil
+            local holder = nil
+            if from == "a window" then holder = other; Focus.claimFocus(other) elseif from == "the belt" then holder = ui("belt"); JD.focus = holder end
+            local prop = setmetatable({ playerNum = 0, shown = true, openList = noop }, { __index = cls })
+            local notes = src:find("padFrom(", 1, true) ~= nil
+            if notes then S.padFrom(prop, 0) end
+            JD.focus = prop
+            if ok then prop:close() end
+            -- (the appliance's window is only ever opened from the World window's tab)
+            if notes or from ~= "the belt" then
+                check("FACE: " .. p[2] .. " opened from " .. from .. " and shut: the pad is back there", ok and JD.focus == holder,
+                    JD.focus == prop and "the one that is gone" or (JD.focus and JD.focus._zedLabel or "nothing"))
+            end
+        end
+    end
+    Focus.unregisterWindow(other)
+    JD.focus = nil
+    Focus.releaseFocus(0)
+    Focus.claimFocus(win)
+    ISPanel, ZeD.TwoWay, ZeD.Px, ZeD.PadGlyphs, instanceof, Keyboard = keep[1], keep[2], keep[3], keep[4], keep[5], keep[6]
+    ZeD.Seats, ZeD.TwoWayFull = nil, nil
 end
 
 -- KEYS (228b): the keyboard's show / hide, cut from ZeD_Keyboard.lua
