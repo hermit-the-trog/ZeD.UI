@@ -942,6 +942,9 @@ local function drawLoadRow(panel, s, x, y, w, c, clip, primary, open)
     if c.why then hh = hh + T.px(3) + M.drawNeedsLine(panel, tx, y + hh + T.px(3), lw, c.why) end
     hh = hh + T.px(5)
     A.drawDividerH(panel, x, y + hh - T.px(1), w, false)
+    -- (a controller on Put in brings the whole row into sight, not the button's line alone. punch 353, C8)
+    local z = s.byId and s.byId["mech:load:" .. c.key]
+    if z then z.foot = y + hh end
     return hh
 end
 
