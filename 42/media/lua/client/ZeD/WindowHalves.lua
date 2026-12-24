@@ -1074,14 +1074,17 @@ end
 --- The list beside an open tab hidden (on = false) or shown (on = true): a press on the container on show, or the tab
 --- closing on a hidden list. The window goes at once to the drawer's width and the list's own (_baseInvW) within the
 --- half screen; what that holds back is owed to the list, as when a drawer opens, and comes back as the tab closes.
+--- (The columns closing to the one list take the same width: a card can still be open beside it.)
 --- (Shown by the flag alone, the list took what the window had left, its least, and was saved so.) The Character
 --- window keeps its right edge, the World window its left, but for what the screen's edge pushes them by.
 function H.showList(win, on)
+    -- (a rolled side comes down first, as on Loot: its width would be added to this one)
+    if win._rolled then ZeD.Curtain.finishUnroll(win) end
     local T, left = ZeD.T, ZeD.screenLeftOf(win)
     local want = T.px(36) + T.px(36) + math.floor(win._drawerEffW or 0) + (on and T.px(win._baseInvW or 372) or 0)
     local w = math.min(want, win._maxWinW or math.floor(ZeD.screenOf(win) * 0.5))
     win._invDrawerOpen = on
-    win._drawerCapLost, win._foldDebt = want - w, nil
+    win._drawerCapLost, win._foldDebt = (win._drawerEffW or 0) >= 1 and want - w or 0, nil   -- (no drawer: nothing owed)
     win.minimumWidth = math.min(w, win.minimumWidth or w)
     local x = win:getX()
     win:setWidth(w)

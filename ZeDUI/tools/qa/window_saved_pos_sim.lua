@@ -153,6 +153,9 @@ do
     local cExit, cClose = cutFrom(cws, "local function exitMultiContainer(win, content, shown)"), cutFrom(cws, "ZeD_CharacterWindow.closeColumns = function(win)")
     local wExit, wClose = cutFrom(wws, "exitWorldMC = function(win, content, shown)"), cutFrom(wws, "ZeD_WorldWindow.closeColumns = function(win)")
     ZeD.InventoryRenderer = ZeD.InventoryRenderer or { keepPicks = function() end }   -- (the picks: column_picks_sim)
+    -- (the width they close to, WindowHalves.lua's own; an older tree's exits set it themselves)
+    local show = cutFrom(readAll(CLIENT .. "WindowHalves.lua"), "function H.showList(win, on)")
+    if show then assert(loadstring("local H = ZeD.Halves\n" .. show))() end
     check("COLUMNS: both windows have their columns' exit", cExit ~= nil and wExit ~= nil)
     check("COLUMNS: both windows export closeColumns for Go to saved position", cClose ~= nil and wClose ~= nil)
     if cExit and cClose then assert(loadstring("local TAB_STRIP_W, CONTAINER_STRIP_W = 36, 36\n" .. cExit .. cClose))() end

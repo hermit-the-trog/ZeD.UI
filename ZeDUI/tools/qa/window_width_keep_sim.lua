@@ -27,6 +27,9 @@
 --                  from the columns' own width, as the World window's; and a second press on the container that was on
 --                  show alone (a column already, so the World window counts it once). One column left, the container on
 --                  show and a pick too: a drag there is kept, and a drag that pushes the other column out as well
+--   CARD           an item's card open beside the columns: a tab pressed, a plain click on another container and the card
+--                  closed, or a column opened and closed again, leave the list as wide as it was dragged and the
+--                  Character window's right edge in its place; a column opened over a card stays open
 --   ANY            two thousand steps in no order (drags, tabs, views, openings): the list is always as wide as the last
 --                  drag left it
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/window_width_keep_sim.lua
@@ -321,6 +324,12 @@ local function setup(su) SW, SH = su[2], su[3]; ZeD.T = mkT(su[4], su[5]) end
 local function tab(win, how)   -- a press on Health's place in the strip ("press"), on Loot ("loot"), or the controller's A ("pad")
     if how == "pad" then M[win.key].pad(win, win._mainContent, "health")
     else M[win.key].press(win, win._mainContent, (how == "loot") and "loot" or "health") end
+    frames(win)
+end
+-- an item picked (its card slides open where no tab is) or let go
+local function card(win, on)
+    win._drawerItem = on and {} or nil
+    if win._drawerMode ~= "tab" then win._drawerMode, win._drawerOpen = on and "item" or nil, on or #win._mcSelected > 0 end
     frames(win)
 end
 -- four containers on Loot, the first on show (on the body in the Character window, a crate in the World window)
@@ -621,6 +630,52 @@ for _, su in ipairs(SETUPS) do
         check(su[1] .. ", COLUMNS: dragged until the other column goes: one list, no pick left", #r._mcSelected == 0 and not r._mainContent._selectedContainers, #r._mcSelected .. " picks")
         r = reopen(r)
         check(su[1] .. ", COLUMNS: and opened again, as wide", side(r) == (r._fitInvW and T.px(r._fitInvW) or s), s .. " now " .. side(r))
+    end
+
+    -- CARD: columns with an item's card open
+    for _, k in ipairs({ "char", "world" }) do
+        for _, u in ipairs({ 372, 700 }) do
+            for _, grid in ipairs({ false, true }) do
+                local name = su[1] .. " " .. k .. (grid and " grid" or " list") .. " of " .. u .. ", CARD: "
+                local function start(cols)
+                    local r = fresh(k, grid); four(r)
+                    if u ~= 372 then dragTo(r, u) end
+                    local s = side(r)
+                    for i = 1, cols do M[k].column(r, r._mainContent, i + 1); frames(r, 5) end
+                    return r, s, edge(r)   -- (the edge with the columns open: three can need more room than it leaves them)
+                end
+                for _, how in ipairs({ "press", "pad" }) do
+                    local r, s = start(1)
+                    card(r, true)
+                    tab(r, how); tab(r, how)
+                    check(name .. "a tab opened and closed (" .. how .. "): the list as wide as before", side(r) == s, s .. " now " .. side(r))
+                    r = reopen(r)
+                    check(name .. "and opened again", side(r) == (r._fitInvW and shown(r, T.px(r._fitInvW)) or s), s .. " now " .. side(r))
+                end
+                local r, s, e = start(2)
+                card(r, true)
+                M[k].alone(r, r._mainContent, 3); frames(r, 5)
+                card(r, false)
+                check(name .. "a plain click on a container, the card closed: as wide as before", side(r) == s, s .. " now " .. side(r))
+                if k == "char" then check(name .. "and the right edge in its place", edge(r) == e, e .. " now " .. edge(r)) end
+                r, s, e = start(1)
+                card(r, true)
+                for _ = 1, 4 do M[k].column(r, r._mainContent, 3); frames(r, 5) end
+                if k == "char" then check(name .. "columns opened and closed beside it: the right edge in its place", edge(r) == e, e .. " now " .. edge(r)) end
+                r = start(0)
+                card(r, true)
+                M[k].column(r, r._mainContent, 2); frames(r)
+                check(name .. "a column opened over it stays open", #r._mcSelected == 1 and #(r._mainContent._selectedContainers or {}) == 2, #r._mcSelected .. " picks")
+            end
+        end
+        -- (a list hidden beside a tab, the window then dragged wider and that side rolled up: it comes down as the tab closes)
+        local r = fresh(k, false)
+        local s = side(r)
+        tab(r, "press")
+        M[k].listButton(r, r._mainContent); frames(r)
+        r._rolled = true
+        tab(r, "press")
+        check(su[1] .. " " .. k .. ", HIDDEN: the tab closed on a side rolled up too: down, the list at its width", not r._rolled and side(r) == s, tostring(r._rolled) .. ", " .. s .. " now " .. side(r))
     end
 end
 
