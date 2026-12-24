@@ -1,7 +1,8 @@
 -- ZeDUI/tools/qa/collections/look_edges.lua  (Dec 23 2026, Build; tag lok): punch 348 and 349 in the running game. Pictures of the
 -- tabs inside a window (Ranch and Butcher, the Furniture tab's modes, the Journal's pages, two radios), solid and at 60%, where a
 -- dot nothing painted shows the game; then Sandbox options with a change, on a controller: Apply's question has its mark, Cancel
--- gives it back to Apply, Undo changes leaves it on Close. The same run on an older commit (--ref) shows the lines.
+-- gives it back to Apply, Undo changes leaves it on Close; Up stays on a question's answers, a change put back from History waits
+-- on Apply, and a number typed on ZeD's keyboard keeps the mark on its row. The same run on an older commit (--ref) shows the lines.
 --   py -3 whole_run.py 0 --look look_edges --nodebug --wait 15 --gamecam [--ref punch-nov30]
 local function say(s) print("ZEDQA lok " .. tostring(s)) end
 local fails, S = 0, {}
@@ -58,6 +59,8 @@ step(2000, function()
 end)
 step(500, function() S.w:joyY() end)
 step(700, function() check(S.w.confirm == "apply" and S.w.focusId == "confirm:yes", "Y asks, and the question's mark is on Apply", tostring(S.w.confirm) .. ", on " .. tostring(S.w.focusId)) end)
+step(100, function() S.w:joyDir("up") end)
+step(300, function() check(S.w.focusId == "confirm:yes", "Up under the question stays on its answer", tostring(S.w.focusId)) end)
 shot("sandbox_question")
 step(300, function() S.w:joyB() end)
 step(500, function() check(not S.w.confirm and S.w.focusId == "apply" and S.w:anyChanged(), "B: Cancel, the mark on Apply, the change still there", tostring(S.w.focusId)) end)
@@ -65,6 +68,28 @@ step(300, function() S.w:joyX() end)
 step(500, function() check(S.w.confirm == "undo" and S.w.focusId == "confirm:yes", "X asks about Undo changes, marked", tostring(S.w.confirm) .. ", on " .. tostring(S.w.focusId)); S.w:joyA() end)
 step(700, function() check(not S.w.confirm and not S.w:anyChanged() and S.w.focusId == "back", "A: undone, the mark waits on Close", tostring(S.w.focusId)) end)
 shot("sandbox_undone")
+step(300, function() S.w.focusId = "x"; S.w:putBack(S.row.name, S.old == "true" and "false" or "true") end)
+step(500, function() check(S.w.focusId == "apply" and S.w:anyChanged(), "put back from History: the mark waits on Apply", tostring(S.w.focusId)); S.w:undoAll() end)
+-- a number, typed on ZeD's keyboard. No controller is plugged in: a stand-in for its record, handed about by the game's own code
+step(300, function()
+    S.jp, S.jd = MM.joypad, { focus = MainScreen.instance, lastfocus = MainScreen.instance }
+    MM.joypad = function() return S.jd end
+    S.w:joyBumper("right")
+end)
+for _ = 1, 8 do
+    step(500, function()
+        if S.num then return end
+        for _, b in ipairs(S.w._specs or {}) do if not S.num and b.rowRef and b.rowRef.kind == "entry" and not S.w:rowDisabled(b.rowRef) then S.num, S.id = b.rowRef, b.id end end
+        if not S.num then S.w:joyBumper("right") end
+    end)
+end
+step(500, function() S.w.focusId = S.id; S.w:joyA() end)
+step(700, function() local k = ZeD.Keyboard.instance; check(ZeD.Keyboard.isVisible() and S.jd.focus == k, "A on a number: the keyboard is up and has the controller", S.num and S.num.name) end)
+shot("sandbox_keyboard")
+step(300, function() if ZeD.Keyboard.isVisible() then ZeD.Keyboard.instance:accept() end end)
+step(500, function() check(not ZeD.Keyboard.isVisible() and S.jd.focus == MainScreen.instance and S.id ~= nil and S.w.focusId == S.id, "done: the controller is back and the mark still on the number", tostring(S.w.focusId) .. " of " .. tostring(S.id)) end)
+shot("sandbox_number")
+step(300, function() MM.joypad = S.jp; S.w:undoAll() end)
 step(300, function() S.w:joyA() end)
 step(800, function() check(MM.pauseView == "pause", "A on Close: back to the pause screen", MM.pauseView); MM.forceGamepad = nil; ToggleEscapeMenu(Keyboard.KEY_ESCAPE) end)
 step(1000, function()
