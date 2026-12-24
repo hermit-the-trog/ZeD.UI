@@ -388,6 +388,7 @@ function ZeD_MMJoin:saveServer(server)
     self.tab = "saved"
     self.scroll = 0
     self.sel = "s:" .. keyOf(server)
+    self.focusId = nil   -- (QA's F7: its button is on the other tab; the hand starts on the saved server's row)
     MM.clickSound()
 end
 
@@ -398,7 +399,7 @@ function ZeD_MMJoin:forgetServer(server)
     local fav = m:getServerFeatured(server)
     deleteServerToAccountList(fav and fav.server or server)
     m:refreshList()
-    self.sel = nil
+    self.sel, self.focusId = nil, nil
 end
 
 function ZeD_MMJoin:deleteAccount(account)
@@ -407,7 +408,7 @@ function ZeD_MMJoin:deleteAccount(account)
     if not m or not account then return end
     deleteAccountToAccountList(account)
     m:refreshList()
-    self.sel = nil
+    self.sel, self.focusId = nil, nil
 end
 
 -- The answer the controller lands on when a question opens: removing a server
@@ -417,6 +418,9 @@ end
 local SAFE_ANSWER = { delServer = "confirm:no", forget = "confirm:no", delAccount = "confirm:no" }
 function ZeD_MMJoin:setConfirm(mode)
     if self.confirm == mode then return end
+    -- (QA's F7, Dec 24 2026: a question shut goes back to the stop it was asked from, as in the other windows; the
+    -- hand stayed on the question's own button, gone by then, and nothing was marked)
+    if mode and not self.confirm then self._backFocus = self.focusId end
     self.confirm = mode
     MM.ctx.open = nil
     -- (LJ33, Nov 27 2026: Remove, Delete and Forget act on the row the question opened on, kept here, never on a
@@ -430,7 +434,7 @@ function ZeD_MMJoin:setConfirm(mode)
         self.field:setVisible(false)
         if self.field:isFocused() then self.field:unfocus() end
     end
-    self.focusId = mode and (SAFE_ANSWER[mode] or "confirm:yes") or self.focusId
+    self.focusId = mode and (SAFE_ANSWER[mode] or "confirm:yes") or self._backFocus
     -- (with a controller a password question lands on its field: its Connect / OK waits for the password, and A
     -- there opens the pad keyboard; punch list 252)
     if (mode == "pwd" or mode == "srvpwd") and MM.gamepad() then self.focusId = "field:band" end
@@ -506,6 +510,7 @@ end
 function ZeD_MMJoin:closeForm()
     self.page = "list"
     self.form = nil
+    self.focusId = nil   -- (QA's F7: the form's stops go with it; the hand starts on the picked row)
     for _, e in ipairs({ self.fName, self.fAddr, self.fPort, self.fSrvPwd, self.fUser, self.fPwd }) do
         if e:isFocused() then e:unfocus() end
         e:setVisible(false)

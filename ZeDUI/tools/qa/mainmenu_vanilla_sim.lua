@@ -994,6 +994,107 @@ MainOptions.onGameSounds(mainOptions)
 check("A6 ZeD's Options not up: the game's own screen", called("vanilla onGameSounds") ~= nil)
 
 -- ============================================================================
+-- A7: THE CONTROLLER'S FIRST MARK (QA's F7, Dec 24 2026): a window opened by the controller, or the controller taken up with
+-- it open, is drawn once and its first control has the hand
+-- ============================================================================
+local JOIN = {}
+do
+    MM.forceGamepad = true
+    ww:onShow()
+    ww.sel, ww.focusId = 2, nil
+    draw(ww, "A7 worlds, the hand on nothing")
+    check("A7 World: the hand on the picked world on the first frame", ww.focusId == "world:2", ww.focusId)
+    ow:setVisible(true)
+    ow.sub, ow.focusId = nil, nil
+    draw(ow, "A7 Options, the hand on nothing")
+    local live = stop(ow, ow.focusId or "")
+    check("A7 Options: a control in sight is marked on the first frame", live ~= nil and not live.disabled and ow:specRect(live) ~= nil, ow.focusId)
+    ow:setVisible(false)
+    -- Credits: A is always Play / Pause, so the hand taken up there goes to that button, never to Back
+    require "ZeD/ZeD_MainMenuCredits"
+    local cw = ZeD_MMCredits:new()
+    cw:initialise(); cw:instantiate()
+    cw:onShow()
+    cw.focusId = nil
+    draw(cw, "A7 Credits, the hand on nothing")
+    check("A7 Credits: the hand on Pause", cw.focusId == "play" and band(cw, "play") ~= nil, cw.focusId)
+
+    -- JOIN, over the game's lists
+    local function server(name, port, accounts)
+        local accs = {}
+        for i, u in ipairs(accounts or {}) do
+            accs[i] = { getUserName = function() return u end, isSavePwd = function() return true end, getPlayerFirstAndLastName = function() end, getTimePlayed = function() end, getLastLogon = function() end,
+                        getUseSteamRelay = function() return false end }
+        end
+        return setmetatable({ getName = function() return name end, getIp = function() return "10.0.0.1" end, getPort = function() return port end, getAccounts = function() return jlist(accs) end, accs = accs,
+                              getDisplayAddress = function() return "10.0.0.1:" .. port end, getDescription = function() return "" end, getMods = function() return "" end, isOpen = function() return true end,
+                              isPasswordProtected = function() return false end, isResponded = function() return true end }, { __index = function() return function() return nil end end })
+    end
+    local jw, saved = W.join, {}
+    local open = server("The Louisville Commune", 16270)
+    local mpui = { internetList = { items = { { item = open } } }, accountList = { items = {} }, getServerFeatured = function() return nil end, onSelectInternetServer = function(s, sv) s.selectedInternetServer = sv end }
+    function mpui:refreshList()
+        self.accountList.items = {}
+        for _, sv in ipairs(saved) do
+            self.accountList.items[#self.accountList.items + 1] = { item = { type = "server", server = sv } }
+            for _, a in ipairs(sv.accs) do self.accountList.items[#self.accountList.items + 1] = { item = { type = "account", server = sv, account = a } } end
+        end
+        self.accountList.items[#self.accountList.items + 1] = { item = { type = "new_server" } }
+    end
+    m.multiplayer = mpui
+    getMaxUsernameLength, getMinUsernameLength = getMaxUsernameLength or function() return 32 end, getMinUsernameLength or function() return 3 end
+    detectBadWords, profanityFilterCheck = detectBadWords or function() return false end, profanityFilterCheck or function() return false end
+    function deleteServerToAccountList(sv) for i = #saved, 1, -1 do if saved[i] == sv then table.remove(saved, i) end end end
+    function addServerToAccountList(sv) saved[#saved + 1] = sv end
+    MultiplayerUI = MultiplayerUI or {}
+    local core = getCore
+    getCore = function() local c = core(); c.getOptionStreamerMode = function() return false end; return c end
+    JOIN = { w = jw, mpui = mpui, saved = saved, server = server, open = open }
+    local function frame(label) draw(jw, label or "A7 Join"); return jw.focusId end
+    saved[1], saved[2] = server("Knox Neighbors", 16261, { "jan" }), server("Rosewood Nights", 16262)
+    mpui:refreshList()
+    jw.tab = "saved"
+    jw:onShow()
+    jw.sel = nil
+    check("A7 Join: the first saved server has the hand", frame() == "row:1", jw.focusId)
+    -- a question put away goes back to the button that asked
+    jw:joyDir("down"); frame(); jw:joyDir("down"); frame()
+    check("A7 Join: down to the second server", jw.focusId == "row:3" and jw:selectedRow().server == saved[2], jw.focusId)
+    jw.focusId = "del"
+    pressBand(jw, "del"); frame()
+    check("A7 Join, Remove: the hand on Cancel", jw.focusId == "confirm:no", jw.focusId)
+    jw:joyB(); frame()
+    check("A7 Join, Remove, B: back on Remove", jw.focusId == "del" and stop(jw, "del") ~= nil, jw.focusId)
+    pressBand(jw, "del"); frame()
+    stop(jw, "confirm:no").fn(); frame()
+    check("A7 Join, Remove, Cancel: back on Remove", jw.focusId == "del", jw.focusId)
+    pressBand(jw, "del"); frame()
+    stop(jw, "confirm:yes").fn(); frame()
+    check("A7 Join, removed: the hand on a row that is there", #saved == 1 and jw.focusId == "row:1", jw.focusId)
+    -- a form opened and left
+    jw.focusId = "edit"
+    jw:selectedRow(); stop(jw, "edit").fn(); frame()
+    check("A7 Join, Edit: the hand on the form's first field", jw.focusId == "field:name", jw.focusId)
+    jw:joyB(); frame()
+    check("A7 Join, the form left by B: the hand on the server's row", jw.page == "list" and jw.focusId == "row:1", jw.focusId)
+    -- the controller taken up under a question the mouse opened
+    MM.forceGamepad = false
+    jw.focusId = nil
+    jw:setConfirm("delServer"); frame()
+    MM.forceGamepad = true
+    jw.focusId = nil                       -- (MM.joyFocus)
+    check("A7 Join, the controller taken up under Remove: Cancel", frame() == "confirm:no", jw.focusId)
+    jw:setConfirm(false)
+    -- Save this server on Public: its button is not on Saved
+    jw:setTab("public"); frame()
+    check("A7 Join, Public: the first server has the hand", jw.focusId == "row:1", jw.focusId)
+    jw.focusId = "fav"
+    pressBand(jw, "fav"); frame()
+    check("A7 Join, Save this server: the hand on its row in Saved", jw.tab == "saved" and #saved == 2 and jw:selectedRow().server == open and stop(jw, jw.focusId) and stop(jw, jw.focusId).rowRef.server == open, jw.focusId)
+    MM.forceGamepad = nil
+end
+
+-- ============================================================================
 -- IN GAME: a hidden window never takes a press (the game runs update() on hidden
 -- children too, and the in-game Options and Sandbox windows share MM.ctx)
 -- ============================================================================

@@ -2599,14 +2599,14 @@ function ZeD_MMWindow:specRect(s, from)
     return r
 end
 
--- a list's chosen row (the one its details show), when it is in sight
-function ZeD_MMWindow:chosenRow(lid)
+-- a list's chosen row (the one its details show), when it is in sight (any = out of sight too)
+function ZeD_MMWindow:chosenRow(lid, any)
     for _, s in ipairs(self._specs or {}) do
         if not s.disabled and self:listOf(s) == lid then
             local chosen = s.chosen == true or (s.key ~= nil and s.key == self.sel) or (s.index ~= nil and (s.index == self.sel or s.index == self.oSel))
                 or (s.rowRef ~= nil and type(s.rowRef) == "table" and s.rowRef.key ~= nil and s.rowRef.key == self.sel)
                 or (s.pname ~= nil and s.pname == (self.psel or false))
-            if chosen and self:specRect(s) then return s end
+            if chosen and (any or self:specRect(s)) then return s end
         end
     end
     return nil
@@ -3349,6 +3349,7 @@ function MM.joyDown(m, button)
     if MM.deskAt and MM.deskOn(m) then MM.deskButton(m, button); return end
     local w = MM.window(m)
     if not w then return end
+    w._handWaits = nil   -- (QA's F7: a press ends the hand's wait for a list's rows, MM.ui.landHand)
     if button == Joypad.AButton then w:joyA()
     elseif button == Joypad.BButton then w:joyB()
     elseif button == Joypad.XButton then if w.joyX then w:joyX() end
@@ -3393,7 +3394,7 @@ function MM.joyDir(m, dir)
     if MM.deskAt and MM.deskOn(m) then MM.deskDir(m, dir); return end
     local w = MM.window(m)
     if not w then return end
-    w._edge = nil
+    w._edge, w._handWaits = nil, nil
     w:joyDir(dir)
     if w._edge == dir and MM.deskOn(m) then MM.offEdge(m, w, dir) end
     w._edge = nil

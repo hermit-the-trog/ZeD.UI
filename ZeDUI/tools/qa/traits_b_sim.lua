@@ -462,6 +462,31 @@ local sw = newWin()
 frame(sw)
 check("QA: a short one stays on the line", sw._cols[6][2].twoLine == nil and sw._cols[6][2].h == px(30))
 
+-- ------------------------------------------------------------------ the controller's first mark (QA's F7, Dec 24 2026)
+do
+    local clicks, was = 0, MM.hoverSound
+    MM.hoverSound = function() clicks = clicks + 1 end
+    GP = true
+    local nw = newWin()
+    nw.jidx = 2                       -- (onShow: the chosen occupation's place)
+    frame(nw)
+    check("F7: opened by the controller, the hand is on the chosen occupation", nw.focusId == "c1:2" and clicks == 0, tostring(nw.focusId) .. ", " .. clicks .. " clicks")
+    nw:joyDir("up")
+    check("F7: and the first press moves it", nw.focusId == "c1:1" and clicks == 1, tostring(nw.focusId) .. ", " .. clicks .. " clicks")
+    nw:setJoy(3, 1); clicks = 0
+    nw.focusId = nil                  -- (MM.joyFocus: the controller taken up again)
+    frame(nw)
+    check("F7: the controller taken up later, the hand where it was", nw.focusId == "c3:1" and clicks == 0, nw.focusId)
+    nw.focusId, nw.confirm = nil, "reset"
+    frame(nw)
+    check("F7: not with a question open (that one goes to its answers)", nw.focusId == nil, nw.focusId)
+    GP = false
+    nw = newWin()
+    frame(nw)
+    check("F7: nothing with the mouse alone", nw.focusId == nil, nw.focusId)
+    MM.hoverSound = was
+end
+
 -- ------------------------------------------------------------------ STATUS
 PTS = -3
 check("STATUS: overspent, the footer says why Next waits", pw:getStatusLine() == "NEEDPOINTS", pw:getStatusLine())

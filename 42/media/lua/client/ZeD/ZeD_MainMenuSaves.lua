@@ -71,11 +71,61 @@ local function stripSpecs(win, y, w, row, lefts, rights, ask, plain, statusColor
     return MM.bandFieldX(ask)   -- where a field beside the band's line can start
 end
 
+--- (QA's F7, Dec 24 2026) Where the controller's hand starts while it is on nothing: a window just opened, its page
+--- just turned, or the controller taken up with the window already open. No control was marked then, A worked the first
+--- one unseen and the D-pad went on past it. A question in the band comes first: its field, or the answer that changes
+--- nothing, never Discard or Delete. Else the first control in sight; in a list its picked row, as A on a row of saves
+--- plays the picked one (with the pick scrolled out of sight the hand starts past that list). A list still empty (the
+--- mods while the game reads them, Steam's folders, the public servers) gets the hand as its rows come in, unless a
+--- button of the controller was pressed before (_handWaits; MM.joyDown and MM.joyDir end it). Traits, whose panes keep
+--- their own stops (_colFocus), lands by itself.
+local ASK_STOPS = { "confirm:cancel", "field:band", "field:rename", "confirm:keep", "confirm:no" }
+local function landHand(win)
+    if win.focusId ~= nil and win.focusId ~= win._handWaits then win._handWaits = nil; return end
+    local live, rows = false, false
+    for _, s in ipairs(win._specs) do
+        if not s.disabled then
+            live = true
+            local lid = win:listOf(s)
+            if lid and lid ~= "pane" then rows = true; break end
+        end
+    end
+    if not live or (win.focusId ~= nil and not rows) then return end
+    win._handWaits = nil
+    local asked = nil
+    for _, s in ipairs(win._specs) do
+        if not s.disabled and string.find(tostring(s.id), "^confirm:") then asked = s.id; break end
+    end
+    if asked then
+        win.focusId = asked
+        for _, id in ipairs(ASK_STOPS) do
+            for _, s in ipairs(win._specs) do
+                if s.id == id and not s.disabled then win.focusId = id; return end
+            end
+        end
+        return
+    end
+    if win._colFocus then return end
+    local id = nil
+    for _, r in ipairs(win:focusRows()) do
+        for _, s in ipairs(r) do
+            if not id and win:specRect(s) then
+                local lid = win:listOf(s)
+                local pick = lid ~= "pane" and (lid or s.listRow) and win:chosenRow(lid, true) or nil
+                if not pick or win:specRect(pick) then id = (pick or s).id end
+            end
+        end
+    end
+    if id then win.focusId = id else win:focusPos() end
+    if not rows then win._handWaits = win.focusId end
+end
+
 --- The band's hit boxes, then every other button the window's specs hold (a pane's own buttons,
 --- clipped to the pane), drawn and answered. A window calls it from its render.
 local function drawStripAndButtons(win)
     local ctx, gp = (win.pctx and win:pctx()) or MM.ctx, MM.gamepad()
     local ax, ay = win:getAbsoluteX(), win:getAbsoluteY()
+    if gp and (win.focusId == nil or win._handWaits) then landHand(win) end
     MM.bandHits(win)
     for _, b in ipairs(win._specs) do
         -- a button inside a scrolled pane draws (and clicks) only while it is fully in view
@@ -1329,5 +1379,5 @@ function ZeD_MMDesk:onMouseWheel(del) return MM.wheel(del) end
 --- The shared helpers, MM.ui: nearly every ZeD_MainMenu*.lua window (Mods, Options, Sandbox, the
 --- desk's notes and mail, ...) and Sandbox in game draw their bands, fields and boxes with these.
 MM.ui = { insetBox = insetBox, newEntry = newEntry, styleEntry = styleEntry, placeOnTube = placeOnTube,
-          stripSpecs = stripSpecs, drawStripAndButtons = drawStripAndButtons, plain = plain,
+          stripSpecs = stripSpecs, drawStripAndButtons = drawStripAndButtons, landHand = landHand, plain = plain,
           typeIn = typeIn, fieldStop = fieldStop }
