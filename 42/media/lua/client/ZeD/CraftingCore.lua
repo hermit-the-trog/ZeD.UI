@@ -187,9 +187,11 @@ end
 --- shares); they are skipped and the ones moved here are added. (beast W25)
 --- The second return is every item moved here, kept or not: when the walk to the bench or the
 --- table then fails, no craft is queued and all of them go back (QA cb sweep, Nov 25 2026, C9).
---- away: he walks off before the craft, so what a recipe made from the floor takes comes along too.
---- More than he can hold together stays where it lies, and the third return is true: the game's moves ended at the one
---- that did not fit, and the craft with them. Beside it the craft is made all the same. (punch 356)
+--- away: he walks off before the craft, so what a recipe made from the floor takes comes along too; what he carries,
+--- a worn bag's things too, goes with him and is used from where it is.
+--- More than he can hold together (with what is on its way for the batch's earlier crafts) stays where it lies, and the
+--- third return is true: the game's moves ended at the one that did not fit, and the craft with them. Beside it the
+--- craft is made all the same, from the bag he wears as well. (punch 356)
 function CC.moveCraftInputs(playerObj, logic, seen, away)
     local back, all, heavy = {}, {}, false
     pcall(function()
@@ -212,19 +214,29 @@ function CC.moveCraftInputs(playerObj, logic, seen, away)
             local item = items:get(i)
             if item and item:getContainer() ~= inv and not (seen and seen[item]) then move[#move + 1] = item end
         end
+        local function carried(item)
+            local c = item:getContainer()
+            return c ~= nil and c:isInCharacterInventory(playerObj)
+        end
+        local unpack = not away
         pcall(function()
-            local weight = 0
+            local onWay, weight, worn = 0, 0, 0
+            for it in pairs(seen or {}) do if it:getContainer() ~= inv then onWay = onWay + it:getUnequippedWeight() end end
             for _, item in ipairs(move) do
-                if not item:getContainer():isInCharacterInventory(playerObj) then weight = weight + item:getUnequippedWeight() end
+                local w = item:getUnequippedWeight()
+                if carried(item) then worn = worn + w else weight = weight + w end
             end
-            heavy = weight > 0 and not inv:hasRoomFor(playerObj, weight)
+            heavy = weight > 0 and not inv:hasRoomFor(playerObj, onWay + weight)
+            if worn > 0 and unpack then unpack = inv:hasRoomFor(playerObj, onWay + weight + worn) end
         end)
         if heavy then return end
         for _, item in ipairs(move) do
-            if seen then seen[item] = true end
-            ISInventoryPaneContextMenu.transferIfNeeded(playerObj, item)
-            all[#all + 1] = item
-            if itemsToReturn:contains(item) then back[#back + 1] = item end
+            if unpack or not carried(item) then
+                if seen then seen[item] = true end
+                ISInventoryPaneContextMenu.transferIfNeeded(playerObj, item)
+                all[#all + 1] = item
+                if itemsToReturn:contains(item) then back[#back + 1] = item end
+            end
         end
     end)
     return back, all, heavy
@@ -404,6 +416,29 @@ function CC.fetchBatch(playerObj, logic, qty, seen, all)
     return qty
 end
 
+--- He walks to it, the moves queued before kept. No way there, seen at once or only as he walks (a locked door: the
+--- game's walk stops there without a word, and the queue with it): he says so, and what was moved (all) goes back (C9).
+--- False when it was seen at once.
+function CC.walkThere(playerObj, at, all)
+    local from = {}
+    for i, it in ipairs(all) do from[i] = it:getContainer() end
+    local function noWay()
+        CC.sayRefused(playerObj, ZeD.tr("UI_ZeD_Craft_NoWay"))
+        for i, it in ipairs(all) do pcall(ISCraftingUI.ReturnItemToContainer, playerObj, it, from[i]) end
+    end
+    if not luautils.walkAdj(playerObj, at:getSquare(), true) then noWay(); return false end
+    local q = ISTimedActionQueue.getTimedActionQueue(playerObj).queue
+    local walk = q and q[#q]
+    if walk and walk.Type == "ISWalkToTimedAction" then
+        local stop = walk.stop
+        walk.stop = function(act)
+            stop(act)
+            if act.result == BehaviorResult.Failed then noWay() end   -- (else he turned away himself)
+        end
+    end
+    return true
+end
+
 --- What the crafts take comes into his inventory (CC.moveCraftInputs), then he walks to the bench or the table (at; nil:
 --- made where he stands). logics: one for each craft, or one for a batch of qty. Returns the kept items, to go back after
 --- the crafts (CC.returnCraftInputs), and how many crafts to queue: past a walk it may be fewer than asked, as many as he
@@ -424,13 +459,11 @@ function CC.fetchAndWalk(playerObj, logics, at, qty)
     end
     if n < math.max(qty or 1, #logics) then CC.sayRefused(playerObj, getText("IGUI_ToHeavy")) end
     if n < 1 then return nil end
-    local there = true
     if far then
-        there = luautils.walkAdj(playerObj, at:getSquare(), true)
-    elseif at and ISEntityUI and ISEntityUI.WalkToEntity then
-        there = ISEntityUI.WalkToEntity(playerObj, at)
+        if CC.walkThere(playerObj, at, all) then return back, n end
+        return nil
     end
-    if there then return back, n end
+    if not (at and ISEntityUI and ISEntityUI.WalkToEntity) or ISEntityUI.WalkToEntity(playerObj, at) then return back, n end
     CC.sayRefused(playerObj, ZeD.tr("UI_ZeD_Craft_NoWay"))
     CC.returnCraftInputs(playerObj, all)
     return nil

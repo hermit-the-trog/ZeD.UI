@@ -6,6 +6,8 @@
 --   * the check wants him less than 3 tiles from the bench; ISEntityUI.WalkToEntity walks past 3 on a side only, and
 --     luautils.walkAdj empties the queue unless told to keep it
 --   * a move that does not fit ends the queue
+--   * a bench behind a locked door has free tiles about it: that there is no way is found only as he walks
+--     (ISWalkToTimedAction: its result is BehaviorResult.Failed, it stops, and the queue is emptied)
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/craft_walk_sim.lua
 -- It prints FAIL lines and a last line "craft_walk_sim: N checks, M failed", and exits 1 if any failed.
 
@@ -42,7 +44,8 @@ getText = function(k) return k end
 getTimestampMs = function() return 0 end
 instanceof = function() return true end
 
-local X, Y, DARK, NOWAY, ROOM, SAID, QUEUE, INV
+local X, Y, DARK, NOWAY, LOCKED, ROOM, SAID, QUEUE, INV
+BehaviorResult = { Failed = "failed" }
 local function square(x, y) return { x = x, y = y, getX = function() return x end, getY = function() return y end, haveElectricity = function() return true end } end
 local function away(sq) return math.sqrt((sq.x + 0.5 - X) ^ 2 + (sq.y + 0.5 - Y) ^ 2) end
 local function box(x, y) return { items = list(), at = x and square(x, y or 0), isInCharacterInventory = function(c) return c == INV end,
@@ -157,7 +160,7 @@ luautils = { walkAdj = function(_, sq, keep)
     if not keep then wipe() end
     if math.abs(sq.x + 0.5 - X) <= 1.6 and math.abs(sq.y + 0.5 - Y) <= 1.6 then return true end
     if NOWAY then return false end
-    QUEUE[#QUEUE + 1] = { walk = sq }
+    QUEUE[#QUEUE + 1] = { walk = sq, Type = "ISWalkToTimedAction", stop = wipe }
     return true
 end }
 ISEntityUI = { WalkToEntity = function(p, o)
@@ -166,7 +169,8 @@ ISEntityUI = { WalkToEntity = function(p, o)
     return true
 end }
 ISInventoryPaneContextMenu = { transferIfNeeded = function(_, i) if i.c ~= INV then QUEUE[#QUEUE + 1] = { move = i, to = INV } end end }
-ISCraftingUI = { ReturnItemsToOriginalContainer = function(_, l) for _, i in ipairs(l) do if i.c ~= INV then QUEUE[#QUEUE + 1] = { move = i, to = i.c, back = true } end end end }
+ISCraftingUI = { ReturnItemToContainer = function(_, i, c) if c ~= INV then QUEUE[#QUEUE + 1] = { move = i, to = c, back = true } end end }
+ISCraftingUI.ReturnItemsToOriginalContainer = function(p, l) for _, i in ipairs(l) do ISCraftingUI.ReturnItemToContainer(p, i, i.c) end end
 HaloTextHelper = { addBadText = function(_, s) SAID[#SAID + 1] = s end }
 ISBaseTimedAction = { new = function(class) return setmetatable({ craftStarted = false }, { __index = class }) end }
 ISHandcraftAction = { Type = "ISHandcraftAction", perform = function() end, isValid = function() return true end,
@@ -185,7 +189,7 @@ local CCS, CC = read("CraftingCore.lua"), { incrementCraftCount = function() end
     craftSurface = function(_, e, b) return not b and e.table or nil end }
 ZeD.CraftingCore = CC
 local src = "local CC = ...\nlocal function hasAny(t) for _ in pairs(t) do return true end return false end\n"
-for _, f in ipairs({ "moveCraftInputs", "returnCraftInputs", "isFar", "fetchBatch", "fetchAndWalk", "countOnDone", "sayRefused", "refusedWords", "outOfReach", "leaveFar",
+for _, f in ipairs({ "moveCraftInputs", "returnCraftInputs", "isFar", "fetchBatch", "walkThere", "fetchAndWalk", "countOnDone", "sayRefused", "refusedWords", "outOfReach", "leaveFar",
         "checkedCraftStart", "prepCraftAction", "startPickedCraft" }) do src = src .. cut(CCS, "function CC." .. f .. "(") end
 CC.guardRefuses = function() return false end
 CC.startedByMod = function() return false end
@@ -198,7 +202,7 @@ ZeD.Stations = { validate = function() return BENCH end, recipeSet = function() 
 
 local function world(r, bench, o)
     o = o or {}
-    X, Y, DARK, NOWAY, ROOM, SAID, QUEUE, INV, ONTHEWAY = 0.5, 0.5, false, false, 50, {}, {}, box(), nil
+    X, Y, DARK, NOWAY, LOCKED, ROOM, SAID, QUEUE, INV, ONTHEWAY = 0.5, 0.5, false, false, false, 50, {}, {}, box(), nil
     BENCH = bench and not o.table and { kind = "bench", obj = bench, comp = {} } or nil
     BOOK.Make = { name = "Make", recipe = r, allowBatch = true, stationInfo = r.at == "bench", needSurface = r.at == "surface", table = o.table and bench }
 end
@@ -209,7 +213,10 @@ local function run()
     LISTS = {}
     while #QUEUE > 0 do
         local q = QUEUE[1]
-        if q.walk then X, Y = q.walk.x - 0.5, q.walk.y + 0.5
+        if q.walk and LOCKED then
+            q.result = LOCKED
+            q:stop(); q = nil
+        elseif q.walk then X, Y = q.walk.x - 0.5, q.walk.y + 0.5
         elseif q.move then
             if not q.back and not INV:hasRoomFor(ME, (function() local w = q.move.weight; for _, i in ipairs(INV.items) do w = w + i.weight end return w end)()) then wipe(); break end
             if q.move.c then
@@ -223,7 +230,7 @@ local function run()
             if ONTHEWAY then ONTHEWAY() end
             if q.logic:performCurrentRecipe() then made = made + 1 else wasted = wasted + 1 end
         end
-        table.remove(QUEUE, 1)
+        if q then table.remove(QUEUE, 1) end
     end
     return made .. ", " .. wasted .. ", " .. got .. ", " .. back
 end
@@ -316,6 +323,29 @@ crate = box(1, 0); thing("Hammer", INV); thing("Plank", INV)
 press(1, crate); DARK = true
 is(run() .. " " .. said(), "0, 0, 0, 0 IGUI_CraftingWindow_Error_TooDark", "the light goes out on the way: not started, and said")
 
+world(SHELF, FURNACE); LOCKED = BehaviorResult.Failed
+crate = box(1, 0); hammer = thing("Hammer", crate); plank = thing("Plank", crate)
+is(craft(1, crate), "0, 0, 2, 2", "a locked door on the way: nothing made, all of it goes back")
+is(hammer.c == crate and plank.c == crate and said(), "UI_ZeD_Craft_NoWay", "  ... into the crate, and he says so")
+world(SHELF, FURNACE); LOCKED = "his own key"
+crate = box(1, 0); thing("Hammer", crate); thing("Plank", crate)
+is(craft(1, crate) .. " " .. said(), "0, 0, 2, 0 ", "he turns away himself: it ends there, with no word, as the game's walk does")
+
+print("-- in a bag on his back")
+local function bag() local b = box(); b.isInCharacterInventory = function() return true end; return b end
+world(SHELF, FURNACE); ROOM = 10
+local worn = bag(); thing("Hammer", worn); thing("Plank", worn, { weight = 20 })
+is(craft(1, worn), "1, 0, 0, 0", "the bench across the room: the bag goes with him, nothing is unpacked, too heavy to hold or not")
+world(SHELF, FURNACE)
+worn, crate = bag(), box(1, 0); thing("Hammer", worn); for _ = 1, 2 do thing("Plank", worn); thing("Plank", crate) end
+is(craft(3, worn, crate), "3, 0, 1, 0", "  ... and a batch fetches only what the bag lacks")
+world(SHELF, object(2, 0, true))
+worn = bag(); thing("Hammer", worn); thing("Plank", worn)
+is(craft(1, worn), "1, 0, 2, 1", "beside the bench it is unpacked, as the game does")
+world(SHELF, object(2, 0, true)); ROOM = 10
+worn = bag(); thing("Hammer", worn); thing("Plank", worn, { weight = 20 })
+is(craft(1, worn), "1, 0, 0, 0", "  ... and made from the bag when it is too heavy to hold")
+
 print("-- ingredients chosen on the card")
 -- (the choice itself is cb_calls_craft_sim's: here each craft holds the plank it was given)
 local function picked(qty, ...)
@@ -349,6 +379,14 @@ world(SHELF, FURNACE); ROOM = 10
 crate = box(1, 0); thing("Hammer", crate); for _ = 1, 3 do thing("Plank", crate, { weight = 11 }) end
 picked(2, crate)
 is(run() .. " " .. said(), "0, 0, 0, 0 IGUI_ToHeavy", "a chosen one he cannot carry there: not started, and he says why")
+world(SHELF, FURNACE); ROOM = 10
+crate = box(1, 0); thing("Hammer", crate); for _ = 1, 3 do thing("Plank", crate, { weight = 4 }) end
+picked(3, crate)
+is(run() .. " " .. said(), "2, 0, 3, 1 IGUI_ToHeavy", "three chosen ones, two are all he can carry: two made, and he says why no more")
+world(SHELF, object(2, 0, true)); ROOM = 10
+crate = box(1, 0); thing("Hammer", crate); for _ = 1, 3 do thing("Plank", crate, { weight = 4 }) end
+picked(3, crate)
+is(run() .. " " .. said(), "3, 0, 3, 1 ", "  ... beside the bench all three, the last from the crate")
 world(SHELF, FURNACE)
 crate = box(1, 0); thing("Hammer", INV); plank = thing("Plank", INV)
 picked(1, crate); INV.items:drop(plank)
@@ -407,6 +445,9 @@ is(coffee(across, crate), "true 1, 0, 0, 0 ", "all of it on him, a crate only st
 world(COFFEE); NOWAY = true
 crate = box(1, 0); thing("Coffee", crate, { uses = 10 }); thing("Mug", crate)
 is(coffee(across, crate), "false 0, 0, 2, 2 UI_ZeD_Craft_NoWay", "no way there: all of it goes back, and he says so")
+world(COFFEE); LOCKED = BehaviorResult.Failed
+crate = box(1, 0); thing("Coffee", crate, { uses = 10 }); thing("Mug", crate)
+is(coffee(across, crate), "true 0, 0, 2, 2 UI_ZeD_Craft_NoWay", "a locked door on the way: the same")
 world(COFFEE)
 thing("Coffee", INV, { uses = 3 }); thing("Mug", INV)
 is(coffee(beside), "false 0, 0, 0, 0 UI_ZeD_Espresso_NeedThings", "too little coffee: refused")
