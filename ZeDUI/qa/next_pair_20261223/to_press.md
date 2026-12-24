@@ -62,4 +62,5 @@ QA's own scripts first: any that press at a place worked out from the old number
 2. Sandbox options, Save preset: the same, and once with other capitals ("My Rules", then "my rules"). One file is in the Sandbox Presets folder after Replace.
 3. Animal Care 9 or higher, an animal born with traits: its card lists none that the game does nothing with (no Strong).
 4. On a server, the chat window's menu, Name color: the palette opens in the menu. Pick a color, say something: the name has it. **Then close the game all the way, start it and join again: the color is still the picked one, with its check in the menu.** This is Hermit's condition. Going to the main menu alone proves nothing: the game forgets the color at a start, and what holds it is ZeD's `ZeD_chatcolor.txt`.
+   Right after joining, before touching the menu: a second player sees the picked color on the first thing said, and the words over the head have it too.
 5. The same once with a color picked in Options (Personal text color, Apply).
