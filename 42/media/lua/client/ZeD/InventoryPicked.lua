@@ -51,8 +51,8 @@ local function isGrid(inv, playerObj)
 end
 
 -- one list's picks into the set: sel the picked rows, stacks row -> its stack, open stack key -> true
--- cols: the shown columns, asked for a row that is none of this list's (the controller writes a column's row into the
--- panel's own picks, and a closed stack there counted as one thing: Dec 22 2026, c09-B4)
+-- cols: the shown columns, asked for a row that is none of this list's (a window may pick a thing in the list its panel
+-- is on, Inspect's garment: a closed stack there counted as one thing. Dec 22 2026, c09-B4)
 local function addList(set, n, sel, stacks, open, inv, playerObj, cols)
     local grid = nil
     for it in pairs(sel) do

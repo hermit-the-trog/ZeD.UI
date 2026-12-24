@@ -7,8 +7,8 @@
 --   SORT     c09-B1: a click on the last column's sort heading holds; so does the pad's L3 on it, the single list's sort
 --            carried into the columns, and a click on another column's
 --   PICKS    c09-B3, B4: a click in one column leaves the last column's picks; the card reads the clicked row; the
---            picked line counts a closed stack's every thing in either column, and a pad's row; the pad keeps its one table;
---            rows sent on by the arrow between columns are picked no more
+--            picked line counts a closed stack's every thing in either column, and one a window picked itself; rows sent on
+--            by the arrow between columns are picked no more (the controller's picks: column_picks_sim)
 --   ONE      one column left of several (main taken off beside it), drawn by the one list: a heading, a stack's arrow and the
 --            bar act on it, its sort and its picks are its own; opened from the one list it keeps that list's sort
 --   BARS     c24-B1, B2: a scroll bar let go outside the list lets go; each column's thumb drags its own list
@@ -421,7 +421,7 @@ do
         L.click(L.row(bag.rows[1]))
         return L.picked()
     end, 1)
-    fault("PICKS: the pad's row of the bag, written into the panel's picks: its six", function(t)
+    fault("PICKS: a row of the bag a window wrote into the panel's picks, the pad in use: its six", function(t)
         local L, bag = setup(t)
         JoypadState.players[1] = {}
         L.content._selectedItems[bag.rows[1]] = true
@@ -502,19 +502,6 @@ do
         L.frame(3)
         return L.marks(2) .. "/" .. L.picked() .. "/" .. tostring(L.cs(2).lastClickedItem)
     end, "0/0/nil")
-    -- the pad keeps one table: after a click in the bag, its row in the last column is drawn as picked there
-    same("PICKS: with the pad the panel's table is the last column's", function(t)
-        local L, bag, main = setup(t)
-        L.click(L.row(bag.rows[2]))
-        JoypadState.players[1] = {}
-        local s = L.content._selectedItems
-        for k in pairs(s) do s[k] = nil end
-        s[main.rows[2]] = true
-        L.frame(2)
-        local m = L.marks(2)
-        JoypadState.players[1] = nil
-        return m
-    end, 1)
 end
 
 -- ---------------------------------------------------------------------------

@@ -2019,12 +2019,7 @@ _buildInvRowFocusables = function(win, old)
                 -- method. Call with dot syntax — colon adds `self` as first arg
                 -- and makes contentPanel = the window, which crashes.
                 if w._drawerMode == "item" and w._updateDrawer and el.item and cnt and not w._gpPaint then
-                    local sel = cnt._selectedItems or {}
-                    for k in pairs(sel) do sel[k] = nil end
-                    sel[el.item] = true
-                    cnt._selectedItems   = sel
-                    cnt._lastClickedItem = el.item
-                    w._updateDrawer(cnt)
+                    if ZeD.InventoryRenderer.padFollow(w, el) then w._updateDrawer(cnt) end
                 end
             end,
             -- A tap = LMB = SELECT item (opens the card drawer for it,
@@ -2051,20 +2046,11 @@ _buildInvRowFocusables = function(win, old)
                 end
                 if cnt and w._updateDrawer then
                     ZeD.InventoryRenderer.padClearMarks(w, el, true)   -- (the marks drop, every list's)
-                    local sel = cnt._selectedItems or {}
-                    for k in pairs(sel) do sel[k] = nil end
                     -- A toggles the card drawer. Pressing A on the item
                     -- already shown clears the selection → updateDrawer closes
                     -- the card. Otherwise select this item → updateDrawer
                     -- opens (or live-swaps if already open on a different item).
-                    if w._drawerItem ~= el.item then
-                        sel[el.item] = true
-                        cnt._selectedItems   = sel
-                        cnt._lastClickedItem = el.item
-                    else
-                        cnt._selectedItems   = sel  -- empty after the clear
-                        cnt._lastClickedItem = nil
-                    end
+                    ZeD.InventoryRenderer.padPick(w, el, w._drawerItem ~= el.item)
                     w._updateDrawer(cnt)
                     -- the card opened (or swapped to this item):
                     -- focus onto its primary action, so A again does it
@@ -2186,12 +2172,7 @@ _buildCharacterMCColumnFocusables = function(win, slot, old)
                 w._gpFocusedMCItem   = el.item
                 w._gpFocusedMCColIdx = el.colIdx
                 if w._drawerMode == "item" and w._updateDrawer and el.item and cnt and not w._gpPaint then
-                    local sel = cnt._selectedItems or {}
-                    for k in pairs(sel) do sel[k] = nil end
-                    sel[el.item] = true
-                    cnt._selectedItems   = sel
-                    cnt._lastClickedItem = el.item
-                    w._updateDrawer(cnt)
+                    if ZeD.InventoryRenderer.padFollow(w, el) then w._updateDrawer(cnt) end
                 end
             end,
             -- A = LMB. Stack rep → toggle expand/collapse; non-stack
@@ -2211,17 +2192,8 @@ _buildCharacterMCColumnFocusables = function(win, slot, old)
                 end
                 if cnt and w._updateDrawer then
                     ZeD.InventoryRenderer.padClearMarks(w, el, true)   -- (the marks drop, every list's)
-                    local sel = cnt._selectedItems or {}
-                    for k in pairs(sel) do sel[k] = nil end
                     -- A toggles the card drawer (as on the main list's rows).
-                    if w._drawerItem ~= el.item then
-                        sel[el.item] = true
-                        cnt._selectedItems   = sel
-                        cnt._lastClickedItem = el.item
-                    else
-                        cnt._selectedItems   = sel
-                        cnt._lastClickedItem = nil
-                    end
+                    ZeD.InventoryRenderer.padPick(w, el, w._drawerItem ~= el.item)
                     w._updateDrawer(cnt)
                     -- the card opened: focus onto its primary action
                     if w._drawerItem == el.item then ZeD.Input.Focus.focusPrimarySoon(w, "charItemCard", 2) end
