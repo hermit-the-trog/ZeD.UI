@@ -841,8 +841,7 @@ function def.body(card, x, y, w, t, player)
                     card:drawText(word, vx - ww, y + math.floor((rh - tm:getFontHeight(f3)) / 2), T.text.r, T.text.g, T.text.b, T.text.a, f3)
                     if dc then ZeD.Atoms.drawStatusDot(card, vx - ww - T.px(10), y + math.floor((rh - T.px(6)) / 2), dc, T.px(6)) end
                 end
-                card:drawRect(x, y + rh - T.px(1), w, T.px(1), T.border.a, T.border.r, T.border.g, T.border.b)
-                y = y + rh
+                y = y + rh   -- (no line under it: it lay on Treat's foot. Place 6, the director's pick, Dec 24 2026)
                 -- Show all: why a greyed Treat cannot run (only for a pest you can see)
                 if showAll and known and pe.lvl > 0 and not pe.spray then
                     y = y + T.px(2) + ZeD.Molecules.drawNeedsLine(card, x, y + T.px(2), w,

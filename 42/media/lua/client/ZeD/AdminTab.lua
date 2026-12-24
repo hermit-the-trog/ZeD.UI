@@ -257,6 +257,8 @@ local function measure(L, w)
         elseif it.k == "line" then
             it.h = f2h + px(ROW_GAP)
         elseif it.k == "tk" then
+            -- (a check box or a box right under a head stood on the head's line. Place 14, the director's pick, Dec 24 2026)
+            if i > 1 and L[i - 1].k == "head" and (it.t == "atick" or it.t == "afield") then y = y + px(4) end
             it.h = ZeD.TicketCards.itemH(it, inner)
         elseif it.k == "btns" then
             y = y + px(BTN_GAP)

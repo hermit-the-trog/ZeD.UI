@@ -1167,6 +1167,8 @@ local function drawSubmodeStrip(panel, win, x, y, w)
     local A    = ZeD.Atoms
     local M    = ZeD.Molecules
     local tH   = T.tabH
+    y = y + T.px(2)   -- (clear of the title's line, which lay on the tabs' tops; the page under them stays. Place 3,
+                      -- the director's pick, Dec 24 2026)
     local gap  = T.sp.tabGap
     local tm   = ZeD.TM
     local state = getState(win)
@@ -2679,7 +2681,7 @@ local function drawZoneRosterHead(panel, win, x, secY, w, hdrH, rosterCount, inC
     local zs = getZoneViewState(win)
     local pad = M.getTabPad()
     M.drawCategoryRow(panel, x, secY, w, getText("IGUI_SearchMode_Categories_Animals"), rosterCount, true,
-        { noArrow = true, h = hdrH })
+        { noArrow = true, h = hdrH, noLine = true })   -- (no line: it lay on Sort's foot. Place 11, the director's pick, Dec 24 2026)
 
     -- Sort order: a compact push button at the head's right; pressing it cycles the order
     local sortLabel = ZeD.tr(SORT_LABELS[zs.sortMode] or "IGUI_Name")
@@ -2695,10 +2697,11 @@ local function drawZoneRosterHead(panel, win, x, secY, w, hdrH, rosterCount, inC
     -- help line says its opening sentence. The note never comes up on its own under ZeD's window.
     local WR = ZeD.WorldRoutes
     if WR and WR.zoneHelp then
-        local hx = sortX - T.px(6) - hdrH
-        local hHover = inClip and A.mouseIn(panel, hx, secY, hdrH, hdrH)
+        local hs = T.buttonH - T.px(4)   -- (as tall as Sort draws: at the row's height it stood over both lines. Place 11)
+        local hx, hy = sortX - T.px(6) - hs, secY + math.floor((hdrH - hs) / 2)
+        local hHover = inClip and A.mouseIn(panel, hx, hy, hs, hs)
         local hOn = isOn(win, "animals:zonehelp")
-        local hzx, hzy, hzw, hzh = M.drawIconButton(panel, hx, secY, hdrH, "help", {
+        local hzx, hzy, hzw, hzh = M.drawIconButton(panel, hx, hy, hs, "help", {
             hover = hHover, win = win, focus = focusFor(win, "animals:zonehelp"),
             hint = ZeD.tr("UI_ZeD_Wheel_Help"), id = "animals:zonehelp" })
         if (hHover or hOn) and WR.zoneNoteLead and ZeD.Help and ZeD.Help.set then

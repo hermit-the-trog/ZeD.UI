@@ -1900,7 +1900,9 @@ function ZeD_MMOptions:drawRows(x, y, w, h, rows, page, finding)
         local lines = optionsWin(self) and math.max(3, math.min(most, self:helpLinesFor(rows, w))) or 3
         helpH = math.max(T.px(HELP_H), T.px(14) + lines * helpLineH)
     end
-    local vy, vh = y + T.px(1), h - helpH - T.px(2)
+    -- (down to the help band's line, where the scroll bar's foot falls on it as its side does on the frame's: one line,
+    -- not two. Place 9, the director's pick, Dec 24 2026)
+    local vy, vh = y + T.px(1), h - helpH - ((helpH > 0) and T.px(1) or T.px(2))
     local sbW = T.sp.scrollbarW
     local inner = w - T.px(2) - sbW
     local lw = math.floor(inner * (self.labelShare or LABEL_SHARE))   -- (a narrow host may ask for less: TIYL's ID record)

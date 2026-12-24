@@ -583,7 +583,7 @@ TC.items.sskill = {
         for i, s in ipairs(it.lines or {}) do
             panel:drawText(s, x, dy + it.topH + px(2) + (i - 1) * f3h, dc.r, dc.g, dc.b, dc.a or 1, T.fontF3)
         end
-        A.drawDividerH(panel, x, dy + it.h - T.hair, w, false)
+        -- (no line under it: it lay on the next skill's keys. Place 12, the director's pick, Dec 24 2026)
     end,
     stops = function(it, x0, dy, w, add)
         for _, c in ipairs(it.ctls) do add(c, c.sx or (x0 + w - px(60)), dy, c.w, c.h, it.y) end

@@ -536,9 +536,9 @@ function X.drawSide(ui, hits)
         local hot = not pad and A.mouseIn(ui, tx, y0, math.floor(tw(T.fontF2, cased) + T.sp.tabPadX * 2), T.tabH)   -- (as drawTab makes it)
         local tabW = M.drawTab(ui, tx, y0, label, ui.mode == t.mode, hot, false)
         hits[#hits + 1] = { x = tx, y = y0, w = tabW, h = T.tabH, kind = "tab", mode = t.mode }
-        tx = tx + tabW
+        tx = tx + tabW - T.line(T.borderW)   -- (neighbors share one upright line: the director's pick, Dec 24 2026)
     end
-    A.drawDividerH(ui, x0, y0 + T.tabH, w, true)
+    -- (no line of its own under them: the list's frame is right there)
     -- the list, in a frame
     local top, lh = X.listTop(ui), X.listH(ui)
     A.surfaceFill(ui, x0, top - px(2), w, lh + px(4), "base")

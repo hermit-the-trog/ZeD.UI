@@ -1176,8 +1176,9 @@ function ZeD_LSWorkbench:prerender()
         stops[#stops + 1] = { x = r.x, y = r.y, w = r.w, h = r.h, key = "id:tab" .. n, foc = { id = "tab" .. n } }
         if onF then self._focRect = r end
         if hot and off then ZeD.Help.set(self, s.gates[tab .. "Why"]) end
-        x = x + tw2
+        x = x + tw2 - bw   -- (neighbors share one upright line: the director's pick, Dec 24 2026)
     end
+    x = x + bw
     local bc = T.borderS
     if x < w - L.pad then self:drawRect(x, L.tabY + L.tabH - bw, w - L.pad - x, bw, bc.a or 1, bc.r, bc.g, bc.b) end
     -- the column heads

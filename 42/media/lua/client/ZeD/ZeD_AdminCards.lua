@@ -388,7 +388,8 @@ TC.items.arow = {
                 panel:drawText(s, tx, dy + topH + (i - 1) * f2h, sc.r, sc.g, sc.b, sc.a or 1, T.fontF2)
             end
         end
-        A.drawDividerH(panel, x, dy + it.h - T.hair, w, false)
+        -- (none while its part is open: it lay on the first check box under it. Place 13, the director's pick, Dec 24 2026)
+        if not it.open then A.drawDividerH(panel, x, dy + it.h - T.hair, w, false) end
         if c then ctx.hits[#ctx.hits + 1] = { x = x, y = dy, w = w, h = it.h, c = c } end
     end,
     stops = function(it, x0, dy, w, add)

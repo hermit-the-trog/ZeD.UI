@@ -1834,17 +1834,16 @@ local function renderMapToolbar(panel, win, x, y, w)
     -- the extensions' rows under the toolbar (Draw On The Map's tools)
     totalH = totalH + Ext.drawRows(panel, win, x, y + totalH, w, "row", focId)
 
-    -- Inline text input (visible while the note is the tool in hand): surface 2,
-    -- a content line on top
+    -- Inline text input (visible while the note is the tool in hand): surface 2, no line on top (it lay on the
+    -- box's own edge, and under the toolbar's. Place 7, the director's pick, Dec 24 2026)
     if win._mapActiveTool == "text" then
         local ih = T.px(MAP_TEXT_INPUT_H)
         local inputY = y + totalH
         ZeD.Atoms.surfaceFill(panel, x, inputY, w, ih, "surf2")
-        ZeD.Atoms.drawDividerH(panel, x, inputY, w, false)
         local te = win._mapTextEntry
         if te then
             te:setX(x + T.px(4))
-            te:setY(inputY + T.px(2))
+            te:setY(inputY + T.px(1))
             te:setWidth(w - T.px(8))
             te:setHeight(ih - T.px(4))
             te:setVisible(true)

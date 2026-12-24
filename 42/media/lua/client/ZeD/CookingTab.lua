@@ -1401,8 +1401,7 @@ local function renderDish(panel, win, s, x, top, w, bodyH, chr, mouse)
             table.remove(s.plan, idx)
             if s.qty > 1 then s.qty = 1 end
         end, { clip = clip, pane = "dish", planRow = true })
-        A.drawDividerH(panel, x + pad, cy + rh - T.px(1), iw, false)
-        cy = cy + rh
+        cy = cy + rh   -- (no line under it: it lay on the foot of "Use ... instead". Place 6, the director's pick, Dec 24 2026)
         return missing
     end
     local anyMissing = false

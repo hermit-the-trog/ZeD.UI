@@ -36,6 +36,7 @@ local Log = ZeD.FishingLog
 
 FT.ID = "fishing"
 local PAD, ROW_H, HEAD_H, COL_H, BAND2_H = 12, 24, 20, 18, 26   -- design units
+local NO_LINE = { noLine = true }   -- a head with a button in it (M.drawSectionHeader's opts)
 local KV_H, SKILL_W, PIC_W = 18, 112, 64
 local KEEP = { keepCase = true }   -- (the chips are the game's own words: drawn as they come)
 
@@ -755,7 +756,8 @@ local function drawItem(panel, win, st, s, it, x, dy, cw, mx, my)
     local pad = px(PAD)
     local k = it.k
     if k == "head" then
-        M.drawSectionHeader(panel, x + pad, dy, cw - pad, it.text, nil, true, false, nil, nil, pad, it.h, true)
+        -- (the log's head has no line: it lay on the foot of its Trophy wall key. Place 5, the director's pick, Dec 24 2026)
+        M.drawSectionHeader(panel, x + pad, dy, cw - pad, it.text, nil, true, false, nil, nil, pad, it.h, true, it.wall and NO_LINE or nil)
         local right = x + cw - pad
         if it.wall then
             -- the Trophy wall key, in the log's head: it belongs with the log, and the band holds the fishing verbs

@@ -737,7 +737,8 @@ function ZeD_MMJoin:drawList(x, y, w, h)
     local tH = T.px(TABS_H)
     ZeD.Surface.fill(self, x + T.px(1), y + T.px(1), w - 2 * T.px(1), tH, "surf2")
     local tx = x + T.px(8)
-    local tY = y + tH - T.tabH
+    local tY = y + tH - T.tabH + T.line(T.borderW)   -- (their foot is the line under the row, one line and not two:
+                                                     -- place 8, the director's pick, Dec 24 2026)
     for _, t in ipairs({ { "saved", ZeD.tr("UI_ZeD_Join_TabSaved") }, { "public", ZeD.tr("UI_ZeD_Join_TabPublic") } }) do
         local hid = "join:tab:" .. t[1]
         local tw = ZeD.Molecules.drawTab(self, tx, tY, t[2], self.tab == t[1], MM.ctx.hot == hid, false)

@@ -1108,9 +1108,9 @@ local function drawFindsHeader(panel, x, y, w)
     local f5 = T.sortFont
 
     -- Column heads (row 2, the sort font, sentence case): surface 2 drawn once over the body,
-    -- a content line above and under
+    -- a content line under (none above: the section over it ends with its own, and the two lay together. Place 4,
+    -- the director's pick, Dec 24 2026)
     ZeD.Surface.fill(panel, x, y, w, h, "surf2")
-    ZeD.Atoms.drawDividerH(panel, x, y, w, false)
     ZeD.Atoms.drawDividerH(panel, x, y + h - T.px(1), w, false)
 
     local labelY = y + math.floor((h - tm:getFontHeight(f5)) / 2)
