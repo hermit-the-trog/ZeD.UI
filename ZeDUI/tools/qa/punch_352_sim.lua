@@ -266,6 +266,30 @@ do
         MainOptions = nil
         core = run(23, false)
         check("and there at the next start", core.c.r == 0.25 and core.c.g == 0.5 and core.c.b == 0.75, core.c.r)
+        -- a server gives every new character a color of its own: yours is sent once it has
+        do
+            local clock, sent, online = 10000, 0, true
+            local head = { r = 0.25, g = 0.5, b = 0.75 }
+            local me = { getSpeakColour = function() return { getR = function() return head.r end, getG = function() return head.g end, getB = function() return head.b end } end,
+                         setSpeakColourInfo = function(_, i) head = { r = i:getR(), g = i:getG(), b = i:getB() } end }
+            getTimestampMs, isClient, sendPersonalColor = function() return clock end, function() return online end, function(p) assert(p == me); sent = sent + 1 end
+            getPlayer = function() return me end
+            local function secs(n) for _ = 1, n * 10 do clock = clock + 100; C.tellColor() end end
+            secs(5); check("the same color already: nothing is sent", sent == 0, sent)
+            head = { r = 0.9, g = 0.6, b = 0.6 }
+            secs(5); check("the server's random color: yours is set and sent, once", sent == 1 and head.r == 0.25 and head.b == 0.75, sent)
+            local old = me.setSpeakColourInfo
+            me.setSpeakColourInfo = function() end; head = { r = 0.9, g = 0.6, b = 0.6 }
+            secs(20); check("a server that insists has the last word", sent == 3, sent)
+            local first = me
+            me = { getSpeakColour = first.getSpeakColour, setSpeakColourInfo = old }
+            secs(3); check("a new character after a death gets yours again", sent == 4 and head.r == 0.25, sent)
+            online, head = false, { r = 0.9, g = 0.6, b = 0.6 }
+            secs(5); check("in single player nothing is sent", sent == 4, sent)
+            online, C._kept = true, nil
+            secs(5); check("with no color picked the server's stays", sent == 4 and head.r == 0.9, sent)
+            getPlayer = function() return nil end
+        end
         files["c.txt"] = "garbage"
         core = run(23, false)
         check("a spoiled file changes nothing", core.c.r == 0.1)

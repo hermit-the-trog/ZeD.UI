@@ -466,6 +466,7 @@ function C.keepColor()
         w:write(string.format("%.4f,%.4f,%.4f", c.r, c.g, c.b) .. "\r\n")
         w:close()
     end)
+    C._kept = true
 end
 function C.restoreColor()
     safe(function()
@@ -475,10 +476,36 @@ function C.restoreColor()
         rd:close()
         local r, g, b = tostring(line or ""):match("^%s*([%d%.]+),([%d%.]+),([%d%.]+)")
         r, g, b = tonumber(r), tonumber(g), tonumber(b)
-        if r and g and b and r <= 1 and g <= 1 and b <= 1 then getCore():setMpTextColor(ColorInfo.new(r, g, b, 1)) end
+        if r and g and b and r <= 1 and g <= 1 and b <= 1 then
+            getCore():setMpTextColor(ColorInfo.new(r, g, b, 1))
+            C._kept = true
+        end
     end)
 end
 C.restoreColor()
+-- On a server the color has to be told at every join too: the server gives each new character a random color of its own and
+-- sends that one to everybody, you included (42.23.0: ConnectedPacket). So once your character has another color than the
+-- one kept, yours is set and sent again, as Options' Apply does it; three times a character at most, so a server that
+-- hands out the name colors itself has the last word.
+function C.tellColor()
+    if not C._kept or not (isClient and isClient()) then return end
+    local now = getTimestampMs()
+    if now < (C._tellAt or 0) then return end
+    C._tellAt = now + 1000
+    safe(function()
+        local p = getPlayer()
+        if not p then return end
+        if C._toldFor ~= p then C._toldFor, C._told = p, 0 end
+        if C._told >= 3 then return end
+        local c, sc = C.myColor(), p:getSpeakColour()
+        if not (c and sc) then return end
+        if math.abs(c.r - sc:getR()) < 0.01 and math.abs(c.g - sc:getG()) < 0.01 and math.abs(c.b - sc:getB()) < 0.01 then return end
+        C._told = C._told + 1
+        p:setSpeakColourInfo(getCore():getMpTextColor())
+        sendPersonalColor(p)
+        C._names = {}
+    end)
+end
 -- the same color picked in Options (the game's Personal text color row): kept too, when its Apply changed it
 if MainOptions and MainOptions.apply and not MainOptions._zedColorOrig then
     MainOptions._zedColorOrig = MainOptions.apply
@@ -1650,6 +1677,7 @@ end
 
 -- every tick on a server: the game's chat box hidden (it stays the engine), the game's keys back after a send
 function C.tick()
+    C.tellColor()   -- (also with the game's own chat box in use)
     if C._keysBackIn then
         C._keysBackIn = C._keysBackIn - 1
         if C._keysBackIn <= 0 then C._keysBackIn = nil; pcall(doKeyPress, true) end
