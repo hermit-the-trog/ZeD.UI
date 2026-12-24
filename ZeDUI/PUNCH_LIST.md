@@ -17,8 +17,8 @@ States: **open** (found, no choice yet), **chosen** (the director picked a fix: 
 On Dec 23 every item of this list, 1 to 346, was read against the code of both lines (main at 2e9873370, `bridges-12` at
 68c77d130) and against QA's papers, and the papers were read for what is owed and has no number here. It was a read:
 nothing was run in the game for it, so "never seen", "never tried" and the like below mean that no paper was found which
-shows it. The rows were then brought up to date for that evening: QA's run on the live builds (db29b7c61) and Build's
-punches 346 to 350.
+shows it. The rows were then brought up to date for that evening: QA's run on the live builds (db29b7c61), Build's
+punches 346 to 350, Hermit's three answers and what QA put into the repo after its run (through e6b1ae60f).
 
 Of the 379 rows (the 346 numbers with their lettered parts) 263 were done and 17 had been closed with nothing left to
 build (the last paragraph). The rest stand below by whose move it is, with what the papers owe beyond the list: those
@@ -31,24 +31,27 @@ feature says "best closed" and waits for his yes: it is advice, since he has add
 day. His questions are asked by the Overseer, as choices.
 
 Closed by QA's run of that evening on the live builds: the last presses of 335, 336, 337, 339, 341, 344 and 345. Left
-out there on purpose: hud1-3 and menu2-8 (335) and, on 1.2 alone, press-2, rows-2, rows-3 and the count in a heading of
-press-7 (336), each for the reason QA's paper gives (`ZeDUI/qa/CHECK_release_1_2_5_20261223.md`).
+out there on purpose: hud1-3 and menu2-8 (335) and, on 1.2 alone, press-2, rows-2 and rows-3 (336), each for the reason
+QA's paper gives (`ZeDUI/qa/CHECK_release_1_2_5_20261223.md`, on main). On 1.2 alone the count in a heading of press-7
+(336) was left out too, for the reason at the head of QA's script (`ZeDUI/tools/qa/fx_rest.lua`, on main).
 
 ### The next pair, in the making
 
 Hermit, Dec 23: "continue with any punchlist items". Punches 346 to 350 are built and have been on GitHub on both lines
 since that evening (main and `punch-nov30` at d61fb9593, `bridges-12` at cdc89774f). None of it is on a live build.
 Build called them in at 20:02, with one list for QA (`ZeDUI/qa/next_pair_20261223/to_press.md`). The same evening Hermit
-added the look that is punch 351, so QA's one test of the queue waits until that is in too. No send is asked for yet.
+added the look that is punch 351 and answered the three calls that 347 had left for him, so QA's one test of the queue
+waits until those are in too. No send is asked for yet.
 
 | Item | Where it stands |
 |---|---|
-| 346 | Built, sims pass and right in Build's own look in the game on both lines (`look_width.lua`) but for the presses its item lists as still to press: a narrow window in Grid view comes back narrow and lists side by side keep their own picks, with what stood beside those two. Before its test QA fits `vk7_listgrid.lua` and `bxr_craft.lua` to the new widths. |
-| 347 | Built, sims pass; in the game Build has seen only the radio's and the CD player's line. It is what was left of QA's hunt, id by id. It took in S39, S43 and S54 and parts of S37, S52 and S57 of this check. It also took in two things with no row here: the dead click areas of the right-click menu and what QA's first list of the hunt still asked for, which Build went down id by id (what 347 does not name was done already or owed nothing). |
+| 346 | Built, sims pass and right in Build's own look in the game on both lines (`look_width.lua`) but for the presses its item lists as still to press: a narrow window in Grid view comes back narrow and lists side by side keep their own picks, with what stood beside those two. QA fitted `vk7_listgrid.lua` and `bxr_craft.lua` to the new widths that evening (cb1046476). |
+| 347 | Built, sims pass; in the game Build has seen only the radio's and the CD player's line. It is what was left of QA's hunt, id by id. It took in S39, S43 and S54 and parts of S37, S52 and S57 of this check. It also took in two things with no row here: the dead click areas of the right-click menu (6faf43816 and, on 1.2, 164a22411: nothing a player sees changes and item 347 has no line for it) and what QA's first list of the hunt still asked for, which Build went down id by id (what 347 does not name was done already or owed nothing). The three calls it left for the director are answered: the last row of this table. |
 | 348 | QA's evening run, first fault (the last piece of 342): in Sandbox options in a running game, with a controller, the question "Apply 1 change to this save?" came with no mark on it and the next A changed the setting back. Built, sims pass, right in Build's look in the game (`look_edges.lua`), with four older faults that second reads found beside it. |
 | 349 | QA's evening run, second fault: a dark line one dot wide at the right edge of some tabs. Built for every band, heading, card and tab in every window, sims pass, right in Build's look in the game, with what a second read found beside it. |
 | 350 | QA's evening run, third fault: the staff's Log card said "1 commands dropped so far". Built in all 28 languages, with more lines that count one. Not seen in the game yet: it needs a server. |
 | 351 | Hermit, Dec 23 in the evening: "Look for divider lines that are drawn too close to buttons—vice versa. Item cards do this with the assignment buttons (⭐️ for example)". Handed to Build that evening: a look through every place where a line and a button, a chip, a tab or a keycap meet, a sizing first, the mend on both lines and pictures before and after for him. Not built yet; the item's text is Build's to write. |
+| 347's three calls | Hermit's answers of Dec 23 in the evening, given in the Overseer's session as choices. Saving an outfit or a sandbox preset under a name already in use: he picked "Ask first", the question the Traits page already has. The ten inherited traits of animals that the game does nothing with: he picked "Only what works", so strong comes off an animal's card and it lists the 18 the game acts on. The chat's Name color: he picked "Bring it back", the small palette in the chat menu again, once QA has seen in the game that a picked color is still his after he leaves and comes back; if the game still refuses, Name color keeps opening Options. Handed to Build that evening for this pair. Not built yet; the item's text is Build's to write. |
 
 ### Build's move: small older ones
 
@@ -105,8 +108,8 @@ In a save, with the mouse and the keys:
 | 72b | The Lite belt with no slots, one, four and the most; a drag onto a slot with the real mouse; a walk along it with the controller. |
 | 73h | The Maps header keeps the ink in use in view on a half card with a pen in use. |
 | 109 | The guide's TV schedule page held against a TV on a new save; the guide in its Full look at 1366x768. |
-| 113 | From the hands-on list for findings 3 to 18, of which only the role after a timed ban was ever run: make-up refused once the item is dropped, the odometer in kilometers, the unfolded map over ZeD's windows and the Identity portrait beside an item card. The rest of that list needs a server, the main menu's desk or a second controller: the item has it. |
-| 136 | Shift+Enter in the scratchpad with the posted keys of Dec 23 (`key_post.ps1`); if the game still reads a plain Enter, it goes to Hermit's own keyboard. |
+| 113 | From the hands-on list for findings 3 to 18 (`ZeDUI/qa/B9_CHECK_20261108.md`, part 2), of which only the role after a timed ban was ever run: make-up refused once the item is dropped, the odometer in kilometers, the unfolded map over ZeD's windows and the Identity portrait beside an item card. A second controller plugged in needs two real controllers and stays untried unless Hermit's sitting takes it (S13). Restock's weight limit is the Loadouts add-on's now. |
+| 136 | Shift+Enter in the scratchpad with posted keys: since Dec 23 `key_post.ps1` can hold one key down while another is pressed (87902a0be). If the game still reads a plain Enter, it goes to Hermit's own keyboard. |
 | 158 | A Chinese line the game itself speaks, in the bubble, with the game set to Chinese. |
 | 164 | Read a flyer, close it, write in a notebook: no gray box over the paper, at normal size and at 1.75. |
 | 166 | The fanned chips while dragging: one item, two kinds, a mixed pick and a whole stack, in both windows, in list and grid, at 4K and at 1280x800. |
@@ -120,7 +123,7 @@ In a save, with the mouse and the keys:
 | S10 | On 1.2 only: the sharpness strip on a blade's row, with the window wide enough for the Status column, at 4K and at 1280x800. |
 | S35 | Four looks by eye from the hunt: the fishing line on the tension meter; the Place Item keys and the frame figures with the left column away (single player, without debug mode: with it the column never goes); the Button map's labels after a text size change with it open; the oven's window with many things in it at 1280x800. |
 | S37 | On 1.2 only: the Mark chip on an item's card in Thai. |
-| S87 | Animals, on a farm field with a trailer: the trailer's lid, putting an animal in, giving water and feed, walking up and then opening past the leash. |
+| S87 | Animals, on a farm field with a trailer: the trailer's lid, putting an animal in, giving water and feed, walking up and then opening past the leash. Pressed by QA on 1.1.9 on the evening of Dec 23, 11 of 11 (`ow_animals.lua`, e6b1ae60f); the commit names no run on 1.2.5. |
 | S91 | From 306: a mouse button bound in Controls acting in play. |
 
 In a save, with the stand-in controller:
@@ -144,12 +147,13 @@ At the main menu:
 |---|---|
 | 37, 41, 72c | The Mods page with about 1,500 mods sorted into folders and the Load order page with about 1,500 mods on, the frame rate measured on each; a real drag across a separator and the real keys on the grouped list (Shift+F10, the menu key, Page Up and Down, Space, F2, Delete). This PC holds enough mods now. |
 | 73j | A on the Workshop form, through the controller's own path (Steam on). |
+| 113 | From its hands-on list: Rename in CletusWorks' Documents selects the old name and a fast double-click on a desk icon counts. After a death in a save the desk shows About only. |
 | 258 | Scrolled into view by controller: the World, Spawn, letter and preview panes; with Steam on, the Workshop upload pane too. |
 | 259 | The load order's info pane scrolled to its last buttons, by the wheel and by the controller. |
 | 260 | The Workshop page's Your mods list with more folders than fit, scrolled to its last folder with the mouse and with the controller (Steam on). |
 | 261 | B at "Keep these display settings?" answers No. |
 | S91 | From 315: the controller's place after the reload, at the server settings with a second mod picked. |
-| S33 | Public servers losing "Modded" as a controller passes them: Join, Public, D-pad down ten times at a normal pace (Steam on, with the internet). |
+| 334, S33 | Public servers losing "Modded" as a controller passes them: Join, Public, D-pad down ten times at a normal pace (Steam on, with the internet). |
 
 On a server with two players:
 
@@ -167,8 +171,8 @@ On a server with two players:
 | 313 | The new right-click icons on a server: the admin's Tools row and its submenu, Trade with and Check Stats on another player (S11's multiplayer rows are this look). |
 | 328 | The mouse on the map's Sharing card; a half-written ticket or letter kept when its card is left; Rules and news and roles asking before they are left. |
 | S4, S7 | Safehouse & Faction Manager: its maker corrected the copy on the Workshop on Dec 21. Fetch it, see that it loads on 42.23 and see the Safehouse cards and the VIP limit (full, and set by the server) with the real copy. |
-| S11 | From the run of Dec 11: car names on a server, and Vehicle Claims' and Ping Items' chat lines. |
-| 334, S33 | Three looks from the hunt: the Survey map on a server with one town; dying with a trade open; a paper map drawn on and erased, then leave and join again: the map is as it was left; once more with the eraser let go over the chat window. |
+| S11 | On 1.2 only, from the run of Dec 11: car names on a server, Vehicle Claims' padlock and time left on the dash and Ping Items' chat lines. |
+| S33 | Three looks from the hunt: the Survey map on a server with one town; dying with a trade open; a paper map drawn on and erased, then leave and join again: the map is as it was left; once more with the eraser let go over the chat window. |
 | S37 | On 1.2 only, with Safehouse & Faction Manager: the three buttons of a member's opened row in French, Hungarian and Russian. |
 
 With another mod on:
@@ -203,9 +207,9 @@ QA's own tools and papers, and what waits for the next send:
 
 | Item | What |
 |---|---|
-| S42 | Name `fx_lists.lua` and `fx_craft.lua` as the check in the ledger rows for the World window's list and the Craft tab's bars, on both lines. The 1.2 line does not hold the scripts yet (S46). |
+| S42 | Done on main on Dec 23 (e6b1ae60f): the ledger names `fx_lists.lua` and `fx_craft.lua` as the check for the World window's list and the Craft tab's bars. Still owed on the 1.2 line, which does not hold the scripts yet (S46). |
 | S48 | The release test's two HUD fade lines fail without debug mode: empty the bags and set the stats first. |
-| S61 | The Lifestyle sim tests a stand-in note: QA's copy with three more checks goes into the repo, and the sim is then pointed at the mod's real note (the copy still uses the stand-in). |
+| S61 | Done on main on Dec 23 (e6b1ae60f): the Lifestyle sim holds QA's further checks and tries the mod's real note too when it is given the mod's folder. The 1.2 line gets it with S46. |
 | S100 | Three results with no report file: In Memoriam's desk app (14 of 14), the Workshop window of hotfix 1.0.25.1 (9 of 9 at 4K, never at 1280x800) and 1.1's checks at 1280x800 (Nearby loot, the key, ZeD alone and the five mods: never run). Run each once and keep the report, or strike the mark. |
 | S89 | One start of the live build with the RDO mod off and `ModOptions.ini` not put back afterward, so the build takes line 67 of that file apart (that mod's ten settings and ZeD's own Restock and Loadouts run together there). QA's runs put the file back, so no start has mended it yet. |
 | S92 | The warming-up clip Hermit asked for on Dec 11 (cold outside, into the cabin, the fire, warming up) was not shot again. QA shows him the place and the plan first. |
@@ -213,7 +217,8 @@ QA's own tools and papers, and what waits for the next send:
 | S39, S43, S54, S37 | Built in 347 (S39 is the last piece of 334), to see after the next send: the conflict card's words for an old copy a pick still holds, in a long language too; a balloon held open near the screen's edge; the small print on the black radio, the red radio and the CD player; the generator's Reach row in Russian and Ukrainian (1.2 only). |
 
 Parked by the director: 169's shearing (never seen working; on Nov 13 he skipped it, and that round's pass of the
-animals ended there, parked unless he asks). The animal looks of S87 and of 311 are other things and are not parked.
+animals ended there, parked unless he asks). The animal looks of S87 and of S34 (about 100 animals, in the timed table)
+are other things and are not parked.
 
 ### Before 1.2 goes to stable
 
@@ -227,7 +232,7 @@ None of these is done. They are named here so that the day 1.2 goes to stable is
 | S44 | QA | The release test has no check for anything only 1.2 has: the same 16 scripts run on both lines. |
 | S45 | QA | No High Contrast run and no Light theme run with the plain look since Dec 5 (1.0.20): none before any send of 1.1 or 1.2. The lists for both exist. |
 | S46 | QA | QA's tools differ between the lines: a release test run from 1.2's own folder would use a kit of Dec 4. |
-| S62 | QA | Of Build's 33 checks for 1.2 four have a paper that shows the check itself passed. Run the four that need a mod and have no paper: Better Server Settings (9), the four start maps (14), True Music loaded first and the four beside it (31) and Soundoptions, Hands, Better Crafting and Visible Vehicle Coupling (33). Parts of four more were seen later (5, 15, 25 and 32); for check 8 no run on the 1.2 line was found. The other four with no paper (16, 17, 19 and 30) are pressed by the release test with no other mod on: a line saying so. Say for the 16 that were only loaded which need more. |
+| S62 | QA | Of Build's 33 checks for 1.2 four have a paper that shows the check itself passed. Run the four that need a mod and have no paper: Better Server Settings (9), the four start maps (14), True Music loaded first and the four beside it (31) and Soundoptions, Hands, Better Crafting and Visible Vehicle Coupling (33). Parts of four more were seen later (5, 15, 25 and 32). The other four with no paper (16, 17, 19 and 30) are pressed by the release test with no other mod on: a line saying so. Say for the 17 that were only loaded which need more; check 8 is one of them (its two mods ran in the group "moodles" on Dec 11). |
 | S64 | QA | Build's table cannot tell for 109 mods, and 2 of its 1,148 verdicts come from the game. See the 109 or mark them as not checked. No page calls any of them compatible until QA has seen it in the game. |
 | S71 | QA | 69 or more ledger rows that only 1.2 has say "not yet in game" or "by hand". |
 | S81 | Hermit, then QA | Checks that Build's 1.0 readiness paper recommended and left to him to pick from (its open call 7), and nobody ran: a first run as a brand new player, a save round trip, every window pictured in German, Russian, Simplified Chinese and Japanese, an ultrawide screen and 1440p. |
@@ -254,12 +259,11 @@ None of these is done. They are named here so that the day 1.2 goes to stable is
 | 139 | The pointer that says what a click or a drop will do: parked by him on Nov 10 to research later. Nothing is built. Best closed. |
 | 161 | Two containers side by side show name and weight only, as designed. A condition bar there would be a new feature. Best closed. |
 | 170 | Since 42.23 the Files tab can only list a mod's files. Close the item, or look for another way? |
-| 175d | Design's proposals for fuller use of the thin tabs were never written after his rulings of Nov 12. Best closed. |
+| 175d | Fuller use of the thin tabs: Design's ideas stand in its review of Nov 12 (section 4, one line a tab) and nothing was drawn or built from them after his rulings of that day. Best closed. |
 | 210 | The audio pops that are left are the game's own. Close? |
 | 271 | Multi-Slot's two looks of Nov 17, the Dark theme's tiles at 4K and the pack's half-empty grid. Best closed: by the Multi-Slot repo's record the half-empty pack was in a picture he had retaken twice that morning, the Dark tint was his own pick of Nov 16 and on Nov 18 he had the gallery retaken in the Dark theme. |
 | 303 | Three pieces of the fitting he picked for the mod options page were left out by Build as more drawing code for less gain: tick boxes in two columns, buttons sharing a row and end labels on sliders. Build them, or close? |
 | 312 | Two looks Build left on purpose: the furniture label beside the tile (ZeD's own) and the doll at its default height, which scrolls with its tab as his rule on scrolling has it. Leave them as they are? With a picture of each. |
-| 347 | Build's three for the director. (1) Saving an outfit or a sandbox preset under a name already used writes over the old one with no question, as in the game: ask first (as Traits does now) or leave it? (2) The game names 28 inherited traits of animals and its code reads 18 of them. An animal's card shows those 18 and one more, strong; the other nine never show. Show only the 18, all 28 with the ten marked as doing nothing, or leave it? (3) The chat's Name color opens the game's Options since Nov 30, his pick "for now": bring the small palette back into the chat menu, or leave it? |
 | S69 | One line for each of the 25 biggest collections, counted on Dec 11 before 1.2 was built and read from descriptions and code, never posted. Count them again for 1.2 and post them (on the page, in a pinned discussion or as comments on the collections), or drop them? |
 | S74 | The lists of Dec 10 for native speakers were never posted. They are in the shared notes, not in the repo. What they say of Simplified Chinese still holds a note on the joke lines he settled on Dec 11, which comes out first. Post them in the Translations thread, or drop them? |
 | S76, S78, S79 | Three calls of the 1.0 readiness paper: the game's version mark, its frame rate overlay and, as one call, the war icon and the red server alert. Best left the game's. |
@@ -280,16 +284,19 @@ None of these is done. They are named here so that the day 1.2 goes to stable is
 | S97 | Design | The design system page was last brought up to date on Nov 23. Putting an update up needs Hermit's go. |
 | 63 | the Overseer | The Auto Sorter line in the Compatibility thread never said the bar can be dragged aside. Let go: the thread no longer lists mods one by one. |
 | S88 | the Overseer | Ledger cells that say "not yet" though a report shows the thing seen. |
-| S98 | the Overseer | Work in the main checkout that was never committed: Design's edits of Nov 24 with their art, two of QA's files and 1,675 files git does not track. Ask Design and QA. |
+| S98 | the Overseer | Work in the main checkout that was never committed: Design's edits of Nov 24 with their art and 1,666 files git does not track, most of them QA's run reports and scripts. QA settled its two changed files on Dec 23 and put the nine run reports that papers name into the repo (a7c00d176). Ask Design; QA says which of the rest can go. A delete is Hermit's yes. |
 | 185, 185a, 185b | nobody | Two of Sardines' three reports, the ones with no details: some clothing not recognized and speed with no place named. Best closed unless he writes again. |
 
 ### Closed, with nothing left to build
 
 5, 19, 51, 61, 100, 105, 107 (built and switched off: it goes to the split view add-on), 114, 132, 134, 165, 173, 185c,
 208, 217 (but for its log line, above), 226 and 243: overtaken, built and then replaced or taken out again (19, 114, 132
-and 208), ruled not ZeD's or dropped on purpose. The read says which for each; the heads of 5, 19, 61, 100, 105, 165,
-208 and 217 were not rewritten and still read as they did. The read counted 139 and 161 here too: they are in Hermit's
-table.
+and 208), ruled not ZeD's or dropped on purpose. Each item says which, but for eight whose heads were not rewritten and
+still read as they did: 5 (a rule for QA's pictures, which the release checklist took in), 19 (built, then hidden while
+Loadouts is off; the row is the Loadouts add-on's now), 61 (overtaken when 79 rebuilt the tab), 100 (the log line has
+not shown since Nov 7), 105 (overtaken by the galleries that came after), 165 (the script it is about was retired), 208
+(built, then reversed on his call of Nov 22) and 217 (no hitch is left). The read counted 139 and 161 here too: they are
+in Hermit's table.
 
 ## Status check, Nov 30 2026 (docs session)
 
