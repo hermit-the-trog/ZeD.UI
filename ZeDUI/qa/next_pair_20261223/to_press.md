@@ -89,3 +89,4 @@ QA's own scripts for A1 to A15 and B10 to B12 first. What a script cannot see, a
 18. Right-click a Blue Comfy Chair, a couch, a park bench and a clothing dryer: each draws itself. A bed, a tent and a sleeping bag draw the bed.
 19. On a server, Rules and news as staff: Pin twice within half a second. The second answer has no word about your text. Change a rule and do it again: it has.
 20. 1280x800, three crates side by side, open a generator's card, turn to face another crate, close the card: the three are back. The same with an item's card opened in between for five seconds.
+21. Controller, a box that asks for a name open, the game paused with the keyboard's Pause key: A on the box's field, then A, X and the D-pad on the keys, B back to the box.
