@@ -1344,6 +1344,29 @@ do
     calls = {}; shows = false
     B.bagAct(0, true)
     check("ROW the pad's A: both open, the satchel alone", table.concat(calls, ",") == "padOpen,alone:SatchelInv", table.concat(calls, ","))
+    do  -- (punch 353, C1) paused with both windows shut, none opens: the mark stays on the belt, its buttons work
+        local keepO, keepG, keepB, keepJ, keepF = ZeD_CharacterWindow.ensureBothOpenForGamepad, hud._gp, hud._gpBox, JoypadState, ZeD.Input
+        hud._gpBox = function() return bb end
+        JoypadState = { players = { { focus = hud } } }
+        ZeD_CharacterWindow.ensureBothOpenForGamepad = function() end
+        local mark = { idx = 1, inList = false, row = 1, list = {} }
+        hud._gp = mark
+        hud:onJoypadDown(Joypad.AButton)
+        check("ROW paused, no window opens: the belt keeps its mark", hud._gp == mark)
+        ZeD_CharacterWindow.ensureBothOpenForGamepad = function() JoypadState.players[1].focus = {} end
+        hud:onJoypadDown(Joypad.AButton)
+        check("ROW a window took the pad: the mark goes", hud._gp == nil)
+        local left, keepL = 0, hud._leavePad
+        hud._leavePad = function(s) left = left + 1; s._gp = nil end
+        hud._gp = mark; JoypadState.players[1].focus = hud
+        ZeD_CharacterWindow.ensureBothOpenForGamepad = function() end
+        ZeD.Input = { Focus = { getFocusedWindow = function() return { isVisible = function() return true end } end } }
+        hud:onJoypadDown(Joypad.AButton)
+        check("ROW paused, a window open: the pad goes to it", left == 1 and hud._gp == nil, left)
+        hud._leavePad = keepL
+        ZeD_CharacterWindow.ensureBothOpenForGamepad, hud._gp, hud._gpBox, JoypadState, ZeD.Input = keepO, keepG, keepB, keepJ, keepF
+        calls = {}; shows = false
+    end
 
     -- the satchel taken off: the Pocket, as today (the pick kept for when it comes back)
     onHim[satchel] = nil
