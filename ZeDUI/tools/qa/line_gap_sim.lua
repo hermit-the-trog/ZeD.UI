@@ -56,6 +56,36 @@ do
 end
 check("the band's buttons stand in the middle of it", (cut(MOL, "function ZeD.Molecules.drawBand(") or ""):find("local by = y + math.floor((H - bh) / 2)", 1, true) ~= nil)
 
+-- 2b. (353, B12) Lite's Off and On, a circle with its word each: Off stood on the circle of On
+do
+    local LITE = false
+    local size = cut(ATOMS, "function ZeD.Atoms.radioSize(")
+    check("Atoms.radioSize is there", size ~= nil)
+    assert(loadstring((ATOMS:match("\nlocal RADIO_N[^\n]*\n") or "") .. (size or "")))()
+    ZeD.Settings = { lite = function() return LITE end }
+    ZeD.btnCase = function(t) return t end
+    for _, p in ipairs({ { "PlainFace.lua", "local function isLite() return", "local function segW()", "segW" }, { "StationAppliance.lua", "local function liteOn() return", "local function pSegW()", "pSegW" } }) do
+        local src = read(p[1])
+        local a = src:find(p[2], 1, true)
+        local half = a and cut(src, p[3])
+        check(p[1] .. ": its Lite test stands over the width that asks it", a and half and a < src:find(p[3], 1, true))
+        local w = assert(loadstring((a and src:sub(a, src:find("\n", a, true)) or "") .. (half or "") .. "return " .. p[4]))()
+        for _, k in ipairs({ 0.75, 1, 1.5, 2 }) do
+            for lang, off in pairs({ English = 3, long = 7 }) do
+                ZeD.T = { px = function(n) return math.floor(n * k + 0.5) end, fontF3 = "f3", hair = math.max(1, math.floor(k + 0.5)) }
+                ZeD.tr = function(key) return string.rep("m", key == "UI_Off" and off or 2) end
+                ZeD.TM = { MeasureStringX = function(_, _, s) return math.floor(#s * 8 * k + 0.5) end }
+                LITE = false; local plain = w()
+                LITE = true
+                local T, sw = ZeD.T, w()
+                local over = sw + T.px(2) - (ZeD.Atoms.radioSize() + T.px(4) + ZeD.TM:MeasureStringX(nil, ZeD.tr("UI_Off")))
+                check(p[1] .. ", Lite, " .. lang .. " words at " .. k .. ": Off ends 8 or more before the circle of On", over >= T.px(8), over / k)
+                check(p[1] .. ", " .. lang .. " words at " .. k .. ": never narrower than the push buttons", sw >= plain)
+            end
+        end
+    end
+end
+
 -- 3. no file counts its own room round a push button: the sums the item found, anywhere in the mod's drawing code
 local BAD = {
     { "%f[%w_]by%s*=%s*[%w_%.]+%s*%+%s*[T%.]*px%(5%)", "a band's control placed 5u down" },

@@ -538,7 +538,12 @@ local function segW()
     local f = T.fontF3
     local a = tm:MeasureStringX(f, ZeD.btnCase(ZeD.tr("UI_Off")))
     local b = tm:MeasureStringX(f, ZeD.btnCase(ZeD.tr("UI_On")))
-    return math.max(a, b, T.px(14)) + 2 * T.px(8)
+    local w = math.max(a, b, T.px(14)) + 2 * T.px(8)
+    -- (Lite: a circle and its word, 8 clear of the next circle. In the push button's room Off touched it; 353, B12)
+    if isLite() then
+        w = math.max(w, ZeD.Atoms.radioSize() + T.px(4) + math.max(tm:MeasureStringX(f, ZeD.tr("UI_Off")), tm:MeasureStringX(f, ZeD.tr("UI_On"))) + T.px(8))
+    end
+    return w
 end
 local function keyW() return ZeD.T.buttonH + ZeD.T.px(2) end
 local function gapW() return ZeD.T.px(4) end
