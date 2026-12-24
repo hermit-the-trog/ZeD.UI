@@ -475,6 +475,50 @@ do
     MM.hoverSound = was
 end
 
+-- ------------------------------------------------------------------ a pane gone empty under the hand (QA's F7, its second read)
+-- (the last chosen trait given back, or the last one taken from a list: the hand goes to Next. The controller taken up
+-- again then, MM.joyFocus, found nothing in that pane, and no press did anything. Dec 24 2026)
+do
+    local clicks, was = 0, MM.hoverSound
+    MM.hoverSound = function() clicks = clicks + 1 end
+    GP = true
+    local LISTS = { [2] = P.listboxTrait, [3] = P.listboxBadTrait, [6] = P.listboxTraitSelected }
+    -- the control the hand is on: a row its pane has now, or a button of the band
+    local function marked(w)
+        local c, i = string.match(w.focusId or "", "^c(%d+):(%d+)$")
+        if not c then return w.focusId ~= nil end
+        return w:stops(tonumber(c))[tonumber(i)] ~= nil and w.jcol == tonumber(c) and w.jidx == tonumber(i)
+    end
+    for _, c in ipairs({ 2, 3, 6 }) do
+        local at = "F7: pane " .. c .. " gone empty: "
+        local keep = LISTS[c].items
+        local nw = newWin()
+        local function emptied()
+            LISTS[c].items = keep; nw.focusId = nil; frame(nw)
+            nw:setJoy(1, 2); nw:setJoy(c, 1); frame(nw)
+            LISTS[c].items = {}; frame(nw)
+        end
+        emptied()
+        check(at .. "the hand goes to Next", #nw:stops(c) == 0 and nw.focusId == "next", nw.focusId)
+        nw:joyDir("up")
+        check(at .. "Up goes back to the panes", (nw.focusId or ""):find("^c%d:") ~= nil and marked(nw), nw.focusId)
+        emptied()
+        nw.focusId, clicks = nil, 0       -- (MM.joyFocus)
+        frame(nw)
+        check(at .. "the controller taken up again, the hand on the occupation he was on", nw.focusId == "c1:2" and marked(nw) and clicks == 0, tostring(nw.focusId) .. ", " .. clicks .. " clicks")
+        for _, d in ipairs({ "up", "down", "left", "right" }) do
+            emptied()
+            nw.focusId = nil
+            nw:joyDir(d)                  -- (a press before the next frame)
+            check(at .. d .. " marks a control", marked(nw) and nw.focusId ~= nil, nw.focusId)
+            frame(nw); nw:joyDir(d); frame(nw)
+            check(at .. d .. " again, still one", marked(nw), nw.focusId)
+        end
+        LISTS[c].items = keep
+    end
+    MM.hoverSound = was
+end
+
 -- ------------------------------------------------------------------ STATUS
 PTS = -3
 check("STATUS: overspent, the footer says why Next waits", pw:getStatusLine() == "NEEDPOINTS", pw:getStatusLine())
