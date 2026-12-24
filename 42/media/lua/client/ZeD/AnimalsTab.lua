@@ -2867,7 +2867,7 @@ local function drawAnimalHeader(panel, x, y, w, animal, player)
     local secFont = T.fontF2
     local atype = ad.getAnimalType(animal)
     local species = getText("IGUI_AnimalType_" .. atype) or atype
-    local breed = ad.getBreedName(animal)
+    local breed = ad.getBreedLabel(animal)
     local sex = ad.isFemale(animal) and getText("IGUI_Animal_Female") or getText("IGUI_Animal_Male")
     if ad.isBaby(animal) then sex = getText("IGUI_Animal_Baby") end
     local idLine = ""

@@ -282,7 +282,7 @@ local function formatFluid(item)
 end
 local function formatContainer(item)
     local s={}; local cap=safeGet(item,"getItemCapacity"); if cap and cap>0 then table.insert(s,{label="Capacity",value=math.floor(cap)}) end
-    local cw=safeGet(item,"getCapacityWeight"); if cw and cw>0 then table.insert(s,{label="Max weight",value=string.format("%.1f kg",cw)}) end; return s
+    return s
 end
 local function formatLiterature(item)
     -- (the skill as the game names it in the player's language; a notebook or a magazine has none, "")
@@ -299,9 +299,6 @@ local function formatDrainable(item)
     -- game counts it. Dec 22 2026, c10-B5)
     if u and d and d>0 then table.insert(s,{label="Uses",value=math.floor(u/d+0.5).."/"..(safeGet(item,"getMaxUses") or math.floor(1/d+0.001))}) end; return s
 end
-local function formatKey(item)
-    local s={}; local k=safeGet(item,"getKeyId"); if k and k>=0 then table.insert(s,{label="Key ID",value=k}) end; return s
-end
 local function formatLight(item)
     local T=ZeD.T; local s={}
     local str=safeGet(item,"getLightStrength"); if str and str>0 then table.insert(s,{label="Brightness",value=string.format("%.1f",str)}) end
@@ -313,7 +310,7 @@ local function getStatsForItem(item)
     elseif c=="Food" then return formatFood(item) elseif c=="Clothing" then return formatClothing(item)
     elseif c=="Fluid" then return formatFluid(item) elseif c=="Container" then return formatContainer(item)
     elseif c=="Literature" then return formatLiterature(item) elseif c=="Drainable" then return formatDrainable(item)
-    elseif c=="Key" then return formatKey(item) elseif c=="Light" then return formatLight(item) end; return {}
+    elseif c=="Light" then return formatLight(item) end; return {}
 end
 local function getBarsForItem(item)
     local bars={}; local c=getItemCategory(item)

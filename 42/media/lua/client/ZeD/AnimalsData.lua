@@ -183,6 +183,14 @@ function AD.getBreedName(animal)
     return (ok and val) or ""
 end
 
+-- The breed as the player reads it, "Rhode Island Red" and not the game's own "rhodeisland" (getBreedName, which the
+-- portraits go by). A breed the game has no words for, a mod's, keeps its name; "" for none. (punch 353, A17)
+function AD.getBreedLabel(animal)
+    local breed = AD.getBreedName(animal)
+    if breed == "" then return "" end
+    return getTextOrNull("IGUI_Breed_" .. breed) or breed
+end
+
 function AD.isFemale(animal)
     if not animal then return false end
     local ok, val = pcall(animal.isFemale, animal)
