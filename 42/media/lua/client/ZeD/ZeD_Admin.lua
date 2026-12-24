@@ -270,10 +270,12 @@ function M.refreshRows()
         -- (a list this client can't read counts as showing it)
         local game = M.can("SeeNetworkUsers") and M.gameRoles[u] or s.role
         local srv = M.srvRows[u] and M.srvRows[u].role
-        -- (never sooner than the card lets go of it: on.a_card reads it here)
-        if (t - s.t > ROLE_CARD_MS and game == s.role and (srv == nil or srv == s.role)) or t - s.t > ROLE_HOLD_MS then
+        -- (shown once, the row is the lists' again, so a second change made another way shows; the hold itself stays for
+        -- as long as the card reads it, on.a_card. QA's F18, its second read, Dec 24 2026)
+        if game == s.role and (srv == nil or srv == s.role) then s.seen = true end
+        if t - s.t > (s.seen and ROLE_CARD_MS or ROLE_HOLD_MS) then
             M.roleSet[u] = nil
-        elseif row then
+        elseif row and not s.seen then
             row.role = s.role
         end
     end
