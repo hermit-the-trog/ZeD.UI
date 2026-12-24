@@ -233,8 +233,8 @@ end
 -- own holds a pad's focus in a pause, that pad works (on the Character and World windows the D-pad, B, LB, RB; A and X
 -- held by PL.blocks); it goes back to what it was when that lets go or the game plays. Set every frame, so a wheel's
 -- own put-back (ZeD_WheelGesture) cannot leave it off.
--- (Punch 353: only the two windows had it. A on the full watch's Start, the belt's Pause key or Start on a pop-out
--- stopped the game, and then no button worked, not even the one to run it again.)
+-- (Punch 353: only the two windows had it. A on the full watch's Start or the belt's Pause key stopped the game, or the
+-- keyboard did with a pop-out open, and then no button worked, not even the one to run it again.)
 function PL.padHold()
     local paused = PL.on()
     for i = 1, 4 do
