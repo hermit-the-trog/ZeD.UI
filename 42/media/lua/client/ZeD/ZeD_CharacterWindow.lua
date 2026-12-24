@@ -7782,11 +7782,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
 
         if isCtrlKeyDown() then
             self._padMarks = true   -- (picking rows: the card stays shut, even at one; punch list 146)
-            if sel[item] then
-                sel[item] = nil
-            else
-                sel[item] = true
-            end
+            ZeD.InventoryRenderer.ctrlPick(self, colCs, sel, item)
             if colCs then colCs.lastClickedItem = item
             else self._lastClickedItem = item end
             local dragItems = {}

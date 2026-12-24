@@ -167,6 +167,10 @@ local function list(t, boxes)
     -- (the windows' one list: once the plain draw by another name)
     local ONE = "function ZeD.InventoryRenderer.renderItemList("
     parts[#parts + 1] = t.IR:find(ONE, 1, true) and fn(t.IR, ONE) or "ZeD.InventoryRenderer.renderItemList = renderItemList\n"
+    -- (a Ctrl-click's own part of the renderer, where the tree has it)
+    if t.IR:find("function ZeD.InventoryRenderer.ctrlPick(", 1, true) then
+        parts[#parts + 1] = fn(t.IR, "local function padStackItems(") .. fn(t.IR, "function ZeD.InventoryRenderer.ctrlPick(")
+    end
     local code = "local function cuesOn() return JoypadState.players[1] ~= nil end\n" .. ENV .. table.concat(parts) .. "ZeD.InventoryRenderer.getColumnAtX = getColumnAtX\n"
         .. "return renderMultiColumnContent, getColumnAtX, rebuildColStates\n"
 

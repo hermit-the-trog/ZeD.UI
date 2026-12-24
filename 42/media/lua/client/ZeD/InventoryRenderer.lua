@@ -742,6 +742,12 @@ local function padStackItems(cnt, cs, item)
     if stk and stk.count > 1 and stk.items then return stk.items end
     return { item }
 end
+-- a Ctrl-click on a row: picked, or let go. A closed stack is let go whole: a right-click or the controller's held A picks
+-- everything in it, and with its first thing alone let go the row went dark while Take marked still moved the rest
+function ZeD.InventoryRenderer.ctrlPick(cnt, cs, sel, item)
+    if not sel[item] then sel[item] = true; return end
+    for _, it in ipairs(padStackItems(cnt, cs, item)) do sel[it] = nil end
+end
 local function padRefresh(w, cnt)
     if w._updateDrawer then pcall(w._updateDrawer, cnt) end   -- (the World's takes no argument; the extra one is ignored)
 end
