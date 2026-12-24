@@ -76,14 +76,14 @@ end
 --- Forget the cached words (a language change).
 function G.resetWords() _words = {} end
 
--- true when an option's name is the game's text for one of keys
-local function nameIs(name, keys)
+-- true when an option's name is the game's text for one of keys (whole: the whole text only, never just its first words)
+local function nameIs(name, keys, whole)
     if type(name) ~= "string" then return false end
     for _, k in ipairs(keys) do
         local w = words(k)
         if w then
             if name == w.whole then return true end
-            if w.prefix and w.prefix ~= "" and string.sub(name, 1, #w.prefix) == w.prefix then return true end
+            if not whole and w.prefix and w.prefix ~= "" and string.sub(name, 1, #w.prefix) == w.prefix then return true end
         end
     end
     return false
@@ -99,7 +99,14 @@ G.DANGER = { "ContextMenu_Drop", "ContextMenu_DropNamedItem", "ContextMenu_Drop_
     "ContextMenu_Empty", "ContextMenu_Pour_on_Ground", "ContextMenu_RemoveAllPatches",
     "ContextMenu_Smash_window", "ContextMenu_Vehicle_Smashwindow", "ContextMenu_ThrowCorpseOverFence",
     "ContextMenu_ThrowCorpseThroughWindow" }
-function G.isDanger(def) return def ~= nil and nameIs(def.name, G.DANGER) end
+-- (a craft row's words are its recipe's name: "Smash Watermelon" is no "Smash %1" of a car's window, whose first word
+-- kept it from ever being remembered. QA's hunt c35-B5, Dec 23 2026)
+local function isRecipe(def)
+    local o, menu = def.vanillaRef, ISInventoryPaneContextMenu
+    local fn = type(o) == "table" and o.onSelect or nil
+    return fn ~= nil and menu ~= nil and (fn == menu.OnNewCraft or fn == menu.OnCraft)
+end
+function G.isDanger(def) return def ~= nil and nameIs(def.name, G.DANGER, isRecipe(def)) end
 
 local function greyed(def, target)
     if not def then return true end
