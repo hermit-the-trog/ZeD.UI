@@ -109,7 +109,7 @@ function ZeD_MMDocs:delete()
     if self.sel then N.delete(self.sel) end
     local r = self:rows()[1]
     self.sel = r and r.id or nil
-    self._backFocus = nil                      -- (deleted: on to the next note's row)
+    self._backFocus = nil                      -- (deleted: on to the first note left)
     self:setConfirm(false)
 end
 
