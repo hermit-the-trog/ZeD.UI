@@ -111,7 +111,7 @@ local function window(real)
     function content:hitZoneAt(x, y)
         for _, z in ipairs(self._hitZones) do if x >= z.x and x < z.x + z.w and y >= z.y and y < z.y + z.h then return z end end
     end
-    local win = { _mainContent = content, _playerObj = PLAYER, _activeTab = "loot", _mainVisible = true, _mcSelected = {}, _activeContainer = 1, setWidth = no }
+    local win = { _mainContent = content, _playerObj = PLAYER, _activeTab = "loot", _mainVisible = true, _mcSelected = {}, _activeContainer = 1, setWidth = no, getWidth = function() return 0 end }
     content.parent = win
     W.win, W.content = win, content
     -- the containers in reach but for one (out), as _refreshContainers takes them: the picks and the one on show by the object
@@ -141,7 +141,7 @@ local function window(real)
     ZeD.Halves = { showList = function() end }   -- (the window's width as the columns close: window_width_keep_sim)
     local buildMC, buildMain, exit, toggle = assert(loadstring("local _buildWorldMCColumnFocusables, _buildWorldInvRowFocusables, exitWorldMC, mcToggleWorldContainer, _syncWorldRingZones\n"
         .. "local CONTAINER_STRIP_W, ACTION_TAB_STRIP_W = 0, 0\nlocal function getMcCapacity() return 2 end\nlocal function getR() return ZeD.InventoryRenderer end\n"
-        .. "local function snapWorldColumns() end\nlocal function dropObjectCard() end\n"
+        .. "local function snapWorldColumns() end\nlocal function settleCapPush() end\nlocal function dropObjectCard() end\n"
         .. fnS(WW, "_buildWorldMCColumnFocusables = function(win, slot)") .. fnS(WW, "_buildWorldInvRowFocusables = function(win)") .. fnS(WW, "local function enterWorldMC(win, content)")
         .. fnS(WW, "exitWorldMC = function(") .. fnS(WW, "mcToggleWorldContainer = function(win, content, cIdx)")
         .. "return _buildWorldMCColumnFocusables, _buildWorldInvRowFocusables, exitWorldMC, mcToggleWorldContainer", "window"))()
