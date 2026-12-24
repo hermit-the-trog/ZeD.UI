@@ -4928,6 +4928,8 @@ function ZeD_CharacterWindow.toggle(playerNum)
     -- curtain below); the pins kept with the character
     win.autoCollapse = true
     win.minimumHeight = T.px(220)
+    -- (a small screen's fitted width can be under the library's least: the first opening was stretched to that)
+    win.minimumWidth = math.min(win.minimumWidth or winW, winW)
     win._maxWinW = maxWinW
     win.playerNum = playerNum   -- (read as `win.playerNum or 0` by the doll, the equipment tab, the roll-up)
     -- the help line folds away while the window has nothing to say (QA's visual noise audit 9, Nov 20 2026)
