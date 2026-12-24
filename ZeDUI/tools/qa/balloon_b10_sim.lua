@@ -9,7 +9,8 @@
 --            (right, then left at the screen's edge), and when the box slides to stay on screen
 --   COVER    a balloon above or under the strip never covers the strip
 --   ONE      one balloon at a time: a later control takes the slot from one still asked for, a menu's outranks a hint,
---            the pointer on the balloon keeps it, Escape / B hides it until the control changes
+--            the pointer on the balloon keeps it (where it is, also one kept inside a small window such as the belt),
+--            Escape / B hides it until the control changes
 --   REQ      the disassemble tooltip (built as ISDisassembleMenu builds it): the Name row left out, the tools one row each
 --            with their values one under another, the condition row with the dash dropped, game order kept; each word
 --            drawn once; checks and crosses in positiveText / dangerText; every value at one x; the picture first
@@ -328,6 +329,26 @@ do
     ok(B.held(), "ONE: the pointer on the balloon holds it")
     ok(B.draw(p, c2, a2, "above", { key = "under", since = NOW }) == nil, "ONE: a control under the balloon does not take the slot while the pointer is on it")
     ok(B.redrawHeld("o", recorder(0, 0)), "ONE: its owner draws it again with the pointer on it")
+    ok(B._slot.box.x == x and B._slot.box.y == y, "ONE: ... in the same place")
+    -- (Dec 23 2026: a belt's name, kept inside the belt, jumped above it when the pointer went onto the name)
+    local belt, box = { x = 700, y = 1020, w = 500, h = 48 }, { x = 750, y = 1024, w = 40, h = 40 }
+    MX, MY = 760, 1030
+    NOW = NOW + 1000
+    x, y, w, h = B.draw(p, c1, box, "above", { key = "belt", since = NOW, owner = "o", bounds = belt })
+    ok(y >= belt.y and y + h <= belt.y + belt.h, "ONE: a name on the belt is inside the belt")
+    MX, MY = x + 2, y + 2
+    for i = 1, 3 do
+        NOW = NOW + 16
+        ok(B.redrawHeld("o", recorder(0, 0)) and B._slot.box.x == x and B._slot.box.y == y, "ONE: the pointer on it, frame " .. i .. ": still there")
+    end
+    MX, MY = -1, -1
+    NOW = NOW + 1000
+    B.draw(p, c1, a1, "above", { key = "held2", since = NOW, owner = "o" })
+    local s2 = B._slot.box
+    x, y = s2.x, s2.y
+    MX, MY = x + 2, y + 2
+    NOW = NOW + 16
+    ok(B.redrawHeld("o", recorder(0, 0)) and s2.x == x and s2.y == y, "ONE: the next one, with no bounds, is not held inside the belt's")
     MX, MY = a1.x + 11, a1.y - 2   -- the tail's corridor, between the control and the box
     NOW = NOW + 16
     ok(B.held(), "ONE: the pointer crossing the tail's corridor keeps it")
