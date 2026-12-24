@@ -1428,6 +1428,17 @@ function ZeD_MMMods:prerender()
         self:drawOrder(pad, bodyY, w - pad * 2, bodyH)   -- (it shows Find on the load order page)
     end
     self:buildStrip(stripY, stripH, w)
+    -- (a name question with the controller on none of its live stops: it was opened with the mouse, or its button waits for
+    -- another name, as a copy's does when "X copy" is there already. The hand fell to the list's first row, where A loads No
+    -- mods or turns a mod on or off; it goes to the name; punch 353, B7)
+    if FIELD_MODES[self.confirm] and MM.gamepad() then
+        local on = false
+        for i = #self._specs, 1, -1 do
+            local b = self._specs[i]
+            if b.id == self.focusId then on = not b.disabled and (b.band or b.id == "field:band"); break end
+        end
+        if not on then self.focusId = "field:band" end
+    end
     if self.filesFrameEnd then self:filesFrameEnd() end   -- (no Files tab this frame: its open file is shut)
 end
 

@@ -149,6 +149,55 @@ do
         check("Workshop, " .. f[2] .. ": with no controller the caret only", e:isFocused() and not up(e))
         pad = true
     end
+
+    -- the change note's box grows with its words: in a form taller than its place it stays in full view (the form's real lines)
+    local WS = "ZeD_MainMenuWorkshop.lua"
+    W.BB = { plain = function(s) return s end, bytes = function(s) return #s end, count = tostring }
+    W.ZeD.btnCase, W.ZeD.trBare = W.ZeD.textCase, W.ZeD.tr
+    W.ZeD.Atoms.drawStatusDot, W.ZeD.Atoms.truncateText = noop, function(s) return s end
+    run(cut(WS, "local LIST_SHARE, ROW_H, LABEL_W, PAD", ", 96\n"), cut(WS, "local NOTE_LINES, NOTE_MIN, NOTE_MAX", ", 8\n"), cut(WS, "local function label("), cut(WS, "function ZeD_MMWorkshop:paneText("),
+        cut(WS, "function ZeD_MMWorkshop:formBtn("), cut(WS, "function ZeD_MMWorkshop:drawForm("), cut(WS, "function ZeD_MMWorkshop:formBottom("), cut(WS, "function ZeD_MMWorkshop:noteH("))
+    local H = 260
+    local function frame()
+        w._specs, w._hits = {}, {}
+        w:drawForm(10, 10, 600, H)
+        kbFrame()
+    end
+    local function open()
+        local it = { getID = function() return 123 end, getContentFolder = function() return "Contents" end }
+        w = window(W.ZeD_MMWorkshop, { titleE = field("My mod"), noteE = field(), desc = "A mod.", fscroll = 0, item = function() return it end, descRoom = function() return 8000 end,
+                                       formTop = function(_, _, _, _, cy) return cy + 230 end })
+        frame()
+    end
+    local function type(e)       -- (90 words, frame by frame, as long as it is up)
+        local n, text = 0, ""
+        for _ = 1, 90 do
+            if up(e) or (not pad and e.shown) then n, text = n + 1, text .. "changed "; e:setText(text); frame() end
+        end
+        return n
+    end
+    open()
+    check("Workshop, a small form: the change note is under its foot", not w.noteE.shown)
+    w.focusId = "f:note"; frame(); frame()
+    w:joyA(); frame()
+    check("Workshop, a small form: A on the change note brings the pad keyboard", up(w.noteE))
+    local n = type(w.noteE)
+    check("Workshop, a small form: it stays while the note grows to its 8 lines", n == 90 and up(w.noteE) and w.noteE.height == 8 * 16 + 8, n .. " words in, " .. tostring(w.noteE.height) .. " high")
+    kbAway(); frame()
+    -- the same with the mouse: the box a player types in
+    pad = false
+    open()
+    w.fscroll = 1000; frame(); frame()
+    for _ = 1, 40 do if w.fscroll > 0 and stop(w, "f:note").y + w.noteE.height < 10 + H - 8 then w.fscroll = w.fscroll - 4; frame() end end
+    w.noteE:focus()
+    local at = w.fscroll
+    w.noteE:setText("one word"); frame()
+    check("Workshop, a small form, the mouse: a word on the same line moves nothing", w.noteE.shown and w.fscroll == at and at > 0, w.fscroll .. " from " .. at)
+    n = type(w.noteE)
+    check("Workshop, a small form, the mouse: the box stays while the note grows", n == 90 and w.noteE.shown, n .. " words in")
+    w.fscroll = 0; frame()
+    check("Workshop, a small form, the mouse: the wheel can still leave it", w.fscroll == 0 and not w.noteE.shown, w.fscroll)
+    pad = true
 end
 
 -- ---------------------------------------------------------------------------
@@ -182,23 +231,32 @@ do
             nameProblem = function(n) if n == "" then return "UI_ZeD_Folders_NameEmpty" end end }
     W.model = noop
     run(cut(MODS, "local FIELD_MODES = ", "ZeD_MMMods.FIELD_MODES = FIELD_MODES\n"), cut(MODS, "local SAFE_ANSWER = ", "MM31)\n"), cut(MODS, "function ZeD_MMMods:setConfirm("),
-        cut(MODS, "function ZeD_MMMods:buildStrip("), cut(MODS, "local function inBand(", "end\n"), cut(MODS, "function ZeD_MMMods:joyDir("), cut(FOLD, "function ZeD_MMMods:folderStrip("))
+        cut(MODS, "function ZeD_MMMods:prerender("), cut(MODS, "function ZeD_MMMods:buildStrip("), cut(MODS, "local function inBand(", "end\n"), cut(MODS, "function ZeD_MMMods:joyDir("), cut(FOLD, "function ZeD_MMMods:folderStrip("))
     run(cut(SEPS, "local FM = ", "FM.srename = true end\n"), "local NAME_MAX = 48\nlocal function nameTaken() return nil end", cut(SEPS, "local _setConfirm = "), cut(SEPS, "local _buildStrip = "),
         cut(SEPS, "function ZeD_MMMods:sepConfirmStrip("))
+    -- (the window's own frame, its panes stood in for)
+    W.MS, W.ZeD_Window, W.LIST_SHARE, W.U = { step = noop, wsPoll = noop }, { prerender = noop }, 0.48, { STACK_PAD = 8 }
+    W.UI.placeOnTube, W.MM.bandH, T.titleBarH = function() return 1000, 700 end, function() return 40 end, 20
     local w, made, turned
-    local function frame()
-        w._specs, w._hits = {}, {}
-        for i = 1, 12 do     -- (the list's rows: A on one turns its mod on or off)
-            w._specs[#w._specs + 1] = { id = "mrow:" .. i, listRow = true, key = "m" .. i, row = i, col = 1, x = 10, y = 60 + i * 40, w = 500, h = 40, clipTop = 60, clipBot = 600, ry = (i - 1) * 40, rh = 40, fn = function() turned = i end }
+    local function rows(id)      -- (the list's rows: A on one turns its mod on or off, or loads its profile, the first No mods)
+        return function(s)
+            for i = 1, 12 do
+                s._specs[#s._specs + 1] = { id = id .. i, listRow = true, key = "m" .. i, row = i, col = 1, x = 10, y = 60 + i * 40, w = 500, h = 40, clipTop = 60, clipBot = 600, ry = (i - 1) * 40, rh = 40, fn = function() turned = i end }
+            end
         end
-        if w.confirm then w:buildStrip(640, 40, 1000) end
+    end
+    local function frame()
+        w:prerender()
         kbFrame()
     end
     local function open(mode)
         made, turned = nil, nil
         w = window(W.ZeD_MMMods, { field = field(), find = field(), page = "list", confirm = false, focusId = "mrow:3", sel = "m3", psel = "Old", _fieldPre = "Old", oLo = {}, dscroll = 0,
                                    sepGet = function() return { name = "Old" } end, fieldEnter = function(s) made = s.confirm .. " " .. s.field:getText() end,
-                                   nameFree = function(_, n, but) return n ~= "" and (not taken[n] or n == but) end })
+                                   nameFree = function(_, n, but) return n ~= "" and (not taken[n] or n == but) end,
+                                   warmFind = noop, paletteWatch = noop, counts = function() return 12, 3 end, profileInUse = noop, footerHeight = function() return 20 end,
+                                   tabList = function() return {}, 300 end, drawList = rows("mrow:"), drawDetail = noop, drawProfiles = rows("prow:"),
+                                   buildStrip = function(s, ...) if s.confirm then W.ZeD_MMMods.buildStrip(s, ...) end end })
         frame()
         w:setConfirm(mode)
         frame()
@@ -234,6 +292,31 @@ do
     check("New profile, nothing typed: the hand is on the field, not on the list", w.focusId == "field:band" and stop(w, "confirm:yes").disabled == true, w.focusId)
     w:joyA(); kbAway(); w:setConfirm(false)
     check("and back where it was once the question is shut", w.focusId == "mrow:3", w.focusId)
+    -- a copy's name that is taken already: its button waits for another
+    taken["UI_ZeD_Mods_CopyName"] = true
+    open("dup")
+    w.page = "profiles"; frame()
+    check("Duplicate, its name taken: the hand is on the name, not on No mods", stop(w, "confirm:yes").disabled == true and w.focusId == "field:band", w.focusId)
+    w:joyA(); frame()
+    check("Duplicate, its name taken: A brings the pad keyboard", up(w.field) and not turned, turned and "loaded profile " .. turned)
+    kbAway()
+    taken["UI_ZeD_Mods_CopyName"] = nil
+    -- a question opened with the mouse, the controller taken up in it (MM.joyFocus: the hand is nowhere)
+    for _, m in ipairs({ "save", "paste", "rename", "dup", "fnew", "frename", "snew", "srename" }) do
+        pad = false
+        open(m)
+        w.focusId = nil; pad = true
+        frame()
+        w:joyA(); frame()
+        check("the controller taken up in a question opened with the mouse, " .. m .. ": A brings the pad keyboard", up(w.field) and not turned, turned and "a mod of the list turned on or off")
+        kbAway()
+    end
+    open("rename")
+    frame(); frame()
+    check("a button that can be pressed keeps the hand", w.focusId == "confirm:yes" and not stop(w, "confirm:yes").disabled, w.focusId)
+    open("save")
+    w:joyDir("right"); frame()
+    check("and so does Cancel", w.focusId == "confirm:no", w.focusId)
 end
 
 -- ---------------------------------------------------------------------------
