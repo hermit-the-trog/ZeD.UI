@@ -1224,7 +1224,10 @@ local function drawBackBar(panel, win, x, y, w)
     if hover then
         -- (an animal of no pen goes back to the overview, as navigateBack does: the line ended at "Back to". QA's F3,
         -- Dec 24 2026)
-        if state.view == "zone" or (state.submode ~= "butcher" and not state.zoneName) then help(panel, "UI_ZeD_Animals_HelpBackOverview")
+        -- (a bird opened from its hutch's card goes back to that card: no line, rather than one that names another place)
+        local rc = win._animalsReturnCard
+        if rc and state.view == "animal" and state.animalRef == rc.animal then   -- (nothing to say)
+        elseif state.view == "zone" or (state.submode ~= "butcher" and not state.zoneName) then help(panel, "UI_ZeD_Animals_HelpBackOverview")
         elseif state.submode == "butcher" then help(panel, "UI_ZeD_Animals_HelpBackButcher")
         else help(panel, "UI_ZeD_Animals_HelpBackZone", AT.zoneTitle(state.zoneName, WPN(win)) or "") end
     end
