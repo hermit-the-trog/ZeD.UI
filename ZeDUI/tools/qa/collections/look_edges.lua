@@ -69,7 +69,16 @@ step(500, function() check(S.w.confirm == "undo" and S.w.focusId == "confirm:yes
 step(700, function() check(not S.w.confirm and not S.w:anyChanged() and S.w.focusId == "back", "A: undone, the mark waits on Close", tostring(S.w.focusId)) end)
 shot("sandbox_undone")
 step(300, function() S.w.focusId = "x"; S.w:putBack(S.row.name, S.old == "true" and "false" or "true") end)
-step(500, function() check(S.w.focusId == "apply" and S.w:anyChanged(), "put back from History: the mark waits on Apply", tostring(S.w.focusId)); S.w:undoAll() end)
+step(500, function() check(S.w.focusId == "apply" and S.w:anyChanged(), "put back from History: the mark waits on Apply", tostring(S.w.focusId)) end)
+-- the same setting ticked back by hand on the Changed page: its row stays under the mark
+step(300, function() for _, b in ipairs(S.w._specs or {}) do if b.rowRef == S.row then S.cid = b.id end end; S.w.focusId = S.cid; S.w:joyA() end)
+step(700, function()
+    local on = false
+    for _, b in ipairs(S.w._specs or {}) do on = on or (b.rowRef == S.row and b.id == S.w.focusId) end
+    check(S.cid ~= nil and on and not S.w:anyChanged(), "changed back on the Changed page: its row is still there, marked", tostring(S.w.focusId) .. " of " .. tostring(S.cid))
+end)
+shot("sandbox_kept")
+step(300, function() S.w:undoAll() end)
 -- a number, typed on ZeD's keyboard. No controller is plugged in: a stand-in for its record, handed about by the game's own code
 step(300, function()
     S.jp, S.jd = MM.joypad, { focus = MainScreen.instance, lastfocus = MainScreen.instance }
