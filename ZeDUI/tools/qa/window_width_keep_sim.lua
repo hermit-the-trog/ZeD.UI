@@ -220,7 +220,13 @@ local W = assert(loadstring(STRIPS
     .. "local function select(win)\nlocal content, inv = win._mainContent, {}\nif content then\n"
     .. cut(wwSrc, "                    content._lastClickedItem = nil\n                end\n                if not win._invDrawerOpen then", "                return true\n            end\n        end\n        if (n + paused)") .. "end\n"
     .. "local function least(win, winW)\nlocal T = ZeD.T\n" .. cut(wwSrc, "    win.minimumHeight = T.px(220)\n", "    win._maxWinW = maxWinW") .. "end\n"
-    .. "return { save = saveWorldState, restore = restoreWorldState, press = press, pad = _switchWorldTabForNav, model = model, least = least, closeColumns = exitWorldMC, listButton = listButton, select = select, column = mcToggleWorldContainer, alone = ZeD_WorldWindow._showAlone }", "@world"))()
+    -- the turn rule of the container list's refresh: he faces another way, the first crate there is number to
+    .. "local function turn(win, to)\nlocal content, oldActive, oldContainers, newActiveIdx, byWindow = win._mainContent, nil, nil, win._activeContainer, false\n"
+    .. "local pick0 = ZeD_WorldWindow._pickShown\nZeD_WorldWindow._pickShown = function() return to end\n"
+    .. "win._playerObj, win._lookDir = { getDir = function() return 'E' end, shouldBeTurning = function() return false end }, 'N'\n"
+    .. cut(wwSrc, "        do\n            local faceDir = win._playerObj and win._playerObj:getDir()", "        -- (1.1: One list just turned on by its key")
+    .. "win._activeContainer, win._playerObj, ZeD_WorldWindow._pickShown = newActiveIdx, nil, pick0\nend\n"
+    .. "return { save = saveWorldState, restore = restoreWorldState, press = press, pad = _switchWorldTabForNav, model = model, least = least, closeColumns = exitWorldMC, listButton = listButton, select = select, column = mcToggleWorldContainer, alone = ZeD_WorldWindow._showAlone, turn = turn }", "@world"))()
 -- the World window's own line that sets the width after its restore (the restore must win)
 local worldAfter = assert(loadstring("local win, invW = ...\n" .. assert(wwSrc:match("\n(    win%._baseInvW = [^\n]*invW[^\n]*)\n"), "the World window's _baseInvW line")))
 check("SRC the World window's restore comes before that line",
@@ -777,6 +783,20 @@ do
             w = start()
             object(w, true); step(w, { "crate", "floor" }); object(w, false)
             check(name .. "none left, both out of reach: the one list", picks(w) == ", on show crate", picks(w))
+            -- (C7) a turn to face another crate is no list he picked
+            w = start()
+            object(w, true); W.turn(w, 4); frames(w, 5); object(w, false)
+            check(name .. "none left, a turn to another crate: the same ones back", picks(w) == was and lists(w) == on, picks(w))
+            w = start({}); W.turn(w, 4)
+            check(name .. "one list, a turn to another crate: it shows", picks(w) == ", on show fridge", picks(w))
+            -- (an item's card in its place, looked at for longer than the wait)
+            w = start()
+            object(w, true)
+            w._drawerObject, w._drawerItem, w._drawerMode, w._drawerOpen = nil, {}, "item", true
+            for _ = 1, 10 do CLOCK = CLOCK + 500; frames(w, 2) end
+            w._drawerItem, w._drawerMode, w._drawerOpen = nil, nil, false
+            frames(w)
+            check(name .. "none left, an item's card for five seconds: the same ones back", picks(w) == was and lists(w) == on, picks(w))
             w = start()
             object(w, true); W.alone(w, w._mainContent, 4); frames(w, 5); object(w, false)
             check(name .. "none left, another shown by hand beside the card: that one stays alone", picks(w) == ", on show fridge", picks(w))
