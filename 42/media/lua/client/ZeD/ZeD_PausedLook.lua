@@ -223,8 +223,10 @@ function PL.frame()
     PL.padHold()
 end
 
--- one of ZeD's own: a window, a pop-out, a list, the belt, the watch
+-- one of ZeD's own: a window, a pop-out, a list, the belt, the watch, the controller's keyboard (it has the game's own
+-- name, so a text field keeps its caret: opened in a pause its keys did nothing. Punch 353, C10)
 local function ours(f)
+    if ZeD.Keyboard and f == ZeD.Keyboard.instance then return true end
     local t = f.Type
     return type(t) == "string" and t:sub(1, 3) == "ZeD"
 end

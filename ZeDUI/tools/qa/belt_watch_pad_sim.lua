@@ -265,6 +265,17 @@ do
     speedNow, got = 0, 0
     jd.focus = { Type = "ISModalDialog", onJoypadDown = function() got = got + 1 end }
     check("B5: the game's own box keeps the game's rule", press(Joypad.AButton) == false and got == 0)
+    -- (C10) the controller's keyboard has the game's own name; ZeD's works in a pause and gives the pad back to its box
+    local oldKB, box = ZeD.Keyboard, { Type = "ZeD_PromptBox", onJoypadDown = function() end }
+    local kb = { Type = "ISOnScreenKeyboard", onJoypadDown = function(self, b) got = got + 1; if b == Joypad.BButton then jd.focus = box end end }
+    ZeD.Keyboard = { instance = kb }
+    jd.focus = kb
+    check("C10: a key on ZeD's keyboard works in a paused game", press(Joypad.AButton) and got == 1 and jd.focus == kb)
+    check("C10: ... and B gives the pad to the box, which works too", press(Joypad.BButton) and jd.focus == box and jd.activeWhilePaused == true)
+    ZeD.Keyboard = {}   -- (safe mode: the game builds its own)
+    jd.focus, got = kb, 0
+    check("C10: the game's own keyboard keeps the game's rule", press(Joypad.AButton) == false and got == 0)
+    ZeD.Keyboard = oldKB
     -- one that set it itself (the guide, Messages) puts it back itself: nothing left on after it
     jd.focus = { Type = "ZeD_GuideWindow" }
     jd.activeWhilePaused = true
