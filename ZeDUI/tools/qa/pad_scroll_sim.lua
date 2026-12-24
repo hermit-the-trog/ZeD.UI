@@ -8,6 +8,8 @@
 --   EQUIP    punch 353's A5: the Equip tab's own card moves as every item card does (ZeD_CharacterWindow.lua's
 --            _buildEquipmentFocusables and content._tabStopsRefresh, run on stubs with the real D-pad): Down from its
 --            verbs reaches the name row and the marks, a long card reads on, the layer strip waits for its foot
+--   LETTER   punch 353's B8: a letter taller than its card, read with Down from the back key (ZeD_TicketCards.lua's own
+--            follow, cut from the file, with the real D-pad): it never goes back to its first line
 --   TOP      257: the station select scrolls the view to the very top (Stations.lua's followFocus, run on stubs)
 --   WIRED    the places 257 and 258 name use it: the radio faces, object cards, Server tab, ticket and mail cards,
 --            Mechanics, Furniture, the main menu's panes and Traits; 262: the Controller map no longer offers layout
@@ -383,6 +385,80 @@ do
         a = go("hverb_1", "up", draw)
         check("Up on the main verb of a card read on: back to its top", a == "hverb_1" and c._scrollPixels == 0, a .. " scroll " .. c._scrollPixels)
         ZeD.EquipDoll, ZeD.EquipmentTab, win, ZeD_CharacterWindow, _buildPanelFocusables = hadDoll, hadTab, nil, nil, nil
+    end
+end
+
+-- ---------------------------------------------------------------------------
+section("LETTER")
+-- ---------------------------------------------------------------------------
+do
+    local src = readFile(Z .. "ZeD_TicketCards.lua") or ""
+    local body = src:match("\nfunction (D%.cardScroll%(.-\nend)\n")
+    check("TicketCards: cardScroll found", body ~= nil)
+    if body then
+        ZeD.T.sp = { scrollbarW = 10 }
+        local typed = nil
+        local D = { typing = function() return typed end }
+        assert(loadstring("local D = ... function " .. body))(D)
+        -- the view: 200 tall at y 40 under the back key; the letter's words 500 tall from 20, a short row under them
+        local SY, SH, LIST = 40, 200, 560
+        local MSG, ROW = { cy = 20, h = 500 }, { cy = 530, h = 20 }
+        local t = { scroll = { scrollPos = 0, setBarSize = noop, setScrollPos = function(s, n) s.scrollPos = n end } }
+        local w = { _zedLabel = "sim", _focusIdx = 1, playerNum = 0, _tabPanel = panel(0, 0, 400, 400),
+                    _focusRing = { { zone = "charTabContent", focusable = true, elements = {}, focusedElementIdx = 1 } } }
+        local span = LIST - SH
+        local function build(off)
+            local v = Focus.scrollView("tk", SY, SH, off, span, function(n) t.scroll:setScrollPos(n / span) end)
+            w._focusRing[1].elements = {
+                { id = "tk:back", x = 0, y = math.min(10, SY - off - 20), w = 60, h = 20, tkc = true, scrollView = v, scrollFixed = true },
+                { id = "tk:m:1", x = 10, y = SY + MSG.cy - off, w = 300, h = MSG.h, cy = MSG.cy, tkc = true, scrollView = v },
+                { id = "tk:row", x = 10, y = SY + ROW.cy - off, w = 300, h = ROW.h, cy = ROW.cy, tkc = true, scrollView = v },
+                { id = "tk:send", x = 10, y = math.max(250, SY + LIST - off), w = 80, h = 20, tkc = true },
+            }
+        end
+        local realGFW, realLive = Focus.getFocusedWindow, Focus.liveElement
+        Focus.getFocusedWindow = function() return w end
+        Focus.liveElement = function(x) return Focus.getFocusedElement(x) end
+        local function draw() local off = D.cardScroll(w, t, 0, 400, SY, SH, LIST); build(off); return off end
+        build(0)
+        focusOn(w, "tk:back")
+        draw()
+        local function down(dir) w._navLast = nil; Focus.dispatchJoypadDir(w, dir, nil); return draw() end
+        local offs, back, last, presses = {}, nil, 0, 0
+        while at(w) ~= "tk:send" and presses < 30 do
+            local was = at(w)
+            local off = down("down")
+            presses = presses + 1
+            offs[#offs + 1] = off
+            if off < last then back = back or (was .. " to " .. at(w) .. ": " .. last .. " to " .. off) end
+            last = off
+        end
+        check("Down from the back key reads a long letter on to its end and never back", back == nil and at(w) == "tk:send" and last == span,
+            tostring(back) .. "; " .. table.concat(offs, " "))
+        check("... in steps no longer than the pad scroll's", (function()
+            local p = 0
+            for _, o in ipairs(offs) do if o - p > 60 then return false end p = o end
+            return true
+        end)(), table.concat(offs, " "))
+        -- Up the same way back: to the top, never down
+        local fwd, p = nil, last
+        presses = 0
+        while at(w) ~= "tk:back" and presses < 30 do
+            local off = down("up")
+            presses = presses + 1
+            if off > p then fwd = fwd or (p .. " to " .. off) end
+            p = off
+        end
+        check("Up reads it back to its first line", fwd == nil and at(w) == "tk:back" and p <= MSG.cy, tostring(fwd) .. " at " .. at(w) .. " " .. p)
+        -- a letter wholly out of the view is brought in, a short row as before
+        t.scroll.scrollPos, t._followId = 0, nil
+        build(0)
+        focusOn(w, "tk:row")
+        check("a short stop below the view is brought in", draw() == ROW.cy + ROW.h - SH, t.off)
+        typed = { y = 100, h = 300 }
+        check("a field taller than the view, typed in: its first line, as before", draw() == 100)
+        typed = nil
+        Focus.getFocusedWindow, Focus.liveElement, ZeD.T.sp = realGFW, realLive, nil
     end
 end
 
