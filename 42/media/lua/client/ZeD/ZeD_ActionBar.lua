@@ -398,6 +398,8 @@ if not AB._hooked then
     ISBaseTimedAction.perform = function(self, ...)
         local r = origPerform(self, ...)
         pcall(AB.onEnded, self, "done")
+        -- (the turn it made is not a turn of his own: ZeD_WorldWindow.lua)
+        if ZeD_WorldWindow and ZeD_WorldWindow._workDone then pcall(ZeD_WorldWindow._workDone, self.character) end
         return r
     end
     local origStop = ISBaseTimedAction.stop
