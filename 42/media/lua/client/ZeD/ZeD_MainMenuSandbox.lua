@@ -364,7 +364,7 @@ function ZeD_MMSandbox:startCell(r)
     self.cell:setText(tostring(r.control:getText() or ""))
     self.cell:setVisible(true)
     self.cell:focus()
-    pcall(function() self.cell:selectAll() end)   -- typing replaces the number, as in a spreadsheet cell
+    if ZeD.selectDefault then ZeD.selectDefault(self.cell) end   -- typing replaces the number, as in a spreadsheet cell
     MM.clickSound()
     -- with a controller the pad keyboard opens on the cell (punch list 252); closing it keeps a valid number, as a
     -- click elsewhere does, and the hand stays on the row
