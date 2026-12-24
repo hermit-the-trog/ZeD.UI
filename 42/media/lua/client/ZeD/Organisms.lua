@@ -275,6 +275,9 @@ function ZeD_Window:setWindowShaded(shaded)
         end
     else
         self.minimumHeight = T.minWinH
+        -- (and its width too: a rolled window's least width is the library's, and the Character or World window made
+        -- narrower than that came down wider, and kept it. Each sets its own least width again as it draws)
+        self.minimumWidth = math.min(self.minimumWidth or T.minWinW, self:getWidth())
         self:clearMaxDrawHeight()
         self:setHeight(self.preShadeHeight or T.px(300))
         -- (a rolled window draws no strip, so its container list is as old as the roll-up. The

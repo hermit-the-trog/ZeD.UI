@@ -15,6 +15,8 @@
 --   CAP            a small screen's full card squeezes the list: a drag that finds no room is not taken for a new width
 --   FIT            a small screen's fitted width set again by a drag is the player's, saved as it is
 --   FOLD           a drag beside a drawer its half folded: kept, and the drawer's close adds nothing to it
+--   ROLL           a narrow window rolled up to its title bar and down again, and a first opening at a width under the
+--                  library's least: as wide as it was, in its place
 --   ANY            two thousand steps in no order (drags, tabs, views, openings): the list is always as wide as the last
 --                  drag left it
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/window_width_keep_sim.lua
@@ -159,7 +161,8 @@ local C = assert(loadstring(STRIPS
     .. "local function model(win, content)\nlocal self = win._drawerPanel\nlocal T = ZeD.T\n"
     .. cut(cwSrc, "        local targetW = getTargetDrawerW(win)\n        local effW = win._drawerEffW", MODEL_END, true)
     .. "content:setWidth(math.max(invW, 0)); content:setVisible(invW > 0)\nend\n"
-    .. "return { save = saveCharState, restore = restoreCharState, press = press, pad = _switchTabForNav, model = model }", "@char"))()
+    .. "local function least(win, winW)\nlocal T = ZeD.T\n" .. cut(cwSrc, "    win.minimumHeight = T.px(220)\n", "    win._maxWinW = maxWinW") .. "end\n"
+    .. "return { save = saveCharState, restore = restoreCharState, press = press, pad = _switchTabForNav, model = model, least = least }", "@char"))()
 
 -- (the World window's least width is set a little further down its frame, with the maximum left to the resize)
 local W = assert(loadstring(STRIPS
@@ -176,7 +179,8 @@ local W = assert(loadstring(STRIPS
     .. cut(wwSrc, "        local targetW = getWorldTargetDrawerW(win)\n        local effW = win._drawerEffW", "        win.minimumWidth = math.min(maxW,")
     .. wwSrc:match("        win%.minimumWidth = math%.min%(maxW, stripW[^\n]+\n") .. "win.maximumWidth = maxW\n"
     .. "content:setWidth(math.max(invW, 0)); content:setVisible(invW > 0)\nend\n"
-    .. "return { save = saveWorldState, restore = restoreWorldState, press = press, pad = _switchWorldTabForNav, model = model }", "@world"))()
+    .. "local function least(win, winW)\nlocal T = ZeD.T\n" .. cut(wwSrc, "    win.minimumHeight = T.px(220)\n", "    win._maxWinW = maxWinW") .. "end\n"
+    .. "return { save = saveWorldState, restore = restoreWorldState, press = press, pad = _switchWorldTabForNav, model = model, least = least }", "@world"))()
 -- the World window's own line that sets the width after its restore (the restore must win)
 local worldAfter = assert(loadstring("local win, invW = ...\n" .. assert(wwSrc:match("\n(    win%._baseInvW = [^\n]*invW[^\n]*)\n"), "the World window's _baseInvW line")))
 check("SRC the World window's restore comes before that line",
@@ -186,6 +190,7 @@ check("SRC the World window's restore comes before that line",
 local leastSize = assert(loadstring("local self, T = ...\nlocal tbH = T.titleBarH\n"
     .. cut(slurp(CLIENT .. "Organisms.lua"), "    self.minimumWidth = T.minWinW\n    self.minimumHeight = (self.windowShaded", "or T.minWinH", true)))
 
+local M
 local OPEN = {}
 ZeD_CharacterWindow.getWindow = function() return OPEN.char end
 ZeD_WorldWindow.getWindow = function() return OPEN.world end
@@ -200,7 +205,8 @@ local function openWin(k, grid)
     if type(fitU) == "number" then invW = fitU end
     local w = math.min(T.px(36) + T.px(invW) + T.px(36), maxWinW)
     local win = ZeD_Window:new((k == "char") and (mid - w - T.px(5)) or (mid + T.px(5)), 0, w, math.min(T.px(420), SH - T.px(80)), k)
-    win.minimumWidth, win.minimumHeight = T.minWinW, T.px(220)
+    win.minimumWidth, win.minimumHeight = T.minWinW, T.minWinH   -- (the library's own, then the toggle's)
+    M[k].least(win, w)
     win._maxWinW, win.playerNum, win._playerObj, win.resizable = maxWinW, 0, PLAYER, true
     win.key, win.grid = k, grid
     win._drawerPanel = ISPanel:new(0, 0, 0, 0)
@@ -222,7 +228,7 @@ local function openWin(k, grid)
     OPEN[k] = win
     return win
 end
-local M = { char = C, world = W }
+M = { char = C, world = W }
 
 -- the list's drawing: it tells the window whether it is a grid (InventoryRenderer's own rule, STATE in list_grid_width_sim)
 local function drawList(win)
@@ -409,6 +415,30 @@ for _, su in ipairs(SETUPS) do
     frames(w)
     tab(w, "press")
     check(su[1] .. ", FOLD: the drawer back and closed, the same", side(w) == s, s .. " now " .. side(w))
+
+    -- ROLL: rolled up to the title bar and down (the pointer gone two seconds, and back), narrow; and a first opening
+    for _, k in ipairs({ "char", "world" }) do
+        for _, grid in ipairs({ false, true }) do
+            local tag = su[1] .. " " .. k .. (grid and " GRID" or " LIST")
+            local r = fresh(k, grid)
+            dragTo(r, 200)
+            for _, open in ipairs({ false, true }) do
+                if open then tab(r, "press") end
+                local s1, e1, b1 = side(r), edge(r), r._baseInvW
+                r:setWindowShaded(true); frames(r, 5)
+                r:setWindowShaded(false); frames(r, 5)
+                check(tag .. (open and ", a tab open" or "") .. ", ROLL: up and down, the same width in the same place",
+                    side(r) == s1 and edge(r) == e1 and r._baseInvW == b1, s1 .. " at " .. e1 .. ", now " .. side(r) .. " at " .. edge(r))
+            end
+            MD, OPEN.char, OPEN.world = {}, nil, nil
+            r = openWin(k, grid)
+            local made = side(r)
+            frames(r, 5)
+            check(tag .. ", ROLL: a first opening is as wide as it was made", side(r) == shown(r, made), made .. ", drawn " .. side(r))
+            M[k].save(r)
+            check(tag .. ", ROLL: and is saved as the usual width", math.abs(MD.ZeD_WinState[k].w - 444) < 0.01, MD.ZeD_WinState[k].w)
+        end
+    end
 end
 
 -- ANY: steps in no order. The list's width is what the last drag that moved it left (never under a list's least), and
@@ -423,7 +453,7 @@ for _, su in ipairs(SETUPS) do
         local px = side(w)
         local bad, at, log = 0, "", {}
         for step = 1, 100 do
-            local act = rnd(8)
+            local act = rnd(9)
             if act <= 3 then
                 local b4 = side(w)
                 drag(w, rnd(301) - 151, (act == 3) and "se" or nil)
@@ -437,6 +467,7 @@ for _, su in ipairs(SETUPS) do
                 w = reopen(w)
                 -- (a small screen's fit: wider than leaves room for a full card, it opens at the width that does)
                 if w._fitInvW then px = math.min(px, T.px(w._fitInvW)) end
+            elseif act == 9 then w:setWindowShaded(true); frames(w, 5); w:setWindowShaded(false); frames(w, 5)
             end
             log[#log + 1] = act
             if not w._drawerOpen and side(w) ~= shown(w, px) then
