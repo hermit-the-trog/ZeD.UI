@@ -1022,7 +1022,7 @@ function H.gridHug(win, content, invW, still, maxW)
         -- back to a list: its width again
         win._gridHug = nil
         local want
-        if g.n == 1 and (content._hugCols or 1) == 1 and (win._drawerEffW or 0) < 1 then
+        if g.n == 1 and (content._hugCols or 1) == 1 then
             want = ZeD.T.px(win._baseInvW or 372)
         elseif g.n == (content._hugCols or 1) then
             want = g.from
@@ -1062,7 +1062,6 @@ function H.keepDrag(win, invW, still)
     if invW == was - (win._drawerCapLost or 0) then return end
     win._baseInvW = math.max(200, invW / (T.scale or 1))   -- (design units; three cells are a little under a list's least)
     win._drawerCapLost, win._foldDebt = 0, nil             -- (the cap owes nothing to a width he set)
-    if g then g.from = T.px(win._baseInvW) end
 end
 
 --- The list beside an open tab hidden (on = false) or shown (on = true): a press on the container on show, or the tab

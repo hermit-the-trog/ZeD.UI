@@ -15,7 +15,8 @@
 --   CAP            a small screen's full card squeezes the list: a drag that finds no room is not taken for a new width
 --   FIT            a small screen's fitted width set again by a drag is the player's, saved as it is
 --   FOLD           a drag beside a drawer its half folded: kept, and the drawer's close adds nothing to it
---   RESET          Reset this window after a drag: the usual width in the usual place, and it comes back so
+--   RESET          Reset this window after a drag: the usual width in the usual place, and it comes back so; a grid
+--                  turned to a list beside a tab after it has that width too, not the one from before the reset
 --   ROLL           a narrow window rolled up to its title bar and down again, and a first opening at a width under the
 --                  library's least: as wide as it was, in its place
 --   HIDDEN         the list hidden beside a tab and shown again, or the tab closed on it: the list at its own width
@@ -390,6 +391,20 @@ for _, su in ipairs(SETUPS) do
                 and s == shown(w, T.px(w._baseInvW)) and e == e0, s0 .. " at " .. e0 .. ", now " .. s .. " at " .. e)
             w = reopen(w)
             check(tag .. ", RESET: and it comes back so", side(w) == s and edge(w) == e, s .. " at " .. e .. ", back " .. side(w) .. " at " .. edge(w))
+            if grid then
+                for _, u in ipairs({ 200, 560 }) do
+                    w = fresh(k, true)
+                    dragTo(w, u)
+                    ZeD_Window.resetLayout(k, 0)
+                    frames(w, 5)
+                    local usual = w._baseInvW
+                    tab(w, "press")
+                    w.grid = false; frames(w, 5)
+                    tab(w, "press")
+                    check(tag .. ", RESET: dragged to " .. u .. " before it, turned to a list beside a tab after it: the usual width",
+                        side(w) == T.px(usual) and w._baseInvW == usual, T.px(usual) .. " now " .. side(w))
+                end
+            end
         end
 
         -- VIEW: the list's width, grid and back
