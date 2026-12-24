@@ -111,7 +111,7 @@ do  -- a strip of tabs: whole dots wide, each line on its tab's last dot
     assert(loadstring("local NO_OPTS = {}\n" .. fn(src("Molecules.lua"), "function ZeD.Molecules.drawTab(")))()
     ZeD.SubTabs = {}
     local lib = src("RadioTab.lua")
-    local wids = assert(loadstring("local _stTw, _stLab = {}, {}\n" .. fn(lib, "function ZeD.SubTabs.fit(") .. "\nreturn _stTw"))()
+    local wids, labs = assert(loadstring("local _stTw, _stLab = {}, {}\n" .. fn(lib, "function ZeD.SubTabs.fit(") .. "\nreturn _stTw, _stLab"))()
     local words = { "Options", "Sandbox", "Conflicts", "Files" }
     local win = window(420, 40)
     function win:drawText() end
@@ -135,10 +135,11 @@ do  -- a strip of tabs: whole dots wide, each line on its tab's last dot
     local items = {}
     for i, w in ipairs(words) do items[i] = { label = w } end
     for _, avail in ipairs({ 420, 300.4, 200.7, 120.2 }) do
-        local first, last = ZeD.SubTabs.fit(items, avail, 2)
-        local sum, ok = 3 * (last - first), true
-        for i = first, last do sum = sum + wids[i]; ok = ok and wids[i] == floor(wids[i]) end
+        local first, last, padX = ZeD.SubTabs.fit(items, avail, 2)
+        local sum, ok, drawn = 3 * (last - first), true, true
+        for i = first, last do sum = sum + wids[i]; ok = ok and wids[i] == floor(wids[i]); drawn = drawn and wids[i] == floor(#labs[i] * 7.13 + padX * 2) end
         check("SUBTABS in " .. avail .. ": whole dots, and they fit", ok and sum <= avail, sum)
+        check("SUBTABS in " .. avail .. ": each as wide as drawTab makes it", drawn, table.concat(labs, " "))
     end
 end
 
