@@ -692,6 +692,8 @@ local function enterMultiContainer(win, content)
         win._drawerMode = "tab"
     else
         win._drawerMode = nil
+        -- (a card goes at once: the columns' width leaves it none, and sliding shut it took theirs, so they closed again)
+        win._drawerEffW, win._prevEffW = 0, 0
     end
     win._drawerOpen = true  -- triggers window growth animation
     win._viewedContainer = nil  -- MC and view are exclusive
@@ -703,7 +705,6 @@ end
 
 -- shown: the container listed after it (none: the main one)
 local function exitMultiContainer(win, content, shown)
-    local T = ZeD.T
     win._mcSelected = {}
     win._mcColStates = {}
     win._mainVisible = true
@@ -714,15 +715,8 @@ local function exitMultiContainer(win, content, shown)
     if win._drawerMode ~= "tab" and win._drawerMode ~= "item" then
         win._drawerOpen = false
     end
-    -- Always snap window to base (prevents width corruption from any caller)
-    local baseInv = T.px(win._baseInvW or 372)
-    local drawerW = math.floor(win._drawerEffW or 0)
-    local snapW = T.px(TAB_STRIP_W) + drawerW + baseInv + T.px(CONTAINER_STRIP_W)
-    win.minimumWidth = math.min(snapW, win.minimumWidth or snapW)
-    win:setWidth(snapW)
-    local snapX = win._anchorRightEdge - snapW
-    win:setX(snapX)
-    win._lastSetX = snapX
+    -- Always snap window to base (prevents width corruption from any caller), what is owed for a card still open with it
+    ZeD.Halves.showList(win, true)
 end
 
 --- The Loot columns closed, back to the one list, as the tab strip closes them on the way to another tab. "Go to
@@ -855,21 +849,33 @@ local function mcToggleContainer(win, content, cIdx)
     local T = ZeD.T
     local colCount = #selected + (win._mainVisible and 1 or 0)
     local baseInv = T.px(win._baseInvW or 372)
+    local drawerW = math.floor(win._drawerEffW or 0)   -- (an open card keeps its width, as in the World window)
     if colCount >= 2 then
         -- Multi-column: compute ideal width from column count
         local _, idealInvW = mcComputeTargetWidth(win, colCount)
-        local snapW = T.px(TAB_STRIP_W) + idealInvW + T.px(CONTAINER_STRIP_W)
+        local snapW = T.px(TAB_STRIP_W) + drawerW + idealInvW + T.px(CONTAINER_STRIP_W)
         local maxW = ZeD.screenOf(win) - T.px(10)
+        -- (beside a card, no wider than the drawer's frame lets them be: cut to that a frame later, the window lost its
+        -- right edge and went further left with every press)
+        if win._drawerMode == "item" then maxW = math.min(maxW, T.px(TAB_STRIP_W) + drawerW + baseInv + T.px(CONTAINER_STRIP_W)) end
         snapW = math.min(snapW, maxW)
+        win.minimumWidth = math.min(snapW, win.minimumWidth or snapW)   -- (a card's, when one just closed)
         win:setWidth(snapW)
     else
         -- Single column (or main toggle): use base width
-        local snapW = T.px(TAB_STRIP_W) + baseInv + T.px(CONTAINER_STRIP_W)
+        local snapW = T.px(TAB_STRIP_W) + drawerW + baseInv + T.px(CONTAINER_STRIP_W)
+        win.minimumWidth = math.min(snapW, win.minimumWidth or snapW)
         win:setWidth(snapW)
     end
     local snapX = win._anchorRightEdge - win:getWidth()
     win:setX(snapX)
     win._lastSetX = snapX
+    if drawerW > 0 then   -- (held by the screen's left edge beside a card: a push, undone as it closes, not a move)
+        local left = ZeD.screenLeftOf(win)
+        win._drawerCapPush = math.max(0, left - snapX)
+        if snapX < left then win:setX(left) end
+        win._lastSetX = win:getX()
+    end
 
     -- MC state changed — rebuild the per-column charMC<n> zones.
     -- _syncRingZonesToActiveTab handles the ring restructuring via its
@@ -1410,6 +1416,7 @@ local function _switchTabForNav(win, content, tabId)
 
     -- Non-loot tab: open drawer + switch content, with MC exit + base snap
     if mcActive then
+        win._drawerEffW, win._prevEffW = 0, 0   -- (an item's card beside the columns goes with them: the tab opens from none)
         exitMultiContainer(win, content)
         local baseInv = T.px(win._baseInvW or 372)
         local snapW = T.px(TAB_STRIP_W) + baseInv + T.px(CONTAINER_STRIP_W)
@@ -5317,6 +5324,9 @@ function ZeD_CharacterWindow.toggle(playerNum)
                 -- New tab → switch drawer content
                 -- MC exit FIRST (before saving pre-drawer width)
                 if mcActive and tabId ~= "loot" then
+                    -- (an item's card beside the columns goes with them: the width below has none in it, and the list
+                    -- gave the card's width up instead, and was saved so)
+                    win._drawerEffW, win._prevEffW = 0, 0
                     exitMultiContainer(win, content)
                     -- Snap window to base size before drawer opens
                     local baseInv = T.px(win._baseInvW or 372)

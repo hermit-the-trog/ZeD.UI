@@ -2503,7 +2503,6 @@ end
 -- Back to one list: the columns close, the list shows again, and the window
 -- snaps to its base width (an open drawer keeps its own). shown: the container listed after it (none: the selection).
 exitWorldMC = function(win, content, shown)
-    local T = ZeD.T
     win._mcSelected = {}
     win._mainVisible = true
     ZeD.InventoryRenderer.keepPicks(content, (win._containers or {})[shown or win._activeContainer])
@@ -2512,11 +2511,8 @@ exitWorldMC = function(win, content, shown)
     if win._drawerMode ~= "tab" and win._drawerMode ~= "item" and win._drawerMode ~= "object" then
         win._drawerOpen = false
     end
-    -- Always snap window to base (prevents width corruption)
-    local baseInv = T.px(win._baseInvW or 372)
-    local drawerW = math.floor(win._drawerEffW or 0)
-    local snapW = T.px(CONTAINER_STRIP_W) + baseInv + drawerW + T.px(ACTION_TAB_STRIP_W)
-    win:setWidth(snapW)
+    -- Always snap window to base (prevents width corruption), what is owed for a card still open with it
+    ZeD.Halves.showList(win, true)
 end
 
 --- The Loot columns closed, back to one list, as the tab strip closes them on the way to another tab. "Go to saved
@@ -2578,6 +2574,7 @@ _switchWorldTabForNav = function(win, content, tabId)
     -- Non-loot tab: MC exit FIRST then open drawer
     local mcSel = win._mcSelected or {}
     if #mcSel > 0 then
+        win._drawerEffW, win._prevEffW = 0, 0   -- (an item's card beside the columns goes with them: the tab opens from none)
         exitWorldMC(win, content)
         local baseInv = T.px(win._baseInvW or 372)
         local snapW = T.px(CONTAINER_STRIP_W) + baseInv + T.px(ACTION_TAB_STRIP_W)
@@ -5341,6 +5338,9 @@ function ZeD_WorldWindow.toggle(playerNum)
                 -- NEW TAB: MC exit FIRST (before drawer opens)
                 local mcSel2 = win._mcSelected or {}
                 if #mcSel2 > 0 and tabId ~= "loot" then
+                    -- (an item's card beside the columns goes with them: the width below has none in it, and the list
+                    -- gave the card's width up instead, and was saved so)
+                    win._drawerEffW, win._prevEffW = 0, 0
                     exitWorldMC(win, content)
                     local baseInv = T.px(win._baseInvW or 372)
                     local snapW = T.px(CONTAINER_STRIP_W) + baseInv + T.px(ACTION_TAB_STRIP_W)

@@ -278,6 +278,7 @@ local function list(t, side)
     function L.close(show)
         win._activeContainer, win._anchorRightEdge, win.setWidth, win.setX = 1, 0, noop, noop
         ZeD.NearbyLoot = { on = no }
+        ZeD.Halves = { showList = noop }   -- (the width: window_width_keep_sim)
         local exit, toggle = assert(loadstring("local TAB_STRIP_W, CONTAINER_STRIP_W, ACTION_TAB_STRIP_W, exitWorldMC, mcToggleWorldContainer, _syncRingZonesToActiveTab, _syncWorldRingZones = 0, 0, 0\n"
             .. "local function getMcCapacity() return 2 end\nlocal function getR() return {} end\n"
             .. fn(src, V.exit) .. fn(src, V.toggle) .. "return " .. V.exit:gsub("^local function ", ""):match("^%w+") .. ", " .. V.toggle:gsub("^local function ", ""):match("^%w+") .. "\n", "toggle"))()
