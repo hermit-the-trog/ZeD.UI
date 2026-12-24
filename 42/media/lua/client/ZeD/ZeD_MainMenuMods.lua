@@ -1374,6 +1374,9 @@ function ZeD_MMMods:setConfirm(mode)
     end
     -- (leaving a question the pane asked: the controller goes back to the button that asked it)
     self.focusId = mode and (SAFE_ANSWER[mode] or "confirm:yes") or self._backFocus
+    -- (with a controller a question that opens on an empty field lands there, as Join's: its button waits for the words, and
+    -- the hand fell to the list's first row instead; punch 353, B7)
+    if (mode == "save" or mode == "paste" or mode == "fnew" or mode == "snew") and MM.gamepad() then self.focusId = "field:band" end
     if not mode then self._backFocus = nil end
 end
 
@@ -1507,7 +1510,10 @@ function ZeD_MMMods:buildStrip(stripY, stripH, w)
         local firstBtn = w
         for _, b in ipairs(self._specs) do if b.row == row and b.x then firstBtn = math.min(firstBtn, b.x) end end
         local fh = T.px(24)
-        UI.styleEntry(self.field, fx, stripY + math.floor((stripH - fh) / 2), math.max(T.px(80), firstBtn - T.px(12) - fx), fh)
+        local fy, fw = stripY + math.floor((stripH - fh) / 2), math.max(T.px(80), firstBtn - T.px(12) - fx)
+        UI.styleEntry(self.field, fx, fy, fw, fh)
+        -- the name's controller stop, left of the buttons: A opens the pad keyboard (punch 353, B7)
+        UI.fieldStop(self, self.field, "field:band", fx, fy, fw, fh, row, 0)
     elseif self.page == "profiles" then
         local isUser = self.psel ~= nil
         local selDiff = self:profileDiff({ name = self.psel })
@@ -2696,13 +2702,21 @@ end
 
 -- CONTROLLER + KEYS ---------------------------------------------------------------
 
+-- is this stop the open question's, in the band?
+local function inBand(id) return id == "field:band" or string.find(tostring(id or ""), "^confirm:") ~= nil end
+
 function ZeD_MMMods:joyDir(dir)
     if self._palette then ZeD_MMOptions.paletteDir(self, dir); return end   -- (c33-B2, Dec 22 2026)
     -- (a profile question keeps the focus in the band too: up or down onto a profile row would pick it) (QA B6-3)
     -- (MM31, MO40, Nov 27 2026: Homepage's and the order page's questions too)
     if FIELD_MODES[self.confirm] or self.confirm == "delete" or self.confirm == "update" or self.confirm == "preplace"
         or self.confirm == "homepage" or self.confirm == "orderkeep" then
-        if dir == "left" or dir == "right" then ZeD_MMWindow.joyDir(self, dir) end
+        if dir == "left" or dir == "right" then
+            local was = self.focusId
+            ZeD_MMWindow.joyDir(self, dir)
+            -- (Left at the band's first stop took the nearest row of the list, where A turns a mod on or off)
+            if inBand(was) and not inBand(self.focusId) then self.focusId = was end
+        end
         return
     end
     -- left / right on an option row change its value in place, as in the Options window

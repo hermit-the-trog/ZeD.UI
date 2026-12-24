@@ -662,7 +662,8 @@ function ZeD_MMMods:findBar(x, fY, w, fH, entry, idp, countText, modal)
     if not sp then
         sp = {
             -- (row 99990: past the list's rows, so the controller never lands here first)
-            field = { id = idp, noDraw = true, row = 99990, col = 1, fn = function() entry:focus() end, help = ZeD.tr("UI_ZeD_Order_HelpFind") },
+            -- (A opens the pad keyboard; punch 353, B7)
+            field = { id = idp, noDraw = true, row = 99990, col = 1, fn = function() UI.typeIn(entry) end, help = ZeD.tr("UI_ZeD_Order_HelpFind") },
             clear = { id = idp .. ":clear", text = ZeD.tr("UI_ZeD_Order_Clear"), variant = "default", row = 99990, col = 2,
                       fn = function() entry:setText(""); if entry.onTextChange then entry.onTextChange() end; if entry:isFocused() then entry:unfocus() end end,
                       help = ZeD.tr("UI_ZeD_Order_HelpClear") },

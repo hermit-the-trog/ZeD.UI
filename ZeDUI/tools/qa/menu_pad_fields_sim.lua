@@ -1,0 +1,320 @@
+-- ZeDUI/tools/qa/menu_pad_fields_sim.lua  (Dec 23 2026, punch 353, B7): the main menu's typed fields by controller. A on a
+-- field puts the caret in it with the mouse; with a controller nothing can be typed until ZeD's pad keyboard is up, and these
+-- never opened it: a Workshop item's title and change note, a page's text, Find on Mods, Load order and the Load after picker,
+-- and the band's name field in the Mods window (a profile, a folder, a separator), which had no controller stop at all.
+-- The windows' own functions are cut out of their files and run over stand-ins: the band, the D-pad and A, the field stops
+-- and the keyboard's opening and closing are the real ones too.
+-- What it can't show: the keyboard's picture, and the frame the game draws it in.
+-- Run from the repo root:  lua51 ZeDUI/tools/qa/menu_pad_fields_sim.lua
+
+local ROOT = string.gsub(arg and arg[0] or "", "ZeDUI[/\\]tools[/\\]qa[/\\]menu_pad_fields_sim%.lua$", "")
+local Z = ROOT .. "42/media/lua/client/ZeD/"
+local checks, failed = 0, 0
+local function check(name, ok, detail)
+    checks = checks + 1
+    if not ok then failed = failed + 1; print("FAIL " .. name .. (detail ~= nil and (" (" .. tostring(detail) .. ")") or "")) end
+end
+local function noop() end
+local kept = {}
+local function read(name)
+    if not kept[name] then
+        local f = assert(io.open(Z .. name, "rb"), name)
+        kept[name] = f:read("*a"):gsub("\r\n", "\n")
+        f:close()
+    end
+    return kept[name]
+end
+-- a top-level piece of a file: from its first words to the line that ends it
+local function cut(name, head, tail)
+    local s = read(name)
+    local a = s:find("\n" .. head, 1, true)
+    if not a then check(name .. ": " .. head .. " found", false); return "" end
+    tail = tail or "\nend\n"
+    local b = select(2, s:find(tail, a, true))
+    return s:sub(a + 1, b)
+end
+
+-- ---------------------------------------------------------------------------
+-- THE STAND-INS
+-- ---------------------------------------------------------------------------
+local W = setmetatable({}, { __index = _G })
+W._G = W
+local function run(...)
+    local src = table.concat({ ... }, "\n")
+    local f, err = loadstring(src)
+    if not f then print("menu_pad_fields_sim: " .. tostring(err)); os.exit(1) end
+    setfenv(f, W); f()
+end
+local pad = true
+local menu = { name = "MainScreen" }
+local jd = { focus = menu, player = 0 }
+local color = { r = 1, g = 1, b = 1, a = 1 }
+local T = setmetatable({ px = function(v) return v end, buttonH = 26, sp = { buttonPadX = 8, scrollbarW = 12 } }, { __index = function() return color end })
+W.MM = { ctx = {}, gamepad = function() return pad end, joypad = function() return jd end, focusOpts = noop, clickSound = noop, hoverSound = noop,
+         textW = function(_, s) return #tostring(s) * 7 end, fontH = function() return 14 end, rowLook = noop, pageOf = noop, helpFor = noop, now = function() return 0 end,
+         scrollBar = noop, panePad = noop, paneView = noop }
+W.hoverSound, W.STACK_PAD, W.EMPTY = noop, 8, {}
+W.getText = function(k) return k end
+W.ZeD = {
+    T = T, tr = function(k) return k end, textCase = function(s) return s end, Focus = { mark = noop }, Help = { set = noop },
+    Atoms = { frame = noop, wrapText = function(s, _, w)       -- (a line holds a seventh of the width in letters)
+        local n, out = math.max(1, math.floor(w / 7)), {}
+        repeat out[#out + 1] = s:sub(1, n); s = s:sub(n + 1) until s == ""
+        return out
+    end },
+    Molecules = { buttonW = function(s) return #tostring(s) * 7 + 20 end, drawEmptyLine = noop },
+}
+-- the band: its buttons from the right edge
+W.MM.band = function(win, y, w, row, btns, ask)
+    local x = w - 8
+    for i = #btns, 1, -1 do
+        local b = btns[i]
+        local bw = W.ZeD.Molecules.buttonW(b.text)
+        x = x - bw
+        win._specs[#win._specs + 1] = { id = b.id, text = b.text, fn = b.fn, disabled = b.disabled, row = row, col = i, x = x, y = y + 7, w = bw, h = 26, band = true }
+        x = x - 8
+    end
+end
+W.MM.bandFieldX = function(ask) return 18 + #tostring(ask or "") * 7 end
+
+-- a text field of the game's: a caret, shown or not
+local function field(text)
+    local e = { javaObject = { onTextChange = noop }, onTextChange = noop, text = text or "", shown = false, caret = 0 }
+    function e:getText() return self.text end
+    function e:getInternalText() return self.text end
+    function e:setText(t) self.text = tostring(t); self.caret = #self.text end
+    function e:setVisible(v) self.shown = v end
+    function e:isVisible() return self.shown end
+    function e:isReallyVisible() return self.shown end
+    function e:focus() self.on = true end
+    function e:unfocus() self.on = false end
+    function e:isFocused() return self.on == true end
+    function e:getCursorPos() return self.caret end
+    function e:setCursorPos(n) self.caret = n end
+    return e
+end
+
+-- the pad keyboard: its own way to open on a field and to shut; put away on the frame its field is not shown
+local KB = {}
+W.ZeD.Keyboard = KB
+W.updateJoypadFocus, W.getSpecificPlayer = noop, noop
+W.ZeD_Keyboard, W.KB = {}, KB
+run(cut("ZeD_Keyboard.lua", "function ZeD_Keyboard:accept()"), cut("ZeD_Keyboard.lua", "function ZeD_Keyboard:hide()"),
+    cut("ZeD_Keyboard.lua", "function KB.entryOf("), cut("ZeD_Keyboard.lua", "function KB.edit("))
+local kb = setmetatable({ setVisible = noop, removeFromUIManager = noop }, { __index = W.ZeD_Keyboard })
+W.OnScreenKeyboard = { Show = function(pn, e, j)
+    kb.playerNum, kb.textEntryBox, kb.joypadData, kb.onAccept, kb.onCancel = pn, e, j, nil, nil
+    e:focus()
+    if j.focus ~= kb then kb.prevFocus = j.focus; j.focus = kb end
+    return kb
+end }
+check("the keyboard goes with a field that is not shown, as here", read("ZeD_Keyboard.lua"):find("if not (e and e:isReallyVisible()) then self:hide(); return end", 1, true) ~= nil)
+local function up(e) return jd.focus == kb and kb.textEntryBox == e end
+local function kbFrame() if jd.focus == kb and not kb.textEntryBox:isReallyVisible() then kb:hide() end end
+local function kbAway() if jd.focus == kb then kb:accept() end; jd.focus = menu end
+
+-- the menu windows' D-pad and A, their field stops, the band's buttons
+run("ZeD.SpatialNav = {}\nlocal N = ZeD.SpatialNav\nlocal SIDE_WEIGHT, CROSS_WEIGHT, LEFT_BIAS = 2, 0.05, 0.5\n" .. cut("Input/SpatialNav.lua", "function N.cost("), cut("Input/SpatialNav.lua", "function N.pick("))
+W.ZeD_MMWindow = {}
+for _, n in ipairs({ "listOf", "specRect", "chosenRow", "joyDir", "focusRows", "focusPos", "joyA" }) do run(cut("ZeD_MainMenu.lua", "function ZeD_MMWindow:" .. n .. "(")) end
+run("local MM = MM\n" .. cut("ZeD_MainMenuSaves.lua", "local function stripSpecs("), cut("ZeD_MainMenuSaves.lua", "local function typeIn("), cut("ZeD_MainMenuSaves.lua", "local function fieldStop("),
+    "UI = { stripSpecs = stripSpecs, typeIn = typeIn, fieldStop = fieldStop, insetBox = function() end }")
+W.UI.styleEntry = function(e, x, y, w, h) e.x, e.y, e.width, e.height = x, y, w, h end
+local function window(class, more)
+    local w = { kind = "k", width = 1000, height = 700, scroll = 0, _specs = {}, _hits = {}, getAbsoluteX = function() return 0 end, getAbsoluteY = function() return 0 end,
+                drawText = noop, drawRect = noop, setStencilRect = noop, clearStencilRect = noop, say = noop }
+    for k, v in pairs(more or {}) do w[k] = v end
+    return setmetatable(w, { __index = class })
+end
+local function stop(w, id) for _, s in ipairs(w._specs) do if s.id == id then return s end end end
+
+-- ---------------------------------------------------------------------------
+-- 1. a Workshop item's title and change note
+-- ---------------------------------------------------------------------------
+do
+    W.ZeD_MMWorkshop = setmetatable({}, { __index = W.ZeD_MMWindow })
+    run(cut("ZeD_MainMenuWorkshop.lua", "function ZeD_MMWorkshop:formEntry("))
+    local w = window(W.ZeD_MMWorkshop, { _fv = { y = 0, h = 600 } })
+    for _, f in ipairs({ { "f:title", "the title", 24 }, { "f:note", "the change note", 80 } }) do
+        local e = field("My mod")
+        w._specs = {}
+        w:formEntry(e, f[1], 20, 40, 400, f[3], 450)
+        w.focusId = f[1]
+        w:joyA(); kbFrame()
+        check("Workshop, A on " .. f[2] .. " brings the pad keyboard", up(e))
+        kbAway()
+        check("Workshop, " .. f[2] .. ": shut, the menu has the controller again and the field lets go", jd.focus == menu and not e:isFocused() and w.focusId == f[1])
+        pad = false
+        w:joyA()
+        check("Workshop, " .. f[2] .. ": with no controller the caret only", e:isFocused() and not up(e))
+        pad = true
+    end
+end
+
+-- ---------------------------------------------------------------------------
+-- 2. Find: the Mods list, Load order, the Load after picker
+-- ---------------------------------------------------------------------------
+W.ZeD_MMMods = setmetatable({}, { __index = W.ZeD_MMWindow })
+do
+    run(cut("ZeD_MainMenuModsOrder.lua", "function ZeD_MMMods:findBar("))
+    local w = window(W.ZeD_MMMods, { find = field(), pfind = field() })
+    w.find.shown, w.pfind.shown = true, true
+    for _, f in ipairs({ { "find", w.find, "Find" }, { "lpfind", w.pfind, "the picker's Find" } }) do
+        w._specs, w._hits = {}, {}
+        w:findBar(10, 10, 400, 36, f[2], f[1], nil)
+        w.focusId = f[1]
+        w:joyA(); kbFrame()
+        check("Mods, A on " .. f[3] .. " brings the pad keyboard", up(f[2]))
+        kbAway()
+        w._hits[1].fn()
+        check("Mods, " .. f[3] .. ": a click takes the caret as before", f[2]:isFocused() and not up(f[2]))
+        f[2]:unfocus()
+    end
+end
+
+-- ---------------------------------------------------------------------------
+-- 3. the Mods window's band: a name asked for
+-- ---------------------------------------------------------------------------
+do
+    local MODS, SEPS, FOLD = "ZeD_MainMenuMods.lua", "ZeD_MainMenuModsSeps.lua", "ZeD_MainMenuModsFolders.lua"
+    local taken = { Old = true }
+    W.F = { NAME_MAX = 48, trim = function(s) return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", "")) end, byId = function() return { name = "Old" } end,
+            nameProblem = function(n) if n == "" then return "UI_ZeD_Folders_NameEmpty" end end }
+    W.model = noop
+    run(cut(MODS, "local FIELD_MODES = ", "ZeD_MMMods.FIELD_MODES = FIELD_MODES\n"), cut(MODS, "local SAFE_ANSWER = ", "MM31)\n"), cut(MODS, "function ZeD_MMMods:setConfirm("),
+        cut(MODS, "function ZeD_MMMods:buildStrip("), cut(MODS, "local function inBand(", "end\n"), cut(MODS, "function ZeD_MMMods:joyDir("), cut(FOLD, "function ZeD_MMMods:folderStrip("))
+    run(cut(SEPS, "local FM = ", "FM.srename = true end\n"), "local NAME_MAX = 48\nlocal function nameTaken() return nil end", cut(SEPS, "local _setConfirm = "), cut(SEPS, "local _buildStrip = "),
+        cut(SEPS, "function ZeD_MMMods:sepConfirmStrip("))
+    local w, made, turned
+    local function frame()
+        w._specs, w._hits = {}, {}
+        for i = 1, 12 do     -- (the list's rows: A on one turns its mod on or off)
+            w._specs[#w._specs + 1] = { id = "mrow:" .. i, listRow = true, key = "m" .. i, row = i, col = 1, x = 10, y = 60 + i * 40, w = 500, h = 40, clipTop = 60, clipBot = 600, ry = (i - 1) * 40, rh = 40, fn = function() turned = i end }
+        end
+        if w.confirm then w:buildStrip(640, 40, 1000) end
+        kbFrame()
+    end
+    local function open(mode)
+        made, turned = nil, nil
+        w = window(W.ZeD_MMMods, { field = field(), find = field(), page = "list", confirm = false, focusId = "mrow:3", sel = "m3", psel = "Old", _fieldPre = "Old", oLo = {}, dscroll = 0,
+                                   sepGet = function() return { name = "Old" } end, fieldEnter = function(s) made = s.confirm .. " " .. s.field:getText() end,
+                                   nameFree = function(_, n, but) return n ~= "" and (not taken[n] or n == but) end })
+        frame()
+        w:setConfirm(mode)
+        frame()
+    end
+    for _, q in ipairs({ { "save", "New profile" }, { "paste", "Paste a profile's text", "Mine: a; b;" }, { "rename", "Rename a profile" }, { "dup", "Duplicate a profile" },
+                         { "fnew", "New folder" }, { "frename", "Rename a folder" }, { "snew", "New separator" }, { "srename", "Rename a separator" } }) do
+        local words = q[3] or "Winter"
+        open(q[1])
+        for _ = 1, 4 do if w.focusId ~= "field:band" then w:joyDir("left"); frame() end end
+        w:joyA(); frame()
+        local on = up(w.field)
+        check(q[2] .. ": Left and A bring the pad keyboard on the name", on, tostring(w.focusId) .. (turned and ", a mod of the list turned on or off" or ""))
+        if on then w.field:setText(words) end
+        kbAway(); frame()
+        for _ = 1, 3 do w:joyDir("right"); frame() end
+        w:joyA()
+        check(q[2] .. ": then Right to its button, and A", made == q[1] .. " " .. words, tostring(made) .. ", on " .. tostring(w.focusId))
+        -- the hand never leaves the question for the list
+        open(q[1])
+        local out = false
+        for _, d in ipairs({ "left", "left", "left", "left", "up", "down", "right", "right", "right", "up", "down" }) do
+            w:joyDir(d); frame()
+            if not (stop(w, w.focusId) and (w.focusId == "field:band" or stop(w, w.focusId).band)) then out = w.focusId end
+        end
+        check(q[2] .. ": the D-pad stays in the band", out == false, out)
+        -- with the mouse, nothing new
+        pad = false
+        open(q[1])
+        check(q[2] .. ": with the mouse the caret, and Return on its button as before", w.field:isFocused() and w.focusId == "confirm:yes" and not up(w.field), w.focusId)
+        pad = true
+    end
+    open("save")
+    check("New profile, nothing typed: the hand is on the field, not on the list", w.focusId == "field:band" and stop(w, "confirm:yes").disabled == true, w.focusId)
+    w:joyA(); kbAway(); w:setConfirm(false)
+    check("and back where it was once the question is shut", w.focusId == "mrow:3", w.focusId)
+end
+
+-- ---------------------------------------------------------------------------
+-- 4. a page's text: the description editor's blocks
+-- ---------------------------------------------------------------------------
+do
+    local D = "ZeD_MainMenuDescEdit.lua"
+    W.BB = { lines = function(t) local o = {}; for l in (t .. "\n"):gmatch("([^\n]*)\n") do o[#o + 1] = l end return o end, drawBlock = function() return 40 end }
+    W.ZeD_MMDescEdit = setmetatable({}, { __index = W.ZeD_MMWindow })
+    local function fns(...) local t = {}; for i, n in ipairs({ ... }) do t[i] = cut(D, "function ZeD_MMDescEdit:" .. n .. "(") end return table.concat(t, "\n") end
+    run("local CARD_PAD, CARD_GAP, HEAD_H = 8, 8, 28\nlocal KIND_LABEL, HOW, INLINE = {}, {}, { text = true }", cut(D, "local function copyBlocks("),
+        fns("loadEdit", "snapshot", "typed", "select", "wrapAtCursor", "headBtn", "bodyH", "drawCanvas"))
+    local w
+    local H = 350
+    -- a frame: the box's words into its block, the canvas, then the keyboard over it
+    local function frame()
+        w._specs, w._hits = {}, {}
+        local cur = w.blocks[w.sel or 0]
+        if cur and w.edit:getText() ~= cur.text then w:typed() end
+        w:drawCanvas(10, 10, 300, H)
+        kbFrame()
+    end
+    local function open(scroll)
+        w = window(W.ZeD_MMDescEdit, { edit = field(), blocks = {}, sel = 1, cscroll = 0, undo = {}, redo = {} })
+        for i = 1, 8 do w.blocks[i] = { kind = "text", text = "block " .. i } end
+        w:loadEdit(); frame()
+        w.cscroll = scroll or 0
+        frame()
+    end
+    open()
+    -- (the last card with its head in view and its field out of it)
+    local last
+    for i = 1, 8 do local s = stop(w, "card:" .. i); if s.y + s.h <= 10 + H and s.y + 84 > 10 + H then last = i end end
+    check("a card with its head in view and its words under the canvas' foot", last == 4, last)
+    for _, i in ipairs({ 1, 2, 4 }) do
+        open()
+        w.focusId = "card:" .. i
+        w:joyA(); frame()
+        check("a page's block " .. i .. ": A brings the pad keyboard on its words", up(w.edit) and w.sel == i and w.edit:getText() == "block " .. i, tostring(w.sel))
+        local text = "block " .. i
+        for _ = 1, 40 do
+            if up(w.edit) then text = text .. " more"; w.edit:setText(text); frame() end
+        end
+        check("a page's block " .. i .. ": it stays while the words grow over lines", up(w.edit) and w.blocks[i].text == text and #text > 200, #w.blocks[i].text .. " letters in")
+        kbAway(); frame()
+        check("a page's block " .. i .. ": shut, the hand is on its card", w.focusId == "card:" .. i and jd.focus == menu)
+    end
+    open()
+    w.focusId = "card:2"; w:joyA(); frame(); kbAway(); frame()
+    w.edit:setCursorPos(2)
+    stop(w, "mk:2:5").fn(); frame()
+    check("a page's Bold: the keyboard, the caret between the marks", up(w.edit) and w.blocks[2].text == "bl[b][/b]ock 2" and w.edit.caret == 5, w.blocks[2].text .. " " .. w.edit.caret)
+    kbAway()
+    -- with the mouse: the words' own growing only, and only downward
+    pad = false
+    open(20)
+    local at = w.cscroll
+    w.edit:setText("block 1!"); frame()
+    check("with the mouse a letter moves nothing", w.cscroll == at and at > 0, w.cscroll)
+    open()
+    w:select(3); frame()
+    for n = 1, 40 do w.edit:setText("block 3" .. string.rep(" more", n)); frame() end
+    check("with the mouse too the field stays while the words grow", w.edit.shown and w.blocks[3].text == w.edit:getText())
+    pad = true
+end
+
+-- ---------------------------------------------------------------------------
+-- 5. no controller stop of a menu window that only puts the caret in a field
+-- ---------------------------------------------------------------------------
+do
+    local n, bad = 0, {}
+    for _, name in ipairs({ "Docs", "Host", "Join", "JoinMore", "Looks", "Mail", "Memoriam", "Mods", "ModsFiles", "ModsFolders", "ModsOrder", "ModsPanes", "ModsSeps", "Notes", "Options",
+                            "Players", "Sandbox", "Saves", "Server", "Spawn", "Traits", "Workshop", "DescEdit" }) do
+        local s = read("ZeD_MainMenu" .. name .. ".lua")
+        for spec in s:gmatch("_specs%[#[%w_%.]+ %+ 1%] = (%b{})") do
+            n = n + 1
+            if spec:find(":focus()", 1, true) then bad[#bad + 1] = name .. " " .. (spec:match("id = ([^,]+),") or "?") end
+        end
+    end
+    check("no stop only focuses a field", n > 40 and #bad == 0, n .. " stops; " .. table.concat(bad, ", "))
+end
+
+print("menu_pad_fields_sim: " .. checks .. " checks, " .. failed .. " failed")
+os.exit(failed > 0 and 1 or 0)
