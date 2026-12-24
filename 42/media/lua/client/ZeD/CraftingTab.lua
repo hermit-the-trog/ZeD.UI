@@ -375,6 +375,20 @@ local function craftSurface(playerObj, entry, bench)
     return CC.craftSurface(playerObj, entry, bench)
 end
 
+-- The logic the list's craftable answer comes from. The game says no to an any-surface recipe 3 tiles and more from the
+-- logic's object, so at a chopping block picked across the room Craft was gray over ingredients all green, where a
+-- recipe that needs that very bench is live. Craft walks him there either way (CC.fetchAndWalk): past that reach the
+-- list asks from the floor he stands on. (punch 356)
+local function listLogic(playerObj, bench)
+    local l = HandcraftLogic.new(playerObj, bench and bench.comp or nil, bench and bench.obj or nil)
+    if bench and l.isCharacterInRangeOfWorkbench and not l:isCharacterInRangeOfWorkbench() then
+        local sq = playerObj:getCurrentSquare()
+        local floor = sq and sq:getFloor()
+        if floor then l:setIsoObject(floor) end
+    end
+    return l
+end
+
 -- What the count of a batch of chosen ingredients rests on besides the picks: each slot's count as the card shows
 -- it, how many of its chosen type are in reach, how many of its chosen items. (Asked when the check is made anew.)
 local PICK_FULL_MS, PICK_FRAME_MS = 6000, 3
@@ -723,9 +737,7 @@ function ZeD.CraftingTab.render(panel, win, x, y, w, h)
     if not win._craftFindSurface then
         win._craftFindSurface = function() return CC.findHandSurface(win._playerObj) end
     end
-    if CC.logicScan(data, win, "craft", function()
-        return HandcraftLogic.new(win._playerObj, bench and bench.comp or nil, bench and bench.obj or nil)
-    end, bench ~= nil, not bench and win._craftFindSurface or nil) then state.filterDirty = true end   -- (at a bench: the full set every scan)
+    if CC.logicScan(data, win, "craft", function() return listLogic(win._playerObj, bench) end, bench ~= nil, not bench and win._craftFindSurface or nil) then state.filterDirty = true end   -- (at a bench: the full set every scan)
     -- (the quick scan: at once, then every 5 s)
     if CC.due(win, "_craftScanAt", 5000) then
         CC.backgroundIngredientScan(data, win, "craft")
