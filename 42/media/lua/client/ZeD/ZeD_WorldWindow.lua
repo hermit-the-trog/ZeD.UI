@@ -2613,6 +2613,9 @@ local function snapWorldColumns(win)
     else
         local snapW = T.px(CONTAINER_STRIP_W) + baseInv + drawerW + T.px(ACTION_TAB_STRIP_W)
         win:setWidth(snapW)
+        -- (the list's whole width: what the columns were owed beside a card is not added to it; the ones an object card
+        -- pushed out still wait for their room)
+        if not win._mcEvicted then win._drawerCapLost = 0 end
     end
 end
 
@@ -4770,8 +4773,12 @@ function ZeD_WorldWindow.toggle(playerNum)
             local baseInv = T.px(win._baseInvW or 372)
             mcItemCap = T.px(CONTAINER_STRIP_W) + baseInv + effectiveW + T.px(ACTION_TAB_STRIP_W)
         end
+        -- (one column is the one list, the container on show picked too or the floor hidden beside one pick: as wide as he
+        -- drags it, to the half screen. Held at its own width beside a card, an edge pulled in did not go out again)
+        local one = mcActive and ZeD_WorldWindow._colCount(win) == 1
+        if one and mcItemCap then mcItemCap = math.max(mcItemCap, win._maxWinW or 0) end
         local maxW = mcItemCap
-            or (mcActive and (screenW + ZeD.screenLeftOf(win) - win:getX() - T.px(10)))
+            or (mcActive and not (one and effectiveW == 0) and (screenW + ZeD.screenLeftOf(win) - win:getX() - T.px(10)))
             or (win._maxWinW or math.floor(screenW * 0.5))
 
         if drawerDelta ~= 0 then
@@ -4951,6 +4958,7 @@ function ZeD_WorldWindow.toggle(playerNum)
                     content._containers = win._containers
                     R2.rebuildColStates(content)
                     content._activeCol = #colSel
+                    if #colSel == 1 and not win._mcEvicted then win._drawerCapLost = 0 end   -- (as snapWorldColumns)
                 end
                 win._invDrawerTargetW = computeInvDrawerTargetWorld(win)
                 -- The ring zones must reflect the new MC count after
