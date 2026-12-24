@@ -1013,9 +1013,10 @@ function H.gridHug(win, content, invW, still, maxW)
     local n = content._hugN
     local g = win._gridHug
     -- (columns opened or closed since the list last drew, as the Character window's are when this runs: the count is
-    -- the old one's, and the new width would be cut to it. The next frame has the right one.)
-    local extra = #(win._mcSelected or {})
-    if (content._hugCols or 1) ~= ((extra > 0) and (extra + (win._mainVisible and 1 or 0)) or 1) then return invW end
+    -- the old one's, and the new width would be cut to it. The next frame has the right one. Counted from the columns
+    -- themselves: the World window's container on show can be one of the picks too, and is one column.)
+    local cols = #(win._mcSelected or {}) > 0 and #(content._selectedContainers or {}) or 1
+    if (content._hugCols or 1) ~= cols then return invW end
     if not n then
         if not g then return invW end
         -- back to a list: its width again

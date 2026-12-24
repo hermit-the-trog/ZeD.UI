@@ -21,7 +21,8 @@
 --   HIDDEN         the list hidden beside a tab and shown again, or the tab closed on it: the list at its own width
 --   HELD BACK      what the half screen has no room for beside a tab: the list has it again as the tab closes
 --   COLUMNS        the Character window's grid after its columns close: the grid's own width again; open, whole cells
---                  from the columns' own width, as the World window's
+--                  from the columns' own width, as the World window's; and a second press on the container that was on
+--                  show alone (a column already, so the World window counts it once)
 --   ANY            two thousand steps in no order (drags, tabs, views, openings): the list is always as wide as the last
 --                  drag left it
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/window_width_keep_sim.lua
@@ -138,7 +139,7 @@ ZeD.Curtain = { sync = function() end, finishUnroll = function(w) w._rolled = fa
 
 do   -- the grid's whole widths and the small screens' fit, the real ones
     local IR = slurp(CLIENT .. "InventoryRenderer.lua")
-    ZeD.InventoryRenderer = { MIN_COL_W = tonumber(IR:match("local MIN_COL_W%s*=%s*(%d+)")) or 140 }
+    ZeD.InventoryRenderer = { MIN_COL_W = tonumber(IR:match("local MIN_COL_W%s*=%s*(%d+)")) or 140, rebuildColStates = function() end }
     assert(loadstring(IR:match("local GRID_CELL, GRID_GAP = [^\n]+") .. "\n"
         .. cut(IR, "function ZeD.InventoryRenderer.gridHugW(colW, how)", "\nend\n", true)
         .. cut(IR, "function ZeD.InventoryRenderer.hugInvW(invW, n, xferW, how)", "\nend\n", true)))()
@@ -179,6 +180,10 @@ local W = assert(loadstring(STRIPS
     .. cut(wwSrc, "local function settleCapPush(win)", "\nend\n", true)
     .. cut(wwSrc, "local function worldStateOf(win)", "-- ============================================================================\n-- UTILITY")
     .. cut(wwSrc, "exitWorldMC = function(win, content)", "\nend\n", true)
+    .. "local mcToggleWorldContainer\nlocal function getR() return ZeD.InventoryRenderer end\n"
+    .. cut(wwSrc, "local function getMcCapacity(win)", "-- Compute inventory drawer target width based on current state.")
+    .. cut(wwSrc, "local function enterWorldMC(win, content)", "\nend\n", true)
+    .. cut(wwSrc, "local function snapWorldColumns(win)", "-- (KISS #10) A plain click on a container's picture on Loot")
     .. cut(wwSrc, "_switchWorldTabForNav = function(win, content, tabId)", "\nend\n", true)
     .. "local function press(win, content, tabId)\nlocal T = ZeD.T\n"
     .. cut(wwSrc, "            if tabId == \"loot\" then\n                -- LOOT: snap", "                -- Reset tab scroll\n") .. "end\nend\n"
@@ -191,7 +196,7 @@ local W = assert(loadstring(STRIPS
     .. "local function select(win)\nlocal content, inv = win._mainContent, {}\nif content then\n"
     .. cut(wwSrc, "                    content._lastClickedItem = nil\n                end\n                if not win._invDrawerOpen then", "                return true\n            end\n        end\n        if (n + paused)") .. "end\n"
     .. "local function least(win, winW)\nlocal T = ZeD.T\n" .. cut(wwSrc, "    win.minimumHeight = T.px(220)\n", "    win._maxWinW = maxWinW") .. "end\n"
-    .. "return { save = saveWorldState, restore = restoreWorldState, press = press, pad = _switchWorldTabForNav, model = model, least = least, closeColumns = exitWorldMC, listButton = listButton, select = select }", "@world"))()
+    .. "return { save = saveWorldState, restore = restoreWorldState, press = press, pad = _switchWorldTabForNav, model = model, least = least, closeColumns = exitWorldMC, listButton = listButton, select = select, column = mcToggleWorldContainer }", "@world"))()
 -- the World window's own line that sets the width after its restore (the restore must win)
 local worldAfter = assert(loadstring("local win, invW = ...\n" .. assert(wwSrc:match("\n(    win%._baseInvW = [^\n]*invW[^\n]*)\n"), "the World window's _baseInvW line")))
 check("SRC the World window's restore comes before that line",
@@ -528,6 +533,15 @@ for _, su in ipairs(SETUPS) do
             check(su[1] .. " " .. k .. ", COLUMNS: closed, the grid as wide as before them", side(r) == s1, s1 .. " now " .. side(r))
         end
         check(su[1] .. ", COLUMNS: two grids as wide in the Character window as in the World window", got.char == got.world, got.char .. " and " .. got.world)
+        -- a crate on show alone, Ctrl-click another, then Ctrl-click the first: it is a pick and the container on show, one
+        -- column of the two, and the grids hug as they did
+        local r = fresh("world", true)
+        r._containers, r._activeContainer = { { isFloor = true }, {}, {} }, 2
+        W.column(r, r._mainContent, 3); frames(r, 5)
+        W.column(r, r._mainContent, 2); frames(r, 5)
+        local n = #r._mainContent._selectedContainers
+        check(su[1] .. ", COLUMNS: the container on show picked too: two columns, whole cells", #r._mcSelected == 2 and n == 2
+            and side(r) == ZeD.InventoryRenderer.hugInvW(side(r), 2, T.px(32), false), #r._mcSelected .. " picks, " .. n .. " columns, " .. side(r))
     end
 end
 
