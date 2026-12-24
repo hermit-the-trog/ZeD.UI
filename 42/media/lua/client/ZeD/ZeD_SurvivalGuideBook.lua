@@ -750,21 +750,33 @@ function B.paginate(bk, u)
                     local n, per = #rules.rows, RULE_ROWS
                     local long = 0
                     for _, row in ipairs(rules.rows) do long = math.max(long, #tostring(row[#rules.cols] or "")) end
-                    if long > 28 then per = 16 end   -- (16 still fit on a Steam Deck at Large text)
-                    local parts = math.max(1, math.ceil(n / per))
-                    for c = 1, parts do
-                        local part = rules
-                        if parts > 1 then
-                            local rows = {}
-                            for i = (c - 1) * per + 1, math.min(n, c * per) do rows[#rows + 1] = rules.rows[i] end
-                            local notes = { (c == 1) and (rules.notes and rules.notes[1]) or false }
-                            if c == parts then for i = 2, #(rules.notes or {}) do notes[i] = rules.notes[i] end end
-                            local title = rules.title or tr("UI_ZeD_Guide_Rules")
-                            if c > 1 then title = title .. " " .. tr("UI_ZeD_Guide_BookContinued") end
-                            part = { title = title, cols = rules.cols, rows = rows, notes = notes, spoiler = rules.spoiler }
+                    if long > 28 then per = 16 end
+                    -- (each part is measured, drawn dry, and gives rows to the next page while it runs past the foot:
+                    -- at Large text 16 occupations wrapped over it, up to the page number and off the paper. Punch 353, B3)
+                    local from, c = 1, 1
+                    repeat
+                        local k = math.min(per, n - from + 1)
+                        local pg
+                        while true do
+                            local part = rules
+                            if k < n then
+                                local rows = {}
+                                for i = from, from + k - 1 do rows[#rows + 1] = rules.rows[i] end
+                                local notes = { (c == 1) and (rules.notes and rules.notes[1]) or false }
+                                if from + k > n then for i = 2, #(rules.notes or {}) do notes[i] = rules.notes[i] end end
+                                local title = rules.title or tr("UI_ZeD_Guide_Rules")
+                                if c > 1 then title = title .. " " .. tr("UI_ZeD_Guide_BookContinued") end
+                                part = { title = title, cols = rules.cols, rows = rows, notes = notes, spoiler = rules.spoiler }
+                            end
+                            pg = { kind = "rules", topic = t, section = s, si = si, rules = part, ri = ri }
+                            local ok, endY = pcall(bk.drawRulesPage, bk, pg, 0, 0, px(U.PW), u, true)
+                            pg.endY = ok and endY or nil
+                            if k <= 1 or not pg.endY or pg.endY <= bottom + px(6) then break end   -- (6 of it is the room after the chart)
+                            k = k - 1
                         end
-                        pages[#pages + 1] = { kind = "rules", topic = t, section = s, si = si, rules = part, ri = ri }
-                    end
+                        pages[#pages + 1] = pg
+                        from, c = from + k, c + 1
+                    until from > n
                 end
                 if page then page.endY = y end
                 page = nil
@@ -822,10 +834,10 @@ function B.paginate(bk, u)
         if fh then
             pg.items[#pg.items + 1] = { k = "filler", y = pg.endY + px(16), y1 = bottom, check = (pg == checkPage) }
         elseif pg.kind == "rules" then
-            -- (a rules page's foot: the page measured now, drawn dry, so its filler is dealt with the rest; the
-            -- numbers counted as shown even behind a spoiler bar, so showing them never deals again)
-            local ok, endY = pcall(bk.drawRulesPage, bk, pg, 0, 0, px(U.PW), u, true)
-            if ok and endY and bottom - endY >= px(U.PH - U.MT - U.FOOT) / 3 then
+            -- (a rules page's foot, measured above, so its filler is dealt with the rest; the numbers counted as
+            -- shown even behind a spoiler bar, so showing them never deals again)
+            local endY = pg.endY
+            if endY and bottom - endY >= px(U.PH - U.MT - U.FOOT) / 3 then
                 pg.filler = { y = endY + px(16), y1 = bottom }
             end
         end
@@ -1122,7 +1134,10 @@ function ZeD_GuideBook:drawRulesPage(p, x, y, w, u, dry)
     if draw then
         self:drawRect(tx, yy, tw_, barH, 1, TINT.r, TINT.g, TINT.b)
         self:drawRectBorder(tx, yy, tw_, barH, 1, INK.r, INK.g, INK.b)
-        drawCentre(self, F.sansB, upper(p.rules.title or tr("UI_ZeD_Guide_Rules")), x + w / 2, yy + barH * 0.68, U.BAR * u, INK)
+        -- (a long title, "The food you carry (continued)" in German, smaller to stay in its bar)
+        local title, tpx = upper(p.rules.title or tr("UI_ZeD_Guide_Rules")), U.BAR * u
+        tpx = math.min(tpx, tpx * (tw_ - 12 * u) / math.max(1, textW(F.sansB, title, tpx)))
+        drawCentre(self, F.sansB, title, x + w / 2, yy + barH * 0.68, tpx, INK)
     end
     yy = yy + barH + U.TEXT * u
     local r = p.rules
