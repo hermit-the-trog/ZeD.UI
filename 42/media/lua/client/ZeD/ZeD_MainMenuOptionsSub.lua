@@ -192,6 +192,11 @@ function O:openSub(name)
     self._palette = nil
     self._mainScroll, self._mainFocus = self.scroll, self.focusId
     self.sub = name
+    -- (Find is a child of the window: it stayed on the page, an empty box over its first line; punch 353, B11)
+    if self.find then
+        if self.find:isFocused() then self.find:unfocus() end
+        self.find:setVisible(false)
+    end
     self._padKept, self._sndKept = nil, nil   -- (each opening reads the bindings and the sounds afresh)
     self.scroll = 0
     self.focusId = nil
@@ -212,6 +217,7 @@ function O:closeSub()
     end
     MM.ctx.open = nil
     self.sub = nil
+    if self.find then self.find:setVisible(true) end
     self._padKept, self._sndKept = nil, nil
     self.scroll = self._mainScroll or 0
     self.focusId = self._mainFocus
