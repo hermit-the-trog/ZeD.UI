@@ -3533,13 +3533,20 @@ function ZeD_WorldWindow._refreshContainers(win, content)
         -- (KISS #13) As the game's page: a turn shows the first container on the square he now faces, and a list
         -- that was the Floor alone shows the first container that comes into reach. Not while columns are open
         -- (his own layout), nor while he works (a move turns him to its container, ISInventoryTransferAction: the
-        -- turn is taken as seen, so the list holds still under the move).
+        -- turn is taken as seen, so the list holds still under the move). A read that falls into a turn of his own
+        -- leaves it for the next one: taken as seen there, it was never asked for again, and the window stayed on the
+        -- container he had faced before (QA's F19, Dec 24 2026). What he picks himself before the turn is over stays.
         do
             local faceDir = win._playerObj and win._playerObj:getDir()
-            local turned = faceDir ~= win._lookDir
-            win._lookDir = faceDir
-            local busy = win._playerObj and ((ISTimedActionQueue and ISTimedActionQueue.isPlayerDoingAction
-                and ISTimedActionQueue.isPlayerDoingAction(win._playerObj)) or win._playerObj:shouldBeTurning())
+            local acting = win._playerObj and ISTimedActionQueue and ISTimedActionQueue.isPlayerDoingAction
+                and ISTimedActionQueue.isPlayerDoingAction(win._playerObj)
+            local turning = win._playerObj and not acting and win._playerObj:shouldBeTurning()
+            local shown = oldActive and oldActive.inventory
+            local his = win._turnInv and win._autoInv == nil and shown ~= win._turnInv
+            local turned = faceDir ~= win._lookDir and not his
+            if his or not turning then win._lookDir = faceDir end
+            if not turning then win._turnInv = nil elseif turned then win._turnInv = win._turnInv or shown end
+            local busy = acting or turning
             -- (lists an object's card pushed out are open ones too: they come back as it closes. punch 353, C7)
             if #(win._mcSelected or {}) == 0 and not (win._mcEvicted and win._mcEvicted.all) and not busy then
                 local pick = nil
