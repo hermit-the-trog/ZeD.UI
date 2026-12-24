@@ -348,10 +348,35 @@ function ZeD_Window:onMouseDown() return true end
 function ZeD_Window:closeRect() return nil end
 function ZeD_Window:windowBoxRect() return nil end
 function ZeD_Window:isMouseOver() return false end
-function ISPanel:addToUIManager() self.inUI = true end
-function ISPanel:removeFromUIManager() self.inUI = false end
+-- THE GAME'S LIST OF PARTS (UIManager, read from the jar): added again, a part goes to the end. Each frame the parts that are
+-- always on top, and those that asked bringToTop since the last frame, move to the end IN THE ORDER THEY HAVE: so between two
+-- always-on-top parts bringToTop changes nothing. The last one draws over the others and has the first word on a click.
+UILIST, UIRAISE = {}, {}
+local function listOff(p) for i = #UILIST, 1, -1 do if UILIST[i] == p then table.remove(UILIST, i) end end end
+function ISPanel:addToUIManager() self.inUI = true; listOff(self); UILIST[#UILIST + 1] = self end
+function ISPanel:removeFromUIManager() self.inUI = false; listOff(self) end
 function ISPanel:setAlwaysOnTop(v) self.onTop = v end
-function ISPanel:bringToTop() end
+function ISPanel:bringToTop() UIRAISE[self] = true end
+function uiFrame()
+    local low, high = {}, {}
+    for _, p in ipairs(UILIST) do
+        local t = (p.onTop or UIRAISE[p]) and high or low
+        t[#t + 1] = p
+    end
+    for _, p in ipairs(high) do low[#low + 1] = p end
+    UILIST, UIRAISE = low, {}
+end
+-- a real mouse: the first part from the end that is under the point and answers it
+function uiClick(x, y)
+    uiFrame()
+    for i = #UILIST, 1, -1 do
+        local p = UILIST[i]
+        local px, py = p.x or 0, p.y or 0
+        if p.visible ~= false and x >= px and y >= py and x < px + (p.width or 0) and y < py + (p.height or 0) then
+            if p:onMouseDown(x - px, y - py) then return p end
+        end
+    end
+end
 function ISPanel:getIsVisible() return self.visible end
 function ISPanel:getMouseX() return -1 end
 function ISPanel:getMouseY() return -1 end
@@ -1203,6 +1228,50 @@ do
     check("it does not wait for an answer", LEFT == 0)
     S.routes["ZeDT"]("t_ack", { ok = false, err = "frozen", rid = lastCmd("m_agree").rid })
     check("a refusal after that changes nothing", CM.joinWin == nil)
+
+    -- the same press as the game hands it out, part by part from the top: the window lies over its cover (F20)
+    UILIST, UIRAISE = {}, {}
+    view()
+    CLIENT, LEFT = {}, 0
+    local chat = ISPanel:new(0, 0, 4000, 4000)         -- (another always-on-top part that was there first)
+    chat.visible = true
+    chat.onMouseDown = function() return true end
+    chat:addToUIManager(); chat:setAlwaysOnTop(true)
+    M.joinScreen()
+    w0 = CM.joinWin
+    joinFrame(w0)
+    uiFrame()
+    local at = {}
+    for i, p in ipairs(UILIST) do at[p] = i end
+    check("each stands once on the game's list", #UILIST == 3)
+    check("the cover over what was there", at[w0.cover] and at[chat] and at[w0.cover] > at[chat])
+    check("the window over its cover", at[w0] and at[w0] > at[w0.cover])
+    local r2 = TC.qaState(w0.joinSt).footRects[2]
+    check("beside the window, the cover takes the click", uiClick(w0.x - 5, w0.y + 5) == w0.cover and CM.joinWin == w0)
+    check("a click on I agree reaches the window", uiClick(w0.x + r2.x + 1, w0.y + r2.y + 1) == w0)
+    check("and agrees", CM.joinWin == nil and lastCmd("m_agree") ~= nil)
+    check("the cover goes with it", #UILIST == 1 and UILIST[1] == chat)
+    M.joinScreen()
+    w0 = CM.joinWin
+    joinFrame(w0)
+    local r1 = TC.qaState(w0.joinSt).footRects[1]
+    uiClick(w0.x + r1.x + 1, w0.y + r1.y + 1)
+    check("a click on Leave leaves", LEFT == 1 and CM.joinWin == nil)
+    -- (a cover that cannot be built leaves the window up, bare: it can still be answered)
+    UILIST = {}
+    view()
+    local coverWas = ZeD_JoinCover.new
+    ZeD_JoinCover.new = function() error("a mod patched the cover") end
+    check("the cover fails", not pcall(M.joinScreen))
+    ZeD_JoinCover.new = coverWas
+    w0 = CM.joinWin
+    check("the window stands and answers", w0 ~= nil and w0.inUI and #UILIST == 1)
+    joinFrame(w0)
+    r2 = TC.qaState(w0.joinSt).footRects[2]
+    uiClick(w0.x + r2.x + 1, w0.y + r2.y + 1)
+    check("with a click", CM.joinWin == nil)
+    pcall(doKeyPress, true)
+    CLIENT, LEFT = {}, 0
 
     CLIENT = {}
     M.joinScreen()

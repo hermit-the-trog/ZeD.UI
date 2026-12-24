@@ -1091,7 +1091,9 @@ function M.joinScreen()
     cover:initialise()
     cover:addToUIManager()
     cover:setAlwaysOnTop(true)
-    win:bringToTop()
+    -- (put on the game's list again, after the cover: the game keeps the always-on-top parts in the order they were added and
+    -- bringToTop changes nothing between two of them, so the cover lay over the window and took its clicks. F20, Dec 24 2026)
+    win:addToUIManager()
     pcall(doKeyPress, false)
     local Fo = ZeD.Input and ZeD.Input.Focus
     if Fo and Fo.getFocusedWindow then
