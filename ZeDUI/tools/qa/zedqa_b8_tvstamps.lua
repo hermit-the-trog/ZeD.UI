@@ -13,7 +13,6 @@ local sm = R:getScriptManager()
 try("clock", function()
     return "now " .. tostring(sm:getCurrentTimeStamp()) .. " (day " .. tostring(math.floor(sm:getCurrentTimeStamp() / 1440)) .. ")"
         .. " daysSinceStart " .. tostring(R:getDaysSinceStart()) .. " nights " .. tostring(GameTime.getInstance():getNightsSurvived())
-        .. " startOffset " .. tostring(ZeD.Finds and ZeD.Finds.startOffset and ZeD.Finds.startOffset())
 end)
 local list = sm:getChannelsList()
 for i = 0, list:size() - 1 do

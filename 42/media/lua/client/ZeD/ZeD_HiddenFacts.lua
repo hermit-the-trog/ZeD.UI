@@ -302,22 +302,13 @@ local function teaches(bc)
 end
 
 F.DAYS = 7
--- the first daysSinceStart of this world, in minutes: the radio's daysSinceStart now less the nights survived (the
--- start month's offset, 0 for the default July start)
-function F.startOffset()
-    local ok, v = pcall(function()
-        return (getZomboidRadio():getDaysSinceStart() - GameTime.getInstance():getNightsSurvived()) * 1440
-    end)
-    if ok and type(v) == "number" and v > 0 then return v end
-    return 0
-end
--- one TV channel's shows that teach, into out; true when the channel had a script to read
+-- one TV channel's shows that teach, into out; true when the channel's programme is on this machine, on the air or not
 local function channelShows(ch, now, today, days, out)
     if not ch:IsTv() then return false end
-    -- 42.21: RadioScriptManager.Load clears every channel's active script and only a RADIO_SAVE.txt line sets it again,
-    -- so on a save without one (or one that says "none") getCurrentScript is nil on every channel although the
-    -- channel still holds its scripts. Each channel's own "main" script (RadioData.xml startscript, keyed by name in
-    -- the channel) is the daily programme, so that one is read when nothing is active.
+    -- RadioScriptManager.Load clears every channel's active script and only a RADIO_SAVE.txt line sets it again, and
+    -- RadioChannel.UpdateScripts starts nothing on a channel with none: on a save without that file, or one whose
+    -- script has run out ("none"), the channel is off the air for good though it still holds its scripts. Its "main"
+    -- programme was listed all the same, shows that never came (punch 353, B4).
     -- The stamps (zombie.radio.scripting, javap and bytecode, 42.21): all in MINUTES. RadioScript.setStartDayStamp(day)
     -- keeps startDayStamp = day * 1440, and RadioScript.UpdateScript(now) works on now - startDayStamp, compared with
     -- each broadcast's start and end stamp. So a broadcast airs at startDayStamp + its stamp, where its stamp is
@@ -327,16 +318,15 @@ local function channelShows(ch, now, today, days, out)
     -- loops 1) and then, with no exit option, the channel goes dark. RadioData sets every script to start at day 0
     -- when it is read; ZomboidRadio starts the channels at daysSinceStart when the world begins.
     local sc = ch:getCurrentScript()
-    local dormant = false
-    if not sc and ch.getRadioScript then sc = ch:getRadioScript("main"); dormant = sc ~= nil end
-    if not sc then return false end
-    local base = sc:getStartDayStamp()
-    -- (a script never started in this run is still at RadioData's day 0: the channels start at the world's first
-    -- daysSinceStart, the start month's offset, so that is where it airs from)
-    if dormant and base == 0 then base = F.startOffset() end
-    local bl = sc:getBroadcastList()
     local stat = F.stat
-    if stat then stat.channels = stat.channels + 1; if dormant then stat.dormant = stat.dormant + 1 end end
+    if not sc then
+        local held = ch.getRadioScript ~= nil and ch:getRadioScript("main") ~= nil
+        if held and stat then stat.dormant = stat.dormant + 1 end
+        return held
+    end
+    local base = sc:getStartDayStamp()
+    local bl = sc:getBroadcastList()
+    if stat then stat.channels = stat.channels + 1 end
     for j = 0, bl:size() - 1 do
         local bc = bl:get(j)
         local st, en = base + bc:getStartStamp(), base + bc:getEndStamp()
