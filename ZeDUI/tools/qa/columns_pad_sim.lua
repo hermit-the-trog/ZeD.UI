@@ -465,6 +465,8 @@ for _, side in ipairs(SIDES) do
         else
             check(tag .. "Down is the next row", w.look("down") == a .. "3", w.look("down"))
         end
+        w.on(t[1])
+        check(tag .. "Left from its edge leaves the list, never the row it is on", not w.look("left"):find("^" .. a), w.look("left"))
         -- scrolled to its foot: the row after the last on show is the next thing, and Right leaves from any row
         w.content._colStates[1].scroll.scrollPos = 1
         w.frame(2)
