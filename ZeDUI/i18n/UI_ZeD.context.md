@@ -7,6 +7,7 @@ Generated from the sweep. One row per key in `Translate/EN/UI.json`: the English
 - **Max** is the most characters that fit where the phrase is drawn. "-" means there is no fixed limit (the box grows or the text wraps). Pixel-face text (the action bar, and the watch, dash and radio readouts) draws capitals, digits and a few signs; accented Latin and Cyrillic capitals work, other alphabets fall back to the plain face.
 - Only the pixel-face words are capitals: the action bar labels (READING, CHEWING) and the marks on the dash, watch and radio. They stay capitals in your language. Everything else in English is sentence case, one capital at the start and the rest in lower case (Next level, Show survey), for headings, column heads, tags, buttons and status words alike; write yours the way your language writes a heading or a button, not in capitals.
 - Where the game already has a phrase (body parts, exercise names, thermal views, Steam item states, farming states, short tags and column heads), ZeD uses the key of the game itself, so it arrives translated from the game files and is not listed here. A tag or column head arrives in whatever case the game text has, and ZeD sets it in sentence case.
+- A span of time is drawn as hours:minutes or minutes:seconds (1:20, 0:45): no unit after it, in any language. Where the English has a word for the time (%1 hours ago), write the whole word, never a letter or a cut word (h, min). One text stands for every count from 2 up: if your language bends the word by the count, take a form that holds for all of them (Polish "przed %1 godzinami") or put the word before the number (Czech "Dní: %1").
 
 Total keys: 5389.
 
@@ -2225,14 +2226,14 @@ The Find field in the heading of the Character window's Skills and Equipment tab
 | `UI_ZeD_Machine_AboutMinuteOne` | `About 1 minute` | Craft tab, drying rack: time left, one minute | 20 |
 | `UI_ZeD_Machine_AboutMinutes` | `About %1 minutes` | Craft tab, drying rack: time left, several minutes | 20 |
 | `UI_ZeD_Machine_Add` | `Add` | Craft tab, drying rack: button that adds an item to the rack | 8 |
-| `UI_ZeD_Machine_DayEachOne` | `1 day each` | Craft tab, drying rack recipe line: how long each item takes | 14 |
-| `UI_ZeD_Machine_DaysEach` | `%1 days each` | Craft tab, drying rack recipe line: how long each item takes | 14 |
+| `UI_ZeD_Machine_DayEachOne` | `1 day each` | Craft tab, drying rack recipe line: how long each item takes | 20 |
+| `UI_ZeD_Machine_DaysEach` | `%1 days each` | Craft tab, drying rack recipe line: how long each item takes | 20 |
 | `UI_ZeD_Machine_FromBags` | `From your bags` | Craft tab, drying rack: small heading above items you can add | 24 |
-| `UI_ZeD_Machine_HourEachOne` | `1 hour each` | Craft tab, drying rack recipe line: how long each item takes | 14 |
-| `UI_ZeD_Machine_HoursEach` | `%1 hours each` | Craft tab, drying rack recipe line: how long each item takes | 14 |
+| `UI_ZeD_Machine_HourEachOne` | `1 hour each` | Craft tab, drying rack recipe line: how long each item takes | 20 |
+| `UI_ZeD_Machine_HoursEach` | `%1 hours each` | Craft tab, drying rack recipe line: how long each item takes | 20 |
 | `UI_ZeD_Machine_Left` | `%1 left` | Craft tab, drying rack progress text; %1 is the "ABOUT ..." time phrase | 30 |
-| `UI_ZeD_Machine_MinEach` | `%1 minutes each` | Craft tab, drying rack recipe line: how long each item takes (2 minutes or more). Whole words, not cut ones | 16 |
-| `UI_ZeD_Machine_MinEachOne` | `1 minute each` | Craft tab, drying rack recipe line: how long each item takes, one minute | 16 |
+| `UI_ZeD_Machine_MinEach` | `%1 minutes each` | Craft tab, drying rack recipe line: how long each item takes (2 minutes or more). Whole words, not cut ones | 20 |
+| `UI_ZeD_Machine_MinEachOne` | `1 minute each` | Craft tab, drying rack recipe line: how long each item takes, one minute | 20 |
 | `UI_ZeD_Machine_NothingFits` | `Nothing you carry fits this rack.` | Craft tab, drying rack: line when none of your items can go on it | - |
 | `UI_ZeD_Machine_Recipe` | `Recipe` | Craft tab, drying rack: small heading before the recipe name | 10 |
 | `UI_ZeD_Machine_Start` | `Start` | Craft tab, drying rack: start button | 8 |
@@ -4838,9 +4839,9 @@ Limits here are estimates from the English: the cards wrap, buttons and tags do 
 | `UI_ZeD_Adm_NoteStay` | `%1 is banned and is still on the server. The game's ban is on the Bans card.` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | - |
 | `UI_ZeD_Adm_NoteHead` | `Admin` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | 14 |
 | `UI_ZeD_Adm_AgoNow` | `just now` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | 14 |
-| `UI_ZeD_Adm_AgoMin` | `%1 minutes ago` | Admin tab, staff only: when a player was last on, 2 minutes or more. Whole words, not cut ones | 16 |
-| `UI_ZeD_Adm_AgoHours` | `%1 hours ago` | Admin tab, staff only: when a player was last on, 2 hours or more. Whole words, not cut ones | 16 |
-| `UI_ZeD_Adm_AgoDays` | `%1 days ago` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | 17 |
+| `UI_ZeD_Adm_AgoMin` | `%1 minutes ago` | Admin tab, staff only: when a player was last on, 2 minutes or more. Whole words, not cut ones | 23 |
+| `UI_ZeD_Adm_AgoHours` | `%1 hours ago` | Admin tab, staff only: when a player was last on, 2 hours or more. Whole words, not cut ones | 23 |
+| `UI_ZeD_Adm_AgoDays` | `%1 days ago` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | 23 |
 | `UI_ZeD_Adm_Online` | `online` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | 14 |
 | `UI_ZeD_Adm_NeverSeen` | `not seen yet` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | 18 |
 | `UI_ZeD_Adm_NeedPart` | `This needs ZeD's server part, which isn't on this server.` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | - |
