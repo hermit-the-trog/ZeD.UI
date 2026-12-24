@@ -156,6 +156,32 @@ do  -- punch 348: Sandbox options on a controller: the question has its mark, an
     check("SANDBOX PAD undone: the mark waits on Close", W.confirm == false and W.focusId == "back", W.focusId)
     dirty = false; W.typed = "new"; W:askApply(); check("SANDBOX a number still being typed is asked about", W.confirm == "apply")
     W.confirm = false; W.typed = "old"; W:askApply(); check("SANDBOX typed back to what it was: nothing to ask", W.confirm == false)
+    dirty = true; W.focusId = "apply"; W:setConfirm("apply"); dirty = false; W:setConfirm(false)
+    check("SANDBOX PAD nothing left to apply: the mark is on Close", W.focusId == "back", W.focusId)
+    run(fn(s, "function ZeD_MMSandboxIG:putBack(name, value)"), { ZeD_MMSandboxIG = W, MM = { clickSound = quiet } })
+    W.ctls, W.setRowValue = { Zombies = {} }, function(_, _, v) dirty = v == "2" end
+    W.focusId = "row:1"; W:putBack("Zombies", "2"); check("SANDBOX PAD put back from History: the mark waits on Apply", W.pageIdx == 2 and W.focusId == "apply", W.focusId)
+    W.focusId = "row:1"; W:putBack("Zombies", "3"); check("SANDBOX PAD put back to what it is now: on Close", W.focusId == "back", W.focusId)
+    -- under a question the D-pad and A stay on its answers, as in Options
+    local o, base, pressed = src("ZeD_MainMenuOptions.lua"), {}, 0
+    local P = { kind = "sandbox_ig", confirm = "close", focusId = "confirm:yes", focusedRow = quiet }
+    base.joyDir = function(w, dir) w.focusId = (dir == "left") and "confirm:discard" or "row:5" end
+    base.joyA = function() pressed = pressed + 1 end
+    run("local SAFE_ANSWER = {}\n" .. fn(o, "function ZeD_MMOptions:joyDir(dir)") .. fn(o, "function ZeD_MMOptions:joyA()"), { ZeD_MMOptions = P, ZeD_MMWindow = base })
+    P:joyDir("up"); check("SANDBOX PAD Up under a question stays on its answer", P.focusId == "confirm:yes", P.focusId)
+    P:joyDir("right"); check("SANDBOX PAD Right past the last answer: still on it", P.focusId == "confirm:yes", P.focusId)
+    P:joyDir("left"); check("SANDBOX PAD Left: the next answer", P.focusId == "confirm:discard", P.focusId)
+    P.focusId = "row:5"; P:joyA(); check("SANDBOX PAD A off the answers presses nothing", pressed == 0 and P.focusId == "confirm:yes", P.focusId)
+    P:joyA(); check("SANDBOX PAD A on an answer presses it", pressed == 1, pressed)
+    -- typed on ZeD's keyboard: the mark is still on the field when the controller comes back (the game names what held it)
+    local mm, ov, kb, M = src("ZeD_MainMenu.lua"), src("Overrides/MainMenu.lua"), {}, { deskAt = 1 }
+    local MS, got = {}, 0
+    M.window, M.isUp = function() return P end, function() return true end
+    run(fn(mm, "function MM.joyFocus(m)"), { MM = M })
+    run(fn(ov, "function MainScreen:onGainJoypadFocus(joypadData)"), { MainScreen = MS, MM = M, Safe = { on = function() return false end },
+        O = { onGainJoypadFocus = function() got = got + 1 end }, ZeD = { Keyboard = { instance = kb } } })
+    P.focusId = "row:7"; MS:onGainJoypadFocus({ switchingFocusFrom = kb }); check("PAD back from the keyboard: the field keeps its mark", P.focusId == "row:7" and got == 1, P.focusId)
+    MS:onGainJoypadFocus({ switchingFocusFrom = {} }); check("PAD back from anything else: the mark starts over", P.focusId == nil and M.deskAt == nil, P.focusId)
 end
 
 do  -- punch 344: what a trigger, or A held with an extension's tool, works at shows; the stick alone did
