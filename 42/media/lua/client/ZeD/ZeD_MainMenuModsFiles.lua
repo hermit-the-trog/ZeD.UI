@@ -94,27 +94,35 @@ end
 --- The mod whose copy of this file runs in place of this mod's, or nil (this mod's own runs, or the
 --- conflict scan is not done yet): a mod later in the load order that ships the same path wins it,
 --- unless the path is picked in Conflicts and the picked mod is on (ZeD picks holds its copy).
+--- ZeD picks itself where the copy it holds is an old one (42.23, P.heldOld).
 function ZeD_MMMods:fileRunsFrom(d, f)
-    local l = fileConflicts(d.modId)
-    l = l and l[f.key or string.lower(f.path)]
-    if not l then return nil end
+    local by = fileConflicts(d.modId)
+    if not by then return nil end
+    local l = by[f.key or string.lower(f.path)]
     local m = model()
-    for _, x in ipairs(l) do
-        local run = x.e.winner
-        local pick = P.inForce() and P.pickOf(x.path) or nil
-        local pd = pick and m and m.mods and m.mods[pick]
-        if pd and pd.isActive then run = pick end
-        if run ~= d.modId then return run end
+    if l then
+        for _, x in ipairs(l) do
+            local run = x.e.winner
+            local pick = P.inForce() and P.pickOf(x.path) or nil
+            local pd = pick and m and m.mods and m.mods[pick]
+            if pd and pd.isActive then run = pick end
+            if P.heldOld(x.path, run) then return P.HELPER end
+            if run ~= d.modId then return run end
+        end
     end
+    -- (no other mod has the file: it was switched off and on again, or the other mod has gone)
+    if P.heldOld(f.path, d.modId) then return P.HELPER end
     return nil
 end
 
 --- The file's state: "game" (the game ships the path too), "gone" (off, and an update took it
---- out of the mod), "off", "other" (another mod's copy runs in its place: fileRunsFrom), "on".
+--- out of the mod), "off", "held" (an old copy in ZeD picks runs in its place), "other" (another mod's
+--- copy does: fileRunsFrom), "on".
 function ZeD_MMMods:fileState(d, f)
     if F.isGameFile(f.path) then return "game" end
     if P.inForce() and P.offOf(f.path) == d.modId then return f.gone and "gone" or "off" end
-    if self:fileRunsFrom(d, f) then return "other" end
+    local run = self:fileRunsFrom(d, f)
+    if run then return run == P.HELPER and "held" or "other" end
     return "on"
 end
 
@@ -251,7 +259,10 @@ function ZeD_MMMods:drawFilesTab(d, ix, iw, cy, vy, vh)
     end
     -- why the boxes may be off, and how it works
     local m = model()
-    if not P.canWrite() then cy = self:paneNote(ZeD.tr("UI_ZeD_Mods_FilesGameNoWrite"), ix, iw, cy, T.warningText)
+    if not P.canWrite() then
+        local why = ZeD.tr("UI_ZeD_Mods_FilesGameNoWrite")
+        if P.holdsAny() and P.inForce() then why = why .. " " .. ZeD.tr("UI_ZeD_Mods_PicksAsIs") end
+        cy = self:paneNote(why, ix, iw, cy, T.warningText)
     elseif m and m.isServerSettingsMods then cy = self:paneNote(ZeD.tr("UI_ZeD_Mods_FilesServer"), ix, iw, cy, T.warningText)
     elseif d.modId == P.HELPER then cy = self:paneNote(ZeD.tr("UI_ZeD_Mods_FilesHelperOwn"), ix, iw, cy, T.accent)
     elseif not P.mayOff(d.modId) then cy = self:paneNote(ZeD.tr("UI_ZeD_Mods_FilesZeDOwn"), ix, iw, cy, T.accent)
@@ -354,7 +365,7 @@ function ZeD_MMMods:drawFileRow(d, f, i, ix, iw, cy, vy, vh, can)
         if nErr > 0 then tags[#tags + 1] = { ZeD.tr(nErr == 1 and "UI_ZeD_Mods_FileTagErrorOne" or "UI_ZeD_Mods_FileTagErrors", nErr), T.danger } end
         if st == "game" then tags[#tags + 1] = { ZeD.tr("UI_ZeD_Mods_FileTagGame"), T.warning }
         elseif st == "gone" then tags[#tags + 1] = { ZeD.tr("UI_ZeD_Mods_FileTagGone"), T.warning }
-        elseif st == "other" then tags[#tags + 1] = { ZeD.tr("UI_ZeD_Mods_FileTagOther"), T.textDim }
+        elseif st == "other" or st == "held" then tags[#tags + 1] = { ZeD.tr("UI_ZeD_Mods_FileTagOther"), T.textDim }
         else
             local used = F.usedBy(d.modId, f.path)
             if used and #used > 0 then tags[#tags + 1] = { ZeD.tr("UI_ZeD_Mods_FileTagUsedBy", #used), nil } end
@@ -438,7 +449,7 @@ function ZeD_MMMods:fileDetails(d, f)
     lines[#lines + 1] = ZeD.tr("UI_ZeD_Mods_CopyFile", f.path)
     local st = self:fileState(d, f)
     if st == "game" then lines[#lines + 1] = ZeD.tr("UI_ZeD_Mods_FileGame")
-    elseif st == "other" then
+    elseif st == "other" or st == "held" then
         local run = self:fileRunsFrom(d, f)
         lines[#lines + 1] = ZeD.tr("UI_ZeD_Mods_CopyRuns", MS.modName and MS.modName(run) or tostring(run), tostring(run))
         local rw = F.modWhere(run)
@@ -498,6 +509,8 @@ function ZeD_MMMods:drawFileCard(d, f, i, ix, iw, cy, vy, vh, can)
     elseif st == "other" then
         local run = self:fileRunsFrom(d, f)
         cy = self:fileNote(ZeD.tr("UI_ZeD_Mods_FileOther", MS.modName and MS.modName(run) or tostring(run)), T.textDim, cx, cw, cy)
+    elseif st == "held" then
+        cy = self:fileNote(self:heldWhy({ f.path }), T.warningText, cx, cw, cy)
     elseif st == "gone" then
         cy = self:fileNote(ZeD.tr("UI_ZeD_Mods_FileGone"), T.warningText, cx, cw, cy)
         if back then verbs[#verbs + 1] = { "mf:on", ZeD.tr("UI_ZeD_Mods_FileVerbForget"), function() self:switchFiles(d, { f.path }, false) end, "primary" } end

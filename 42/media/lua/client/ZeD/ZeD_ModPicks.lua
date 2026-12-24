@@ -77,6 +77,12 @@ local function load()
         l = safe(function() return r:readLine() end)
     end
     pcall(function() r:close() end)
+    -- (42.23: a copy the helper no longer has, as after it was installed again, can't be made again, so what the list says of
+    -- it is over: the screens went on saying Picked, or off)
+    if P.canWrite() or not ZeD.ModSettings then return end
+    local gone = {}
+    for p in pairs(held) do if not P.lines(P.HELPER, p) then gone[#gone + 1] = p end end
+    for _, p in ipairs(gone) do picks[p], held[p], offs[p] = nil, nil, nil end
 end
 local function save()
     local w = safe(function() return ZeD.Compat.fileWriter(FILE) end)
@@ -106,6 +112,8 @@ function P.picks() if not picks then load() end; return picks end
 function P.offOf(path) if not picks then load() end; return offs[path] end
 --- path -> mod id, every file switched off.
 function P.offs() if not picks then load() end; return offs end
+--- path -> true, every copy the helper holds.
+function P.held() if not picks then load() end; return held end
 
 --- Can this mod's files be switched off? Never ZeD-GUI's (the Mods screen runs on them: one off
 --- could leave no way back) or the helper's (its files are the copies themselves).
@@ -210,7 +218,8 @@ function P.lines(modId, path, fresh)
     return lines
 end
 
-function P.reset() texts = {} end
+local oldC = {}    -- "id|path" -> the held copy differs from this mod's (P.heldOld)
+function P.reset() texts, oldC = {}, {} end
 
 local function joined(lines) return table.concat(lines or {}, "\n") end
 
@@ -220,6 +229,18 @@ function P.same(a, b, path)
     if not (la and lb) or #la ~= #lb then return false end
     for i = 1, #la do if la[i] ~= lb[i] then return false end end
     return true
+end
+
+--- Does the list on screen still run an old copy of this path from ZeD picks? Only on 42.23, where a copy made before
+--- can't be made afresh, whatever became of its pick, and goes on loading last. id: the mod whose own copy should run (the
+--- picked one, else load order's). Not for the mod it is switched off for, whose copy there is the empty one. (QA's mods-1)
+function P.heldOld(path, id)
+    if P.canWrite() then return false end
+    if not picks then load() end
+    if not held[path] or offs[path] == id or not P.inForce() then return false end
+    local k = tostring(id) .. "|" .. path
+    if oldC[k] == nil then oldC[k] = P.lines(P.HELPER, path) ~= nil and not P.same(P.HELPER, id, path) end
+    return oldC[k]
 end
 
 -- lines in one copy that the other lacks, both ways (counted as a bag: order aside)

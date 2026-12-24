@@ -228,6 +228,10 @@ function F.files(modId)
         local ok = ZeD.ModSettings and ZeD.ModSettings.readLines(modId, path)
         add(path, not ok)
     end
+    -- (one switched back on, or no longer picked, still loads from ZeD picks: in a folder of its own it was gone from here)
+    for path in pairs(P.held()) do
+        if not seen[lower(path)] and P.lines(modId, path) then add(path) end
+    end
     -- (the merge sort of ZeD_ModOrder: the files come nearly in order, where the game's table.sort is slowest)
     local sort = ZeD.ModOrder and ZeD.ModOrder.sort or table.sort
     sort(out, function(a, b)
