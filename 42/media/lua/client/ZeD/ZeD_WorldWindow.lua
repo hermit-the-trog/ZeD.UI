@@ -1371,12 +1371,7 @@ _buildWorldMCColumnFocusables = function(win, slot)
                 w._gpFocusedMCItem   = el.item
                 w._gpFocusedMCColIdx = el.colIdx
                 if w._drawerItem ~= nil and w._updateDrawer and el.item and cnt and not w._gpPaint then
-                    local sel = cnt._selectedItems or {}
-                    for k in pairs(sel) do sel[k] = nil end
-                    sel[el.item] = true
-                    cnt._selectedItems   = sel
-                    cnt._lastClickedItem = el.item
-                    w._updateDrawer(cnt)
+                    if ZeD.InventoryRenderer.padFollow(w, el) then w._updateDrawer(cnt) end
                 end
             end,
             -- A = LMB. Stack rep → toggle expand/collapse; non-stack
@@ -1396,17 +1391,8 @@ _buildWorldMCColumnFocusables = function(win, slot)
                 end
                 if cnt and w._updateDrawer then
                     ZeD.InventoryRenderer.padClearMarks(w, el, true)   -- (a plain select drops the marks, every list's)
-                    local sel = cnt._selectedItems or {}
-                    for k in pairs(sel) do sel[k] = nil end
                     -- A toggles the card drawer (as the Character rows do).
-                    if w._drawerItem ~= el.item then
-                        sel[el.item] = true
-                        cnt._selectedItems   = sel
-                        cnt._lastClickedItem = el.item
-                    else
-                        cnt._selectedItems   = sel
-                        cnt._lastClickedItem = nil
-                    end
+                    ZeD.InventoryRenderer.padPick(w, el, w._drawerItem ~= el.item)
                     w._updateDrawer(cnt)
                     -- the card opened: focus onto its primary action
                     if w._drawerItem == el.item then ZeD.Input.Focus.focusPrimarySoon(w, "worldItemCard", 2) end
@@ -1747,12 +1733,7 @@ _buildWorldInvRowFocusables = function(win)
                 -- different invrow live-swaps the card to the newly-focused
                 -- item. Gate on `_drawerItem ~= nil`, not `_drawerMode`.
                 if w._drawerItem ~= nil and w._updateDrawer and el.item and cnt and not w._gpPaint then
-                    local sel = cnt._selectedItems or {}
-                    for k in pairs(sel) do sel[k] = nil end
-                    sel[el.item] = true
-                    cnt._selectedItems   = sel
-                    cnt._lastClickedItem = el.item
-                    w._updateDrawer()
+                    if ZeD.InventoryRenderer.padFollow(w, el) then w._updateDrawer() end
                 end
             end,
             -- A tap = LMB = SELECT item (opens card drawer for it).
@@ -1776,18 +1757,9 @@ _buildWorldInvRowFocusables = function(win)
                 end
                 if cnt and w._updateDrawer then
                     ZeD.InventoryRenderer.padClearMarks(w, el, true)   -- (a plain select drops the marks, every list's)
-                    local sel = cnt._selectedItems or {}
-                    for k in pairs(sel) do sel[k] = nil end
                     -- A toggles the card drawer (as the Character rows do).
                     -- World _updateDrawer is closure-scoped — no args.
-                    if w._drawerItem ~= el.item then
-                        sel[el.item] = true
-                        cnt._selectedItems   = sel
-                        cnt._lastClickedItem = el.item
-                    else
-                        cnt._selectedItems   = sel
-                        cnt._lastClickedItem = nil
-                    end
+                    ZeD.InventoryRenderer.padPick(w, el, w._drawerItem ~= el.item)
                     w._updateDrawer()
                     -- the card opened (or swapped to this item):
                     -- focus onto its primary action, so A again does it

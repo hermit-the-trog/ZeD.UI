@@ -718,14 +718,23 @@ end
 -- Hold X on a row is the quick use (a double-click). Marks belong to one list: a stack header marks its
 -- whole stack; a mark in another column or container is another list (the column's own selection).
 -- ============================================================================
--- the selection table a row belongs to (a column's or the main list's), the content and the column
+-- the selection table a row belongs to (a column's or the main list's), the content and the column. A row that names no
+-- column is the window's own list: with columns open the last of them, whichever the panel was left on (punch 346)
 local function padSel(w, el)
     local cnt = w and w._mainContent
     if not cnt then return nil end
-    local cs = el and el.colIdx and cnt._colStates and cnt._colStates[el.colIdx] or nil
+    local cols = cnt._colStates
+    local cs = cols and cols[el and el.colIdx or #cols] or nil
     if cs then cs.selectedItems = cs.selectedItems or {}; return cs.selectedItems, cnt, cs end
     cnt._selectedItems = cnt._selectedItems or {}
     return cnt._selectedItems, cnt, nil
+end
+-- the panel left on the row's list, as a click leaves it (the card reads the picks there); last: the row a Shift-click
+-- runs from. (Dec 23 2026, punch 346: the controller kept one table, the panel's, for every column, so its first press
+-- gave the last column the picks of the one last clicked, and the last column's own were gone)
+local function padOwn(cnt, cs, last)
+    if cs then cs.lastClickedItem = last; cnt._selectedItems = cs.selectedItems end
+    cnt._lastClickedItem = last
 end
 local function padStackItems(cnt, cs, item)
     local stacks = cs and cs.stacks or (cnt and cnt._stacks)
@@ -765,7 +774,7 @@ function ZeD.InventoryRenderer.padMark(w, el)
     if not sel then return end
     local adding = not sel[el.item]
     for _, it in ipairs(padStackItems(cnt, cs, el.item)) do sel[it] = adding or nil end
-    cnt._lastClickedItem = el.item
+    padOwn(cnt, cs, el.item)
     cnt._padMarks = true   -- (the controller's marks: the card hides even at one; the drawer reads it)
     w._gpPaint = { adding = adding, col = el.colIdx }
     padRefresh(w, cnt)
@@ -777,7 +786,7 @@ function ZeD.InventoryRenderer.padPaint(w, el, paint)
     local sel, cnt, cs = padSel(w, el)
     if not sel then return end
     for _, it in ipairs(padStackItems(cnt, cs, el.item)) do sel[it] = paint.adding or nil end
-    cnt._lastClickedItem = el.item
+    padOwn(cnt, cs, el.item)
     cnt._padMarks = true
     padRefresh(w, cnt)
 end
@@ -807,6 +816,29 @@ function ZeD.InventoryRenderer.padClearMarks(w, el, quiet)
     if not cnt then return end
     wipeMarks(cnt)
     if not quiet then padRefresh(w, cnt) end
+end
+-- A on a row: it alone is picked in its own list (on), or nothing is there (its card shuts). The caller has let go of
+-- every list's marks and updates the drawer
+function ZeD.InventoryRenderer.padPick(w, el, on)
+    local sel, cnt, cs = padSel(w, el)
+    if not sel then return end
+    for k in pairs(sel) do sel[k] = nil end
+    if on then sel[el.item] = true end
+    padOwn(cnt, cs, on and el.item or nil)
+end
+-- the open card goes with the focus: its pick moves to the row landed on, out of the list it was in. Not into another
+-- list that has picks of its own (the mouse's: the controller's marks shut the card): they stay, and the card where it
+-- is. True when it moved
+function ZeD.InventoryRenderer.padFollow(w, el)
+    local sel, cnt, cs = padSel(w, el)
+    if not sel then return false end
+    local from = cnt._selectedItems
+    if from and from ~= sel then
+        for _ in pairs(sel) do return false end
+        for k in pairs(from) do from[k] = nil end
+    end
+    ZeD.InventoryRenderer.padPick(w, el, true)
+    return true
 end
 -- B on a row: with marks it clears them; without, nothing (false: no sound, and the prompt hides)
 function ZeD.InventoryRenderer.padCancel(w, el)
@@ -1121,11 +1153,12 @@ local function headMove(w, el)
     end
 end
 local function headMark(w, el)
-    local sel, cnt = padSel(w, el)
+    local sel, cnt, cs = padSel(w, el)
     if not sel then return end
     local adding = false
     for _, it in ipairs(el.stack.items) do if not sel[it] then adding = true end end
     for _, it in ipairs(el.stack.items) do sel[it] = adding or nil end
+    padOwn(cnt, cs, el.rep)
     cnt._padMarks = true
     padRefresh(w, cnt)
 end
@@ -4641,22 +4674,25 @@ local function renderMultiColumnContent(self)
         local lastCs = colStates[#colStates]
         -- (a click in another column leaves the panel on that column's picks: the card and the picked line read them
         -- there. They stay the panel's, and the last column keeps its own; it was handed the clicked column's, and its
-        -- marks went out. The controller keeps one table, the panel's, for every column. Dec 22 2026, c09-B3)
-        local pad = cuesOn(ZeD.playerNumOf(self))      -- (in use, not only assigned: a press in the main menu assigns one for good)
-        if not pad then
-            for i = 1, #colStates - 1 do
-                if colStates[i].selectedItems == self._selectedItems then held = colStates[i]; break end
-            end
+        -- marks went out. The controller's A and its marks do as the click, padOwn. Dec 22 2026, c09-B3; punch 346)
+        local on = nil
+        for i = 1, #colStates do
+            if colStates[i].selectedItems == self._selectedItems then on = colStates[i]; break end
         end
         if lastCs then
             -- (only what was put on the panel since the columns drew. Left as it was, it can be the picks of a column
             -- since closed, or of one whose rows its arrow sent on, and the last column lost its own to them; and the
             -- last row clicked, written to the column by a box or a second click, was undone here, so a Shift-click
             -- after it ran from an older row. Dec 22 2026, beside c09-B3)
-            if not held then
-                if pad or self._selectedItems ~= self._mcSel then lastCs.selectedItems = self._selectedItems end
-                if pad or self._lastClickedItem ~= self._mcLast then lastCs.lastClickedItem = self._lastClickedItem end
+            if not on and self._selectedItems ~= self._mcSel then
+                -- (a table of no column's: the window let go of the picks it reads, for an object's card. They are the
+                -- picks of the column the panel was left on, the last one's or not: punch 346)
+                on = lastCs
+                for i = 1, #colStates do if colStates[i] == self._mcOn then on = self._mcOn; break end end
+                on.selectedItems = self._selectedItems
             end
+            if self._lastClickedItem ~= self._mcLast then (on or lastCs).lastClickedItem = self._lastClickedItem end
+            if on ~= lastCs then held = on end
             -- (the sort only when the panel's own was changed since the column drew, as the pad's L3 does: a click on
             -- the last column's heading writes the column's, and this undid it on the next frame. A column not drawn
             -- yet takes the panel's: the single list's sort goes with it into the columns. One that was there keeps
@@ -4725,7 +4761,7 @@ local function renderMultiColumnContent(self)
         else
             renderItemList(self)
         end
-        self._mcSel, self._mcLast = self._selectedItems, self._lastClickedItem   -- (c09-B3, above)
+        self._mcOn, self._mcSel, self._mcLast = cs, self._selectedItems, self._lastClickedItem   -- (c09-B3, above)
         -- Draw container bar AFTER columns so hit zones survive clearHitZones
         if showBar then renderContainerBar(self) end
         return
@@ -4872,7 +4908,7 @@ local function renderMultiColumnContent(self)
     self._fres = nil
 
     if held then self._selectedItems, self._lastClickedItem = held.selectedItems, held.lastClickedItem end   -- (c09-B3, at the top)
-    self._mcSel, self._mcLast = self._selectedItems, self._lastClickedItem
+    self._mcOn, self._mcSel, self._mcLast = held or colStates[N], self._selectedItems, self._lastClickedItem
 
     -- Reset transient fields
     self._renderXOffset     = 0
@@ -5383,9 +5419,8 @@ function ZeD.InventoryRenderer.renderItemList(self)
     cs = cs and #cs == 1 and cs[1] or nil
     if not cs or cs.inventory == nil or cs.inventory ~= self._inventory then return renderItemList(self) end
     -- (what was put on the panel since the last frame goes to the column first, as at renderMultiColumnContent's top)
-    local pad = cuesOn(ZeD.playerNumOf(self))      -- (in use, not only assigned: a press in the main menu assigns one for good)
-    if pad or self._selectedItems ~= self._mcSel then cs.selectedItems = self._selectedItems end
-    if pad or self._lastClickedItem ~= self._mcLast then cs.lastClickedItem = self._lastClickedItem end
+    if self._selectedItems ~= self._mcSel then cs.selectedItems = self._selectedItems end
+    if self._lastClickedItem ~= self._mcLast then cs.lastClickedItem = self._lastClickedItem end
     if not cs.wasDrawn or self._sortCol ~= self._mcSortCol or self._sortAsc ~= self._mcSortAsc then
         cs.sortCol, cs.sortAsc = self._sortCol, self._sortAsc
     end
@@ -5403,7 +5438,7 @@ function ZeD.InventoryRenderer.renderItemList(self)
     cs.catHeads, cs.catGroups = self._headCats or (self._useGroups and self._catOrder) or nil, self._stackedGroups
     cs.sortCol, cs.sortAsc, cs.lastClickedItem = self._sortCol, self._sortAsc, self._lastClickedItem
     cs.wasDrawn, self._mcSortCol, self._mcSortAsc = true, cs.sortCol, cs.sortAsc
-    self._mcSel, self._mcLast = self._selectedItems, self._lastClickedItem
+    self._mcOn, self._mcSel, self._mcLast = cs, self._selectedItems, self._lastClickedItem
 end
 ZeD.InventoryRenderer.renderMultiColumnContent   = renderMultiColumnContent
 ZeD.InventoryRenderer.makeSorter                 = makeSorter
