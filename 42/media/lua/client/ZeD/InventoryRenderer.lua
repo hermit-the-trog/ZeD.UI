@@ -4395,6 +4395,8 @@ local function renderMultiColumnContent(self)
 
     -- Clear all hit zones once
     self:clearHitZones()
+    -- (and the one list's foot, which no column draws: its buttons were still the controller's stops. QA's F5, Dec 24 2026)
+    if self._cc then ZeD.ContainerControls.putAway(self) end
 
     -- (Grid width, the director, Nov 22 2026) the windows hug side-by-side columns only when every one is a grid of
     -- ZeD's own cells (one list among them keeps the list's width); set after the columns draw, read next frame

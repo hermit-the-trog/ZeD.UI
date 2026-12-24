@@ -1779,6 +1779,21 @@ function CT.syncFocus(win, content)
     F.setZoneFocusable(win, zn, #els > 0)
 end
 
+--- The band is not on screen: lists side by side draw none of it, a list rolled up or hidden beside a tab draws nothing.
+--- Its buttons, arrows and ribbon go with it, and with win the controller's stops on them. (They stayed: Down past a bag's
+--- last row went to a Transfer all nobody saw, and A moved his loose things into the crate. QA's F5, Dec 24 2026.)
+--- New tables, as a kept drawing can hold the old ones, and only when there is something in them. cc.bottom stays: the
+--- Worn and held line, which the side by side lists do draw, is read through it (syncFocus).
+function CT.putAway(content, win)
+    local cc = content and content._cc
+    if not cc then return end
+    if cc.hits and #cc.hits > 0 then cc.hits = {} end
+    if cc.arrows and #cc.arrows > 0 then cc.arrows = {} end
+    if cc.strips and cc.strips.bot then cc.strips = {} end
+    cc.row, content._ccMarks = nil, nil
+    if win then CT.syncFocus(win, content) end
+end
+
 -- ----------------------------------------------------------------------------
 -- GRAB ONE, GRAB HALF, GRAB ALL (KISS #31)
 -- The game's right-click menu offers "Grab one / Grab half / Grab all" on a stack row of its own list, and only "Grab"

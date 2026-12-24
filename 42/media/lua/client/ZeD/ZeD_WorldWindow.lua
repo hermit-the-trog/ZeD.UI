@@ -5039,6 +5039,8 @@ function ZeD_WorldWindow.toggle(playerNum)
         -- drawer runs the refresh instead (without it the Craft card and band have no stops at
         -- 1280x720, UI scale 2.0)
         if invW <= 0 and content._focusRefresh then content._focusRefresh(content) end
+        -- (its foot's buttons are not on screen either: no stops. QA's F5, Dec 24 2026)
+        if invW <= 0 and content._cc then ZeD.ContainerControls.putAway(content, win) end
         containerStrip:setVisible(not win._rolled)
 
         -- Drawer + action tab strip positioned after content
