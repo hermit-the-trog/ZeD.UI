@@ -281,8 +281,7 @@ local function formatFluid(item)
     return s
 end
 local function formatContainer(item)
-    local s={}; local cap=safeGet(item,"getItemCapacity"); if cap and cap>0 then table.insert(s,{label="Capacity",value=math.floor(cap)}) end
-    return s
+    local s={}; local cap=safeGet(item,"getItemCapacity"); if cap and cap>0 then table.insert(s,{label="Capacity",value=math.floor(cap)}) end; return s
 end
 local function formatLiterature(item)
     -- (the skill as the game names it in the player's language; a notebook or a magazine has none, "")
@@ -310,7 +309,7 @@ local function getStatsForItem(item)
     elseif c=="Food" then return formatFood(item) elseif c=="Clothing" then return formatClothing(item)
     elseif c=="Fluid" then return formatFluid(item) elseif c=="Container" then return formatContainer(item)
     elseif c=="Literature" then return formatLiterature(item) elseif c=="Drainable" then return formatDrainable(item)
-    elseif c=="Light" then return formatLight(item) end; return {}
+    elseif c=="Light" then return formatLight(item) end; return {}   -- (a key has none: its id is the game's own number)
 end
 local function getBarsForItem(item)
     local bars={}; local c=getItemCategory(item)

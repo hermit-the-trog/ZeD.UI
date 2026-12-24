@@ -315,6 +315,10 @@ each("ItemCard.lua", function(which, s)
         r["fr:IGUI_Skill"] == "fr:perk Electricity" and r["fr:UI_ZeD_Card_MaxLevel"] == 2 and not english(r), english(r))
     r = rows(obj({ getSkillTrained = "", getNumberOfPages = 10 }))
     fault(which, "PREVIEW a notebook has no Skill row with nothing in it", r["fr:IGUI_Skill"] == nil and r["fr:UI_ZeD_Loot_Pages"] == "0/10")
+    -- (a padlock gets a key's number as it is made, another each time the preview makes one: "Key ID 4830221", in English)
+    kind = "Key"
+    r = rows(obj({ getKeyId = 4830221 }))
+    fault(which, "PREVIEW a padlock's number is no row", not english(r), english(r))
     -- the words each formatter writes: every label has an entry
     local text = between(s, "local function formatWeapon(item)", "local function getStatsForItem(item)")
     local LAB = e2.ZeD.ItemCard.FACT_LABELS or {}
