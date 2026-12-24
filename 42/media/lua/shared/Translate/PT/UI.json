@@ -3346,6 +3346,7 @@
     "UI_ZeD_CMap_X": "Move o item em que estás.",
     "UI_ZeD_CMap_Y": "Toque: abre, esconde ou mostra as duas janelas. Mantém premido: fecha as duas.",
     "UI_ZeD_Close": "Fechar",
+    "UI_ZeD_Open": "Abrir",
     "UI_ZeD_FacePop_Hint": "Clica num controlo.  Esc fecha.",
     "UI_ZeD_TIYL_OriginTrait": "Atributo de origem: %1",
     "UI_ZeD_TIYL_StoryBakeSale": "Venda de bolos",

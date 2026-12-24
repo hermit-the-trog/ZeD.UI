@@ -3346,6 +3346,7 @@
     "UI_ZeD_CMap_X": "가리키는 물건을 옮깁니다.",
     "UI_ZeD_CMap_Y": "짧게 누르기: 두 창 열기, 숨기기, 표시. 길게: 두 창 닫기.",
     "UI_ZeD_Close": "닫기",
+    "UI_ZeD_Open": "열기",
     "UI_ZeD_FacePop_Hint": "조작부를 클릭하십시오.  Esc로 닫습니다.",
     "UI_ZeD_TIYL_OriginTrait": "출신 특성: %1",
     "UI_ZeD_TIYL_StoryBakeSale": "빵 바자회",

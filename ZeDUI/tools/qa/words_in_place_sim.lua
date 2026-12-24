@@ -1,7 +1,10 @@
--- ZeDUI/tools/qa/words_in_place_sim.lua  (Dec 24 2026; QA's F6): words that stand inside a sentence, read in it
--- With no game running. The two functions that make the sentence are cut from Molecules.lua and run with every
--- language's own UI.json, and what comes out is held against the sentence as it should read.
---   * F6 a recipe not yet learned, on its preview: "With to know the recipe you could make it."
+-- ZeDUI/tools/qa/words_in_place_sim.lua  (Dec 24 2026; QA's F6 and F21): words that must fit where they stand
+-- With no game running.
+--   * F6 a recipe not yet learned, on its preview: "With to know the recipe you could make it." The two functions that
+--     make the sentence are cut from Molecules.lua and run with every language's own UI.json, and what comes out is held
+--     against the sentence as it should read
+--   * F21 the button Open said "is open" in many languages: every press asks for ZeD's own verb now (UI_ZeD_Open), and
+--     the game's IGUI_Open is left to the chicken hutch's state and to the icons of the game's own menus
 -- What it can't show: the words drawn on a card, how a line breaks (in the game).
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/words_in_place_sim.lua
 -- It prints FAIL lines and a last line "words_in_place_sim: N checks, M failed", and exits 1 if any failed.
@@ -78,6 +81,34 @@ do
         check("F6 " .. l .. ": the folded row reads as a sentence", folded == READS[l][1], folded)
         check("F6 " .. l .. ": the line under the grayed button too", line == READS[l][2], line)
     end
+end
+
+-- ---------------------------------------------------------------------------
+-- F21: the press Open is a verb, and every press asks for it
+-- ---------------------------------------------------------------------------
+do
+    local VERB = { AR = "Abrir", CA = "Obrir", CH = "開啟", CN = "打开", CS = "Otevřít", DA = "Åbn", DE = "Öffnen", EN = "Open", ES = "Abrir",
+        ES_CL = "Abrir", ES_MX = "Abrir", FI = "Avaa", FR = "Ouvrir", HU = "Nyitás", ID = "Buka", IT = "Apri", JP = "開く", KO = "열기",
+        NL = "Openen", NO = "Åpne", PL = "Otwórz", PT = "Abrir", PTBR = "Abrir", RO = "Deschide", RU = "Открыть", TH = "เปิด", TR = "Aç", UA = "Відкрити" }
+    -- what the game's IGUI_Open says in 42.23, where it is a state ("is open"; JP and KO "open or shut")
+    local STATE = { ES = "Abierto", ES_MX = "Abierto", HU = "Kinyitva", IT = "Aperto", JP = "開閉状態", KO = "개폐 상태", PL = "Otwarte", PTBR = "Aberto",
+        RU = "Открыто", TR = "Açık", UA = "Відкрито" }
+    for _, l in ipairs(LANGS) do
+        local w = TEXT[l]["UI_ZeD_Open"]
+        check("F21 " .. l .. ": the press is a verb", w == VERB[l] and w ~= STATE[l], w)
+    end
+    -- every place that asks for the word, comments left out: [file] = how many times
+    local PRESS = { ["FacePop.lua"] = 1, ["InventoryRenderer.lua"] = 1, ["MechTrailer.lua"] = 3, ["ObjectCardDishwasher.lua"] = 1,
+        ["ObjectCardLaundry.lua"] = 1, ["Organisms.lua"] = 3, ["ZeD_MainMenuDesktop.lua"] = 1, ["ZeD_MainMenuDocs.lua"] = 2,
+        ["ZeD_MainMenuMemoriam.lua"] = 2, ["ZeD_MainMenuNotes.lua"] = 1 }
+    local function count(s, what) local n = 0; for _ in s:gmatch('"' .. what .. '"') do n = n + 1 end return n end
+    for name, n in pairs(PRESS) do
+        local s = read("42/media/lua/client/ZeD/" .. name):gsub("%-%-[^\n]*", "")
+        check("F21 " .. name .. ": its presses ask for ZeD's word", count(s, "UI_ZeD_Open") == n, count(s, "UI_ZeD_Open"))
+        check("F21 " .. name .. ": and not for the game's", count(s, "IGUI_Open") == 0, count(s, "IGUI_Open"))
+    end
+    local hutch = read("42/media/lua/client/ZeD/ObjectCardHutch.lua")
+    check("F21 the chicken hutch's tag is a state and stays the game's word", hutch:find('return ZeD.tr("IGUI_Open"), T.positive', 1, true) ~= nil)
 end
 
 print("words_in_place_sim: " .. checks .. " checks, " .. failed .. " failed")

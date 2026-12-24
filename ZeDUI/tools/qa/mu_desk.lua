@@ -993,7 +993,7 @@ function X.desk()
         MM.forceGamepad = true
         ic.focusId = "pz"
         local p = ic:prompts()
-        check(K.hasLabel(p, getText("IGUI_Open")), "DK33: on an icon the bare desktop's prompts say Open", K.labels(p))
+        check(K.hasLabel(p, ZeD.tr("UI_ZeD_Open")), "DK33: on an icon the bare desktop's prompts say Open", K.labels(p))
         note("DK33: the prompts sit along the tube's foot at the left (drawn by the icon layer; read from its code, not from a picture)")
         MM.showView("main")
     end)

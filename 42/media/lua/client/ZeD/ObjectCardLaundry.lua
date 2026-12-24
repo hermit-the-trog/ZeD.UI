@@ -815,7 +815,7 @@ local function drawPlain(card, x, y, w, t)
     local inside = (d.n == 0) and ZeD.tr("IGUI_None") or ZeD.tr(d.n == 1 and "UI_ZeD_Laundry_ItemsOne" or "UI_ZeD_Laundry_ItemsMany", d.n)
     local dr2, dh2 = plainRun(t, d, "door")
     y = y + OP.row(card, x, y, w, { label = ZeD.tr("UI_ZeD_Laundry_Inside"), value = inside,
-        ctl = { kind = "button", fid = "ldy:door", word = ZeD.tr("IGUI_Open"), run = dr2, help = dh2 } })
+        ctl = { kind = "button", fid = "ldy:door", word = ZeD.tr("UI_ZeD_Open"), run = dr2, help = dh2 } })
     for _, s in ipairs(d.states or {}) do
         y = y + OP.row(card, x, y, w, { label = ZeD.tr(s.key), value = pctOf(s.v) })
     end

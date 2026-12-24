@@ -1111,7 +1111,7 @@ function ZeD.InventoryRenderer.padItemButtons(el)
         if tap and ZeD.InventoryRenderer.padStackOpens(w, e) then
             local F = ZeD.Input and ZeD.Input.Focus
             if F and F.actionToCancel and F.actionToCancel(ZeD.playerNumOf(w)) then return false end
-            return ZeD.tr("IGUI_Open")
+            return ZeD.tr("UI_ZeD_Open")
         end
         if not cancel then return false end   -- (no B here before: none now)
         if type(promptB) == "function" then return promptB(w, e) end

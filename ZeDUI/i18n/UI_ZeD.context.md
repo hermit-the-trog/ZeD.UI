@@ -4591,6 +4591,7 @@ The Find field in the heading of the Character window's Skills and Equipment tab
 | Key | English | Where it shows | Max |
 |---|---|---|---|
 | `UI_ZeD_Close` | `Close` | Close button text. | 12 |
+| `UI_ZeD_Open` | `Open` | A button or a controller prompt that opens the thing: a trailer's lid, a washer's door, a container, a tab, a document. The press, a verb, never "is open" (the game's IGUI_Open is that in many languages). | 12 |
 | `UI_ZeD_FacePop_Hint` | `Click a control.  Esc closes.` | A machine's face popped out on its own (a TV, a radio, an oven, a washer...): the line under it while the mouse is not on a control. Two spaces between the sentences. | 40 |
 | `UI_ZeD_ModDesc` | `Total UI overhaul for Project Zomboid` | The mod list: the mod's one-line description. | 60 |
 | `UI_ZeD_ModName` | `ZeD-GUI` | The mod list: the mod's name. | 12 |

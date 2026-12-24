@@ -225,7 +225,7 @@ function ZeD_MMDocs:prerender()
         UI.stripSpecs(self, stripY, w, row, {},
             { { "rename", getText("UI_btn_rename"), function() self:startRename() end, "default", n == nil, tr("UI_ZeD_Desk_HelpRename") },
               { "delete", getText("UI_btn_delete"), function() self:setConfirm("delete") end, "default", n == nil, tr("UI_ZeD_Desk_HelpDelete") },
-              { "open", getText("IGUI_Open"), function() self:open() end, "primary", n == nil, tr("UI_ZeD_Desk_HelpOpenDoc") } },
+              { "open", tr("UI_ZeD_Open"), function() self:open() end, "primary", n == nil, tr("UI_ZeD_Desk_HelpOpenDoc") } },
             tr("UI_ZeD_Desk_DocsCount", N.count(), N.MAX), true)
     end
 end
@@ -254,7 +254,7 @@ end
 function ZeD_MMDocs:getFooterPrompts()
     if not MM.gamepad() then return nil end
     if self.confirm then return { { glyph = "A", label = ZeD.tr("UI_ZeD_MainMenu_PromptSelect") }, { glyph = "B", label = getText("UI_Cancel") } } end
-    return { { glyph = "A", label = getText("IGUI_Open") }, { glyph = "B", label = getText("UI_Close") } }
+    return { { glyph = "A", label = tr("UI_ZeD_Open") }, { glyph = "B", label = getText("UI_Close") } }
 end
 function ZeD_MMDocs:keyEscape()
     if self.renameEntry:isFocused() then self.renameEntry:unfocus(); return true end

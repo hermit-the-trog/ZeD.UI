@@ -662,7 +662,7 @@ local function containerRow(panel, s, sx, yy, sw, v, chr, partId, label, open, e
     if not info then return 0 end
     local T, TM, A = ZeD.T, ZeD.TM, ZeD.Atoms
     local srh = srowH()
-    local bw = rowButton(panel, s, sx + sw, yy, srh, getText("IGUI_Open"), "default", "mech:open:" .. partId,
+    local bw = rowButton(panel, s, sx + sw, yy, srh, ZeD.tr("UI_ZeD_Open"), "default", "mech:open:" .. partId,
         function() openContainer(chr, v, part) end, open, { clip = s.bodyClip, pane = "right", help = ZeD.tr("UI_ZeD_Veh_HelpOpenBox") })
     local r = sx + sw - bw - T.px(8)
     local wt = string.format("%.1f / %d", info.weight, math.floor(info.cap + 0.5))
@@ -776,7 +776,7 @@ function TR.drawSummary(panel, win, s, sx, sy, sw, v, chr, inspected)
     -- Trunk lid: vanilla shuts every loading option behind it
     local lid = lidPart(v)
     if lid and lid:getDoor() then
-        local bw = rowButton(panel, s, sx + sw, yy, srh, open and getText("UI_Close") or getText("IGUI_Open"), open and "default" or "primary", "mech:lid",
+        local bw = rowButton(panel, s, sx + sw, yy, srh, open and getText("UI_Close") or ZeD.tr("UI_ZeD_Open"), open and "default" or "primary", "mech:lid",
             function() toggleLid(chr, v) end, true, { clip = s.bodyClip, pane = "right", help = ZeD.tr(open and "UI_ZeD_Veh_HelpCloseLid" or "UI_ZeD_Veh_HelpOpenLid") })
         local state = open and ZeD.tr("UI_ZeD_Veh_StOpen") or ZeD.tr("UI_ZeD_Animals_BadgeShut")
         local l2 = rText(panel, sx + sw - bw - T.px(8), yy, srh, state, T.fontF3)
@@ -792,7 +792,7 @@ function TR.drawSummary(panel, win, s, sx, sy, sw, v, chr, inspected)
     yy = yy + eh
     if not open and (fh > 0 or eh > 0) then
         yy = yy + M.drawNeedsLine(panel, sx, yy, sw,
-            ZeD.Disclose.needsLine({ label = getText("IGUI_Open"), needs = ZeD.tr("UI_ZeD_Veh_NeedLid") })) + T.px(4)
+            ZeD.Disclose.needsLine({ label = ZeD.tr("UI_ZeD_Open"), needs = ZeD.tr("UI_ZeD_Veh_NeedLid") })) + T.px(4)
     end
     -- Thirsty: a trailer holds no water, they are watered by hand
     local alive, thirsty = 0, 0

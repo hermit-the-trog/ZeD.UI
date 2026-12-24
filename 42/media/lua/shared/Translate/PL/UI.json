@@ -3346,6 +3346,7 @@
     "UI_ZeD_CMap_X": "Przenosi przedmiot, na którym jesteś.",
     "UI_ZeD_CMap_Y": "Stuknięcie: otwiera, chowa lub pokazuje oba okna. Przytrzymanie: zamyka oba.",
     "UI_ZeD_Close": "Zamknij",
+    "UI_ZeD_Open": "Otwórz",
     "UI_ZeD_FacePop_Hint": "Kliknij element sterowania.  Esc zamyka.",
     "UI_ZeD_TIYL_OriginTrait": "Cecha pochodzenia: %1",
     "UI_ZeD_TIYL_StoryBakeSale": "Kiermasz ciast",

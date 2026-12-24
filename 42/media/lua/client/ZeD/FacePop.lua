@@ -180,7 +180,7 @@ FP.laundry = cardDriver({ kind = "laundry", def = function() return ZeD.ObjectCa
     face = function(card, px0, y, k, des, t) return ZeD.ObjectCardLaundry.face(card, px0, y, k, des, t) end,
     pick = function(t, room) return P.pick(t.pid, room) end,
     names = { ["ldy:power"] = "IGUI_RadioPower", ["ldy:mode_wash"] = "UI_ZeD_PlainCard_Wash", ["ldy:mode_dry"] = "UI_ZeD_PlainCard_Dry",
-              ["ldy:door"] = "IGUI_Open" } })
+              ["ldy:door"] = "UI_ZeD_Open" } })
 FP.generator = cardDriver({ kind = "generator", def = function() return ZeD.ObjectCardPower.def end,
     face = function(card, px0, y, k, des, t) return ZeD.ObjectCardPower.face(card, px0, y, k, des, t) end,
     pick = function(t, room)

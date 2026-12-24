@@ -958,12 +958,14 @@ end
 -- ============================================================================
 local PROMPT_LABELS = {
     -- (the values are translation keys, read through ZeD.tr when the legend is built)
+    -- (UI_ZeD_Open, for a press: the game's IGUI_Open is what its mechanics window writes of a door, "is open" in many
+    -- languages. QA's F21, Dec 24 2026)
     ["invrow"]          = { a = "UI_ZeD_Prompt_Card",   hold = "UI_ZeD_Prompt_Use", x = "UI_ZeD_Prompt_Menu" },
-    ["tab"]             = { a = "IGUI_Open" },
+    ["tab"]             = { a = "UI_ZeD_Open" },
     ["jsub"]            = { a = "UI_ZeD_Prompt_Switch" },
     ["animals:submode"] = { a = "UI_ZeD_Prompt_Switch" },
-    ["container"]       = { a = "IGUI_Open" },
-    ["cnt"]             = { a = "IGUI_Open" },
+    ["container"]       = { a = "UI_ZeD_Open" },
+    ["cnt"]             = { a = "UI_ZeD_Open" },
     ["map:canvas"]      = { a = "IGUI_Place",  x = "UI_ZeD_Prompt_Edit" },
     ["map:fold"]        = { a = "UI_ZeD_Prompt_Fold" },
     ["map:popout"]      = { a = "UI_ZeD_Prompt_Unfold" },
