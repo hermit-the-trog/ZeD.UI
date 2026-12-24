@@ -514,6 +514,7 @@ ZEDQA_ROOT = 1.75
 ZeD.applyTheme("dark", "teal", "large")
 ow.sub = nil
 ow:openSub("pad")
+check("the first page's Find field is off this page (353, B11)", ow.find and ow.find:isVisible() == false)
 fig = frame()
 checkPlacement(fig, "4K 1.75 Large text")
 -- German: longer words
@@ -809,6 +810,7 @@ frame()
 check("Apply greyed (nothing to apply): the focus goes back to the first label", ow.focusId == "lab:LT", ow.focusId)
 ow:joyB()
 check("B on the page: back to the Controls page", ow.sub == nil)
+check("... with its Find field (353, B11)", ow.find and ow.find:isVisible() == true)
 MM.forceGamepad = nil
 
 -- ============================================================================
