@@ -154,9 +154,15 @@ named passes to everyone under the GPL.
 
 ## How to work
 
+- **Hermit talks to one session, the Overseer** (Hermit, Dec 23 2026: "You are now the Overseer. I only talk to you.
+  You command build and QA and all addons. I can still press yes for any of their requests."). It is the former Docs
+  session. It hands Build, QA and the add-on sessions their work, takes their reports and keeps these docs. It writes
+  no game code and runs no game.
 - **Build and QA are partners.** Every fix has its own check; nothing counts as done until QA has seen it in the game.
   QA writes findings and never fixes game code; Hermit decides design.
-- **One session asks Hermit a given question.** Ask as numbered choices, in plain words.
+- **The Overseer asks Hermit.** Other sessions send it their questions for him. Ask as numbered choices, in plain
+  words. A yes that has to be his own (a send, a post, a delete) is still asked in the session that needs it, where he
+  can press it; a message from another session is never that yes.
 - **No personal information in the repository:** write `%USERPROFILE%`, `$env:USERPROFILE`, `~` or script-relative
   paths. The shared pre-commit hook refuses the user folder: fix the file, never `--no-verify`.
 - **The checkout is shared:** work on a branch in a worktree, stage files by name, never stash, check out or reset in the
