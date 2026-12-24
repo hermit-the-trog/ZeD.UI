@@ -257,6 +257,9 @@ end
 function MainScreen:onGainJoypadFocus(joypadData)
     if Safe.on() then return O.onGainJoypadFocus(self, joypadData) end
     O.onGainJoypadFocus(self, joypadData)
+    -- (Dec 23 2026: not when ZeD's own keyboard gives the controller back: the mark stays on the field it was opened on)
+    local KB = ZeD.Keyboard
+    if KB and KB.instance and joypadData and joypadData.switchingFocusFrom == KB.instance then return end
     if MM.isUp(self) then MM.joyFocus(self) end
 end
 

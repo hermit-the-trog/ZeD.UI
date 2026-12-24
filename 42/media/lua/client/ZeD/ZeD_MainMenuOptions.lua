@@ -1098,6 +1098,8 @@ local SAFE_ANSWER = { back = "confirm:apply", discard = "confirm:no", monitor = 
 -- (QA OP43, Nov 27 2026) the Options window itself, not the windows built on it (Sandbox, the server, Looks), whose
 -- questions have answers of their own
 local function optionsWin(self) return self.kind == "options" or self.kind == "options_ig" end
+-- (Dec 23 2026: Sandbox options in the game too: a setting changed under its question went uncounted)
+local function askedAlone(self) return self.confirm and (optionsWin(self) or self.kind == "sandbox_ig") end
 function ZeD_MMOptions:setConfirm(mode)
     if self.confirm == mode then return end
     self._leaveGo = nil   -- (a move held back by askLeave goes with its question)
@@ -1209,14 +1211,14 @@ function ZeD_MMOptions:render()
     for _, hh in ipairs(self._hits) do if hh.id and hh.id:find(":confirm:") then hh.strip = true end end
     -- (QA OP43, Nov 27 2026: under a question the rows, the pages, Find and the scroll bars took clicks, so a change
     -- could be made under Back's ask and go uncounted. While the band asks only its answers take the pointer.)
-    if self.confirm and optionsWin(self) then
+    if askedAlone(self) then
         local keep = {}
         for _, hh in ipairs(self._hits) do if hh.strip then keep[#keep + 1] = hh end end
         self._hits = keep
     end
     -- (QA OP43, Nov 27 2026: Find is the game's own text box and takes its clicks itself, past the hit list: under a
     -- question it is made read-only and kept unfocused, and given back when the question goes)
-    local lock = (self.confirm and optionsWin(self)) and true or false
+    local lock = askedAlone(self) and true or false
     local fe = self.find
     if fe then
         if lock and fe:isFocused() then fe:unfocus() end
@@ -1977,7 +1979,7 @@ function ZeD_MMOptions:drawRows(x, y, w, h, rows, page, finding)
             if isFoc then focusRow = r end
             if visible then
                 local isHov = mx >= x and mx < x + inner and my >= ry and my < ry + rh and my >= vy and my < vy + vh
-                    and not (self.confirm and optionsWin(self))   -- (QA OP43, Nov 27 2026: under a question no row is live)
+                    and not askedAlone(self)   -- (QA OP43, Nov 27 2026: under a question no row is live)
                 if isHov then hovered = r end
                 -- the row's wash: T.hover under the pointer, the controller's mark on the focused row (under the words)
                 local onFocus = MM.rowLook(self, x + T.px(1), ry, inner, rh, false, isHov and not gp and not MM.ctx.open and not dimRow, isFoc)
@@ -2209,7 +2211,7 @@ function ZeD_MMOptions:joyA()
     -- (written out here, not through the helpers above: pad_type_sim reads this function on its own)
     local fA = tostring(self.focusId or "")
     local onA = string.find(fA, "^confirm:") ~= nil or fA == "field:band"
-    if (self.confirm == "monitor" or (self.confirm and (self.kind == "options" or self.kind == "options_ig"))) and not onA then
+    if (self.confirm == "monitor" or (self.confirm and (self.kind == "options" or self.kind == "options_ig" or self.kind == "sandbox_ig"))) and not onA then
         self.focusId = SAFE_ANSWER[self.confirm] or "confirm:yes"
         return
     end
@@ -2567,7 +2569,7 @@ function ZeD_MMOptions:joyDir(dir)
     -- an option, the menu bar or the desk and leave the 20-second revert behind)
     -- (QA OP43, Nov 27 2026: every question of the Options window keeps the D-pad on its answers, not only this one)
     -- (written out here, not through the helpers above: pad_type_sim reads this function on its own)
-    if self.confirm == "monitor" or (self.confirm and (self.kind == "options" or self.kind == "options_ig")) then
+    if self.confirm == "monitor" or (self.confirm and (self.kind == "options" or self.kind == "options_ig" or self.kind == "sandbox_ig")) then
         local function onA() local f = tostring(self.focusId or ""); return string.find(f, "^confirm:") ~= nil or f == "field:band" end
         local was = self.focusId
         local wasOn = onA()

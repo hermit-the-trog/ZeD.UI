@@ -440,6 +440,7 @@ function ZeD_MMSandboxIG:putBack(name, value)
     self:setRowValue(r, value)
     self:refreshDiff(true)
     self:showPage("~changed")
+    self.focusId = self:anyChanged() and "apply" or "back"   -- (the page turned: the mark waits on the button that comes next)
     MM.clickSound()
 end
 
@@ -555,6 +556,7 @@ function ZeD_MMSandboxIG:setConfirm(mode)
     MM.ctx.open = nil
     self.focusId = mode and "confirm:yes" or self._backFocus
     if not mode then self._backFocus = nil end
+    if self.focusId == "apply" and not mode and not self:anyChanged() then self.focusId = "back" end   -- (Apply is gray by then: no stop)
 end
 
 -- THE STRIP --------------------------------------------------------------------------
