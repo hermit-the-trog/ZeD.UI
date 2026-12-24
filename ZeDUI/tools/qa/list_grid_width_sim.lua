@@ -233,6 +233,7 @@ if H.gridHug then
     local xfer = 32
     local mw = mkWin({ w = CHROME + 2 * 220 + xfer, x = 50, _mcSelected = { 2 }, _mainVisible = true })
     local mc = mkContent(2, 2, xfer)
+    mc._selectedContainers = { 2, 1 }
     inv = H.gridHug(mw, mc, 2 * 220 + xfer, true, 1900)
     local per = (inv - xfer) / 2
     check("WINDOW two grid columns: each whole cells, the strip kept", per == R.gridHugW(220) and inv == 2 * R.gridHugW(220) + xfer, inv)
