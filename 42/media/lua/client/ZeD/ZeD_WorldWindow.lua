@@ -4983,7 +4983,9 @@ function ZeD_WorldWindow.toggle(playerNum)
                 evicted = true
             end
             if evicted then
-                if #win._mcSelected == 0 then
+                -- (the one column left the container on show, a pick too: the one list again. Beside an object card it
+                -- waits as it is, for the columns that come back)
+                if #win._mcSelected == 0 or (win._mainVisible and not win._drawerObject and ZeD_WorldWindow._colCount(win) == 1) then
                     exitWorldMC(win, content)
                 else
                     local R2 = getR()

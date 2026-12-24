@@ -25,7 +25,8 @@
 --   HELD BACK      what the half screen has no room for beside a tab: the list has it again as the tab closes
 --   COLUMNS        the Character window's grid after its columns close: the grid's own width again; open, whole cells
 --                  from the columns' own width, as the World window's; and a second press on the container that was on
---                  show alone (a column already, so the World window counts it once)
+--                  show alone (a column already, so the World window counts it once). One column left, the container on
+--                  show and a pick too: a drag there is kept, and a drag that pushes the other column out as well
 --   ANY            two thousand steps in no order (drags, tabs, views, openings): the list is always as wide as the last
 --                  drag left it
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/window_width_keep_sim.lua
@@ -158,24 +159,27 @@ local cwSrc = slurp(CLIENT .. "ZeD_CharacterWindow.lua")
 local wwSrc = slurp(CLIENT .. "ZeD_WorldWindow.lua")
 local STRIPS = "local TAB_STRIP_W, CONTAINER_STRIP_W, ACTION_TAB_STRIP_W, ITEM_CARD_W, DRAWER_W, SKILLS_DRAWER_W, TAB_DRAWER_W, INV_MIN_BESIDE_CARD, DRAWER_PX_SPEED = 36, 36, 36, 220, 220, 480, 480, 180, 2080\n"
     .. "local function getActiveScroll() end\nlocal function getWorldActiveScroll() end\nlocal function _clearGpFocusState() end\nlocal function _syncRingZonesToActiveTab() end\nlocal function _syncWorldRingZones() end\nlocal function dropObjectCard() end\nlocal exitWorldMC, _switchWorldTabForNav\nlocal function getWorldTabDrawerW() return 480 end\n"
-local MODEL_END = "        win.maximumWidth = maxW\n"
 
 local C = assert(loadstring(STRIPS
     .. cut(cwSrc, "local function charStateOf(win)", "-- Per-tab drawer width")
     .. cut(cwSrc, "local TAB_DRAWER_WIDTHS = {", "-- ============================================================================\n-- MULTI-CONTAINER HELPERS")
+    .. "local function getR() return ZeD.InventoryRenderer end\n"
+    .. cut(cwSrc, "local function getMcCapacity(win)", "local function getColumnAtX(")
+    .. cut(cwSrc, "local function enterMultiContainer(win, content)", "\nend\n", true)
     .. cut(cwSrc, "local function exitMultiContainer(win, content", "--- The Loot columns closed, back to the one list")
+    .. cut(cwSrc, "local function mcToggleContainer(win, content, cIdx)", "\nend\n", true)
+    .. cut(cwSrc, "function ZeD_CharacterWindow._showAlone(win, content, cIdx)", "\nend\n", true)
     .. cut(cwSrc, "local function _switchTabForNav(win, content, tabId)", "\nend\n", true)
     .. "local function press(win, content, tabId)\nlocal T, mcActive = ZeD.T, #(win._mcSelected or {}) > 0\n"
     .. cut(cwSrc, "            if tabId == \"loot\" then\n                -- LOOT: snap", "                -- Reset tab scroll + cache") .. "end\nend\n"
     .. "local function model(win, content)\nlocal self = win._drawerPanel\nlocal T = ZeD.T\n"
-    .. cut(cwSrc, "        local targetW = getTargetDrawerW(win)\n        local effW = win._drawerEffW", MODEL_END, true)
+    .. cut(cwSrc, "        local targetW = getTargetDrawerW(win)\n        local effW = win._drawerEffW", "        -- Content panel: positioned after tab drawer, width = residual invW\n")
     .. "content:setWidth(math.max(invW, 0)); content:setVisible(invW > 0)\nend\n"
     .. "local function listButton(win, content)\nlocal T = ZeD.T\n"
     .. cut(cwSrc, "                local currentView = win._viewedContainer or win._activeContainer\n                if currentView == win._activeContainer and win._invDrawerOpen then", "                    content._inventory = win._containers[win._activeContainer].inventory\n") .. "end\nend\n"
     .. "local function least(win, winW)\nlocal T = ZeD.T\n" .. cut(cwSrc, "    win.minimumHeight = T.px(220)\n", "    win._maxWinW = maxWinW") .. "end\n"
-    .. "return { save = saveCharState, restore = restoreCharState, press = press, pad = _switchTabForNav, model = model, least = least, closeColumns = exitMultiContainer, listButton = listButton }", "@char"))()
+    .. "return { save = saveCharState, restore = restoreCharState, press = press, pad = _switchTabForNav, model = model, least = least, closeColumns = exitMultiContainer, listButton = listButton, column = mcToggleContainer, alone = ZeD_CharacterWindow._showAlone }", "@char"))()
 
--- (the World window's least width is set a little further down its frame, with the maximum left to the resize)
 local W = assert(loadstring(STRIPS
     .. cut(wwSrc, "--- INV_MIN_BESIDE_CARD do not fit together", "-- Drawer width dispatch"):gsub("^[^\n]*\n", "")
     .. cut(wwSrc, "function ZeD_WorldWindow.tabCardW(", "\nend\n", true)
@@ -184,22 +188,22 @@ local W = assert(loadstring(STRIPS
     .. cut(wwSrc, "local function worldStateOf(win)", "-- ============================================================================\n-- UTILITY")
     .. cut(wwSrc, "exitWorldMC = function(win, content", "\nend\n", true)
     .. "local mcToggleWorldContainer\nlocal function getR() return ZeD.InventoryRenderer end\n"
-    .. cut(wwSrc, "local function getMcCapacity(win)", "-- Compute inventory drawer target width based on current state.")
+    .. cut(wwSrc, "local function getMcCapacity(win)", "local function getColumnAtX(")
     .. cut(wwSrc, "local function enterWorldMC(win, content)", "\nend\n", true)
     .. cut(wwSrc, "local function snapWorldColumns(win)", "-- (KISS #10) A plain click on a container's picture on Loot")
+    .. cut(wwSrc, "function ZeD_WorldWindow._showAlone(win, content, cIdx)", "\nend\n", true)
     .. cut(wwSrc, "_switchWorldTabForNav = function(win, content, tabId)", "\nend\n", true)
     .. "local function press(win, content, tabId)\nlocal T = ZeD.T\n"
     .. cut(wwSrc, "            if tabId == \"loot\" then\n                -- LOOT: snap", "                -- Reset tab scroll\n") .. "end\nend\n"
     .. "local function model(win, content)\nlocal self = win._drawerPanel\nlocal T = ZeD.T\n"
-    .. cut(wwSrc, "        local targetW = getWorldTargetDrawerW(win)\n        local effW = win._drawerEffW", "        win.minimumWidth = math.min(maxW,")
-    .. wwSrc:match("        win%.minimumWidth = math%.min%(maxW, stripW[^\n]+\n") .. "win.maximumWidth = maxW\n"
+    .. cut(wwSrc, "        local targetW = getWorldTargetDrawerW(win)\n        local effW = win._drawerEffW", "        -- Content: positioned after container strip, width = residual invW\n") .. "win.maximumWidth = maxW\n"
     .. "content:setWidth(math.max(invW, 0)); content:setVisible(invW > 0)\nend\n"
     .. "local function listButton(win, content)\nlocal T, zid = ZeD.T, 1\n"
     .. cut(wwSrc, "                    local currentView = win._viewedContainer or win._activeContainer\n                    if zid == currentView and win._invDrawerOpen then", "                    else\n                        -- Different container: switch to it") .. "end\nend\n"
     .. "local function select(win)\nlocal content, inv = win._mainContent, {}\nif content then\n"
     .. cut(wwSrc, "                    content._lastClickedItem = nil\n                end\n                if not win._invDrawerOpen then", "                return true\n            end\n        end\n        if (n + paused)") .. "end\n"
     .. "local function least(win, winW)\nlocal T = ZeD.T\n" .. cut(wwSrc, "    win.minimumHeight = T.px(220)\n", "    win._maxWinW = maxWinW") .. "end\n"
-    .. "return { save = saveWorldState, restore = restoreWorldState, press = press, pad = _switchWorldTabForNav, model = model, least = least, closeColumns = exitWorldMC, listButton = listButton, select = select, column = mcToggleWorldContainer }", "@world"))()
+    .. "return { save = saveWorldState, restore = restoreWorldState, press = press, pad = _switchWorldTabForNav, model = model, least = least, closeColumns = exitWorldMC, listButton = listButton, select = select, column = mcToggleWorldContainer, alone = ZeD_WorldWindow._showAlone }", "@world"))()
 -- the World window's own line that sets the width after its restore (the restore must win)
 local worldAfter = assert(loadstring("local win, invW = ...\n" .. assert(wwSrc:match("\n(    win%._baseInvW = [^\n]*invW[^\n]*)\n"), "the World window's _baseInvW line")))
 check("SRC the World window's restore comes before that line",
@@ -318,6 +322,10 @@ local function tab(win, how)   -- a press on Health's place in the strip ("press
     if how == "pad" then M[win.key].pad(win, win._mainContent, "health")
     else M[win.key].press(win, win._mainContent, (how == "loot") and "loot" or "health") end
     frames(win)
+end
+-- four containers on Loot, the first on show (on the body in the Character window, a crate in the World window)
+local function four(win)
+    win._containers, win._activeContainer = { { isMain = win.key == "char" }, {}, {}, { isFloor = win.key == "world" } }, 1
 end
 -- the width a list or a grid takes for the list's width u (px)
 local function shown(win, px) return win.grid and ZeD.InventoryRenderer.hugInvW(px, 1, 0, false) or px end
@@ -586,6 +594,33 @@ for _, su in ipairs(SETUPS) do
         check(su[1] .. ", COLUMNS: two lists, the one on show picked too: as wide as two", r:getWidth() == two, two .. " now " .. r:getWidth())
         W.column(r, r._mainContent, 2); frames(r, 5)
         check(su[1] .. ", COLUMNS: and with that pick gone again", r:getWidth() == two, two .. " now " .. r:getWidth())
+        -- one column, that container a pick too: it is the one list, so a drag there is its width, on the next click and
+        -- at the next opening
+        for _, grid in ipairs({ false, true }) do
+            local how = grid and " as a grid" or " as a list"
+            r = fresh("world", grid); four(r)
+            W.column(r, r._mainContent, 1); frames(r, 5)
+            dragTo(r, 260)
+            local s = side(r)
+            local o = reopen(r)   -- (a small screen's fit can be narrower)
+            check(su[1] .. ", COLUMNS: the one on show Ctrl-clicked alone, then dragged" .. how .. ": opened again, as wide",
+                side(o) == (o._fitInvW and shown(o, T.px(o._fitInvW)) or s), s .. " now " .. side(o))
+            r = fresh("world", grid); four(r)
+            W.column(r, r._mainContent, 1); frames(r, 5)
+            dragTo(r, 260)
+            s = side(r)
+            W.alone(r, r._mainContent, 2); frames(r, 5)
+            check(su[1] .. ", COLUMNS: and a plain click on another container" .. how, side(r) == s, s .. " now " .. side(r))
+        end
+        -- (two, that one picked too, dragged so narrow that the other goes: the one list again, and its width kept)
+        r = fresh("world", false); four(r)
+        W.column(r, r._mainContent, 2); frames(r, 5)
+        W.column(r, r._mainContent, 1); frames(r, 5)
+        dragTo(r, 230)
+        local s = side(r)
+        check(su[1] .. ", COLUMNS: dragged until the other column goes: one list, no pick left", #r._mcSelected == 0 and not r._mainContent._selectedContainers, #r._mcSelected .. " picks")
+        r = reopen(r)
+        check(su[1] .. ", COLUMNS: and opened again, as wide", side(r) == (r._fitInvW and T.px(r._fitInvW) or s), s .. " now " .. side(r))
     end
 end
 

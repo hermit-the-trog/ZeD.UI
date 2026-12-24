@@ -1058,8 +1058,10 @@ function H.keepDrag(win, invW, still)
     if not moved and (win._drawerEffW or 0) >= 1 then
         win._drawerCapLost = math.max(win._drawerCapLost or 0, win._dragFromLost or 0)
     end
-    -- (columns side by side have widths of their own, and a hidden or rolled list has none to keep)
-    if not moved or invW <= 0 or win._invDrawerOpen == false or #(win._mcSelected or {}) > 0 then return end
+    -- (columns side by side have widths of their own, and a hidden or rolled list has none to keep. One column is the one
+    -- list, at its width: the World window's container on show picked too, or the main list hidden beside one pick)
+    if not moved or invW <= 0 or win._invDrawerOpen == false then return end
+    if #(win._mcSelected or {}) > 0 and #(win._mainContent and win._mainContent._selectedContainers or {}) ~= 1 then return end
     win._fitInvW, win._fitFromInvW = nil, nil   -- (his width from here on, not a small screen's fit: it is saved as it is)
     local T, g = ZeD.T, win._gridHug
     local was = T.px(win._baseInvW or 372)
