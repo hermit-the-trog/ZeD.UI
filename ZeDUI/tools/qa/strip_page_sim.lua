@@ -12,7 +12,8 @@
 --   SHORT  a strip that doesn't overflow (10 or fewer) steps one cell per arrow, as before
 --   HIT    a click on an arrow pages, though the carousel's hidden cell copies lie under it (QA's Mac run on test 4:
 --          the right arrow opened Move to's submenu, the left equipped the hammer); a hidden copy outside the strip
---          takes nothing; a cell inside the strip still confirms
+--          takes nothing; a cell inside the strip still confirms. The arrows' zones are the ones the real
+--          drawContextBumpers (Molecules.lua) makes, and the menu answers no zone that nothing makes
 --   DRILL  (from zedqa_ctx_overlap.lua) a submenu drilled into: the pointer over each cell keeps the drill-down and
 --          selects that cell
 -- What it can't show: the slide on screen (QA: click an overflowing strip's arrows at 1x and 1.75x).
@@ -177,15 +178,32 @@ for _, scale in ipairs({ 1, 1.75 }) do
 end
 
 -- HIT: the zones as a frame registers them, the cells first (every copy the carousel lays out, past the strip's
--- edges too), then the bumpers and the arrows; the strip's box from x 100 to 330
+-- edges too), then the arrows, made by the real drawing; the strip's box from x 100 to 330
 do
     local T = tokens(1)
     local o = menu(15, T)
     o._layoutCache = { stripX = 100, stripY = 10, stripW = 230, stripH = 24 }
     o._hitZones = {}
     for k = 1, 14 do o._hitZones[#o._hitZones + 1] = { id = "ctxcell_" .. k, x = 54 + (k - 1) * 23, y = 11, w = 22, h = 22 } end
-    local function add(id, x, w) o._hitZones[#o._hitZones + 1] = { id = id, x = x, y = 11, w = w, h = 22 } end
-    add("ctxbump_l", 57, 28); add("ctxchev_l", 85, 12); add("ctxchev_r", 333, 12); add("ctxbump_r", 348, 28)
+    local function read(p) local f = io.open(p, "rb"); local s = f and f:read("*a") or ""; if f then f:close() end; return (s:gsub("\r\n", "\n")) end
+    local mol = read(CLIENT .. "Molecules.lua")
+    local a = mol:find("function ZeD.Molecules.drawContextBumpers(", 1, true)
+    local _, b = mol:find("\nend\n", a or 1, true)
+    local made = {}
+    o.addHitZone = function(self, id, x, y, w, h) made[id] = true; self._hitZones[#self._hitZones + 1] = { id = id, x = x, y = y, w = w, h = h } end
+    local env = setmetatable({ ZeD = { Molecules = {}, Atoms = { drawTruncChevron = function() end } } }, { __index = _G })
+    local draw = a and loadstring(mol:sub(a, b) .. "return ZeD.Molecules.drawContextBumpers", "@drawContextBumpers")
+    check("HIT drawContextBumpers read from Molecules.lua", draw ~= nil)
+    if draw then
+        setfenv(draw, env)
+        draw()(o, 100, 11, 230, 22, false, nil, T)
+        check("HIT a strip that fits makes no arrows", next(made) == nil)
+        draw()(o, 100, 11, 230, 22, true, nil, T)
+        check("HIT one with more cells than fit makes the two arrows", made.ctxchev_l and made.ctxchev_r)
+    end
+    for id in read(CLIENT .. "ZeD_ContextMenu.lua"):gmatch('zone%.id == "([%w_]+)"') do
+        check("HIT the menu answers " .. id .. ", a zone the drawing makes", made[id])
+    end
     local did = {}
     o.prevPage = function() did[#did + 1] = "prevPage" end
     o.nextPage = function() did[#did + 1] = "nextPage" end
@@ -196,7 +214,6 @@ do
     local function click(x) did = {}; o:onMouseDown(x, 20); o:onMouseUp(x, 20); return did[1] end
     check("HIT the left arrow pages back, over a hidden cell copy", click(90) == "prevPage", tostring(did[1]))
     check("HIT the right arrow pages on, over a hidden cell copy", click(336) == "nextPage", tostring(did[1]))
-    check("HIT the bumpers jump groups", click(60) == "prevGroup" and click(360) == "nextGroup")
     check("HIT a cell inside the strip confirms", click(150) == "confirm", tostring(did[1]))
     local z = o:hitZoneAt(98, 20)
     check("HIT a hidden copy outside the strip, under no arrow, takes nothing", z == nil, z and z.id)

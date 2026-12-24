@@ -4271,8 +4271,8 @@ function ZeD.Molecules.drawContextStrip(panel, x, y, state, T)
 end
 
 -- ---------------------------------------------------------------------------
--- drawContextBumpers — group-jump bumpers flanking the strip, plus the
--- conditional truncation chevrons. Strip is NOT drawn here — caller draws
+-- drawContextBumpers — the arrows at the strip's ends when more cells
+-- than fit are in it. Strip is NOT drawn here — caller draws
 -- the strip first and passes its rect in. This molecule paints the chrome
 -- on both sides and registers hit zones.
 -- Returns {leftEdgeX, rightEdgeX} absolute positions of outermost chrome.
@@ -4295,8 +4295,7 @@ function ZeD.Molecules.drawContextBumpers(panel, stripX, stripY, stripW, stripH,
     -- The outer `<<` / `>>` group-jump bumpers are gone — the
     -- single chevrons already handle carousel scrolling, so the double-bumper
     -- jump was redundant chrome for typical inventory menus. Their hit
-    -- zones (ctxbump_l / ctxbump_r) went with them; any
-    -- callers that still reference those ids no-op silently.
+    -- zones went with them (Tab, LB and RB still jump a group).
     local leftChevX  = stripX - gutter - chevW
     local rightChevX = stripX + stripW + gutter
 

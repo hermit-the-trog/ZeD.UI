@@ -99,7 +99,7 @@ function ZeD_ContextMenu:new(player, anchorMode, anchorX, anchorY, target, actio
 
     -- Input state
     o._hoveredId     = nil    -- for visual hover (currently tracks last moved-over zone)
-    o._pressedId     = nil    -- which bumper/chev is currently mouse-pressed (for visual depress)
+    o._pressedId     = nil    -- which arrow is currently mouse-pressed (for visual depress)
     o._joyfocus      = false  -- gamepad controlling the menu
 
     -- Cached layout rectangles — updated each prerender, read by input routing
@@ -878,9 +878,9 @@ end
 
 -- What the pointer is on (punch list 133; QA's Mac run, Nov 11 2026, on test 4: "a click on the right arrow opened
 -- the Move to submenu, and a click on the left arrow equipped the hammer"). The carousel registers a zone for every
--- copy of every cell it lays out, the copies scrolled past the strip's edges too, before the arrows and bumpers
+-- copy of every cell it lays out, the copies scrolled past the strip's edges too, before the arrows
 -- register theirs; the panel's own lookup takes the first zone that holds the point, so a cell hidden under an arrow
--- took the arrow's click (and its hover chose that hidden cell). Here the arrows and bumpers win, and a cell counts
+-- took the arrow's click (and its hover chose that hidden cell). Here the arrows win, and a cell counts
 -- only inside the strip's box, where it shows.
 function ZeD_ContextMenu:hitZoneAt(mx, my)
     local cache = self._layoutCache
@@ -903,11 +903,7 @@ end
 function ZeD_ContextMenu:onMouseDown(x, y)
     local zone = self:hitZoneAt(x, y)
     if not zone then return end
-    if zone.id == "ctxbump_l" or zone.id == "ctxchev_l" then
-        self._pressedId = zone.id
-    elseif zone.id == "ctxbump_r" or zone.id == "ctxchev_r" then
-        self._pressedId = zone.id
-    end
+    if zone.id == "ctxchev_l" or zone.id == "ctxchev_r" then self._pressedId = zone.id end
 end
 
 function ZeD_ContextMenu:onMouseUp(x, y)
@@ -922,11 +918,7 @@ function ZeD_ContextMenu:onMouseUp(x, y)
         self:close()
         return
     end
-    if zone.id == "ctxbump_l" then
-        self:prevGroup()
-    elseif zone.id == "ctxbump_r" then
-        self:nextGroup()
-    elseif zone.id == "ctxchev_l" then
+    if zone.id == "ctxchev_l" then
         self:prevPage()
     elseif zone.id == "ctxchev_r" then
         self:nextPage()
