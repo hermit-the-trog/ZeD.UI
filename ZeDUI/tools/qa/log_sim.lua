@@ -1441,6 +1441,8 @@ do
         { "moved the role helper up", "admin", "roles: up", "helper" },
         { "tried a command they have no right to (a_ban)", "admin", "refused", nil, "has no right to a_ban" },
         { "went over the rate limit, 4 commands dropped so far", "admin", "rate limit", nil, "over the general limit, 4 dropped so far" },
+        { "went over the rate limit, 1 command dropped so far", "admin", "rate limit", nil, "over the general limit, 1 dropped so far" },
+        { "went over the rate limit, 11 commands dropped so far", "admin", "rate limit", nil, "over the general limit, 11 dropped so far" },
         { "sent arguments no ZeD client sends (a_card)", "admin", "bad arguments", nil, "a_card" },
         { "server part up: protocol 1", "admin", "server part up", nil, "protocol 1" },
         { "claimed a safehouse", "safehouse", "claim" },
@@ -1622,6 +1624,7 @@ do
     local r = rowWith(rows, "dropped")
     check("the lines over the pace are said", r and r.who == "Bob" and r.text == "10", r and r.text)
     check("in words", WORDS and L(select(2, boot())).lineText({ k = "vehicle", what = "dropped", text = "10" }) == "had 10 more vehicle lines not kept, over the limit for one minute")
+    check("in words, one", WORDS and L(select(2, boot())).lineText({ k = "vehicle", what = "dropped", text = "1" }) == "had 1 more vehicle line not kept, over the limit for one minute")
 end
 
 section("a tow")
