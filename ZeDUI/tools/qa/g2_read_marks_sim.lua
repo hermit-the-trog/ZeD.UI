@@ -7,6 +7,10 @@
 --   LARGE    the real fitColumns keeps Category over Status (List columns, Nov 22 2026, replacing 175f(1)'s read-marks
 --            order) and Status only past condName; the list asks it so; the real readTagW holds the mark and the
 --            word, and the real drawReadCond given that width draws the word after the name (at Small and Large text)
+--   ROOM     (QA's F14, Dec 24 2026) a skill book for the next level in a narrow list, the real row's own lines for the
+--            name and what stands after it, in every language, at Small and Large text, from the narrowest name to a wide
+--            one: the name is never lost to its tags, the last tag ends in the name's own column, the read mark's word goes
+--            before Next level's does, and with room for both the row is as it was
 --   LIGHT    175f(2): the real J.paperTones gives an unread paper row's title and kind line a colour that keeps
 --            4.5 : 1 on the window over either world, in Dark, Light and High contrast; the list's "Dim read items"
 --            name is T.textDim at full strength, not faded to half
@@ -30,6 +34,7 @@ local function check(name, ok, detail)
     end
 end
 local function section(s) print("-- " .. s) end
+local function noop() end
 
 local function readFile(rel)
     local f = io.open(ROOT .. rel, "rb")
@@ -198,6 +203,99 @@ if okI and readTagW and drawReadCond then
             check("LARGE " .. size .. " '" .. rs.word .. "': the tag after the name draws its word", texts[1] == want, texts[1])
         end
     end
+end
+
+-- ---------------------------------------------------------------------------
+section("ROOM")
+-- ---------------------------------------------------------------------------
+do
+    local function cut(src, from, to)
+        local a = src:find(from, 1, true)
+        local b = a and src:find(to, a + #from, true)
+        return (a and b) and src:sub(a, b - 1) or error("not found: " .. from)
+    end
+    local AT = readFile(CL .. "Atoms.lua")
+    local measure = ZeD.TM.MeasureStringX
+    -- (letters, not bytes: Cyrillic and Japanese)
+    ZeD.TM.MeasureStringX = function(_, fnt, s) return math.floor(select(2, tostring(s or ""):gsub("[^\128-\191]", "")) * fontPx(fnt) * ROOTSC * 0.6 + 0.5) end
+    local OUT
+    ZeD.Atoms = { drawStatusDot = noop, drawStatusHalf = noop, drawStatusHollow = noop }
+    local function mark(_, x) OUT[#OUT + 1] = { "mark", x, x + R.markSize() } end
+    ZeD.Atoms.drawStatusDot, ZeD.Atoms.drawStatusHalf, ZeD.Atoms.drawStatusHollow = mark, mark, mark
+    -- a cut name: as many whole letters as fit before the dots, as the real one cuts it
+    ZeD.Atoms.truncateText = function(s, fnt, w)
+        if w <= 0 then return "" end
+        if ZeD.TM:MeasureStringX(fnt, s) <= w then return s end
+        local letters = {}
+        for ch in s:gmatch("[%z\1-\127\194-\244][\128-\191]*") do letters[#letters + 1] = ch end
+        for n = #letters - 1, 0, -1 do
+            local t = table.concat(letters, "", 1, n) .. "..."
+            if ZeD.TM:MeasureStringX(fnt, t) <= w then return t end
+        end
+        return "..."
+    end
+    ZeD.Settings = { readMarksOn = function() return true end, readNextOn = function() return true end }
+    local up = R.drawUp
+    R.drawUp = function(el, x, y) OUT[#OUT + 1] = { "arrow", x, x + R.UP_W * R.k() }; up(el, x, y) end
+    ZeD.ItemMore, ZeD.ItemMarks, ZeD.RowMarks = { rowTag = noop }, { state = noop, rowW = function() return 0 end }, nil
+    ZeD.InvTip, ZeD.playerNumOf, ZeD.InventoryRenderer = nil, function() return 0 end, {}
+    getSpecificPlayer = noop
+    local row = assert(loadstring("local ZeD, textCase, NO_OPTS, OUT = ...\nlocal truncateText = ZeD.Atoms.truncateText\n"
+        .. cut(AT, "local function tagMeasure(", "\nend\n") .. "\nend\n"
+        .. "local function tagW(s) return (tagMeasure(ZeD.T, s, true, NO_OPTS)) end\n"
+        .. "local function rowTag(self, x, y, rowH, text) OUT()[#OUT() + 1] = { \"tag\", x, x + tagW(text), text } end\n"
+        .. cutFn(IR, "local function drawReadCond(") .. cutFn(IR, "local function readTagW(")
+        .. (cutFn(IR, "function ZeD.InventoryRenderer.bookTags(") or "")
+        .. "return function(self, rs, item, baseName, suffix, nameW, showCond, chevW, childIndent)\n"
+        .. "local T, nameX, xOff, y, rowH, textY, padX, focusTxt = ZeD.T, 0, 0, 0, ZeD.T.rowH, 0, ZeD.T.sp.sm, nil\n"
+        .. "local nameColor, playerObj, isStackHead, stackInfo = { r = 1, g = 1, b = 1 }, nil, suffix ~= \"\", nil\n"
+        .. "local function dT(s, x) OUT()[#OUT() + 1] = { \"name\", x, x + ZeD.TM:MeasureStringX(T.fontF2, s), s } end\n"
+        .. cut(IR, "        local avail = nameW - childIndent - chevW\n", "        -- On the belt: a Belt n tag after the name") .. "end\n", "@row"))(
+        ZeD, function(s) return s end, {}, function() return OUT end)
+    local panel = { drawRect = noop, drawText = function(_, s, x) OUT[#OUT + 1] = { "word", x, x + ZeD.TM:MeasureStringX(ZeD.T.fontF3, s), s } end }
+    local BOOK = { EN = "Carpentry Vol. 2", DE = "Schreinerei, Band 2" }
+    local lost, over, wrongWay, changed, seen = nil, nil, nil, nil, {}
+    for _, size in ipairs({ "small", "large" }) do
+        local T = apply("dark", size)
+        for _, dir in ipairs(LANGS) do
+            local js = readFile("42/media/lua/shared/Translate/" .. dir .. "/UI.json")
+            local nextWord, unread = js:match('"UI_ZeD_Read_NextLevel"%s*:%s*"([^"]*)"'), js:match('"UI_ZeD_Read_Unread"%s*:%s*"([^"]*)"')
+            EN.UI_ZeD_Read_NextLevel = nextWord
+            local name = BOOK[dir] or BOOK.EN
+            local letters = ZeD.TM:MeasureStringX(T.fontF2, "MMM...")
+            for _, kind in ipairs({ { "", 0, 0 }, { " (3)", T.px(14), 0 }, { "", 0, T.px(10) } }) do
+                for u = 100, 420, 4 do   -- (the name's column: 100 units at the least in one list)
+                    OUT = {}
+                    row(panel, { st = "u", word = unread, next = "Carpentry 3" }, {}, name, kind[1], T.px(u), false, kind[2], kind[3])
+                    local what = size .. " " .. dir .. kind[1] .. ", " .. u .. " units: "
+                    local nm, last, words = OUT[1], OUT[#OUT], {}
+                    for _, o in ipairs(OUT) do if o[1] == "tag" then words.next = true elseif o[1] == "word" then words.read = true elseif o[1] == "arrow" then words.arrow = true elseif o[1] == "mark" then words.mark = true end end
+                    if not lost and (nm[4] == "" or nm[4]:sub(1, 3) == "..." ) then lost = what .. "'" .. nm[4] .. "'" end
+                    if not over and last[3] > T.px(u) + 1 then over = what .. "ends at " .. last[3] .. " of " .. T.px(u) end
+                    if not wrongWay and (not words.mark or (words.next == words.arrow) or (words.arrow and words.read)) then wrongWay = what .. "the mark, and Next level once" end
+                    -- as wide as it needs: as it was
+                    local need = ZeD.TM:MeasureStringX(T.fontF2, name .. kind[1])
+                    if not changed and nm[4] == name .. kind[1] and not (words.next and words.read) and last[3] + ZeD.TM:MeasureStringX(T.fontF3, unread) + ZeD.TM:MeasureStringX(T.fontF1, nextWord) < T.px(u) - need then changed = what .. "words left out" end
+                    seen[(words.next and "next " or "arrow ") .. (words.read and "word" or "bare")] = true
+                    if kind[1] ~= "" and not nm[4]:find("(3)", 1, true) then lost = lost or (what .. "the stack's count") end
+                end
+            end
+        end
+    end
+    check("ROOM a skill book's name is never lost to its tags", lost == nil, lost)
+    check("ROOM the last tag ends in the name's column, never over the category", over == nil, over)
+    check("ROOM the read mark always, Next level always, as its words or its arrow; the arrow only once the mark's word is gone", wrongWay == nil, wrongWay)
+    check("ROOM with room for all of it, all of it", changed == nil, changed)
+    check("ROOM all three steps come up", seen["next word"] and seen["next bare"] and seen["arrow bare"])
+    -- the Status column on show has the mark: Next level alone beside the name; and no switch, no tag
+    apply("dark", "small")
+    OUT = {}
+    row(panel, { st = "u", word = "Unread", next = "Carpentry 3" }, {}, "Carpentry Vol. 2", "", ZeD.T.px(240), true, 0, 0)
+    check("ROOM beside the Status column: the name and Next level", #OUT == 2 and OUT[2][1] == "tag", #OUT)
+    OUT = {}
+    row(panel, nil, {}, "Hammer", "", ZeD.T.px(20), false, 0, 0)
+    check("ROOM a thing that is no book: its name alone, cut as it was", #OUT == 1 and OUT[1][1] == "name", #OUT)
+    ZeD.TM.MeasureStringX = measure
 end
 
 -- ---------------------------------------------------------------------------

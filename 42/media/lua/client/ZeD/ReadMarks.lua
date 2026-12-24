@@ -10,7 +10,8 @@
 --   * list view: a square mark and a word in the COND column (books have no condition, so it is empty for
 --     them); where the column is hidden, the mark alone at the end of the name;
 --   * grid view: the mark in the cell's free corner (bottom left);
---   * a "Next level" tag on a skill book that suits the character's next level (in the grid, a small arrow);
+--   * a "Next level" tag on a skill book that suits the character's next level (in the grid, and in a list too narrow
+--     for the words, a small arrow);
 --   * a hover card (the library's detail card) in the game's own words, but "Unread" (no period) for an unread one,
 --     the one word for that state everywhere (punch list 175a, A2).
 -- Shape carries the meaning, colour backs it up: the 6u status square, hollow for unread, its left half filled
@@ -323,7 +324,7 @@ function R.drawMark(el, x, y, st)
     else A.drawStatusHollow(el, x, y, c, sq) end
 end
 R.drawDot = R.drawMark   -- (the older name: it was a round dot)
---- The next level's arrow (5 x 4 art pixels) in the grid, top left at x, y: the accent, outlined in the
+--- The next level's arrow (5 x 4 art pixels) in the grid and a narrow list, top left at x, y: the accent, outlined in the
 --- window's strong line colour.
 function R.drawUp(el, x, y)
     local T = ZeD.T
