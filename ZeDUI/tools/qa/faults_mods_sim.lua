@@ -635,7 +635,7 @@ do
         W.FILES["ZeD_picks.txt"] = list
         for id, files in pairs(disk) do
             W.DISK[id] = {}
-            for path, text in pairs(files) do W.DISK[id][path] = { text } end
+            for path, text in pairs(files) do W.DISK[id][path] = type(text) == "table" and text or { text } end
         end
         -- (one copy of each path loaded: the last mod's)
         for _, path in ipairs({ X, Y, Z }) do
@@ -717,6 +717,9 @@ do
     both("a picked copy that is still A's text", MODS, ON, cardOf(PICK, { A = { [X] = "a" }, B = { [X] = "b" }, ZeD_Picks = { [X] = "a" } }),
         is("PickedOne1A, VerbUndoPicks"), is("PicksAsIs, PickedOne1A, VerbUndoPicks"))
     both("a picked copy A's update left old", MODS, ON, cardOf(PICK, AB), is("PickedOne1A, VerbUndoPicks"), is("HeldWhy x.lua, PickedOne1A, VerbUndoPicks"))
+    -- (an empty file, as a mod ships to blank out another's: the copy sync wrote of it has one empty line)
+    both("a picked copy of an empty file, still A's text", MODS, ON, cardOf(PICK, { A = { [X] = {} }, B = { [X] = "b" }, ZeD_Picks = { [X] = "" } }),
+        is("PickedOne1A, VerbUndoPicks"), is("PicksAsIs, PickedOne1A, VerbUndoPicks"))
     both("a pick whose copy the helper no longer has (it was installed again)", MODS, ON, function(W)
         set(W, PICK, { A = { [X] = "a" }, B = { [X] = "b" }, ZeD_Picks = {} })
         W.open()

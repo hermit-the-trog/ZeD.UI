@@ -239,7 +239,11 @@ function P.heldOld(path, id)
     if not picks then load() end
     if not held[path] or offs[path] == id or not P.inForce() then return false end
     local k = tostring(id) .. "|" .. path
-    if oldC[k] == nil then oldC[k] = P.lines(P.HELPER, path) ~= nil and not P.same(P.HELPER, id, path) end
+    if oldC[k] == nil then
+        -- (compared as sync writes them: an empty file's copy has one empty line, and is no old copy)
+        local h, own = P.lines(P.HELPER, path), P.lines(id, path)
+        oldC[k] = h ~= nil and not (own ~= nil and joined(h) == joined(own))
+    end
     return oldC[k]
 end
 
