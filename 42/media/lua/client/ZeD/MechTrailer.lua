@@ -566,6 +566,22 @@ local function rDot(panel, right, y, rh, color)
     return right - d
 end
 
+-- A row of a name and its value at the right end. A value with no room beside the whole name gives only what is before
+-- its bar ("2 of 2"), the rest in the help line, and the name is cut to what is left. (QA's F11, its second read: Space
+-- and Thirsty ran into their numbers, Thirsty in English too. Dec 24 2026)
+local function nameAndValue(panel, x, y, w, rh, name, value, dot, clip)
+    local T, TM = ZeD.T, ZeD.TM
+    local shown = value
+    local dw = dot and (T.px(5) + T.px(DOT_SZ)) or 0
+    if TM:MeasureStringX(T.fontF1, cased(name)) + T.px(6) + dw + TM:MeasureStringX(T.fontF3, value) > w then
+        shown = string.match(value, "^(.-) | ") or value
+        if shown ~= value and ZeD.Atoms.mouseIn(panel, x, y, w, rh, clip) then ZeD.Help.set(panel, ZeD.tr("UI_ZeD_Bar_Help", cased(name), value)) end
+    end
+    local left = rText(panel, x + w, y, rh, shown, T.fontF3)
+    if dot then left = rDot(panel, left - T.px(5), y, rh, dot) end
+    sumLabel(panel, x, y, rh, name, left - T.px(6) - x, value, clip)
+end
+
 -- a summary row's height: the small push button inside it fits with room
 local function srowH()
     local T = ZeD.T
@@ -744,11 +760,9 @@ function TR.drawSummary(panel, win, s, sx, sy, sw, v, chr, inspected)
 
     -- Space: used of the trailer's size, then the floor bar and its key
     local rh = math.max(T.fontF1H, T.fontF3H)
-    sumLabel(panel, sx, yy, rh, ZeD.tr("UI_ZeD_Veh_Space"))
     local val = over and ZeD.tr("UI_ZeD_Veh_SpaceOver", fmt(used), fmt(cap), fmt(used - cap))
                 or ZeD.tr("UI_ZeD_Veh_SpaceLeft", fmt(used), fmt(cap), fmt(cap - used))
-    local left = rText(panel, sx + sw, yy, rh, val, T.fontF3)
-    if over then rDot(panel, left - T.px(5), yy, rh, T.danger) end
+    nameAndValue(panel, sx, yy, sw, rh, ZeD.tr("UI_ZeD_Veh_Space"), val, over and T.danger or nil, s.bodyClip)
     yy = yy + rh + T.px(4)
     yy = yy + drawSpaceBar(panel, sx, yy, sw, ms, cap, used, colors) + T.px(5)
     if #groups > 0 then
@@ -803,10 +817,8 @@ function TR.drawSummary(panel, win, s, sx, sy, sw, v, chr, inspected)
         end
     end
     if alive > 0 then
-        sumLabel(panel, sx, yy, srh, getText("IGUI_Animal_Thirsty"))
         local tt = (thirsty > 0) and ZeD.tr("UI_ZeD_Veh_ThirstyCount", thirsty, alive) or ZeD.tr("IGUI_None")
-        local l3 = rText(panel, sx + sw, yy, srh, tt, T.fontF3)
-        rDot(panel, l3 - T.px(5), yy, srh, thirsty > 0 and T.danger or T.positive)
+        nameAndValue(panel, sx, yy, sw, srh, getText("IGUI_Animal_Thirsty"), tt, thirsty > 0 and T.danger or T.positive, s.bodyClip)
         yy = yy + srh
     end
     yy = yy + TR.drawTowRow(panel, s, sx, yy, sw, v)
