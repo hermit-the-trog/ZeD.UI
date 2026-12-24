@@ -4690,6 +4690,27 @@ end
 -- ============================================================================
 
 
+-- Where a column's things were just drawn, kept with it: its controller stops (charMC1.., worldMC1..) read their places
+-- from it, and the next column drawn puts its own on the panel. The one column left of several too: its stops kept the
+-- places of the narrow column it was, so in a grid Down and Right went past cells.
+local function keepPlaces(self, cs)
+    cs.itemRenderYMap  = self._itemRenderYMap
+    -- (and its rows' view: values copied, the panel's table is the next column's)
+    local rv = self._rowView
+    if rv then
+        cs.rowView = cs.rowView or {}
+        cs.rowView.top, cs.rowView.bottom = rv.top, rv.bottom
+    end
+    -- the grid: each cell's x, the cell size, the view button (focusables read them)
+    cs.itemRenderXMap  = self._itemRenderXMap
+    cs.gridCell        = self._gridCell
+    cs.viewToggleRects = self._viewToggleRects
+    -- (Nov 15 2026, add-on hooks: an add-on's spans and its layout's number, GridLayout.lua; nil without one)
+    cs.itemRenderWMap  = self._itemRenderWMap
+    cs.itemRenderHMap  = self._itemRenderHMap
+    cs.gridLayoutGen   = self._gridLayoutGen
+end
+
 local function renderMultiColumnContent(self)
     local T = ZeD.T
     local colStates = self._colStates
@@ -4794,6 +4815,7 @@ local function renderMultiColumnContent(self)
             cs.catHeads        = self._headCats or (self._useGroups and self._catOrder) or nil   -- (punch list 256: its category headings; 277: the Worn and held strip)
             cs.catGroups       = self._stackedGroups
             cs._showCond       = self._showCond   -- (List columns, Nov 22 2026: the pad's L3 skips a hidden Status)
+            keepPlaces(self, cs)
         else
             renderItemList(self)
         end
@@ -4902,27 +4924,7 @@ local function renderMultiColumnContent(self)
             cs.catGroups       = self._stackedGroups
             cs._showCond       = self._showCond   -- (List columns, Nov 22 2026: the pad's L3 skips a hidden Status)
             if not (self._gv and self._gv.on and not self._gv.L) then allGrid = false end
-            -- Each column keeps its own row-Y map, so the per-column controller
-            -- zones (charMC1.., worldMC1..) can read each row's y to move between
-            -- rows. Each column's renderItemList call writes to
-            -- self._itemRenderYMap and the next column overwrites it; the copy
-            -- taken after each render keeps each column's stamps for the next
-            -- frame's focusable builder.
-            cs.itemRenderYMap  = self._itemRenderYMap
-            -- (and its rows' view: values copied, the panel's table is the next column's)
-            local rv = self._rowView
-            if rv then
-                cs.rowView = cs.rowView or {}
-                cs.rowView.top, cs.rowView.bottom = rv.top, rv.bottom
-            end
-            -- the grid: each cell's x, the cell size, the view button (focusables read them)
-            cs.itemRenderXMap  = self._itemRenderXMap
-            cs.gridCell        = self._gridCell
-            cs.viewToggleRects = self._viewToggleRects
-            -- (Nov 15 2026, add-on hooks: an add-on's spans and its layout's number, GridLayout.lua; nil without one)
-            cs.itemRenderWMap  = self._itemRenderWMap
-            cs.itemRenderHMap  = self._itemRenderHMap
-            cs.gridLayoutGen   = self._gridLayoutGen
+            keepPlaces(self, cs)
         end
     end
 
@@ -5484,6 +5486,7 @@ function ZeD.InventoryRenderer.renderItemList(self)
     cs.sortCol, cs.sortAsc, cs.lastClickedItem = self._sortCol, self._sortAsc, self._lastClickedItem
     cs.wasDrawn, self._mcSortCol, self._mcSortAsc = true, cs.sortCol, cs.sortAsc
     self._mcOn, self._mcSel, self._mcLast = cs, self._selectedItems, self._lastClickedItem
+    keepPlaces(self, cs)
 end
 ZeD.InventoryRenderer.renderMultiColumnContent   = renderMultiColumnContent
 ZeD.InventoryRenderer.makeSorter                 = makeSorter

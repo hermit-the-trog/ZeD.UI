@@ -164,6 +164,8 @@ local function list(t, boxes)
 
     local parts = {}
     for i, p in ipairs(IR_PARTS) do parts[i] = fn(t.IR, p) end
+    -- (where a column's things were drawn, kept with it: newer than some trees)
+    if t.IR:find("local function keepPlaces(", 1, true) then table.insert(parts, 1, fn(t.IR, "local function keepPlaces(")) end
     -- (the windows' one list: once the plain draw by another name)
     local ONE = "function ZeD.InventoryRenderer.renderItemList("
     parts[#parts + 1] = t.IR:find(ONE, 1, true) and fn(t.IR, ONE) or "ZeD.InventoryRenderer.renderItemList = renderItemList\n"

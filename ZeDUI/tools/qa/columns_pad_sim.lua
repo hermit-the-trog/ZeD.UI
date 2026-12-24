@@ -1,4 +1,4 @@
--- ZeDUI/tools/qa/columns_pad_sim.lua  (Dec 23 2026, Build, punch 353: A4b): lists side by side in the Character
+-- ZeDUI/tools/qa/columns_pad_sim.lua  (Dec 23 2026, Build, punch 353: A4, A4b): lists side by side in the Character
 -- and the World window, and what is left of them as they close. No game running: both windows' real container buttons,
 -- column toggles, ring sync, row stops, their per-frame refresh and the list's own step of a frame, the renderer's column
 -- dispatcher and one-column list, FocusManager.lua and SpatialNav.lua; the drawn rows alone are a stand-in, which notes
@@ -6,6 +6,8 @@
 -- screen, and everything on screen has a stop.
 --   BESIDE   two and three lists: Right and Left go to the list on that side, list view and Grid view, and still do once one
 --            closes in the same width
+--   ONE      one column left of two: in Grid view Down is the cell below and Right the one beside, in list view a scrolled
+--            list's stops are the rows on show
 -- Older code: columns_pad_sim.lua <another tree's folder>
 -- What it can't show: the real rows, their pictures and the buttons at the foot; where the marks are drawn.
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/columns_pad_sim.lua
@@ -416,6 +418,41 @@ for _, side in ipairs(SIDES) do
         w.win.setWidth = noop
         w.holdA(a)
         check(tag .. "three to two in the same width: every stop where its thing is", w.win.width == wide and w.shown() == b .. "+" .. own and w.wrong() == nil, w.wrong() or w.shown())
+    end
+end
+
+-- ---------------------------------------------------------------------------
+section("ONE")
+-- ---------------------------------------------------------------------------
+-- the window's own list beside one, then hidden: A held on it (the Character window's inventory, the World window's Floor)
+for _, side in ipairs(SIDES) do
+    local own = side == "char" and "main" or "floor"
+    local a = NAMES[side][2]
+    for _, v in ipairs(VIEWS) do
+        local tag = "ONE (" .. side .. ", " .. v[1] .. "): "
+        local w = open(side, { grid = v[2], floorAlone = true, sizes = side == "char" and { 14, 60, 11, 7 } or { 9, 60, 11, 14 } })
+        w.holdA(a)
+        check(tag .. "two lists side by side", w.shown() == a .. "+" .. own, w.shown())
+        w.holdA(own)
+        check(tag .. "the window's own let go: the other alone", w.shown() == a and #w.win._mcSelected == 1, w.shown())
+        check(tag .. "every stop where its thing is", w.wrong() == nil, w.wrong())
+        check(tag .. "with its heading's button", w.content.seen["view:grid:" .. a] ~= nil)
+        local t = w[a].things
+        w.on(t[2])
+        if v[2] then
+            local cols = 0
+            for i = 1, #t do if w.content.seen[t[i]] and w.content.seen[t[i]].r == 0 then cols = i end end
+            check(tag .. "Right is the next cell", w.look("right") == a .. "3", w.look("right"))
+            check(tag .. "Down is the cell below", w.look("down") == a .. (2 + cols), w.look("down") .. ", " .. cols .. " in a row")
+        else
+            check(tag .. "Down is the next row", w.look("down") == a .. "3", w.look("down"))
+        end
+        -- scrolled to its foot: the row after the last on show is the next thing, and Right leaves from any row
+        w.content._colStates[1].scroll.scrollPos = 1
+        w.frame(2)
+        check(tag .. "scrolled down, every stop where its thing is", w.wrong() == nil, w.wrong())
+        w.holdA(own)
+        check(tag .. "the window's own back beside it", w.shown() == a .. "+" .. own and w.wrong() == nil, w.wrong() or w.shown())
     end
 end
 

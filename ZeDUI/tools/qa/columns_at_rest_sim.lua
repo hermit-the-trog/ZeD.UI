@@ -40,6 +40,7 @@ local function renderContainerBar() end
 local function getXferW() return 20 end
 local MIN_COL_W, CONTAINER_BAR_H = 100, 20
 ]] .. fn1('local function makeColState(') .. fn1('local function rebuildColStates(') .. fn1('local function syncColStates(')
+.. (SRC:find('local function keepPlaces(', 1, true) and fn1('local function keepPlaces(') or '')
 .. fn1('local function renderMultiColumnContent(') .. fn1('local function getColumnAtX(') .. fn1('function ZeD.InventoryRenderer.renderItemList(')
 .. cut('local function padSel(w, el)', '-- (Nov 16 2026, punch list 256) A category')
 .. (SRC:find('function ZeD.InventoryRenderer.mainSpan(', 1, true) and fn1('function ZeD.InventoryRenderer.mainSpan(') or '') .. [[
