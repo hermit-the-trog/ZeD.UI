@@ -147,13 +147,14 @@ for _, scale in ipairs({ 1, 1.25, 1.5, 1.75, 2 }) do
 
         -- Mods and Load order: the tabs, and the row with Find, Sort and Clear
         F = "ZeD_MainMenuMods.lua"
+        local SORTS = read(F):find("function ZeD_MMMods:sortButton(", 1, true) ~= nil   -- (the Sort button: the 1.2 line only)
         W.SORT_KEYS = { name = "By name" }
-        run(nums(F, "TABS_H, ROW_H, ICON"), cut(F, "function ZeD_MMMods:sortButton("), cut(F, "function ZeD_MMMods:drawList("), cut("ZeD_MainMenuModsOrder.lua", "function ZeD_MMMods:findBar("))
+        run(nums(F, "TABS_H, ROW_H, ICON"), SORTS and cut(F, "function ZeD_MMMods:sortButton(") or "", cut(F, "function ZeD_MMMods:drawList("), cut("ZeD_MainMenuModsOrder.lua", "function ZeD_MMMods:findBar("))
         local function specs(v) for _, s in ipairs(v._specs) do if s.text then pressed(s.text, s.x, s.y, s.w, s.h) end end end
         local mods = { filter = "all", tabList = function() return { { "all", "All" }, { "enabled", "On" } }, 0 end, hideIncBox = function() return 0 end, simple = function() return false end,
             sortMode = function() return "name" end, sortButton = M.sortButton, findBar = M.findBar, foldersOn = function() return true end, drawFolderRows = noop }
         local v = win(mods); v.find.getInternalText = function() return "abc" end
-        case("Mods, the list" .. at); M.drawList(v, x, y, px(560), h); specs(v); judge(5)
+        case("Mods, the list" .. at); M.drawList(v, x, y, px(560), h); specs(v); judge(SORTS and 5 or 4)
         F = "ZeD_MainMenuModsOrder.lua"
         run(nums(F, "ROW_H, HEAD_H, GAP_H, TITLE_H"), nums(F, "DETAIL_PAD"), nums(F, "LIST_SHARE"), cut(F, "local function firstFrom("), cut(F, "function ZeD_MMMods:drawOrder("))
         v = win({ page = "order", findBar = M.findBar, orderView = function() return { ents = {}, total = 0, byPlace = {}, q = "abc" } end, orderCheck = noop, orderOffStop = noop, orderDragStep = noop, drawOrderDetail = noop })
@@ -203,7 +204,7 @@ for _, scale in ipairs({ 1, 1.25, 1.5, 1.75, 2 }) do
                 case("Mods, the buttons by the picture, a name " .. bigH .. " tall" .. at)
                 M.drawDetail(v, x, y, px(128 + 12 + 24 + 200), h)
                 local picBot = y + px(12) + px(128)
-                check(WHO .. ": every button is there", #v._specs == 6, #v._specs)
+                check(WHO .. ": every button is there", #v._specs == (read(F):find('verb("notes"', 1, true) and 6 or 5), #v._specs)   -- (Change notes: the 1.2 line only)
                 for _, s in ipairs(v._specs) do
                     if s.y >= picBot then
                         under = under + 1
