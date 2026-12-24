@@ -134,6 +134,30 @@ do  -- punch 342: Escape in a running game with changes in Sandbox options asks 
     check("SANDBOX opened again: Close stays on the pause screen", back == 1 and MM.pauseView == "pause")
 end
 
+do  -- punch 348: Sandbox options on a controller: the question has its mark, and an answer leaves one
+    local s = src("ZeD_SandboxInGame.lua")
+    local W, quiet, page = { confirm = false, pageIdx = 1 }, function() end, nil
+    run(fn(s, "function ZeD_MMSandboxIG:askApply()") .. fn(s, "function ZeD_MMSandboxIG:setConfirm(mode)") .. fn(s, "function ZeD_MMSandboxIG:showPage(raw)") .. fn(s, "function ZeD_MMSandboxIG:undoAll()"),
+        { ZeD_MMSandboxIG = W, MM = { ctx = {}, clickSound = quiet } })
+    local dirty = true
+    W.pages = function() return { { raw = "Zombies" }, { raw = "~changed" } } end
+    W.find = { getInternalText = function() return "" end }
+    W.anyChanged = function() return dirty end
+    W.refreshDiff, W.endCell, W.commitCell, W.diff, W.allRows = quiet, quiet, function(w) if w.typed then dirty, w.typed = w.typed == "new", nil end end, {}, function() return {} end
+    W.focusId = "row:3"; W:askApply()
+    check("SANDBOX PAD Apply's question: its mark is on Apply", W.confirm == "apply" and W.pageIdx == 2 and W.focusId == "confirm:yes", W.focusId)
+    W:setConfirm(false)
+    check("SANDBOX PAD Cancel: on the button that asks again", W.confirm == false and W.focusId == "apply", W.focusId)
+    W.focusId = "row:3"; W:setConfirm("close"); W:askApply()
+    check("SANDBOX PAD Apply at Close's question: its own has the mark", W.confirm == "apply" and W.focusId == "confirm:yes", W.focusId)
+    W:setConfirm(false); W.focusId = "row:3"; W:setConfirm("undo"); W:setConfirm(false)
+    check("SANDBOX PAD Cancel at Undo changes: back on the row", W.focusId == "row:3", W.focusId)
+    W:setConfirm("undo"); W:undoAll()
+    check("SANDBOX PAD undone: the mark waits on Close", W.confirm == false and W.focusId == "back", W.focusId)
+    dirty = false; W.typed = "new"; W:askApply(); check("SANDBOX a number still being typed is asked about", W.confirm == "apply")
+    W.confirm = false; W.typed = "old"; W:askApply(); check("SANDBOX typed back to what it was: nothing to ask", W.confirm == false)
+end
+
 do  -- punch 344: what a trigger, or A held with an extension's tool, works at shows; the stick alone did
     local m = src("MapsTab.lua")
     local used, zoomed, axis, armed, down = 0, 0, {}, false, false

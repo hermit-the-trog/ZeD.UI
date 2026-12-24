@@ -383,12 +383,12 @@ function ZeD_MMSandboxIG:applyNow()
             end
         end
     end
-    if #rows == 0 then self.confirm = false; return end
+    if #rows == 0 then self:setConfirm(false); return end
     if self.server then
         local ok, err = pcall(function() opts:sendToServer() end)
         if not ok then
             ZeD.logOnce("sandbox: send to the server", err)
-            self.confirm = false
+            self:setConfirm(false)
             return
         end
         if self.serverSent then pcall(self.serverSent, rows) end   -- (a hook for the test scripts)
@@ -417,6 +417,7 @@ function ZeD_MMSandboxIG:applyNow()
     end
     self:refreshDiff(true)
     self.confirm = false
+    self.focusId, self._backFocus = "back", nil   -- (nothing left to apply: the mark waits on Close, not nowhere)
     self._note, self._noteAt = ZeD.tr(self.server and "UI_ZeD_Sbx_SentServer" or "UI_ZeD_Sbx_Applied", count(#rows)), MM.now()
     MM.clickSound()
 end
@@ -427,6 +428,7 @@ function ZeD_MMSandboxIG:undoAll()
         if self.diff[r.name] and self.base[r.name] then self:setRowValue(r, self.base[r.name]) end
     end
     self.confirm = false
+    self.focusId, self._backFocus = "back", nil   -- (as after Apply)
     self:refreshDiff(true)
     MM.clickSound()
 end
@@ -485,7 +487,7 @@ function ZeD_MMSandboxIG:onShow()
     self.field:setVisible(false)
     self.find:setText("")
     self.scroll = 0
-    self.focusId = nil
+    self.focusId, self._backFocus = nil, nil
     self.pageIdx = 1
     self._note = nil
     self._helpRow = nil
@@ -533,19 +535,26 @@ end
 function ZeD_MMSandboxIG:next() end
 function ZeD_MMSandboxIG:close() self:back() end
 
+-- (QA's fx_left, Dec 23 2026: the page turns first. A page opens with no mark, and turned after the question it took the
+-- question's own with it: a controller's A then worked on the changed setting in the list and put it back.)
 function ZeD_MMSandboxIG:askApply()
+    self:commitCell()
     if not self:anyChanged() then return end
-    self:setConfirm("apply")
     self:showPage("~changed")
+    self:setConfirm("apply")
+    self._backFocus = "apply"   -- (Cancel: on the button that asks again; what it was asked from may be on another page)
 end
 
 function ZeD_MMSandboxIG:setConfirm(mode)
     if self.confirm == mode then return end
     self:commitCell()
     self._leaveGo = nil      -- (a move held back by askLeave goes with its question)
+    -- (Cancel goes back to the stop it was asked from, as in Options)
+    if mode and not self.confirm then self._backFocus = self.focusId end
     self.confirm = mode
     MM.ctx.open = nil
-    self.focusId = mode and "confirm:yes" or self.focusId
+    self.focusId = mode and "confirm:yes" or self._backFocus
+    if not mode then self._backFocus = nil end
 end
 
 -- THE STRIP --------------------------------------------------------------------------
