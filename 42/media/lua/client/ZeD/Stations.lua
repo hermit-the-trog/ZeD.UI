@@ -965,6 +965,7 @@ end
 --- dropdown anchor; returns the height used.
 function ST.renderViewHeader(panel, win, x, y, w, state, st)
     local T = ZeD.T
+    state._viewOff = 0   -- (a view that scrolls says how far after it, ST.followFocus; a face in its own window never does)
     local pad = T.px(6)
     local h = T.inputH
     -- the Crafting tab's title on row 1, as the recipe list opens (design review C1), the
