@@ -614,6 +614,16 @@ function E.frame()
         if el.width ~= s then el:setWidth(s); el:setHeight(s) end
     end
     if want ~= el:getIsVisible() then el:setVisible(want) end
+    -- on the belt's row while the game's menu is up (on a server the HUD stays behind it): under the menu, dimmed by its
+    -- shade as the rest of the row is. Always on top it stood bright over Options. The menu is put after it on the
+    -- game's list once, as it opens. (QA's one test, Dec 24 2026)
+    local ms = onRow and MainScreen and MainScreen.instance
+    local under = ms and ms.inGame and ms:isVisible() and true or false
+    if under ~= (el._under or false) then
+        el._under = under
+        el:setAlwaysOnTop(not under)
+        if under then ms:bringToTop() end
+    end
 end
 
 --- Made once a game is on (one notice for the whole screen, as the game's box was one).
