@@ -478,7 +478,7 @@ function ZeD_MMIcons:prompts()
         return { dpad, { glyph = "A", label = ZeD.tr("UI_ZeD_Desk_StickyPickUp") }, { glyph = "X", label = ZeD.tr("UI_ZeD_Notebook_Write") },
                  { glyph = "Y", label = getText("UI_Close") } }
     end
-    return { dpad, { glyph = "A", label = getText("IGUI_Open") } }
+    return { dpad, { glyph = "A", label = ZeD.tr("UI_ZeD_Open") } }
 end
 
 -- CONTROLLER + KEYS (the "desktop" view) ------------------------------------------

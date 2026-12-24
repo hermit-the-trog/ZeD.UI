@@ -528,7 +528,7 @@ local function drawPlain(card, x, y, w, t)
     local dr, dh = plainRun(t, d, "door")
     y = y + OP.row(card, x, y, w, { label = ZeD.tr("UI_ZeD_Laundry_Inside"), value = insideText(d),
         dot = (d.why == "empty" and d.powered and not d.on) and T.warning or nil,
-        ctl = { kind = "button", fid = "dwf:door", word = ZeD.tr("IGUI_Open"), run = dr, help = dh } })
+        ctl = { kind = "button", fid = "dwf:door", word = ZeD.tr("UI_ZeD_Open"), run = dr, help = dh } })
     return y - y0
 end
 

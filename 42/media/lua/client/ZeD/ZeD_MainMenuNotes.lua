@@ -939,7 +939,7 @@ function ZeD_MMNotepad:prerender()
         else status, color = tr("UI_ZeD_Desk_NotOnDesktop"), T.textDim end
         UI.stripSpecs(self, stripY, w, row, {},
             { { "new", getText("UI_btn_new"), function() self:doNew() end, "default", false, tr("UI_ZeD_Desk_HelpNew") },
-              { "open", getText("IGUI_Open"), function() self:doOpen() end, "default", false, tr("UI_ZeD_Desk_HelpOpen") },
+              { "open", tr("UI_ZeD_Open"), function() self:doOpen() end, "default", false, tr("UI_ZeD_Desk_HelpOpen") },
               { "rename", getText("UI_btn_rename"), function() self:startRename() end, "default", false, tr("UI_ZeD_Desk_HelpRename") },
               { "delete", getText("UI_btn_delete"), function() self:setConfirm("delete") end, "default", d.id == nil,
                 d.id and tr("UI_ZeD_Desk_HelpDelete") or tr("UI_ZeD_Desk_HelpDeleteNone") },

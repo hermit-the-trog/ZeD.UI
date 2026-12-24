@@ -302,7 +302,7 @@ if f5 then
     check("CALL5: A's word is Menu", el.promptA(world, el) == "UI_ZeD_Prompt_Menu")
     log = {}
     check("CALL5: B opens it", el.onCancel(world, el) == true and log[1] == "tap", log[1])
-    check("CALL5: B's word is Open", el.promptB(world, el) == "IGUI_Open")
+    check("CALL5: B's word is Open", el.promptB(world, el) == "UI_ZeD_Open")
     acting = true
     log = {}
     check("CALL5: an action running: B is the game's cancel", el.onCancel(world, el) == false and log[1] == nil)

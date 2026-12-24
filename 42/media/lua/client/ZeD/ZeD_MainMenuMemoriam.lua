@@ -281,7 +281,7 @@ function ZeD_MMMemoriam:prerender()
     else
         UI.stripSpecs(self, stripY, w, row, {},
             { { "delete", getText("UI_btn_delete"), function() self:setConfirm("delete") end, "default", sel == nil, tr("UI_ZeD_Mem_HelpDelete") },
-              { "open", getText("IGUI_Open"), function() self:openSel() end, "primary", sel == nil, tr("UI_ZeD_Mem_HelpOpen") } },
+              { "open", tr("UI_ZeD_Open"), function() self:openSel() end, "primary", sel == nil, tr("UI_ZeD_Mem_HelpOpen") } },
             tr("UI_ZeD_Mem_Remembered", IM.count()), true)
     end
 end
@@ -334,7 +334,7 @@ function ZeD_MMMemoriam:getFooterPrompts()
         return { { glyph = "D-PAD", label = tr("UI_ZeD_CMap_Scroll") }, { glyph = "A", label = ZeD.tr("UI_ZeD_MainMenu_PromptSelect") },
                  { glyph = "B", label = tr("UI_ZeD_Close") } }
     end
-    return { { glyph = "A", label = getText("IGUI_Open") }, { glyph = "B", label = tr("UI_ZeD_Close") } }
+    return { { glyph = "A", label = tr("UI_ZeD_Open") }, { glyph = "B", label = tr("UI_ZeD_Close") } }
 end
 function ZeD_MMMemoriam:keyEscape()
     if self.find:isFocused() then self.find:unfocus(); return true end

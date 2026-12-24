@@ -3324,6 +3324,7 @@
     "UI_ZeD_CMap_X": "Verschiebt den Gegenstand, auf dem du bist.",
     "UI_ZeD_CMap_Y": "Antippen: beide Fenster öffnen, ausblenden oder zeigen. Halten: beide schließen.",
     "UI_ZeD_Close": "Schließen",
+    "UI_ZeD_Open": "Öffnen",
     "UI_ZeD_FacePop_Hint": "Klicke ein Element an.  Esc schließt.",
     "UI_ZeD_TIYL_OriginTrait": "Herkunftseigenschaft: %1",
     "UI_ZeD_TIYL_StoryBakeSale": "Kuchenverkauf",
