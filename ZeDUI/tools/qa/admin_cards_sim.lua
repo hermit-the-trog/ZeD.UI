@@ -1496,6 +1496,26 @@ do
     check("Check stats opens the stats card over the player card, not the game's window", st.card.kind == "pstats" and st.card.parent.kind == "player" and ISPlayerStatsUI.opened == 0)
     check("it reads the player: names, profession, weight, traits, skills", st.card.view.fore == "Kade" and st.card.view.profName == "Farmer" and st.card.view.weight == 81
         and #st.card.view.traits == 1 and #st.card.view.skills == 2)
+    -- F17: Warning Points' Add stands off Add XP, over it, as far as a row of buttons stands off what is over it
+    do
+        local W0, H0 = W, H
+        for _, prof in ipairs(PROFILES) do
+            ZEDQA_ROOT, ZEDQA_LARGE = prof.root, prof.size == "large"
+            ZeD.applyTheme("dark", "orange", prof.size)
+            W, H = prof.w, prof.h
+            st.card.view, st.card.stale = nil, true
+            draw()
+            draw()
+            local a, b = stopOf("tk:addxp"), stopOf("tk:addwarn")
+            check("F17 " .. prof.name .. ": both buttons are there", a ~= nil and b ~= nil)
+            if a and b then check("F17 " .. prof.name .. ": Add stands clear of Add XP", b.y - (a.y + a.h) >= ZeD.T.px(6), b.y - (a.y + a.h)) end
+        end
+        ZEDQA_ROOT, ZEDQA_LARGE = 1, false
+        ZeD.applyTheme("dark", "orange", "small")
+        W, H = W0, H0
+        draw()
+        draw()
+    end
     -- a name: the field in the card, Save in the foot, the game's setter and its packet
     press("tk:c:fore")
     check("Change opens the name in the card", st.card.open == "name" and TC._D.fieldText(win, "sname") == "Kade")
@@ -1542,6 +1562,7 @@ do
     check("Add XP: the amount with multipliers ticked", hasS('/addxp "Kade_R" Aiming=25 -true'))
     -- logs and warning points
     press("tk:addlog")
+    st.tk.scroll:setScrollPos(1)       -- (a box is made once it is whole in the view, and this one is at the card's foot)
     typeIn("slog", "Asked about the generator")
     press("tk:sgo")
     check("Add log: the game's addUserlog as AdminLog", has("log+Kade_R:AdminLog:Asked about the generator"))

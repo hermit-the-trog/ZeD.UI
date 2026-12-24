@@ -2319,6 +2319,9 @@ function D.layout(win, items, wAll, sh)
         elseif k == "field" then
             it.h = D.fieldH(win, it, w, sh)
         elseif k == "fact" then
+            -- (a button right under a row of buttons stands as far off it as that row stands off what is over it: Warning
+            -- Points' Add touched Add XP. QA's F17, Dec 24 2026)
+            if it.c and last == "aflow" then y = y + px(TC.items.aflow.gap) end
             local btnW = 0
             if it.c then
                 it.c.w, it.c.h = M.buttonW(it.c.text), T.buttonH - px(4)
