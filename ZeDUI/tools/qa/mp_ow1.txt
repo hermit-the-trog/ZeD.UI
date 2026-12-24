@@ -1,0 +1,35 @@
+# ZeDUI/tools/qa/mp_ow1.txt  (Dec 23 2026, QA): two players on the test server, the admin (A) and bob (B), first part of what nobody had looked
+# at on a server: punch 113, 130, 136, 228j/266, 258, 264 and 267. For mp_run.ps1, which says what each kind of line does. A new world
+# each time (bob is new there, so the first join asks him to agree), once on each build's tree:
+#   pwsh -File ZeDUI/tools/qa/mp_run.ps1 -Steps mp_ow1.txt -Report mp_ow1 -ZedDir <worktree> -NewWorld
+# TWO helpers run beside it, each in a console of its own, started right after it (they wait for their game and end with it):
+#   pwsh -File ZeDUI/tools/qa/key_post.ps1 -Minutes 60 -Stg "$env:USERPROFILE\ZomboidMpA"              the admin's mouse
+#   pwsh -File ZeDUI/tools/qa/key_post.ps1 -Minutes 60 -Stg "$env:USERPROFILE\Zomboid\zedqa_p2"        bob's keys
+# (when "B menu" fails, bob's game is started anew: start his helper again then, mp_ow1_bob_keys2.lua needs it.)
+# About 25 minutes a build. Pictures zqa_ow1_*.png: %USERPROFILE%\ZomboidMpA\Screenshots (the admin's; the folder is emptied by the next
+# run, copy them first) and %USERPROFILE%\Zomboid\zedqa_p2\Screenshots (bob's: join_leave, reply_read).
+# Two FAILs are expected on 1.1.9 and 1.2.5 both, faults found by reading; none on a build with punch 352 and 353:
+#   mp_ow1_admin_alone.lua   Name color by controller opens Options and the controller stays in the chat window behind them (ZeD_Chat.lua,
+#                            C.openColorOption). From punch 352 on it holds its own list of colors and opens no Options: other checks run then
+#   mp_ow1_admin_post.lua    a long letter read down from the back key jumps back to its first line just before its end (ZeD_TicketCards.lua,
+#                            the follow of a stop taller than the view). Mended in punch 353, B8
+# bob has five minutes from joining to agree, or the server puts him out: nothing goes between "B in" and his keys but the kits.
+A | rt_kit.lua               | rtk      | 60  | setup
+A | fx_pad.lua               | fxp      | 40  | setup
+A | mp_ow1_kit.lua           | ow1k     | 40  | setup
+A | mp_ow1_admin_alone.lua   | mp_o1al  | 520    # 113 options window, 228j/266, 258 Statistics, 264; needs the admin's helper
+A | mp_rate_rules.lua        | mp_rrul  | 120    # two rules, asked at joining
+B in
+B | rt_kit.lua               | rtk      | 60  | setup
+B | mp_ow1_kit.lua           | ow1k     | 40  | setup
+B | mp_ow1_bob_keys1.lua     | mp_o1k1  | 150    # 267: Escape, Left, Right, Tab; it ends by posting Enter on Leave
+B menu
+B join
+B | rt_kit.lua               | rtk      | 60  | setup
+B | mp_ow1_kit.lua           | ow1k     | 40  | setup
+B | mp_ow1_bob_keys2.lua     | mp_o1k2  | 140    # 267: Space on I agree
+B | mp_ow1_bob_write.lua     | mp_o1bw  | 170    # his long letter and long ticket; 136 on a plain player's game
+A | mp_ow1_admin_two.lua     | mp_o1tw  | 420    # 136 Commands page, 130 his role while he is on, 258 Players list
+A | mp_ow1_admin_post.lua    | mp_o1po  | 390    # 258 long letter and ticket by controller, 113 the reply
+B | mp_ow1_bob_reply.lua     | mp_o1br  | 150    # 113: the reply on his side
+A | mp_rate_back.lua         | mp_rbk   | 150    # the rules put back (its note that it found no ticket of its own is right)

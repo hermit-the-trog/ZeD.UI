@@ -1,0 +1,6 @@
+name=ZeD QA Many options (dev only)
+id=ZeDQA_ManyOptions
+description=DEV ONLY - never upload. Stands in for a long list of mods with settings: 48 sets of mod options, for fm_queue.lua and fm_queue_pause.lua.
+modversion=0.0.1
+versionMin=42.17.0
+author=ZeD Team (dev tool)

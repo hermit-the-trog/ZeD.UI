@@ -1,0 +1,6 @@
+# ZeDUI/tools/qa/fm_queue_pause.txt  (Dec 23 2026, QA): punch 347 point 2 on the pause screen, in play (no -Menu). Start it from
+# ZeDUI/tools/qa, on each line, at 4K:
+#   ./stage_branch_run.ps1 -ZedDir <copy of the mod> -Manifest fm_queue_pause.txt -ModFolders fm_queue_mods.txt -Report <file>
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+fm_queue_pause.lua | fm_queue_pause | timeout=240

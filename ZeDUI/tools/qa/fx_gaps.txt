@@ -1,0 +1,9 @@
+# ZeDUI/tools/qa/fx_gaps.txt  (Dec 23 2026, QA): punch 351, points 1, 2 and 5 (the item's card, a list longer than its card, Maps), in a
+# save, single player, at 4K. Start key_post.ps1 beside it, before the game:
+#   pwsh -File key_post.ps1 -Minutes 30
+#   pwsh -File ZeDUI/tools/qa/stage_branch_run.ps1 -ZedDir <a copy of the mod> -Manifest fx_gaps.txt -Report fx_gaps
+# What it checks, and what is expected to fail on the builds before 351: the head of fx_gaps.lua. Pictures: zqa_fx_gaps_*.png.
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+fx_pad.lua | fxp | timeout=30
+fx_gaps.lua | fx_gaps | timeout=1200

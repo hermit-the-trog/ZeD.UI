@@ -1,0 +1,14 @@
+# ZeDUI/tools/qa/fx_gaps_tabs.txt  (Dec 23 2026, QA): punch 351's points 3, 4 and 6 (its in-game half) and punch 352's
+# point 3, in a save, single player. Two runs, one on each screen: the script reads the size and does what fits it.
+#   4K             the arrows between three and four lists, the Journal, the Animals tab, the lamb with traits, and punch
+#                  353's B12: a range's card in the Lite look, Off and On clear of each other
+#   1280 by 800    the same (four lists only if they fit) and, with Large text, the long item card, the question with
+#                  three answers and the car radio on the plain face (and that one in the Lite look, 353's B12)
+#   pwsh -File ZeDUI/tools/qa/stage_branch_run.ps1 -ZedDir <a copy of the mod> -Manifest ZeDUI/tools/qa/fx_gaps_tabs.txt -Report fx_gaps_tabs
+#   the same with -Mode windowed -Width 1280 -Height 800
+# Start key_post.ps1 beside each run (the mouse and the Ctrl key are real ones; without it one check fails and says so):
+#   pwsh -File ZeDUI/tools/qa/key_post.ps1 -Minutes 30
+zedqa_prelude.lua | pre | timeout=120
+zedqa_farm_spot.lua | farm | timeout=120
+rt_kit.lua | rtk | timeout=60
+fx_gaps_tabs.lua | fx_gaps_tabs | timeout=1260

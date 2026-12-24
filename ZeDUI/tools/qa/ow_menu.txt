@@ -1,0 +1,10 @@
+# ZeDUI/tools/qa/ow_menu.txt  (Dec 23 2026, QA): at the main menu, punch 258, 260, 261, 73j and 315 (S91), and B7 and B11 of punch 353. Both builds, with key_post.ps1
+# beside it.
+# First the second mod for 315, once, into a new folder outside the game's (it prints the path of its list):
+#   pwsh -File ow_many_mods.ps1 -Out <a new folder> -Second
+#   pwsh -File key_post.ps1 -Minutes 20
+#   pwsh -File stage_branch_run.ps1 -ZedDir <a copy of the mod> -Menu -Manifest ow_menu.txt -ModFolders <that folder>\ow_second_list.txt -ModsOff -Report ow_menu
+# Once more on one build in a small window: -Mode windowed -Width 1280 -Height 800. Without the second mod only 315 is left out.
+# On a build before punch 353 only lines of B7 and B11 may fail (not all of them do). On one whose question keeps the hand but does not know the name's
+# field in Load game's and the Notepad's Rename (ZeD_MainMenu.lua, askStop, without "field:rename") the lines on Left in those two fail.
+ow_menu.lua | ow_menu | timeout=900

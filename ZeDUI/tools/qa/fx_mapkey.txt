@@ -1,0 +1,5 @@
+# ZeDUI/tools/qa/fx_mapkey.txt  (Dec 24 2026, QA): the map's key and a note at the controller's cursor on a small screen. From ZeDUI/tools/qa:
+#   ./stage_branch_run.ps1 -ZedDir <copy of the mod> -Manifest fx_mapkey.txt -Mode windowed -Width 1280 -Height 800 -Report <file>
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+fx_mapkey.lua | fx_mapkey | timeout=90

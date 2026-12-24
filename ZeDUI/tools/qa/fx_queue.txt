@@ -1,0 +1,8 @@
+# ZeDUI/tools/qa/fx_queue.txt  (Dec 23 2026, QA): punches 346, 347 (points 3, 6, 7) and 348 (points 2, 3, 4) in a save. Start key_post.ps1 beside it:
+#   pwsh -File key_post.ps1 -Minutes 30
+# 348's point 1 is fx_left.txt again.
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+fx_pad.lua | fxp | timeout=30
+fx_queue.lua | fx_queue | timeout=1200
+fx_queue_pad.lua | fx_queue_pad | timeout=360

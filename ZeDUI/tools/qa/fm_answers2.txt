@@ -1,0 +1,15 @@
+# ZeDUI/tools/qa/fm_answers2.txt  (Dec 23 2026, QA): what fm_answers.txt leaves open at the main menu. Punch 352 point 1 on Traits, and points 1
+# and 2 with a controller on Traits, Looks and Sandbox options; and of QA's read of the pair A7 (letters a preset's name can not have), A8 (a preset
+# whose file can not be written) and A9 (a file switched off while ZeD picks holds an old copy of it).
+# Start it from ZeDUI/tools/qa, on each line, once in a window of 1280x800 (the script takes Large text off) and once at 4K. The helper for A8
+# comes first, in a window of its own, new for each start of the game (it ends with the game):
+#   pwsh -File fm_hold_file.ps1 -Minutes 20
+#   ./stage_branch_run.ps1 -ZedDir <copy of the mod> -Menu -Manifest fm_answers2.txt -ModFolders fm_queue_mods.txt -Width 1280 -Height 800 -Report <file>
+#   pwsh -File fm_hold_file.ps1 -Minutes 20
+#   ./stage_branch_run.ps1 -ZedDir <copy of the mod> -Menu -Manifest fm_answers2.txt -ModFolders fm_queue_mods.txt -Report <file>
+# Without the helper A8 is a SKIP, without -ModFolders A9 is one. The next start empties the test folder: copy its Screenshots folder first
+# (eleven pictures a run, zqa_fm_answers2_*). No controller may be in use: the script stands in for the first one.
+# On the pair with the mends of punch 353 nothing may fail. Before them these fail, and no others should: the first two A7 checks, the first two
+# A8 checks, the first three A9 checks. (1.1.9 and 1.2.5, the builds that are up, have no question on Sandbox options and Looks, and no field for
+# the controller there.)
+fm_answers2.lua | fm_answers2 | timeout=540

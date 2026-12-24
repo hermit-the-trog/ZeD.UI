@@ -1,0 +1,6 @@
+# ZeDUI/tools/qa/ow_chinese.txt  (Dec 23 2026, QA): row 158, a Chinese line the game itself speaks, in the bubble. Both builds, in Simplified Chinese, with key_post.ps1 beside it:
+#   pwsh -File key_post.ps1 -Minutes 10
+#   pwsh -File stage_branch_run.ps1 -ZedDir <a copy of the mod> -Manifest ow_chinese.txt -Report ow_chinese -Language CN
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+ow_chinese.lua | ow_chinese | timeout=200

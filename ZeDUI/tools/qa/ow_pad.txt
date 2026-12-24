@@ -1,0 +1,14 @@
+# ZeDUI/tools/qa/ow_pad.txt  (Dec 23 2026, QA): punch rows 195, 201, 228b, 228h, 228o, 228q, 228r, 251 and 297 (ow_pad) and 228f and 264
+# (ow_pad2, in a police car), in the QA save with the stand-in controller. Both live builds, one at a time:
+#   pwsh -File ZeDUI/tools/qa/stage_branch_run.ps1 -ZedDir <copy of the mod> -Manifest ow_pad.txt -Report <name>
+# No key_post.ps1 needed: no key and no mouse is posted. A real controller plugged in is fine as long as nobody plays with it.
+# On 1.1.9 and 1.2.5 these FAIL: "251 A on Start again runs the game again", "228o ... the next A does the move", "353 B5 the game paused, A on
+# the name box's field ..." and "353 B5 A on the Pause key again ..." (the rest of that part is left out then). They must pass on a build with
+# punch 353, and so must "353 C1 ..." (the belt's bag button in a pause: bc5996e27 on 1.2, 2ad4728c8 on the stable line). Read in the code as
+# still wrong there, so these may FAIL: "353 C9 ..." (the belt's light in a pause, left for punch 354) and "353 B5 the game still paused, B
+# puts that keyboard away ...".
+zedqa_prelude.lua | pre | timeout=240
+rt_kit.lua | rtk | timeout=60
+fx_pad.lua | fxp | timeout=30
+ow_pad.lua | ow_pad | timeout=450
+ow_pad2.lua | ow_pad2 | timeout=330

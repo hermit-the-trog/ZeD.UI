@@ -1,0 +1,17 @@
+# ZeDUI/tools/qa/fx_read.txt  (Dec 23 2026, QA): the presses for tables A and B of ZeDUI/qa/next_pair_20261223/qa_read.md that no
+# other list has, in a save, single player: points A2, A3, A4, A4b, A6, A10, A11, A13, A14, A17 and B1. It is for the build with punch 353 in it:
+# on 1.1.9 or 1.2.5 as they are, most of its checks fail. Three runs, the script does what fits each and says what it leaves out:
+#   4K             all of it
+#   1280 by 800    the same; in A6 the campfire's card pushes more lists out here than at 4K
+#   4K, German     A10, A11, A13, A14, A17 and B1
+#   pwsh -File ZeDUI/tools/qa/stage_branch_run.ps1 -ZedDir <a copy of the mod> -Manifest ZeDUI/tools/qa/fx_read.txt -Report fx_read
+#   the same with -Mode windowed -Width 1280 -Height 800 -Report fx_read_small
+#   the same as the first with -Language DE -Report fx_read_de
+# Start key_post.ps1 beside each run (the mouse and the Ctrl key are real ones; without it one check fails and says so):
+#   pwsh -File ZeDUI/tools/qa/key_post.ps1 -Minutes 30
+# Leave no controller plugged in: a stand-in takes its place for A2, A3, A4 and A4b.
+zedqa_prelude.lua | pre | timeout=120
+zedqa_farm_spot.lua | farm | timeout=120
+rt_kit.lua | rtk | timeout=60
+fx_pad.lua | fxp | timeout=30
+fx_read.lua | fx_read | timeout=1320

@@ -1,0 +1,6 @@
+# ZeDUI/tools/qa/ow_words.txt  (Dec 23 2026, QA): punch 347 point 4, words that stayed in English. In play, from ZeDUI/tools/qa, at 4K:
+#   ./stage_branch_run.ps1 -ZedDir <copy of the mod> -Manifest ow_words.txt -Language DE -Report <file>    (each line)
+#   ./stage_branch_run.ps1 -ZedDir <copy of 1.2> -Manifest ow_words.txt -Language RU -Report <file>        (the 1.2 line only)
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+ow_words.lua | ow_words | timeout=220

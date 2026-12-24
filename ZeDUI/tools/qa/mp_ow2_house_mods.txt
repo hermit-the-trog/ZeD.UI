@@ -1,0 +1,2 @@
+# the mod for mp_ow2_house.txt: id | folder
+GeneralMod | E:/Project Zomboid/steamapps/workshop/content/108600/3702832442/mods/Safehouse & Faction Manager

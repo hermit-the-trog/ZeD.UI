@@ -1,0 +1,3 @@
+# ZeDUI/tools/qa/mp_answers2_unban.txt  (Dec 24 2026, QA): the admin's own part of mp_answers2.txt alone (A15, C5 of QA's read). How to start it: there.
+A | rt_kit.lua            | rtk       | 60  | setup
+A | mp_answers2_unban.lua | mp_ans2ub | 230

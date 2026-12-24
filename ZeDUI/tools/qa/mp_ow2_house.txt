@@ -1,0 +1,15 @@
+# ZeDUI/tools/qa/mp_ow2_house.txt  (Dec 23 2026, QA): Safehouse & Faction Manager's corrected copy (S4, S7): it loads on 42.23, the
+# Safehouse card, the VIP limit full and set by the server. Two players, on the 1.2 build alone (1.1.x has no support for the mod).
+# How to start it:
+#   Start-Process pwsh "-File `"<this folder>\key_post.ps1`" -Minutes 30 -Stg `"$env:USERPROFILE\ZomboidMpA`""
+#   pwsh -File "<this folder>\mp_run.ps1" -Steps mp_ow2_house.txt -Report ow2_house -ZedDir <the 1.2 build> -NewWorld -ServerLua "<this folder>\mp_ow2_server.lua" -ModList "<this folder>\mp_ow2_house_mods.txt"
+# About 6 minutes. Passed on the 1.2 line at d1001dd45 (Dec 24 2026): 19 checks.
+B in
+A  | rt_kit.lua         | rtk          | 60  | setup
+A  | mp_ow2_kit.lua     | ow2k         | 60  | setup
+B  | rt_kit.lua         | rtk          | 60  | setup
+B  | mp_ow2_kit.lua     | ow2k         | 60  | setup
+B+ | mp_ow2_bob.lua     | mp_ow2_bob   | 1500
+A  | mp_ow2_house.lua   | mp_ow2_house | 840
+A  | mp_ow2_end.lua     | mp_ow2_end   | 60  | setup
+wait

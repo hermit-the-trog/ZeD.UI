@@ -1,0 +1,4 @@
+# ZeDUI/tools/qa/fm_queue_server.txt  (Dec 23 2026, QA): punch 347 point 5, Host with Better Mod Experience on. It starts a real
+# server for a minute or so and stops it. Start it from ZeDUI/tools/qa, on each line, at 4K:
+#   ./stage_branch_run.ps1 -ZedDir <copy of the mod> -Menu -Manifest fm_queue_server.txt -ModFolders fm_queue_server_mods.txt -Report <file>
+fm_queue_server.lua | fm_queue_server | timeout=480
