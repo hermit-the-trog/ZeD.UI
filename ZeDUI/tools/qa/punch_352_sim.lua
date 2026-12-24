@@ -209,6 +209,22 @@ do
     if defs ~= "" then
         for k in pairs(DC.CATALOG) do check(k .. " is one of the game's", defs:find('geneticdisorder["' .. k .. '"]', 1, true) ~= nil) end
     end
+    -- two lines said what the game does not do (punch 353, A11): "fidget" cuts the wait between two walks to a tenth
+    -- (BaseAnimalBehavior.pickRandomWanderInterval), and "smallEggs" takes 5 to 20 percent of an egg's hunger off (IsoAnimal.createEgg)
+    local far, slight = {}, {}
+    for l, old in pairs({ AR = "Se aleja", CA = "lluny", CH = "範圍", CN = "范围", CS = "dál", DA = "længere", DE = "weiter", EN = "farther", ES = "Se aleja", ES_CL = "Se aleja", ES_MX = "Se aleja",
+        FI = "kauemmas", FR = "loin", HU = "messzebb", ID = "jauh", IT = "Vaga più della", JP = "遠く", KO = "멀리", NL = "verder", NO = "lengre", PL = "dalej", PT = "longe", PTBR = "longe", RO = "departe",
+        RU = "дальше", TH = "ไกล", TR = "uzağa", UA = "далі" }) do
+        local s = read(ROOT .. "42/media/lua/shared/Translate/" .. l .. "/UI.json")
+        local v = s:match('"UI_ZeD_Animals_Dis_Restless_Desc": "([^"]*)"')
+        if not v or v:find(old, 1, true) then far[#far + 1] = l end
+        v = s:match('"UI_ZeD_Animals_Dis_SmallEggs_Desc": "([^"]*)"')
+        if not v or v == "Negligible hunger value" or v:find("Negligible", 1, true) or v:find("Apenas", 1, true) or v:find("kaum", 1, true) or v:find("négligeable", 1, true)
+            or v:find("Ничтожн", 1, true) or v:find("Мізерн", 1, true) or v:find("trascurabile", 1, true) or v:find("ごくわずか", 1, true) or v:find("微乎其微", 1, true) then slight[#slight + 1] = l end
+    end
+    table.sort(far); table.sort(slight)
+    check("Restless wanders more often, not farther, in every language", #far == 0, table.concat(far, " "))
+    check("Small eggs are a little less filling, not next to nothing", #slight == 0, table.concat(slight, " "))
     ZeD = keep
 end
 
