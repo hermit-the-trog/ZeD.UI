@@ -285,7 +285,9 @@ local function formatContainer(item)
     local cw=safeGet(item,"getCapacityWeight"); if cw and cw>0 then table.insert(s,{label="Max weight",value=string.format("%.1f kg",cw)}) end; return s
 end
 local function formatLiterature(item)
-    local s={}; local sk=safeGet(item,"getSkillTrained"); if sk then table.insert(s,{label="Skill",value=tostring(sk)}) end
+    -- (the skill as the game names it in the player's language; a notebook or a magazine has none, "")
+    local s={}; local sk=safeGet(item,"getSkillTrained"); if sk and sk~="" then
+        table.insert(s,{label="Skill",value=(ZeD.SkillsTab and ZeD.SkillsTab.perkName) and ZeD.SkillsTab.perkName(sk) or tostring(sk)}) end
     local lv=safeGet(item,"getLvlSkillTrained"); if lv and lv>0 then table.insert(s,{label="Level",value=lv}) end
     local ml=safeGet(item,"getMaxLevelTrained"); if ml and ml>0 and ml~=lv then table.insert(s,{label="Max level",value=ml}) end
     local pg=safeGet(item,"getNumberOfPages"); local rd=safeGet(item,"getAlreadyReadPages")
@@ -340,12 +342,13 @@ ZeD.ItemCard.FACT_LABELS = {
     Carbs = "Fluid_Prop_Carbohydrates", Fat = "Tooltip_food_Fat", Quality = "Attributes_Type_Quality",
     Capacity = "Tooltip_container_Capacity", Skill = "IGUI_Skill", Level = "UI_ZeD_Card_Level",
     Pages = "UI_ZeD_Loot_Pages", Uses = "Attributes_Type_Uses", Brightness = "UI_characreation_colorpicker_brightness",
+    ["Tree dmg"] = "UI_ZeD_Card_TreeDamage", Contents = "UI_ZeD_Card_Contents", ["Max level"] = "UI_ZeD_Card_MaxLevel",
 }
 ZeD.ItemCard.FACT_VALUES = {
     Fast = "Sandbox_AnimalSpeed_option3", Normal = "IGUI_ItemType_Normal", Slow = "Sandbox_AnimalSpeed_option5",
     Hot = "IGUI_Temp_Hot", Cold = "IGUI_Temp_Cold", ["Better hot"] = "Tooltip_food_BetterHot",
     Cooked = "Tooltip_food_Cooked", Tainted = "Tooltip_tainted", Unknown = "Fluid_Unknown", On = "UI_On", Off = "UI_Off",
-    Cotton = "UI_ZeD_Card_Cotton", Denim = "UI_ZeD_Card_FlagDenim", Leather = "UI_ZeD_Card_FlagLeather",
+    ["Bad cold"] = "UI_ZeD_Card_BadCold", Cotton = "UI_ZeD_Card_Cotton", Denim = "UI_ZeD_Card_FlagDenim", Leather = "UI_ZeD_Card_FlagLeather",
 }
 ZeD.itemFacts = function(item)
     local facts = getStatsForItem(item)

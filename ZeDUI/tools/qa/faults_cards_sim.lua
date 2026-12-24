@@ -295,6 +295,32 @@ each("ItemCard.lua", function(which, s)
     check("PREVIEW " .. which .. ": a use of a quarter, three left", uses(0.75, 0.25, 4) == "3/4", uses(0.75, 0.25, 4))
     check("PREVIEW " .. which .. ": a use of 0.15 holds six, as the game counts", uses(0.90000003576278687, 0.15000000596046448, 6) == "6/6",
         uses(0.90000003576278687, 0.15000000596046448, 6))
+    -- (Dec 23 2026: the last words that were English in every language)
+    e2.ZeD.SkillsTab = { perkName = function(id) return "fr:perk " .. id end }
+    local function english(rr)
+        for l, v in pairs(rr) do if not l:find("^fr:") or (type(v) == "string" and v:find("^%a") and not v:find("^fr:")) then return l .. " = " .. tostring(v) end end
+    end
+    kind = "Weapon"
+    r = rows(obj({ getMinDamage = 1, getMaxDamage = 2, getTreeDamage = 35 }))
+    fault(which, "PREVIEW an axe's tree damage has a name in the player's language", r["fr:UI_ZeD_Card_TreeDamage"] == "35" and not english(r), english(r))
+    kind = "Fluid"
+    r = rows(obj({ getFluidContainer = obj({ getAmount = 1, getCapacity = 2, getPrimaryFluid = obj({ getTranslatedName = "fr:water" }) }) }))
+    fault(which, "PREVIEW ... a bottle's contents", r["fr:UI_ZeD_Card_Contents"] == "fr:water" and not english(r), english(r))
+    kind = "Food"
+    r = rows(obj({ isBadCold = true }))
+    fault(which, "PREVIEW ... a food that is bad cold", r["fr:UI_ZeD_Map_NoteDefault"] == "fr:UI_ZeD_Card_BadCold" and not english(r), english(r))
+    kind = "Literature"
+    r = rows(obj({ getSkillTrained = "Electricity", getLvlSkillTrained = 1, getMaxLevelTrained = 2 }))
+    fault(which, "PREVIEW ... a skill book's skill as the game names it, and its levels",
+        r["fr:IGUI_Skill"] == "fr:perk Electricity" and r["fr:UI_ZeD_Card_MaxLevel"] == 2 and not english(r), english(r))
+    r = rows(obj({ getSkillTrained = "", getNumberOfPages = 10 }))
+    fault(which, "PREVIEW a notebook has no Skill row with nothing in it", r["fr:IGUI_Skill"] == nil and r["fr:UI_ZeD_Loot_Pages"] == "0/10")
+    -- the words each formatter writes: every label has an entry
+    local text = between(s, "local function formatWeapon(item)", "local function getStatsForItem(item)")
+    local LAB = e2.ZeD.ItemCard.FACT_LABELS or {}
+    local none = {}
+    for w in text:gmatch('label="([^"]+)"') do if not LAB[w] and w ~= "Key ID" and w ~= "Max weight" then none[#none + 1] = w end end   -- (those two never show)
+    fault(which, "PREVIEW every label has its word", #none == 0, table.concat(none, ", "))
 end)
 do  -- every word of the preview is one the game or ZeD has
     local s = src("ItemCard.lua")
@@ -329,6 +355,10 @@ each("ItemFactsPanel.lua", function(which, s)
         return obj({ _cls = function() return { Food = true } end, isFresh = fresh, getOffAge = offAge, getOffAgeMax = offAge + 1 })
     end
     local function freshRow(it) return row(M.NutritionFacts(it, 0), "Tooltip_food_Fresh") end
+    env.ZeD.SkillsTab = { perkName = function(id) return "perk " .. id end }
+    fault(which, "FACTS a book's skill as the game names it", row(M.ReadingFacts(obj({ _cls = function() return { Literature = true } end, getSkillTrained = "Electricity", getLvlSkillTrained = 1, getMaxLevelTrained = 2 }), 0),
+        "IGUI_Skill") == "perk Electricity")
+    check("FACTS " .. which .. ": a magazine has none", row(M.ReadingFacts(obj({ _cls = function() return { Literature = true } end, getSkillTrained = "" }), 0), "IGUI_Skill") == "-")
     fault(which, "FACTS no Fresh on chips that never go off", freshRow(food(1000000000, true)) == nil)
     check("FACTS " .. which .. ": an apple is Fresh", freshRow(food(5, true)) == "Tooltip_food_Fresh")
     check("FACTS " .. which .. ": and Stale after", freshRow(food(5, false)) == "Tooltip_food_Stale")

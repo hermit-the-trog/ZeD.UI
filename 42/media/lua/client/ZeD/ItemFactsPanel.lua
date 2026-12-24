@@ -512,7 +512,8 @@ function M.ReadingFacts(item, playerNum)
 
     panel.groups[#panel.groups + 1] = {
         rows = {
-            {label = getText("IGUI_Skill"),       value = (skill and skill ~= "") and tostring(skill) or "-",
+            {label = getText("IGUI_Skill"),       value = (skill and skill ~= "")
+                 and ((ZeD.SkillsTab and ZeD.SkillsTab.perkName) and ZeD.SkillsTab.perkName(skill) or tostring(skill)) or "-",   -- (as the game names it, in the player's language)
              valueClass = (not skill or skill == "") and "dim" or nil},
             {label = ZeD.tr("UI_ZeD_Card_LevelRange"), value = (lvlMin and lvlMax and lvlMin >= 0) and string.format("%d - %d", lvlMin, lvlMax) or ZeD.tr("UI_ZeD_Card_Any"),
              valueClass = (not (lvlMin and lvlMax and lvlMin >= 0)) and "dim" or nil},
