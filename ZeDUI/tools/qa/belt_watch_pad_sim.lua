@@ -6,6 +6,8 @@
 --   251: the full watch on the pad: lands on Start, the D-pad walks its keys, A presses, SET / the crown / SPEED are
 --        grabbed with A and the D-pad turns them, A or B lets go, B gives the pad back where it came from.
 --   263: ZeD.padStart, the one helper every pad holder calls: Start goes to the game's pause.
+--   353, B5: the game drops every press of a pad whose focus is not "active while paused": with the watch, the belt or a
+--        pop-out holding the pad as the game stops, the pad goes on working (ZeD_PausedLook.lua's padHold, the real one)
 -- Runs the real ZeD_Watch.lua and ZeD.padStart against stubs; the wiring in the other files is read from the source.
 -- Run from the repo root: lua51 ZeDUI/tools/qa/belt_watch_pad_sim.lua
 
@@ -48,7 +50,7 @@ end }
 function getGameTime() return { setMultiplier = function() end } end
 local noop = { Add = function() end, Remove = function() end }
 Events = { OnPreUIDraw = noop, OnPostUIDraw = noop, OnGameStart = noop, OnTick = noop }
-ISPanel = { derive = function(self, name) local t = {}; t.__index = t; return setmetatable(t, { __index = self }) end }
+ISPanel = { derive = function(self, name) local t = { Type = name }; t.__index = t; return setmetatable(t, { __index = self }) end }
 
 ZeD = {
     tr = function(k, a) return k .. (a and ("(" .. tostring(a) .. ")") or "") end,
@@ -215,6 +217,64 @@ for _, id in ipairs({ "start", "speed", "alarm", "set", "crown", "light", "setdn
     if not W.padLabel(id, 1) then named = false; print("     no words for " .. id) end
 end
 check("251: every control has its words on the strip", named)
+
+-- ---------------------------------------------------------------------------
+-- 353, B5: a paused game and what holds the pad
+-- ---------------------------------------------------------------------------
+do
+    ISUIElement = ISPanel
+    local oldTM, oldT = ZeD.TM, ZeD.T
+    getGameSpeed = function() return speedNow end
+    dofile(ROOT .. DIR .. "ZeD_PausedLook.lua")
+    local PL = ZeD.PausedLook
+    local jd = JoypadState.players[1]
+    -- the game's own way of a press (JoypadControllerData:onPressButton): nothing while paused, unless told otherwise
+    local function press(button)
+        PL.padHold()   -- (each frame, before the UI draws)
+        if not jd.activeWhilePaused and speedNow == 0 then return false end
+        jd.focus:onJoypadDown(button, jd)
+        PL.padHold()
+        return true
+    end
+    -- the game's Start: it stops, and runs again
+    local oldPause = controller.onPauseButtonPressed
+    controller.onPauseButtonPressed = function() speedNow = (speedNow == 0) and 1 or 0 end
+    plate(false)
+    inst._belt, inst._popped, speedNow = false, false, 1
+    W.padOpen(0, nil)
+    inst:_padSettle()
+    check("B5: A on the watch's Start stops the game", press(Joypad.AButton) and speedNow == 0 and inst._padId == "start")
+    check("B5: ... and A on it again runs it", press(Joypad.AButton) and speedNow == 1, "speed " .. speedNow)
+    press(Joypad.Start)
+    check("B5: Start on the watch stops the game", speedNow == 0)
+    check("B5: ... and Start runs it again", press(Joypad.Start) and speedNow == 1, "speed " .. speedNow)
+    check("B5: played on, the game's own rule is back", jd.activeWhilePaused == nil, jd.activeWhilePaused)
+    -- paused on the watch: B gives the pad to the belt, which it leaves with B
+    local hud = { Type = "ZeD_BeltHUD", _gp = { idx = 1 }, padReturn = function(self) setJoypadFocus(0, self); return true end,
+                  onJoypadDown = function(self, b) if b == Joypad.BButton then setJoypadFocus(0, nil) end end }
+    W.padOpen(0, hud)
+    speedNow = 0
+    check("B5: paused, B on the watch: back on the belt", press(Joypad.BButton) and jd.focus == hud)
+    check("B5: ... and B on the belt gives the pad back", press(Joypad.BButton) and jd.focus == nil)
+    PL.padHold()
+    check("B5: with nothing of ZeD's holding the pad a paused game drops its presses as ever", jd.activeWhilePaused == nil)
+    -- a pop-out, and a thing of the game's own
+    local got = 0
+    jd.focus = { Type = "ZeD_StationPopout", onJoypadDown = function(self, b) got = got + 1; ZeD.padStart(b, jd, 0) end }
+    check("B5: Start on a pop-out runs a paused game", press(Joypad.Start) and got == 1 and speedNow == 1)
+    speedNow, got = 0, 0
+    jd.focus = { Type = "ISModalDialog", onJoypadDown = function() got = got + 1 end }
+    check("B5: the game's own box keeps the game's rule", press(Joypad.AButton) == false and got == 0)
+    -- one that set it itself (the guide, Messages) puts it back itself: nothing left on after it
+    jd.focus = { Type = "ZeD_GuideWindow" }
+    jd.activeWhilePaused = true
+    PL.padHold()
+    jd.focus, jd.activeWhilePaused = nil, nil
+    PL.padHold()
+    check("B5: what a window set and put back itself stays put back", jd.activeWhilePaused == nil, jd.activeWhilePaused)
+    controller.onPauseButtonPressed, speedNow, jd.focus = oldPause, 1, nil
+    ZeD.TM, ZeD.T = oldTM, oldT
+end
 
 -- ---------------------------------------------------------------------------
 -- 250: the wiring (read from the source: the belt and the wheels need the whole game)

@@ -223,19 +223,28 @@ function PL.frame()
     PL.padHold()
 end
 
--- the game ignores a controller while paused unless its focus says otherwise (activeWhilePaused): while ZeD's
--- Character or World window holds a pad's focus in a pause, that pad works (the D-pad, B, LB, RB; A and X held by
--- PL.blocks); it goes back to what it was when the window lets go or the game plays. Set every frame, so a wheel's
+-- one of ZeD's own: a window, a pop-out, a list, the belt, the watch
+local function ours(f)
+    local t = f.Type
+    return type(t) == "string" and t:sub(1, 3) == "ZeD"
+end
+
+-- the game ignores a controller while paused unless its focus says otherwise (activeWhilePaused): while one of ZeD's
+-- own holds a pad's focus in a pause, that pad works (on the Character and World windows the D-pad, B, LB, RB; A and X
+-- held by PL.blocks); it goes back to what it was when that lets go or the game plays. Set every frame, so a wheel's
 -- own put-back (ZeD_WheelGesture) cannot leave it off.
+-- (Punch 353: only the two windows had it. A on the full watch's Start, the belt's Pause key or Start on a pop-out
+-- stopped the game, and then no button worked, not even the one to run it again.)
 function PL.padHold()
     local paused = PL.on()
     for i = 1, 4 do
         local jd = JoypadState and JoypadState.players and JoypadState.players[i]
         if jd then
             local cw, ww = charWin(i - 1), worldWin(i - 1)   -- (that pad's own player's pair, split view)
-            local held = paused and jd.focus ~= nil and (jd.focus == cw or jd.focus == ww)
+            local held = paused and jd.focus ~= nil and (jd.focus == cw or jd.focus == ww or ours(jd.focus))
             if held then
-                if not jd._zedPausedHold then jd._zedPausedHold, jd._zedPausedWas = true, jd.activeWhilePaused end
+                -- (on already: what set it, the guide or Messages, puts it back itself)
+                if not jd._zedPausedHold and not jd.activeWhilePaused then jd._zedPausedHold, jd._zedPausedWas = true, jd.activeWhilePaused end
                 jd.activeWhilePaused = true
             elseif jd._zedPausedHold then
                 jd.activeWhilePaused, jd._zedPausedHold, jd._zedPausedWas = jd._zedPausedWas, nil, nil
