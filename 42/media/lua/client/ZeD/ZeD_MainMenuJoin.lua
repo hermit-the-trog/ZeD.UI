@@ -244,7 +244,8 @@ function ZeD_MMJoin:back()
 end
 
 function ZeD_MMJoin:setTab(t)
-    if self.tab == t then return end
+    -- (not under a question, by a click either: Yes acts on the tab in front, and took the other tab's server. Dec 24 2026)
+    if self.tab == t or self.confirm then return end
     self.tab = t
     self.scroll = 0
     self.sel = nil

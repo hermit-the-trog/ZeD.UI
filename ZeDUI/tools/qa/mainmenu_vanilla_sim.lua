@@ -1366,6 +1366,8 @@ do
         copy(DB[20], twin, SF); twin.Name = "The twin"
         addServerToAccountList(twin); mpui:refreshList(); fr()
         goTo((rowOf("server", "The twin"))); use("del")
+        for _, h in ipairs(jw._hits) do if h.id == "join:tab:public" then h.fn(); break end end   -- (a click on the other tab while it asks)
+        check("A9 " .. at .. "a click on Public under Remove's question does nothing", jw.tab == "saved" and jw.confirm ~= nil, jw.tab)
         yes()
         check("A9 " .. at .. "two servers on one address, the second removed: that one goes, the first keeps its account",
               not rowOf("server", "The twin") and rowOf("server", "Saved 20") ~= nil and rowOf("account", "Saved 20") ~= nil, #DB)
