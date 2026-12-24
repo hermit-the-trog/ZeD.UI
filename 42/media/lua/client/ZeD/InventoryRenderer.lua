@@ -1359,10 +1359,12 @@ end
 
 --- Where a window's own list stands in its panel, for its stops: x and width. Beside others it is the last column; its rows'
 --- stops stood at the panel's left edge, over the first one, so Left and Right went past the list they were pressed for.
+--- (the one column left too: narrower than its rows, the stops of the window's own list lay left of that column's in the same
+--- rows, and Left went to the row it was on)
 --- (a grid's cells carry their own x)
 function ZeD.InventoryRenderer.mainSpan(content)
     local states = content and content._colStates
-    local cs = states and #states > 1 and states[#states] or nil
+    local cs = states and states[#states]
     if cs and (cs.renderW or 0) > 0 then return cs.renderX, cs.renderW end
     return 0, ZeD.T.px(200)
 end
