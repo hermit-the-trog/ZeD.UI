@@ -578,7 +578,7 @@ function L.ranCode(code, t)
     local more = 0
     for _ in code:gmatch("\n") do more = more + 1 end
     local msg = "> " .. first
-    if more > 0 then msg = msg .. "  " .. tr("UI_ZeD_Console_RanMore", more) end
+    if more > 0 then msg = msg .. "  " .. tr(more == 1 and "UI_ZeD_Console_RanMoreOne" or "UI_ZeD_Console_RanMore", more) end
     return add({ t = t or L.clock(), kind = "ran", msg = msg, mod = CONSOLE, file = "", code = code })
 end
 

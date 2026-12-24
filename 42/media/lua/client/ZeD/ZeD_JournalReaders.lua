@@ -803,8 +803,8 @@ local function bookSub(p, b)
     local kind = N.kind(b)
     local n, all = N.pagesWritten(b), b:getPageToWrite()
     if N.otherLock(p, b) then return n == 1 and ZeD.tr("UI_ZeD_Notebook_SubLockedOne") or ZeD.tr("UI_ZeD_Notebook_SubLockedMany", n) end
-    if n == 0 then return ZeD.tr("UI_ZeD_Notebook_SubBlank", kind, all) end
-    return ZeD.tr("UI_ZeD_Notebook_SubWritten", kind, n, all)
+    if n == 0 then return ZeD.tr(all == 1 and "UI_ZeD_Notebook_SubBlankOne" or "UI_ZeD_Notebook_SubBlank", kind, all) end
+    return ZeD.tr(all == 1 and "UI_ZeD_Notebook_SubWrittenOne" or "UI_ZeD_Notebook_SubWritten", kind, n, all)
 end
 
 -- the page small: ruled paper as the real sheet is ruled: the blue rules run edge to edge through the

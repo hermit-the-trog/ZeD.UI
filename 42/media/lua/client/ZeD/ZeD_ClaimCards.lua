@@ -87,7 +87,7 @@ function CC.ruleLines(r)
     local function add(ok, key, a) out[#out + 1] = { ok = ok, text = (a ~= nil) and tr(key, a) or tr(key) } end
     if not r.player and not r.admin then add(false, "UI_ZeD_Cl_RuleNoClaims")
     elseif not r.player then out[#out + 1] = { ok = false, text = getText("UI_ServerOption_AdminSafehouse_tooltip") }
-    elseif (r.claimDay or 0) > 0 then add(true, "UI_ZeD_Cl_RuleClaimDay", r.claimDay)
+    elseif (r.claimDay or 0) > 0 then add(true, (r.claimDay == 1) and "UI_ZeD_Cl_RuleClaimDayOne" or "UI_ZeD_Cl_RuleClaimDay", r.claimDay)
     else add(true, "UI_ZeD_Cl_RuleClaimAny") end
     if r.anyBuilding then add(true, "UI_ZeD_Cl_RuleAnyBuilding") else add(false, "UI_ZeD_Cl_RuleHomesOnly") end
     if r.trespass then add(false, "UI_ZeD_Cl_RuleTrespassYes") else add(true, "UI_ZeD_Cl_RuleTrespassNo") end
@@ -95,7 +95,7 @@ function CC.ruleLines(r)
     if r.fire then add(false, "UI_ZeD_Cl_RuleFireYes") else add(true, "UI_ZeD_Cl_RuleFireNo") end
     if r.respawn then add(true, "UI_ZeD_Cl_RuleRespawnYes") else add(false, "UI_ZeD_Cl_RuleRespawnNo") end
     -- (at 0 SafeHouse.update stops before it looks at any safehouse)
-    if (r.removal or 0) > 0 then add(true, "UI_ZeD_Cl_RuleRemoval", r.removal) else add(true, "UI_ZeD_Cl_RuleRemovalOff") end
+    if (r.removal or 0) > 0 then add(true, (r.removal == 1) and "UI_ZeD_Cl_RuleRemovalOne" or "UI_ZeD_Cl_RuleRemoval", r.removal) else add(true, "UI_ZeD_Cl_RuleRemovalOff") end
     if r.ownerOff then add(false, "UI_ZeD_Cl_RuleProtectOffline") else add(true, "UI_ZeD_Cl_RuleProtectAlways") end
     return out
 end
@@ -794,9 +794,10 @@ function X.itemsNew(win, st, t, card)
     X.field(items, st, "newFac", "", tr("UI_ZeD_Cl_NewHint"), true, tr("UI_ZeD_Cl_NewSub"))
     items[#items + 1] = { k = "label", text = tr("UI_ZeD_Cl_ComesNext") }
     local days = math.floor(C.hoursSurvived() / 24)
-    if (r.factionDay or 0) > 0 then X.rule(items, days >= r.factionDay, tr("UI_ZeD_Cl_NextDays", days, r.factionDay)) end
+    if (r.factionDay or 0) > 0 then X.rule(items, days >= r.factionDay, tr((days == 1) and "UI_ZeD_Cl_NextDaysOne" or "UI_ZeD_Cl_NextDays", days, r.factionDay)) end
     X.rule(items, true, tr("UI_ZeD_Cl_NextInvite"))
-    X.rule(items, true, tr("UI_ZeD_Cl_NextTag", r.tagNeeds or 1))
+    local need = r.tagNeeds or 1
+    X.rule(items, true, tr((need == 1) and "UI_ZeD_Cl_NextTagOne" or "UI_ZeD_Cl_NextTag", need))
     return items
 end
 

@@ -189,7 +189,7 @@ function ZeD_MessagesWindow:buildCards(g, cur, areaX, areaW)
         local lines = {}
         local textH = 0
         if it.k == "err" then
-            lines[#lines + 1] = { text = tr("UI_ZeD_Msg_ErrorCount", it.count, cur.name), font = T.fontF4 }
+            lines[#lines + 1] = { text = tr(it.count == 1 and "UI_ZeD_Msg_ErrorCountOne" or "UI_ZeD_Msg_ErrorCount", it.count, cur.name), font = T.fontF4 }
             local np = #(it.placeOrder or {})
             if np > 0 then
                 -- (each place has its card below: here only how many places)

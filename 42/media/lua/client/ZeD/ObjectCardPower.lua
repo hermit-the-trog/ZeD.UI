@@ -396,9 +396,10 @@ function PW.reachRow(card, x, y, w, t, player)
     local on = not PW.reachOff(player)
     local z, here = PW.reachFloor(g, player)
     if on and here then PW.drawReach(g, player, z, (t.d and t.d.on) and T.positive or T.textDim) end
+    local n = PW.reachRange()
     return ZeD.ObjectCardPlain.row(card, x, y, w, {
         label = ZeD.tr("UI_ZeD_Power_Reach"),
-        value = here and ZeD.tr("UI_ZeD_Power_ReachTiles", PW.reachRange()) or ZeD.tr("UI_ZeD_Power_ReachNotHere"),
+        value = not here and ZeD.tr("UI_ZeD_Power_ReachNotHere") or n == 1 and ZeD.tr("UI_ZeD_Station_TileOne") or ZeD.tr("UI_ZeD_Power_ReachTiles", n),
         ctl = { kind = "switch", fid = "gen:reach", on = on, help = ZeD.tr("UI_ZeD_Power_HelpReach"),
                 run = function(cc, p) PW.setReach(p, PW.reachOff(p)) end },
     })

@@ -58,6 +58,7 @@ if ZeD.trDefaults then
         UI_ZeD_Ambt_HelpDeactivate = "Stop working toward this ambition. Its slot opens.",
         UI_ZeD_Ambt_Full = "Every slot is taken. Deactivate an ambition first.",
         UI_ZeD_Ambt_Wait = "Can change again in %1 hours.",
+        UI_ZeD_Ambt_WaitOne = "Can change again in %1 hour.",
         UI_ZeD_Ambt_NoMatch = "No ambition matches.",
     })
 end
@@ -486,7 +487,7 @@ local function drawOpen(panel, win, v, x, y, w)
     if foot then cy = cy + para(panel, plain(foot), x, cy, w, f1, T.textDim) + gap end
     -- how long until it can change; while the band asks, the hours a change locks it for
     local cd = A.cooldown(v)
-    if cd then cy = cy + para(panel, tr("UI_ZeD_Ambt_Wait", tostring(cd)), x, cy, w, f2, T.warning or T.text) + gap end
+    if cd then cy = cy + para(panel, tr(cd == 1 and "UI_ZeD_Ambt_WaitOne" or "UI_ZeD_Ambt_Wait", tostring(cd)), x, cy, w, f2, T.warning or T.text) + gap end
     return cy + T.px(4) - y
 end
 
@@ -663,7 +664,9 @@ local function drawPageBand(panel, win, x, y, w)
         b.focus = focusOf(win, "verb")
         b.id = "verb"
         if vb.why == "full" then b.help = tr("UI_ZeD_Ambt_Full")
-        elseif vb.why == "wait" then b.help = tr("UI_ZeD_Ambt_Wait", tostring(A.cooldown(v)))
+        elseif vb.why == "wait" then
+            local cd = A.cooldown(v)
+            b.help = tr(cd == 1 and "UI_ZeD_Ambt_WaitOne" or "UI_ZeD_Ambt_Wait", tostring(cd))
         else b.help = tr(vb.on and "UI_ZeD_Ambt_HelpActivate" or "UI_ZeD_Ambt_HelpDeactivate") end
         -- (on a pad the help line follows the focus: a shut one says why; QA, Dec 3 2026)
         if b.focus then help(win, b.help) end

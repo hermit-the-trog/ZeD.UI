@@ -790,7 +790,7 @@ function ZeD_MMMods:usePicks()
     self:afterPicks()
     local e = self.pickFor
     self:leavePicks()
-    if n > 0 and e then self:say(ZeD.tr("UI_ZeD_Mods_SayPicksKept", n)) end
+    if n > 0 and e then self:say(ZeD.tr(n == 1 and "UI_ZeD_Mods_SayPicksKeptOne" or "UI_ZeD_Mods_SayPicksKept", n)) end
 end
 
 --- The picker page's two columns: the shared files, then the chosen file's copies side by side.
@@ -928,11 +928,12 @@ function ZeD_MMMods:drawPickCompare(x, y, w, h)
         local tx = rx + rr + T.px(8)
         self:drawText(ZeD.Atoms.truncateText(MS.modName(id), f2, cx + cw - T.px(10) - tx), tx, ry - T.px(2), tc.r, tc.g, tc.b, tc.a or 1, f2)
         local n = #(lines or {})
+        local one = n == 1
         local sub
-        if self.pickDraft[path] == id then sub = ZeD.tr("UI_ZeD_Mods_PickPickedSub", n)
-        elseif now and self.pickDraft[path] then sub = ZeD.tr("UI_ZeD_Mods_PickLoadsLater", n)
-        elseif now then sub = ZeD.tr("UI_ZeD_Mods_PickRunsNow", n)
-        else sub = ZeD.tr("UI_ZeD_Mods_PickNeverRuns", n) end
+        if self.pickDraft[path] == id then sub = ZeD.tr(one and "UI_ZeD_Mods_PickPickedSubOne" or "UI_ZeD_Mods_PickPickedSub", n)
+        elseif now and self.pickDraft[path] then sub = ZeD.tr(one and "UI_ZeD_Mods_PickLoadsLaterOne" or "UI_ZeD_Mods_PickLoadsLater", n)
+        elseif now then sub = ZeD.tr(one and "UI_ZeD_Mods_PickRunsNowOne" or "UI_ZeD_Mods_PickRunsNow", n)
+        else sub = ZeD.tr(one and "UI_ZeD_Mods_PickNeverRunsOne" or "UI_ZeD_Mods_PickNeverRuns", n) end
         self:drawText(ZeD.Atoms.truncateText(sub, f3, cx + cw - T.px(10) - tx), tx, ry + MM.fontH(f2), dim.r, dim.g, dim.b, dim.a or 1, f3)
         self._hits[#self._hits + 1] = { id = hid, x = ax + cx, y = ay + cy, w = cw, h = cardH, fn = function() self:setPick(path, id) end }
         self._specs[#self._specs + 1] = { id = "pcard:" .. id, listRow = true, paneStop = true, row = 400, col = (id == e.loser) and 1 or 2,

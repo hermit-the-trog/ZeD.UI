@@ -143,7 +143,7 @@ local function vipAct(h, who, is, full, max)
     return {
         id = "vip", text = ZeD.tr(is and "UI_ZeD_Sfm_RemoveVip" or "UI_ZeD_Sfm_MakeVip"),
         help = ZeD.tr(is and "UI_ZeD_Sfm_HelpRemoveVip" or "UI_ZeD_Sfm_HelpMakeVip"),
-        disabled = full and not is, why = (full and not is) and ZeD.tr("UI_ZeD_Sfm_VipFull", max) or nil,
+        disabled = full and not is, why = (full and not is) and ZeD.tr(max == 1 and "UI_ZeD_Sfm_VipFullOne" or "UI_ZeD_Sfm_VipFull", max) or nil,
         done = ZeD.tr(is and "UI_ZeD_Sfm_NoVip" or "UI_ZeD_Sfm_NowVip", who),
         run = function(answer)
             GeneralMod.setVip(who, not is)

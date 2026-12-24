@@ -1208,9 +1208,11 @@ function ZeD_Prompt:prerender()
         local lc = onValue and T.textOnFocus or T.textHead
         if g.label then self:drawText(g.label.text, g.label.x, g.label.y, lc.r, lc.g, lc.b, lc.a or 1, g.label.font) end
         for _, r in ipairs(g.small) do
-            local more = r.text:sub(1, 1) == "+"
+            local more, by = r.text:sub(1, 1) == "+", r.text:sub(2)
+            local key = more and "UI_ZeD_Prompt_HelpTimerMore" or "UI_ZeD_Prompt_HelpTimerLess"
+            if by == "1" then key = more and "UI_ZeD_Prompt_HelpTimerMoreOne" or "UI_ZeD_Prompt_HelpTimerLessOne" end
             drawAnswer(self, r, r.text, "default", (not focusOn) and self:stateOf(r.id) or nil,
-                ZeD.tr(more and "UI_ZeD_Prompt_HelpTimerMore" or "UI_ZeD_Prompt_HelpTimerLess", r.text:sub(2)))
+                ZeD.tr(key, by))
         end
     end
     -- the long note (clipped to its view, scrolled as one)

@@ -444,7 +444,7 @@ function def.body(card, x, y, w, t, player)
         card:drawText(ZeD.Atoms.truncateText(tostring(d.outName or ""), f2, x + w - nx), nx, cy + T.px(2), c.r, c.g, c.b, c.a or 1, f2)
         if d.others > 0 then
             local dc = T.textDim
-            card:drawText(ZeD.tr("UI_ZeD_Preview_OneOf", tostring(d.others)), nx, cy + T.px(4) + tm:getFontHeight(f2), dc.r, dc.g, dc.b, dc.a or 1, f5)
+            card:drawText(ZeD.tr(d.others == 1 and "UI_ZeD_Preview_OneOfOne" or "UI_ZeD_Preview_OneOf", tostring(d.others)), nx, cy + T.px(4) + tm:getFontHeight(f2), dc.r, dc.g, dc.b, dc.a or 1, f5)
         end
         cy = cy + isz + T.px(6)
         if d.words then cy = cy + UI.para(card, x, cy, w, d.words) + T.px(6) end
