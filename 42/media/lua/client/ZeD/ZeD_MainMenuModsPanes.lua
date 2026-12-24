@@ -669,7 +669,9 @@ function ZeD_MMMods:drawConflictExtra(e, i, d, ix, iw, cy, vy, vh)
     if n > shown then cy = self:paneText(ZeD.tr("UI_ZeD_Mods_PickedMore", n - shown), tx, cy, tw, f3, T.textDim) end
     local keep = #e.things - n
     local winnerName = MS.modName(from == e.loser and e.winner or e.loser)
-    cy = self:paneText(ZeD.tr(keep == 1 and "UI_ZeD_Mods_PickedKeepsOne" or "UI_ZeD_Mods_PickedKeeps", winnerName, keep), tx, cy + T.px(2), tw, f2, T.text) + T.px(6)
+    -- (Dec 24 2026, QA's look: with every shared file picked it said "keeps the other 0 shared files")
+    local keepKey = (keep == 0 and "UI_ZeD_Mods_PickedAll") or (keep == 1 and "UI_ZeD_Mods_PickedKeepsOne") or "UI_ZeD_Mods_PickedKeeps"
+    cy = self:paneText(ZeD.tr(keepKey, winnerName, keep), tx, cy + T.px(2), tw, f2, T.text) + T.px(6)
     -- (42.23: the copies can't be made afresh, and only ZeD picks off in this list ends them)
     if not P.canWrite() then
         local old = self:heldOldOf(e, e.winner)

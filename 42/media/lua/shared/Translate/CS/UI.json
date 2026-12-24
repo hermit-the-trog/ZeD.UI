@@ -2083,6 +2083,7 @@
     "UI_ZeD_Mods_PickedMore": "a dalších: %1",
     "UI_ZeD_Mods_PickedKeepsOne": "%1 si ponechá dalších sdílených souborů: %2. Vybrané kopie leží v ZeD picks, který se načítá jako poslední.",
     "UI_ZeD_Mods_PickedKeeps": "%1 si ponechá dalších sdílených souborů: %2. Vybrané kopie leží v ZeD picks, který se načítá jako poslední.",
+    "UI_ZeD_Mods_PickedAll": "Vybrané kopie leží v ZeD picks, který se načítá jako poslední.",
     "UI_ZeD_Mods_VerbPickFiles": "Vybrat soubor po souboru...",
     "UI_ZeD_Mods_VerbChangePicks": "Změnit výběr...",
     "UI_ZeD_Mods_VerbUndoPicks": "Zrušit výběr",

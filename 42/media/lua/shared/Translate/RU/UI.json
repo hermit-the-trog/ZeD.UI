@@ -2083,6 +2083,7 @@
     "UI_ZeD_Mods_PickedMore": "и ещё %1",
     "UI_ZeD_Mods_PickedKeepsOne": "%1 оставляет себе другой общий файл (%2). Выбранные копии лежат в ZeD picks, который грузится последним.",
     "UI_ZeD_Mods_PickedKeeps": "%1 оставляет себе другие общие файлы (%2). Выбранные копии лежат в ZeD picks, который грузится последним.",
+    "UI_ZeD_Mods_PickedAll": "Выбранные копии лежат в ZeD picks, который грузится последним.",
     "UI_ZeD_Mods_VerbPickFiles": "Выбрать по файлам...",
     "UI_ZeD_Mods_VerbChangePicks": "Изменить выбор...",
     "UI_ZeD_Mods_VerbUndoPicks": "Отменить выбор",

@@ -705,5 +705,53 @@ local src = io.open(ROOT .. "42/media/lua/client/ZeD/ZeD_MainMenuMods.lua"):read
 local _, n = src:gsub('"notes", ZeD.tr%("UI_ZeD_Workshop_ChangeNotes"%)', "")
 check("NOTES: both mod details (installed and the Workshop list) carry the button", n == 2, n)
 
+-- ---------------------------------------------------------------------------
+section("PICKED: a conflict's card with some, all but one and all of its files picked (Dec 24 2026, QA's look)")
+-- ---------------------------------------------------------------------------
+do
+    local paths, files = {}, {}
+    for i = 1, 3 do paths[i] = "media/lua/client/Pk" .. i .. ".lua"; files[paths[i]] = { "Pk = " .. i } end
+    mod("PkLow", files); mod("PkHigh", files)
+    mod("ZeD_UI", {}); mod("ZeD_Picks", {}, nil, { "ZeD_UI" })
+    boot({ "PkLow", "PkHigh", "ZeD_UI", "ZeD_Picks" })
+    local T0, A0, fh0, helper0 = ZeD.T, ZeD.Atoms, ZeD.MainMenu.fontH, P.helper
+    local col = { r = 1, g = 1, b = 1, a = 1 }
+    ZeD.T = setmetatable({ px = function(n) return n end }, { __index = function() return col end })
+    ZeD.Atoms = { drawStatusDot = noop }
+    ZeD.MainMenu.fontH = function() return 10 end
+    P.helper = function() return getModInfoByID("ZeD_Picks") end
+    local e = { kind = "file", things = paths, winner = "PkHigh", loser = "PkLow" }
+    local said, foot
+    local C = setmetatable({ paneText = function(_, t, _, y) said[#said + 1] = t; return y + 10 end, paneVerbs = function(_, _, _, y) return y + 20 end }, { __index = ZeD_MMMods })
+    local function card(n)
+        local map = {}
+        for i = 1, n do map[paths[i]] = "PkLow" end
+        P.commit(paths, map)
+        said = {}
+        foot = C:drawConflictExtra(e, 1, { modId = "PkLow" }, 0, 400, 0, 0, 600)
+        return table.concat(said, " / ")
+    end
+    local t = card(1)
+    check("PICKED: one of three: the other mod keeps the other 2", t:find("UI_ZeD_Mods_PickedKeeps(", 1, true) ~= nil and t:find(",2)", 1, true) ~= nil, t)
+    t = card(2)
+    check("PICKED: two of three: it keeps the other one", t:find("UI_ZeD_Mods_PickedKeepsOne(", 1, true) ~= nil and t:find(",1)", 1, true) ~= nil, t)
+    t = card(3)
+    check("PICKED: all three: no word of 0 files it keeps", t:find("PickedKeeps", 1, true) == nil and foot ~= nil, t)
+    check("PICKED: ... and still where the picked copies are", t:find("UI_ZeD_Mods_PickedAll", 1, true) ~= nil, t)
+    local dir = ROOT .. "42/media/lua/shared/Translate/"
+    local bad, langs = "", 0
+    for _, l in ipairs({ "AR", "CA", "CH", "CN", "CS", "DA", "DE", "EN", "ES", "ES_CL", "ES_MX", "FI", "FR", "HU", "ID", "IT", "JP", "KO", "NL", "NO", "PL", "PT", "PTBR", "RO", "RU", "TH", "TR", "UA" }) do
+        local h = io.open(dir .. l .. "/UI.json", "rb")
+        local s = h and h:read("*a") or ""
+        if h then h:close() end
+        local whole, last = s:match('"UI_ZeD_Mods_PickedKeeps": "([^\n]*)",'), s:match('"UI_ZeD_Mods_PickedAll": "([^\n]*)",')
+        langs = langs + 1
+        if not (whole and last and #last < #whole and whole:sub(-#last) == last and not last:find("%%")) then bad = bad .. " " .. l end
+    end
+    check("PICKED: the words are the end of the line they were, in all " .. langs .. " languages", bad == "", bad)
+    P.commit(paths, {})
+    ZeD.T, ZeD.Atoms, ZeD.MainMenu.fontH, P.helper = T0, A0, fh0, helper0
+end
+
 print("fix_mods_msgs_sim: " .. checks .. " checks, " .. failed .. " failed")
 os.exit(failed == 0 and 0 or 1)

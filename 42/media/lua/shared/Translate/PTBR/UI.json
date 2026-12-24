@@ -2083,6 +2083,7 @@
     "UI_ZeD_Mods_PickedMore": "e mais %1",
     "UI_ZeD_Mods_PickedKeepsOne": "%1 mantém %2 outro arquivo compartilhado. As cópias escolhidas ficam em ZeD picks, que carrega por último.",
     "UI_ZeD_Mods_PickedKeeps": "%1 mantém os outros %2 arquivos compartilhados. As cópias escolhidas ficam em ZeD picks, que carrega por último.",
+    "UI_ZeD_Mods_PickedAll": "As cópias escolhidas ficam em ZeD picks, que carrega por último.",
     "UI_ZeD_Mods_VerbPickFiles": "Escolher arquivo por arquivo...",
     "UI_ZeD_Mods_VerbChangePicks": "Mudar escolhas...",
     "UI_ZeD_Mods_VerbUndoPicks": "Desfazer escolhas",

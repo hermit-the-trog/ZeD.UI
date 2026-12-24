@@ -2083,6 +2083,7 @@
     "UI_ZeD_Mods_PickedMore": "ja %1 muuta",
     "UI_ZeD_Mods_PickedKeepsOne": "%1 pitää loput jaetut tiedostot (%2). Valitut kopiot ovat modissa ZeD picks, joka latautuu viimeisenä.",
     "UI_ZeD_Mods_PickedKeeps": "%1 pitää loput jaetut tiedostot (%2). Valitut kopiot ovat modissa ZeD picks, joka latautuu viimeisenä.",
+    "UI_ZeD_Mods_PickedAll": "Valitut kopiot ovat modissa ZeD picks, joka latautuu viimeisenä.",
     "UI_ZeD_Mods_VerbPickFiles": "Valitse tiedosto kerrallaan...",
     "UI_ZeD_Mods_VerbChangePicks": "Muuta valintoja...",
     "UI_ZeD_Mods_VerbUndoPicks": "Kumoa valinnat",

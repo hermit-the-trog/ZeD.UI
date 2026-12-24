@@ -2083,6 +2083,7 @@
     "UI_ZeD_Mods_PickedMore": "dan %1 lagi",
     "UI_ZeD_Mods_PickedKeepsOne": "%1 mempertahankan %2 berkas bersama lainnya. Salinan yang dipilih ada di ZeD picks, yang dimuat terakhir.",
     "UI_ZeD_Mods_PickedKeeps": "%1 mempertahankan %2 berkas bersama lainnya. Salinan yang dipilih ada di ZeD picks, yang dimuat terakhir.",
+    "UI_ZeD_Mods_PickedAll": "Salinan yang dipilih ada di ZeD picks, yang dimuat terakhir.",
     "UI_ZeD_Mods_VerbPickFiles": "Pilih berkas satu per satu...",
     "UI_ZeD_Mods_VerbChangePicks": "Ubah pilihan...",
     "UI_ZeD_Mods_VerbUndoPicks": "Batalkan pilihan",
