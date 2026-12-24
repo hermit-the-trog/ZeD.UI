@@ -1010,11 +1010,13 @@ function ST.inView(state, y)
 end
 
 --- The select as a gamepad element (views add it first).
+-- (as far over the view as the view is scrolled, its place over the whole body: pinned, it stood nearer than the
+-- controls scrolled out under it, and Up from a drying rack's first Add went past Take all. QA's F2, Dec 24 2026)
 function ST.selectFocusable(state)
     for _, z in ipairs(state.zones or {}) do
         if z.type == "stationDropdown" then
             return {
-                x = z.x, y = z.y, w = z.w, h = z.h, id = "craft:stDrop", craftKind = "stDrop",
+                x = z.x, y = z.y - (state._viewOff or 0), w = z.w, h = z.h, id = "craft:stDrop", craftKind = "stDrop",
                 onFocus = function(w, el) end,
                 onActivate = function(w, el)
                     state.stDropdownOpen = not state.stDropdownOpen
@@ -1029,6 +1031,7 @@ end
 --- Keep the focused element of a scrolling view inside its viewport. zones are
 --- last frame's (screen px, scroll baked in); scroll is a ZeD_ScrollbarState.
 function ST.followFocus(state, scroll, focusId, viewY, viewH, totalH)
+    state._viewOff = (scroll and totalH > viewH) and math.floor(scroll.scrollPos * (totalH - viewH)) or 0   -- (ST.selectFocusable)
     if not (focusId and scroll and totalH > viewH) then return end
     if state._followId == focusId then return end
     state._followId = focusId

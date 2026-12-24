@@ -1817,6 +1817,7 @@ function ZeD_ObjectCard:prerender()
         off = math.floor(scroll.scrollPos * (totalH - viewH))
     end
     self._off = off
+    self._span = needs and (totalH - viewH) or 0   -- (how far the body scrolls in all: buildFocusables)
     if not needs then
         scroll:setScrollPos(0)
     end
@@ -2110,19 +2111,36 @@ end
 -- Gamepad elements (panel-local; the card sits at 0,0 in the drawer overlay).
 -- A runs the zone; B cancels a confirmation or closes the card; up / down in
 -- a long card scroll-follows through the body.
+-- (QA's F2, Dec 24 2026: the foot's stops stood where the screen shows them and the body's where the whole body has
+-- them, so a long list ran on under the foot: Down from a campfire's 4th fuel was Add Fuel, and Down again the 5th.)
+-- With the controller in the list the foot comes after all of the body. With it in the foot every stop is where the
+-- screen shows it, and the rows still under the foot count as over the body's top: Up goes to the last row on show,
+-- Down never back into the list.
 function ZeD_ObjectCard:buildFocusables(win)
     local out = {}
     if not self.entry then return out end
     local card = self
     local confirming = self._confirm ~= nil
-    local off = self._off or 0
+    local off, span = self._off or 0, self._span or 0
+    local viewBottom = (self._viewY or 0) + (self._viewH or 0)
+    local inFoot = false
+    local Fo = ZeD.Input and ZeD.Input.Focus
+    if span > 0 and not self._pendingFocus and Fo and Fo.getFocusedZone then
+        local rz, el = Fo.getFocusedZone(win), Fo.getFocusedElement(win)
+        inFoot = rz ~= nil and rz.zone == "worldItemCard" and el ~= nil and type(el.zone) == "table" and el.zone.foot == true
+    end
     for _, z in ipairs(self._zones) do
         if z.fid and not z.nofocus and (not confirming or z.foot) then
             local zz = z
             -- body elements sit at their unscrolled place, so up / down walks
             -- the card top to bottom; scroll-follow brings the focused one in
+            local y = z.y
+            if inFoot then
+                if z.body and y + (z.h or 0) * 0.5 >= viewBottom then y = y - (self._bodyH or 0) end
+            elseif z.body then y = y + off
+            elseif z.foot then y = y + span end
             out[#out + 1] = {
-                x = z.x, y = z.body and (z.y + off) or z.y, w = z.w, h = z.h, id = z.fid, zone = z,
+                x = z.x, y = y, w = z.w, h = z.h, id = z.fid, zone = z,
                 isPrimary = z.primary,   -- (where a move into the card lands)
                 onFocus = function(w, el) end,
                 onActivate = function(w, el) card:runZone(zz) end,

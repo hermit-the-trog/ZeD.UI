@@ -11,6 +11,9 @@
 --   LETTER   punch 353's B8: a letter taller than its card, read with Down from the back key (ZeD_TicketCards.lua's own
 --            follow, cut from the file, with the real D-pad): it never goes back to its first line
 --   TOP      257: the station select scrolls the view to the very top (Stations.lua's followFocus, run on stubs)
+--   RACK     QA's F2 (Dec 24 2026) the other way up: a drying rack and a station of a mod, read down past their view.
+--            Up goes through every control over the first Add, one after another, and only then to the station select,
+--            which is pinned over the view (Stations.lua, StationMachine.lua and StationGeneral.lua, the real files)
 --   WIRED    the places 257 and 258 name use it: the radio faces, object cards, Server tab, ticket and mail cards,
 --            Mechanics, Furniture, the main menu's panes and Traits; 262: the Controller map no longer offers layout
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/pad_scroll_sim.lua
@@ -499,6 +502,89 @@ do
         ST.followFocus(state, sc, "craft:a:knob", 100, 200, 600)
         check("a control below still scrolls into view", sc.scrollPos > 0, sc.scrollPos)
     end
+end
+
+-- ---------------------------------------------------------------------------
+section("RACK")
+-- ---------------------------------------------------------------------------
+do
+    local col = { r = 1, g = 1, b = 1, a = 1 }
+    local keepT, keepText, keepInst = ZeD.T, getText, instanceof
+    ZeD.T = setmetatable({ px = function(n) return n end, inputH = 26, stripH = 37, buttonH = 26, fillBarH = 13, sp = { scrollbarW = 14, inputPadX = 8 } },
+        { __index = function() return col end })
+    ZeD.TM = { MeasureStringX = function(_, _, s) return #tostring(s) * 6 end, getFontHeight = function() return 14 end }
+    ZeD.Atoms = setmetatable({ textCase = function(s) return s end }, { __index = function() return noop end })
+    ZeD.Molecules = setmetatable({ buttonW = function(s) return #s * 6 + 28 end, drawButton = noop }, { __index = function() return noop end })
+    ZeD.CraftingCore = { truncText = function(s) return s end }
+    ZeD.tr = function(k) return k end
+    ZeD.textCase = function(s) return s end
+    ZeD.trDefaults = noop
+    ZeD.Refresh = { due = function() return false end }   -- (what the station holds is put in by hand, below)
+    ZeD.Focus = { mark = noop }
+    getText = function(k) return k end
+    instanceof = function() return false end
+    ZeD.Stations, ZeD.StationMachine, ZeD.StationGeneral = {}, {}, {}
+    local keepPrint = print
+    print = noop
+    for _, fn in ipairs({ "Stations.lua", "StationMachine.lua", "StationGeneral.lua" }) do
+        local ok, err = pcall(dofile, Z .. fn)
+        if not ok then keepPrint(tostring(err)) end
+    end
+    print = keepPrint
+    check("RACK: the three files load", ZeD.StationMachine.render ~= nil and ZeD.StationGeneral.render ~= nil and ZeD.Stations.selectFocusable ~= nil)
+    local pane = setmetatable({ getMouseX = function() return -1 end, getMouseY = function() return -1 end }, { __index = function() return noop end })
+    local function group(i) return { type = "Base.Leaf" .. i, name = "Leaf " .. i, items = { {} } } end
+    local function kinds(n) local t = {}; for i = 1, n do t[i] = group(i) end return t end
+    -- st: what is bound; V: its view; H: the tab's height under the title
+    local function open(V, st, H)
+        local sc = { scrollPos = 0 }
+        function sc:setScrollPos(p) self.scrollPos = math.max(0, math.min(1, p)) end
+        function sc:setBarSize() end
+        function sc:draw() end
+        local state = { zones = {}, scroll = sc }
+        local w = { _zedLabel = "rack", playerNum = 0, _focusIdx = 1, _drawerPanel = panel(0, 0, 400, H),
+                    _focusRing = { { zone = "worldTabContent", focusable = true, elements = {}, focusedElementIdx = 1 } } }
+        function w:isVisible() return true end
+        function w:isReallyVisible() return true end
+        ZeD.Stations.focusedId = function() return at(w) end
+        local function frame()
+            V.render(pane, w, 0, 0, 400, H, state, st)
+            local was, z = at(w), w._focusRing[1]
+            z.elements = V.buildFocusables(w, state, st)
+            for i, e in ipairs(z.elements) do if e.id == was then z.focusedElementIdx = i end end
+        end
+        local function go(dir)
+            local ok, err = pcall(Focus.dispatchJoypadDir, w, dir, nil)
+            if not ok then return "threw " .. tostring(err) end
+            for _ = 1, 3 do frame() end
+            return at(w)
+        end
+        frame()
+        return w, sc, go, frame
+    end
+    -- Down to the last Add, then all the way up
+    local function trip(name, V, st, H, firstAdd, lastAdd, want)
+        local w, sc, go, frame = open(V, st, H)
+        focusOn(w, firstAdd); w._navLast = nil
+        for _ = 1, 3 do frame() end
+        local a
+        for _ = 1, 40 do a = go("down"); if a == lastAdd then break end end
+        check("RACK: " .. name .. ": Down reaches the last Add, the view scrolled", a == lastAdd and sc.scrollPos > 0, a .. " at " .. sc.scrollPos)
+        for _ = 1, 40 do a = go("up"); if a == firstAdd then break end end
+        check("RACK: " .. name .. ": Up comes back to the first Add, some of the view still over it", a == firstAdd and sc.scrollPos > 0, a .. " at " .. sc.scrollPos)
+        local path = {}
+        for _ = 1, 8 do a = go("up"); path[#path + 1] = a; if a == "craft:stDrop" then break end end
+        check("RACK: " .. name .. ": Up from the first Add: " .. table.concat(want, ", "), table.concat(path, ",") == table.concat(want, ","), table.concat(path, ", "))
+        check("RACK: " .. name .. ": the station select shows the view's top", sc.scrollPos == 0, sc.scrollPos)
+    end
+    trip("a drying rack", ZeD.StationMachine, { kind = "machine", name = "Drying Rack", dist = 1,
+        _md = { cap = 10, drying = {}, waiting = { { item = {} } }, outputs = { { item = {} }, { item = {} } }, outCap = 10, bag = kinds(12), canStart = true, progress = 0 } },
+        300, "craft:m:add:Base.Leaf1", "craft:m:add:Base.Leaf12", { "craft:m:takeAll", "craft:stDrop" })
+    local kept = { io = "in", kind = "item", cap = 4, n = 1, res = "r1", items = { group(20) } }
+    trip("a mod's station", ZeD.StationGeneral, { kind = "general", name = "Still", dist = 1,
+        _gd = { logic = true, canStart = false, progress = 0, res = { kept, { io = "in", kind = "fluid", n = 1, cap = 4 }, { io = "out", kind = "fluid", n = 0, cap = 4 } }, bag = kinds(12) } },
+        220, "craft:g:add:Base.Leaf1", "craft:g:add:Base.Leaf12", { "craft:g:take:r1:Base.Leaf20", "craft:stDrop" })
+    ZeD.T, getText, instanceof = keepT, keepText, keepInst
 end
 
 -- ---------------------------------------------------------------------------
