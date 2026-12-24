@@ -161,11 +161,7 @@ function A.makeEspresso(playerObj, machine)
     -- inputs off the floor or out of a crate move into the inventory first and the kept ones (the mug)
     -- go back after, as the Craft tab's start does (CC.moveCraftInputs) (QA W25); all of them when there is no way there
     local back, moved = CC.moveCraftInputs(playerObj, logic)
-    if not luautils.walkAdj(playerObj, sq, true) then
-        CC.returnCraftInputs(playerObj, moved)
-        badNote(playerObj, "UI_ZeD_Craft_NoWay")
-        return false
-    end
+    if not CC.walkThere(playerObj, machine, moved) then return false end
     -- Built as ZeD's Crafting tab builds its crafts (CraftingTab.startCraft): ISHandcraftAction:new hands its
     -- manualInputs to convertToPZNetTable, which fails on nil and false, and start() wants them falsy so it finds
     -- the inputs from the recipe. The machine is the action's object, so the player faces it.
