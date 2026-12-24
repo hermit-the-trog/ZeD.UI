@@ -8,7 +8,9 @@
 --            can show after a step next to it
 --   TURN     (QA's F19, Dec 24 2026) he turns on the spot from one crate to another, at every moment of the read's clock and
 --            for turns of every length, with the window's own pick (_pickShown): the crate he faces shows once the turn is
---            over; his own pick in the middle of it stays; a move's own turn and open columns leave the list as it is
+--            over; his own pick in the middle of it stays; a move's own turn and open columns leave the list as it is.
+--            Short moves (17 to 150 ms) out of the second container on a square and into one not on show, and work over
+--            within one tick (a nail, a door, a stove), through the action bar's real hook
 --   CHAR     the Character window's container timer by the clock: the same counts at 60 fps, fewer above, 30 still
 --            a refresh on the next frame
 --   STOPS    the tab's stops (content._tabStopsRefresh in both windows): the moved block is the old one word for word
@@ -431,6 +433,7 @@ if newF and PICK then
     end
     local reads = 0
     local turnF = assert(loadstring(PRE .. "\n" .. NEW_W .. "\nend"))(function() reads = reads + 1; return read() end, ZeD, WREF, getTimestampMs)
+    local away = nil         -- ({ from, to }: the window rolled up, so not drawn, for that span)
     -- at: when he turns, ms after a read; long: how long the turn takes; mid(w, c, t): what else happens, each frame
     local function go(at, long, set, mid, upTo)
         clock.ms = 1700000000000
@@ -446,7 +449,7 @@ if newF and PICK then
             local t = clock.ms - t0
             if not turned and t >= at then turned, he.dir, he.turnTo = true, "E", clock.ms + long end
             if mid then mid(w, c, t) end
-            turnF(w, c)
+            if not (away and t >= away[1] and t < away[2]) then turnF(w, c) end
             if turned and not shownAt and w._containers[w._activeContainer].inventory == inv("east") then shownAt = t end
             clock.ms = clock.ms + 7
         end
@@ -508,6 +511,81 @@ if newF and PICK then
         check("TURN: a move of " .. act .. " ms out of the freezer: the list stays on it, not the fridge", left == 0, left .. " of " .. m)
         check("TURN: a move of " .. act .. " ms into a crate not on show: the list stays where it is", jumped == 0, jumped .. " of " .. m)
     end
+    -- work over within one tick (maxTime 0: ISInventoryTransferAction:new with a nail, ISOpenCloseDoor, a stove's switch):
+    -- the game turns him, runs the action's perform and has the queue empty again before the window is drawn. The action
+    -- bar's hook on that perform and the World window's side of it, both the real text
+    local HOOK = cutTo(readFile(Z .. "ZeD_ActionBar.lua"), "if not AB._hooked then", "\nend\n")
+    local DONE = cutTo(WW, "function ZeD_WorldWindow._workDone(", "\nend\n")
+    check("TURN: the action bar's hook on the game's actions found", HOOK ~= nil)
+    check("TURN: and the World window's side of it", DONE ~= nil)
+    local base, getWin, winNow = ISBaseTimedAction, ZeD_WorldWindow.getWindow, {}
+    ISBaseTimedAction = { create = function() end, perform = function(a) a.character.act = false end, stop = function() end }
+    ZeD_WorldWindow.getWindow = function(pn) return winNow[pn] end
+    if DONE then assert(loadstring("local WREF, getTimestampMs = ...\n" .. DONE .. "\nend"))(WREF, getTimestampMs) end
+    assert(loadstring("local AB, ZeD, SELF_HIDDEN, NO_BUBBLE = ...\n" .. HOOK .. "\nend"))({ onEnded = function() end }, ZeD, {}, {})
+    -- one tick's work at ms t0, turning him to dir (nil: work on his own things, no turn), his turn then long ms
+    local function tick(t0, dir, long)
+        local did = false
+        return function(w, _, t)
+            winNow[0] = w
+            if did or t < t0 then return end
+            did = true
+            if dir and he.dir ~= dir then he.dir, he.turnTo = dir, clock.ms + (long or 300) end
+            ISBaseTimedAction.perform({ character = he })
+        end
+    end
+    local function both(a, b) return function(...) a(...); b(...) end end
+    local function turnTo(t0, dir, long)
+        local did = false
+        return function(_, _, t) if not did and t >= t0 then did = true; he.dir, he.turnTo = dir, clock.ms + long end end
+    end
+    local function press(t0, i)
+        local did = false
+        return function(w, _, t) if not did and t >= t0 then did = true; w._activeContainer, w._autoInv, w._mainVisible = i, nil, true end end
+    end
+    local never = 99999
+    local r = { nail = 0, door = 0, after = 0, on = 0, back = 0, own = 0, up = 0, n = 0 }
+    local function count(k, bad) if bad then r[k] = r[k] + 1 end end
+    for at = 0, 500, 10 do for _, long in ipairs({ 200, 300, 500, 700 }) do
+        r.n = r.n + 1
+        local function freezer(x) x._activeContainer, x._autoInv = 3, nil end
+        fridge = true
+        count("nail", go(never, 0, freezer, tick(at, "E", long)) ~= "freezer")
+        count("after", go(never, 0, freezer, both(tick(at, "E", 200), turnTo(at + 300, "S", long))) ~= "south")
+        -- (he turns to the fridge himself and takes the nail before that turn is over)
+        count("own", go(at, math.max(long, 300), freezer, tick(at + 150, "E")) ~= "freezer")
+        -- (a turn of his own is a new one after a pick in the middle of the last)
+        count("on", go(never, 0, nil, both(turnTo(at, "S", 400), both(press(at + 100, 3), turnTo(at + 250, "E", long)))) ~= "fridge")
+        fridge = false
+        count("door", go(never, 0, nil, tick(at, "E", long)) ~= "north")
+        -- (and after one there and back)
+        count("on", go(at, 400, nil, both(press(at + 100, 1), both(turnTo(at + 200, "N", 100), turnTo(at + 300, "S", long)))) ~= "south")
+        count("back", go(at, 100, nil, both(turnTo(at + 60, "N", 100), both(press(at + 100, 3), turnTo(at + 200, "E", long)))) ~= "east")
+        -- rolled up while he turns and works, and down again: the crate he faces
+        away = { at, at + 2000 }
+        count("up", go(at + 500, long, nil, tick(at + 1500, nil), 4000) ~= "east")
+        away = nil
+    end end
+    check("TURN: a nail out of the freezer: the list stays on it, not the fridge", r.nail == 0, r.nail .. " of " .. r.n)
+    check("TURN: a nail taken in the middle of his own turn to the freezer: the list stays on it", r.own == 0, r.own .. " of " .. r.n)
+    check("TURN: a door or a stove, done in one tick: the list stays where it is", r.door == 0, r.door .. " of " .. r.n)
+    check("TURN: his own turn a moment after the nail: the crate he faces shows", r.after == 0, r.after .. " of " .. r.n)
+    check("TURN: a turn after a pick made in the last one is a new one", r.on == 0, r.on .. " of " .. 2 * r.n)
+    check("TURN: and one after there and back between two reads", r.back == 0, r.back .. " of " .. r.n)
+    check("TURN: rolled up while he turned and worked: the crate he faces shows when it is down again", r.up == 0, r.up .. " of " .. r.n)
+    -- two players on one screen: the other one's nail is not his
+    local other, swapped = { dir = "S", getDir = function(p) return p.dir end }, 0
+    for at = 0, 500, 20 do
+        local did = false
+        local w2 = { _playerObj = other, _containerDueMs = 1700000009000, _lookDir = "N", _frameDir = "N" }
+        local got = go(at, 400, nil, function(w, _, t)
+            winNow[0], winNow[1] = w, w2
+            if not did and t >= at then did = true; ISBaseTimedAction.perform({ character = other }) end
+        end)
+        if got ~= "east" or w2._lookDir ~= "S" then swapped = swapped + 1 end
+    end
+    check("TURN: another player's work on the same screen takes nothing from his turn", swapped == 0, swapped)
+    ISBaseTimedAction, ZeD_WorldWindow.getWindow, ZeD_WorldWindow._workDone = base, getWin, nil
     -- columns open: his own layout
     local _, _, w = go(50, 400, function(x) x._mcSelected = { 1, 3 } end)
     check("TURN: open columns stay", w._activeContainer == 1 and #w._mcSelected == 2 and w._lookDir == "E")
