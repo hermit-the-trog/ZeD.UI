@@ -765,6 +765,16 @@ do
         is(PLAIN), is("WhyFile, EmptyWhyB x.lua, VerbLoadAfter, VerbUndoPicks"))
     both("both mods' copies the same", MODS, ON, cardOf(OFF, { A = { [X] = "b" }, B = { [X] = "b" }, ZeD_Picks = { [X] = "-- off" } }), is("SameTextWhy"), is("EmptyWhyB x.lua, VerbUndoPicks"))
     same("ZeD picks turned off", MODS, ON, cardOf(OFF, OFFED, nil, function(W) W.s:toggle(W.m.mods.ZeD_Picks, true) end), PLAIN)
+    -- (and on a game that can write, where a switch stays on the list while ZeD picks is off: B's own copy runs then)
+    same("ZeD picks turned off on a game that can write", MODS, ON, function(W)
+        W.E.getModFileWriter = function(id, path)
+            local t = ""
+            return { write = function(_, x) t = t .. x end, close = function() W.DISK[id][path] = { (t:gsub("\n$", "")) } end }
+        end
+        local r = cardOf(OFF, OFFED, nil, function(W) W.s:toggle(W.m.mods.ZeD_Picks, true) end)(W)
+        for _, g in ipairs(W.E.ZeD.ModFiles.files("A")) do if g.path == X then r = r .. ", " .. W.s:fileState(W.m.mods.A, g) end end
+        return r
+    end, PLAIN .. ", other")
     both("Files, A's x.lua, and its box, on a game that can write; after A is set to load after B", MODS, ON, function(W)
         local f = tab(OFF, OFFED, "A", X)
         W.E.getModFileWriter = function(id, path)
