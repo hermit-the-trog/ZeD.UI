@@ -629,6 +629,7 @@ section("mods-1's last part: what the card and the Files tab say of copies ZeD p
 do
     local X, Y, Z = "media/lua/client/x.lua", "media/lua/client/y.lua", "media/lua/client/own/z.lua"
     local G = "media/lua/client/ISUI/ISInventoryPane.lua"   -- (the game has it too)
+    local OFFED1 = "-- ZeD picks: this file is switched off in the Mods screen (Files tab). The mod's own copy is untouched."
     local MODS, ON = { A = {}, B = {}, ZeD_Picks = {} }, { "A", "B", "ZeD_Picks" }
     local function T(k, ...) local p = { "UI_ZeD_Mods_" .. k } for _, v in ipairs({ ... }) do p[#p + 1] = v end return table.concat(p, "|") end
     -- the list of picks, and what each mod has on the disk (its text a file); the menu runs all three
@@ -756,14 +757,39 @@ do
         is("not listed"), is("game, until ZeD picks is off, its own"))
     same("ZeD picks turned off: A's x.lua goes by load order", MODS, ON, tab(BOTH, AZ, "A", X, true), "other, CopyRuns|B|B")
     same("nothing held: the note says nothing of ZeD picks' copies", MODS, ON, tab({}, { A = { [X] = "a" }, B = { [X] = "b" }, ZeD_Picks = {} }, "B", X), "on, its own")
-    both("a file switched off, still off", MODS, ON, tab({ "off=" .. X .. "|B" }, { A = { [X] = "a" }, B = { [X] = "b" }, ZeD_Picks = { [X] = "-- off" } }, "B", X),
+    both("a file switched off, still off", MODS, ON, tab({ "off=" .. X .. "|B" }, { A = { [X] = "a" }, B = { [X] = "b" }, ZeD_Picks = { [X] = OFFED1 } }, "B", X),
         is("off, its own"), is("off, until ZeD picks is off, its own"))
     -- the winner's copy switched off on its Files tab: neither mod's copy runs, but ZeD picks' empty one, on any version
-    local OFF, OFFED = { "off=" .. X .. "|B" }, { A = { [X] = "a" }, B = { [X] = "b" }, ZeD_Picks = { [X] = "-- off" } }
+    local OFF, OFFED = { "off=" .. X .. "|B" }, { A = { [X] = "a" }, B = { [X] = "b" }, ZeD_Picks = { [X] = OFFED1 } }
     both("the winner has it switched off", MODS, ON, cardOf(OFF, OFFED), is(PLAIN), is("EmptyWhyB x.lua, VerbUndoPicks"))
-    both("one of two files", MODS, ON, cardOf(OFF, { A = { [X] = "a", [Y] = "a" }, B = { [X] = "b", [Y] = "b" }, ZeD_Picks = { [X] = "-- off" } }),
+    both("one of two files", MODS, ON, cardOf(OFF, { A = { [X] = "a", [Y] = "a" }, B = { [X] = "b", [Y] = "b" }, ZeD_Picks = { [X] = OFFED1 } }),
         is(PLAIN), is("WhyFile, EmptyWhyB x.lua, VerbLoadAfter, VerbUndoPicks"))
-    both("both mods' copies the same", MODS, ON, cardOf(OFF, { A = { [X] = "b" }, B = { [X] = "b" }, ZeD_Picks = { [X] = "-- off" } }), is("SameTextWhy"), is("EmptyWhyB x.lua, VerbUndoPicks"))
+    both("both mods' copies the same", MODS, ON, cardOf(OFF, { A = { [X] = "b" }, B = { [X] = "b" }, ZeD_Picks = { [X] = OFFED1 } }), is("SameTextWhy"), is("EmptyWhyB x.lua, VerbUndoPicks"))
+    -- (punch 353, A9: B's file is on the list as switched off, but the copy in ZeD picks is not the empty one: A's ran there
+    -- when the copies were last written, before 42.23. The old copy runs, and that is what the screens say)
+    local AS = { A = { [X] = "a" }, B = { [X] = "b" }, ZeD_Picks = { [X] = "a, old" } }
+    both("A9: switched off, but another mod's old copy is held: the card", MODS, ON, cardOf(OFF, AS), is(PLAIN), is("HeldWhy x.lua, VerbUndoPicks"))
+    for _, id in ipairs({ "A", "B" }) do
+        both("A9: Files, " .. id .. "'s x.lua", MODS, ON, tab(OFF, AS, id, X), is(id == "A" and "other, CopyRuns|B|B" or "off, its own"), is(OLDSAID))
+    end
+    both("A9: and with the other mod gone, B's x.lua", MODS, ON, tab(OFF, { A = {}, B = { [X] = "b" }, ZeD_Picks = { [X] = "a, old" } }, "B", X), is("off, its own"), is(OLDSAID))
+    both("A9: how many files the tab says are off", MODS, ON, function(W)
+        set(W, OFF, AS)
+        W.open()
+        scanned(W)
+        return (files(W, "B"):match("UI_ZeD_Mods_FilesOffN[^\n]*") or "all on") .. ", " .. #W.E.ZeD.ModPicks.offFor("B")
+    end, is("UI_ZeD_Mods_FilesOffN|1, 1"), is("all on, 0"))
+    -- (the copy written while no mod that is on had the file does nothing too: B's file is off, as said)
+    both("A9: the other empty copy", MODS, ON, tab(OFF, { A = { [X] = "a" }, B = { [X] = "b" },
+        ZeD_Picks = { [X] = "-- ZeD picks: no mod that is on ships this file, so this copy does nothing." } }, "B", X),
+        is("off, its own"), is("off, until ZeD picks is off, its own"))
+    both("A9: a game that can write empties it as the screen opens", MODS, ON, function(W)
+        W.E.getModFileWriter = function(id, path)
+            local t = ""
+            return { write = function(_, x) t = t .. x end, close = function() W.DISK[id][path] = { (t:gsub("\n$", "")) } end }
+        end
+        return cardOf(OFF, AS)(W) .. ", " .. tostring(W.DISK.ZeD_Picks[X][1] == OFFED1)
+    end, is(PLAIN .. ", true"), is("EmptyWhyB x.lua, VerbLoadAfter, true"))
     same("ZeD picks turned off", MODS, ON, cardOf(OFF, OFFED, nil, function(W) W.s:toggle(W.m.mods.ZeD_Picks, true) end), PLAIN)
     -- (and on a game that can write, where a switch stays on the list while ZeD picks is off: B's own copy runs then)
     same("ZeD picks turned off on a game that can write", MODS, ON, function(W)
