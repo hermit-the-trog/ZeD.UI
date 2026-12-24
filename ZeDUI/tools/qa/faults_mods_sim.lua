@@ -621,8 +621,146 @@ do
         return runs .. " " .. tostring(W.m.mods.ZeD_Picks.isActive) .. " " .. tostring(W.s:changed()) .. " " .. W.said[#W.said]
     end end
     local SAID = " UI_ZeD_Mods_SayPicksUndone"
-    both("the undone pick's copy", mods, on, undo(false), is("a true false" .. SAID), is("b false true" .. SAID))
+    both("the undone pick's copy", mods, on, undo(false), is("a true false" .. SAID), is("b false true UI_ZeD_Mods_SayPicksOff"))
     same("a game that lets it write: the helper stays on, its copy rewritten", mods, on, undo(true), "b true false" .. SAID)
+end
+
+section("mods-1's last part: what the card and the Files tab say of copies ZeD picks still holds (42.23)")
+do
+    local X, Y, Z = "media/lua/client/x.lua", "media/lua/client/y.lua", "media/lua/client/own/z.lua"
+    local MODS, ON = { A = {}, B = {}, ZeD_Picks = {} }, { "A", "B", "ZeD_Picks" }
+    local function T(k, ...) local p = { "UI_ZeD_Mods_" .. k } for _, v in ipairs({ ... }) do p[#p + 1] = v end return table.concat(p, "|") end
+    -- the list of picks, and what each mod has on the disk (its text a file); the menu runs all three
+    local function set(W, list, disk)
+        W.FILES["ZeD_picks.txt"] = list
+        for id, files in pairs(disk) do
+            W.DISK[id] = {}
+            for path, text in pairs(files) do W.DISK[id][path] = { text } end
+        end
+        -- (one copy of each path loaded: the last mod's)
+        for _, path in ipairs({ X, Y, Z }) do
+            for i = #ON, 1, -1 do
+                if disk[ON[i]] and disk[ON[i]][path] then W.lua[#W.lua + 1] = "D:/Steam/" .. ON[i] .. "/common/" .. path; break end
+            end
+        end
+    end
+    -- the words and the buttons a pane draws
+    local function drawn(W, fn)
+        local s, words, verbs = W.s, {}, {}
+        s.drawText = function(_, t) words[#words + 1] = tostring(t) end
+        s.paneVerbs = function(_, l, _, cy) for _, v in ipairs(l) do verbs[v[1]] = v[3]; words[#words + 1] = "[" .. v[2] .. "]" end return cy end
+        fn(s)
+        s.drawText = noop
+        return table.concat(words, "\n"), verbs
+    end
+    local function scanned(W)
+        local MS = W.E.ZeD.ModScan
+        for _ = 1, 50 do W.clock = W.clock + 8; MS.step() end
+        assert(MS.res.done, "scan")
+    end
+    local function card(W, id) return drawn(W, function(s) s:drawConflicts(W.m.mods[id], 0, 400, 0, 0, 5000) end) end
+    local function files(W, id) return drawn(W, function(s) s:drawFilesTab(W.m.mods[id], 0, 400, 0, 0, 5000) end) end
+    local function has(s, w) return s:find(w, 1, true) ~= nil end
+    -- the facts of the pane, short: which of the lines below it says
+    local function says(s)
+        local out = {}
+        for _, k in ipairs({ "WhyFile|", "HeldWhy|" .. X .. "\n", "HeldWhy|UI_ZeD_Mods_AndMore|" .. X .. "|1", "PicksAsIs", "SameTextWhy", "PickedOne|1|A", "[UI_ZeD_Mods_VerbLoadAfter", "[UI_ZeD_Mods_VerbUndoPicks]" }) do
+            if has(s .. "\n", k) then out[#out + 1] = (k:gsub("[%[%]|\n]", ""):gsub("UI_ZeD_Mods_", ""):gsub("media/lua/client/", " "):gsub("AndMore x.lua1", "x.lua and 1 more")) end
+        end
+        return table.concat(out, ", ")
+    end
+    local HELD, AB = { "held=" .. X }, { A = { [X] = "a" }, B = { [X] = "b" }, ZeD_Picks = { [X] = "a, old" } }
+    local PLAIN = "WhyFile, VerbLoadAfter"
+    local function cardOf(list, disk, kind, act) return function(W)
+        set(W, list, disk)
+        W.open(kind, kind and ON or nil)
+        scanned(W)
+        if act then act(W) end
+        return says((card(W, "A")))
+    end end
+    for _, kind in ipairs({ "own", "save" }) do
+        both(kind .. " list: a pick undone before 42.23, its old copy held", MODS, ON, cardOf(HELD, AB, kind == "save" and "save" or nil), is(PLAIN), is("HeldWhy x.lua, VerbUndoPicks"))
+    end
+    both("its button turns ZeD picks off in this list, says so, and load order's card is true again", MODS, ON, function(W)
+        set(W, HELD, AB)
+        W.open("save", ON)
+        scanned(W)
+        local _, v = card(W, "A")
+        if not v["cf:unpick:1"] then return "no button" end
+        v["cf:unpick:1"]()
+        return tostring(W.m.mods.ZeD_Picks.isActive) .. ", " .. W.said[#W.said] .. ", " .. says((card(W, "A")))
+    end, is("no button"), is("false, " .. T("SayPicksOff") .. ", " .. PLAIN))
+    both("Copy details names the copy that runs", MODS, ON, function(W)
+        set(W, HELD, AB)
+        W.open()
+        scanned(W)
+        local _, v = card(W, "A")
+        local got
+        W.s.copyText = function(_, t) got = t end
+        v["cf:copy:1"]()
+        return got:match("CopyRuns[^\n]*") .. (has(got, T("CopyMod", "ZeD_Picks", "ZeD_Picks")) and ", with its folder" or "")
+    end, is("CopyRuns|B|B"), is("CopyRuns|ZeD_Picks|ZeD_Picks, with its folder"))
+    -- (the held copy is what load order runs: nothing to say, until the order is another)
+    local ASB = { A = { [X] = "a" }, B = { [X] = "b" }, ZeD_Picks = { [X] = "b" } }
+    same("a held copy that is the winner's own text", MODS, ON, cardOf(HELD, ASB), PLAIN)
+    both("then A set to load after B", MODS, ON, cardOf(HELD, ASB, nil, function(W) W.s:saveOrder({ "B", "A", "ZeD_Picks" }) end),
+        is("WhyFile"), is("HeldWhy x.lua, VerbUndoPicks"))
+    both("two files, one of them held old", MODS, ON, cardOf(HELD, { A = { [X] = "a", [Y] = "a" }, B = { [X] = "b", [Y] = "b" }, ZeD_Picks = { [X] = "a, old" } }),
+        is(PLAIN), is("WhyFile, HeldWhy x.lua, VerbLoadAfter, VerbUndoPicks"))
+    both("two files, both held old", MODS, ON, cardOf({ "held=" .. X, "held=" .. Y }, { A = { [X] = "a", [Y] = "a" }, B = { [X] = "b", [Y] = "b" }, ZeD_Picks = { [X] = "a, old", [Y] = "a, old" } }),
+        is(PLAIN), is("HeldWhyx.lua and 1 more, VerbUndoPicks"))
+    both("both mods' copies the same, the held one another", MODS, ON, cardOf(HELD, { A = { [X] = "b" }, B = { [X] = "b" }, ZeD_Picks = { [X] = "a, old" } }),
+        is("SameTextWhy"), is("HeldWhy x.lua, VerbUndoPicks"))
+    same("both mods' copies the same, the held one too", MODS, ON, cardOf(HELD, { A = { [X] = "b" }, B = { [X] = "b" }, ZeD_Picks = { [X] = "b" } }), "SameTextWhy")
+    -- a pick still kept
+    local PICK = { "pick=" .. X .. "|A" }
+    both("a picked copy that is still A's text", MODS, ON, cardOf(PICK, { A = { [X] = "a" }, B = { [X] = "b" }, ZeD_Picks = { [X] = "a" } }),
+        is("PickedOne1A, VerbUndoPicks"), is("PicksAsIs, PickedOne1A, VerbUndoPicks"))
+    both("a picked copy A's update left old", MODS, ON, cardOf(PICK, AB), is("PickedOne1A, VerbUndoPicks"), is("HeldWhy x.lua, PickedOne1A, VerbUndoPicks"))
+    both("a pick whose copy the helper no longer has (it was installed again)", MODS, ON, function(W)
+        set(W, PICK, { A = { [X] = "a" }, B = { [X] = "b" }, ZeD_Picks = {} })
+        W.open()
+        scanned(W)
+        return says((card(W, "A"))) .. ", tag " .. W.E.ZeD.ModScan.pickedFor("A")
+    end, is("PickedOne1A, VerbUndoPicks, tag 1"), is(PLAIN .. ", tag 0"))
+    -- the Files tab
+    local AZ = { A = { [X] = "a", [Z] = "z" }, B = { [X] = "b" }, ZeD_Picks = { [X] = "a, old", [Z] = "z, old" } }
+    local function tab(list, disk, id, path, off) return function(W)
+        set(W, list, disk)
+        W.open()
+        scanned(W)
+        if off then W.s:toggle(W.m.mods.ZeD_Picks, true) end
+        W.s.fileSel = path
+        local f
+        for _, g in ipairs(W.E.ZeD.ModFiles.files(id)) do if g.path == path then f = g end end
+        local w = files(W, id)
+        local note = w:match(T("FilesGameNoWrite") .. "[^\n]*") or "none"
+        return (f and W.s:fileState(W.m.mods[id], f) or "not listed") .. (has(w, T("HeldWhy", path)) and ", said" or "")
+            .. (has(note, "PicksAsIs") and ", until ZeD picks is off" or "") .. (f and (", " .. (W.s:fileDetails(W.m.mods[id], f):match("CopyRuns[^\n]*") or "its own")) or "")
+    end end
+    local BOTH = { "held=" .. X, "held=" .. Z }
+    local OLDSAID = "held, said, until ZeD picks is off, CopyRuns|ZeD_Picks|ZeD_Picks"
+    both("Files, A's x.lua", MODS, ON, tab(BOTH, AZ, "A", X), is("other, CopyRuns|B|B"), is(OLDSAID))
+    both("Files, B's x.lua", MODS, ON, tab(BOTH, AZ, "B", X), is("on, its own"), is(OLDSAID))
+    both("Files, A's z.lua, switched off and on again before 42.23 (no other mod has it)", MODS, ON, tab(BOTH, AZ, "A", Z), is("not listed"), is(OLDSAID))
+    same("ZeD picks turned off: A's x.lua goes by load order", MODS, ON, tab(BOTH, AZ, "A", X, true), "other, CopyRuns|B|B")
+    same("nothing held: the note says nothing of ZeD picks' copies", MODS, ON, tab({}, { A = { [X] = "a" }, B = { [X] = "b" }, ZeD_Picks = {} }, "B", X), "on, its own")
+    both("a file switched off, still off", MODS, ON, tab({ "off=" .. X .. "|B" }, { A = { [X] = "a" }, B = { [X] = "b" }, ZeD_Picks = { [X] = "-- off" } }, "B", X),
+        is("off, its own"), is("off, until ZeD picks is off, its own"))
+    -- (a game that can write makes the copies afresh as the screen opens: none of this)
+    same("a game that can write", MODS, ON, function(W)
+        W.E.getModFileWriter = function(id, path)
+            local t = ""
+            return { write = function(_, x) t = t .. x end, close = function()
+                W.DISK[id][path] = {}
+                for l in t:gmatch("([^\n]*)\n") do table.insert(W.DISK[id][path], l) end
+            end }
+        end
+        set(W, HELD, AB)
+        W.open()
+        scanned(W)
+        return says((card(W, "A"))) .. ", ZeD picks holds " .. W.DISK.ZeD_Picks[X][1]
+    end, PLAIN .. ", ZeD picks holds b")
 end
 
 section("c36-B6: a mod that draws on every list of the game is no reason for a second Health tab")

@@ -609,6 +609,24 @@ function ZeD_MMMods:canPick(e)
     return a and b and a.isActive and b.isActive and MS.isLoaded(e.loser) and MS.isLoaded(e.winner) and true or false
 end
 
+--- The files of a conflict whose old copy ZeD picks still runs (42.23, P.heldOld). winner: whose copy load order picks.
+function ZeD_MMMods:heldOldOf(e, winner)
+    local out = {}
+    if e.kind ~= "file" or P.canWrite() or not P.inForce() then return out end
+    local m = model()
+    for _, path in ipairs(e.things) do
+        local pick = P.pickOf(path)
+        local pd = pick and m and m.mods[pick]
+        if P.heldOld(path, pd and pd.isActive and pick or winner) then out[#out + 1] = path end
+    end
+    return out
+end
+
+--- What to say of them: that the old copies run, and what ends it.
+function ZeD_MMMods:heldWhy(paths)
+    return ZeD.tr("UI_ZeD_Mods_HeldWhy", #paths > 1 and ZeD.tr("UI_ZeD_Mods_AndMore", paths[1], #paths - 1) or paths[1])
+end
+
 --- The card for a conflict settled by picks (or the same-text note); returns the y under it, or nil.
 function ZeD_MMMods:drawConflictExtra(e, i, d, ix, iw, cy, vy, vh)
     local T = ZeD.T
@@ -616,7 +634,7 @@ function ZeD_MMMods:drawConflictExtra(e, i, d, ix, iw, cy, vy, vh)
     local dsz = T.px(7)
     local tx, tw = ix + dsz + T.px(7), iw - dsz - T.px(7)
     local other = (e.loser == d.modId) and e.winner or e.loser
-    if e.sameAll then
+    if e.sameAll and #self:heldOldOf(e, e.winner) == 0 then
         ZeD.Atoms.drawStatusDot(self, ix, cy + math.floor((MM.fontH(f2) - dsz) / 2), T.textDim, dsz)
         local title = (#e.things == 1) and ZeD.tr("UI_ZeD_Mods_SameTextOne", MS.modName(other)) or ZeD.tr("UI_ZeD_Mods_SameTextMany", #e.things, MS.modName(other))
         cy = self:paneText(title, tx, cy, tw, f2, T.textHead)
@@ -636,6 +654,11 @@ function ZeD_MMMods:drawConflictExtra(e, i, d, ix, iw, cy, vy, vh)
     local keep = #e.things - n
     local winnerName = MS.modName(from == e.loser and e.winner or e.loser)
     cy = self:paneText(ZeD.tr(keep == 1 and "UI_ZeD_Mods_PickedKeepsOne" or "UI_ZeD_Mods_PickedKeeps", winnerName, keep), tx, cy + T.px(2), tw, f2, T.text) + T.px(6)
+    -- (42.23: the copies can't be made afresh, and only ZeD picks off in this list ends them)
+    if not P.canWrite() then
+        local old = self:heldOldOf(e, e.winner)
+        cy = self:paneText(#old > 0 and self:heldWhy(old) or ZeD.tr("UI_ZeD_Mods_PicksAsIs"), tx, cy, tw, f2, T.text) + T.px(6)
+    end
     local verbs = {}
     if self:canPick(e) then verbs[#verbs + 1] = { "cf:repick:" .. i, ZeD.tr("UI_ZeD_Mods_VerbChangePicks"), function() self:enterPicks(e) end } end
     verbs[#verbs + 1] = { "cf:unpick:" .. i, ZeD.tr("UI_ZeD_Mods_VerbUndoPicks"), function() self:undoPicks(e) end }
@@ -656,7 +679,7 @@ function ZeD_MMMods:undoPicks(e)
         end
         MS.dirtyCounts()
         MM.clickSound()
-        self:say(ZeD.tr("UI_ZeD_Mods_SayPicksUndone"))
+        self:say(ZeD.tr("UI_ZeD_Mods_SayPicksOff"))
         return
     end
     local draft = {}
