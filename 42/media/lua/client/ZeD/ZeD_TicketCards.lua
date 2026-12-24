@@ -2588,7 +2588,10 @@ function D.cardScroll(win, t, x, w, sy, sh, listH)
     if fe and fe.tkc and fe.cy then
         local off0 = math.floor(scroll.scrollPos * maxOff)
         local off1 = off0
-        if fe.cy < off0 or (fe.h or 0) >= sh then off1 = fe.cy
+        -- (a letter taller than the view: the pad scroll has read into it before the focus lands, from the back key say,
+        -- so it stays where it was read to. It went back to its first line: punch 353)
+        if not field and (fe.h or 0) >= sh then off1 = math.max(fe.cy, math.min(off0, fe.cy + (fe.h or 0) - sh))
+        elseif fe.cy < off0 or (fe.h or 0) >= sh then off1 = fe.cy
         elseif fe.cy + (fe.h or 0) > off0 + sh then off1 = fe.cy + (fe.h or 0) - sh end
         if off1 ~= off0 then scroll:setScrollPos(math.max(0, math.min(1, off1 / maxOff))) end
     end
