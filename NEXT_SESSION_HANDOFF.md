@@ -16,9 +16,9 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 - **Nothing is left to do for this pair.** Build posted the short version of each change note as a comment under its
   page on Dec 23, at 16:07 and 16:08 (`comment_1.1.9.txt`, and `comment_unstable_1.2.5.txt` on bridges-12). 1.1.9 has
   punches 335 to 345 and 1.2.5 has 337 to 345. Two small faults from before went out with both (punch 346). On the
-  evening of Dec 23 QA pressed what had not been pressed by the send (db29b7c61): all right but for three small faults
-  from before, which Build mended the same evening for the next pair (punches 348 to 350). STATE.md, "Stable 1.1.9 and
-  Unstable 1.2.5, Dec 23", has the whole of it, and what is still untried.
+  evening of Dec 23 QA pressed what had not been pressed before the send (its scripts are in db29b7c61): all right but
+  for three small faults from before, which Build mended the same evening for the next pair (punches 348 to 350).
+  STATE.md, "Stable 1.1.9 and Unstable 1.2.5, Dec 23", has the whole of it, and what is still untried.
 - **Stable 1.1.4** (Dec 14 11:04, on Hermit's own go; tag `v1.1.4` on 4fe7cf873, note
   `ZeDUI/workshop/changenote_1.1.4.txt`): bug fixes only, punches 316 to 320.
 - **Stable 1.1.3** (Dec 11 19:57, on Hermit's own go; tag `v1.1.3` on b905ac026, note
@@ -78,9 +78,11 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 - The next pair, a 1.1.x for stable and a 1.2.x for Unstable, is being built (Hermit, Dec 23: "continue with any
   punchlist items"). Punches 346 to 350 are built and on GitHub on both lines (main and `punch-nov30` at d61fb9593,
   `bridges-12` at cdc89774f): 346, 347 (what Build's answer listed as left) and 348 to 350 (the three small faults of
-  QA's evening run). That evening Hermit added punch 351, a look for divider lines drawn too close to buttons; Build has
-  it. QA tests the queue once, when 351 is in, from `ZeDUI/qa/next_pair_20261223/to_press.md`. The older small ones from
-  the read of the whole list come after. No send is asked for yet.
+  QA's evening run). That evening Hermit added punch 351, a look for divider lines drawn too close to buttons, and
+  answered the three calls 347 had left for him: ask before a saved outfit or sandbox preset of the same name is
+  replaced, an animal's card without the traits the game does nothing with and the chat's small palette for Name color
+  back. Build has all four. QA tests the queue once, when they are in, from `ZeDUI/qa/next_pair_20261223/to_press.md`.
+  The older small ones from the read of the whole list come after. No send is asked for yet.
 - The punch list has a status check of Dec 23 at its top (`ZeDUI/PUNCH_LIST.md`): all 346 items were read against the
   code of both lines and QA's papers, and every one that is not done stands there with whose move it is. It also names
   what the papers owe that has no number, as rows marked S; 18 of them are owed before 1.2 goes to stable and have a
@@ -160,8 +162,6 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   It takes two or three taps, for the app and for control of the full screen, and the card closes after about five
   minutes, so ask once he says he is there. A Steam page has to be open first: with no Steam window up the request fails
   before he sees a card (Build, Dec 23).
-- Start the game once with the RDO mod still off (QA asked on Dec 23): the live version then sets that mod's ten
-  settings right, which had run together in his settings file.
 - Answer open calls 1 to 4 and 7 in `ZeDUI/RELEASE_1.0_READINESS.md` part 4.
 
 Decided: `SUCCESSORS` stays empty for 1.0 (Hermit, Nov 30). Under LICENSE section 5, an abandoned project with no one
