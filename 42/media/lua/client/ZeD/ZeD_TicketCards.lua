@@ -2320,7 +2320,9 @@ function D.layout(win, items, wAll, sh)
         elseif k == "field" then
             it.h = D.fieldH(win, it, w, sh)
         elseif k == "fact" then
-            if last == "insetEnd" then y = y + px(4) end   -- (Change stood on the open box over it. Place 14, the director's pick, Dec 24 2026)
+            -- (Change stood on the open box over it. Place 14, the director's pick, Dec 24 2026. A row with no button stays
+            -- where it was: under an open Profession, how long they have survived)
+            if it.c and last == "insetEnd" then y = y + px(4) end
             -- (a button right under a row of buttons stands as far off it as that row stands off what is over it: Warning
             -- Points' Add touched Add XP. QA's F17, Dec 24 2026)
             if it.c and last == "aflow" then y = y + px(TC.items.aflow.gap) end
