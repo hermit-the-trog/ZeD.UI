@@ -814,6 +814,12 @@ function B.draw(p, c, a, pref, opts)
     S.box.x, S.box.y, S.box.w, S.box.h = pl.x, pl.y, lay.w, lay.h
     S.anchor = S.anchor or {}
     S.anchor.x, S.anchor.y, S.anchor.w, S.anchor.h, S.anchor.below, S.anchor.noFlip = a.x, a.y, a.w, a.h, a.below, a.noFlip
+    if bd then   -- (kept for B.redrawHeld: without them it was placed anew, away from under the pointer)
+        local sb = S.bounds or {}
+        S.bounds = sb
+        sb.x, sb.y, sb.w, sb.h = bd.x, bd.y, bd.w, bd.h
+    end
+    S.bounded = bd ~= nil
     -- the corridor between the control and the box (the tail's band), so the pointer crossing it keeps the balloon
     local cr = S.corr or {}
     S.corr = cr
@@ -831,7 +837,8 @@ function B.redrawHeld(owner, p)
     if S.owner ~= owner or not S.content or not B.held() then return false end
     -- (drawn this frame already: the overlay and a hint layer both ask. The time too, for where no frame is counted)
     if S.f == _frame and now() - S.t < 4 then return true end
-    return B.draw(p, S.content, S.anchor, S.pref, { key = S.key, prio = S.prio, since = S.since, owner = owner }) ~= nil
+    return B.draw(p, S.content, S.anchor, S.pref, { key = S.key, prio = S.prio, since = S.since, owner = owner,
+        bounds = S.bounded and S.bounds or nil }) ~= nil
 end
 
 --- A window's vertical structure line from y0 to y1 at x (window px, w wide), drawn by the window after its
