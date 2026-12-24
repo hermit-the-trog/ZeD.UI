@@ -1638,6 +1638,9 @@ function ZeD_ItemCard:renderBody(ctx)
     -- sit in the band at the foot (the library's band, M.bandH() tall); none
     -- left, no band. The rest wait behind the folded row after the body.
     local maintVerbs, hiddenVerbs = careVerbs(self, item, model.cat)
+    -- (the window at its shortest: with no room for the band under the head it is left out, not drawn over the marks or
+    -- the running action's Cancel: punch 351)
+    if self:getHeight() - self._headH < M.bandH() then maintVerbs = {} end
     local verbStripResvH = (#maintVerbs > 0) and M.bandH() or 0
     self._verbStripResvH = verbStripResvH
     local sbW = (self._sb and self._sb.visible) and self._sb.width or 0

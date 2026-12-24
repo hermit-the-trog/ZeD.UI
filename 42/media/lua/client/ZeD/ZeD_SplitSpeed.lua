@@ -77,7 +77,7 @@ function ZeD_SplitSpeed:_layout()
     local T = ZeD.T
     local size = T.buttonH
     local gap = T.px(4)
-    local pad = T.px(4)
+    local pad = T.px(7)   -- (6u clear of the strip's frame: punch 351)
     local w = #BUTTONS * size + (#BUTTONS - 1) * gap + pad * 2
     local h = size + pad * 2
     local core = getCore()

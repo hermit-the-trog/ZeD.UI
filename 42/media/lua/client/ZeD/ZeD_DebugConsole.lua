@@ -78,7 +78,7 @@ local S = ZeD.ConsoleScratch
 local AC = ZeD.ConsoleComplete
 
 -- design units
-local U = { W = 900, H = 480, MIN_W = 520, MIN_H = 260, PAD = 8, GAP = 6, MARK = 6, BOTTOM = 140, LEFT = 20,
+local U = { W = 900, H = 480, MIN_W = 520, MIN_H = 280, PAD = 8, GAP = 6, MARK = 6, BOTTOM = 140, LEFT = 20,
             STRIP = 34, FILTERS = 168, FOLD = 22, FROW = 20, ICON = 10,
             PADBOX = 134, PADMIN = 60, META = 28, SIDE = 196, GUT = 26,
             ACROW = 20, ACMIN = 300, ACMAX = 460, ACKIND = 92 }
@@ -1106,7 +1106,6 @@ function W:prerender()
     local T = ZeD.T
     if not T then return end
     if not DC.exists() then self:close(true); return end
-    self.minimumWidth, self.minimumHeight = px(U.MIN_W), px(U.MIN_H)
     self.title = tr("UI_ZeD_Console_Title")
     local errs = L.errTotal or 0
     if errs > 0 then
@@ -1128,6 +1127,8 @@ function W:prerender()
     self:_acUpdate()
     ZeD_Window.prerender(self)
     if self.windowShaded or self.isCollapsed then return end
+    -- (after the frame's own drawing, which gives every window the shared least size again: punch 351)
+    self.minimumWidth, self.minimumHeight = px(U.MIN_W), px(U.MIN_H)
     local ok, err = pcall(self._drawBody, self)
     if not ok then ZeD.logOnce("lua console", err) end
 end

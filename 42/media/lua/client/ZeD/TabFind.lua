@@ -598,8 +598,14 @@ end
 -- THE FIELDS (one per tab, children of the drawer)
 -- ============================================================================
 
--- A Find field with a clear box at its right while it holds text.
+-- A Find field with a clear x at its right while it holds text.
 ZeD_TabFindField = ZeD_SearchField:derive("ZeD_TabFindField")
+
+-- (this field draws its own x, which the pad reaches too: the text box's is off, or two x's stood side by side)
+function ZeD_TabFindField:createChildren()
+    ZeD_SearchField.createChildren(self)
+    if self.input and self.input.setClearButton then pcall(function() self.input:setClearButton(false) end) end
+end
 
 function ZeD_TabFindField:prerender()
     ZeD_SearchField.prerender(self)
@@ -632,10 +638,7 @@ function ZeD_TabFindField:render()
     self._clearR = r
     local mx, my = self:getMouseX(), self:getMouseY()
     self._overClear = mx >= cx and mx < cx + s and my >= cy and my < cy + s
-    local bs = T.borderS
-    local s2 = T.surf2
-    self:drawRect(cx, cy, s, s, s2.a or 1, s2.r, s2.g, s2.b)
-    self:drawRectBorder(cx, cy, s, s, bs.a or 1, bs.r, bs.g, bs.b)
+    -- (the x alone, as in every other field: a frame round it stood 3u inside the field's own: punch 351)
     local c = self._overClear and T.text or T.textDim
     local font = T.fontF1
     self:drawText("x", cx + math.floor((s - tm:MeasureStringX(font, "x")) / 2),

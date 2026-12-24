@@ -288,7 +288,7 @@ None of these is done. They are named here so that the day 1.2 goes to stable is
 5, 19, 51, 61, 100, 105, 107 (built and switched off: it goes to the split view add-on), 114, 132, 134, 165, 173, 185c,
 208, 217 (but for its log line, above), 226 and 243: overtaken, built and then replaced or taken out again (19, 114, 132
 and 208), ruled not ZeD's or dropped on purpose. The read says which for each; the heads of 5, 19, 61, 100, 105, 165,
-208 and 217 were not rewritten and still read as they did. The read counted 139 and 161 here too: they are in Hermit's
+208 and 217 say so too since that night. The read counted 139 and 161 here too: they are in Hermit's
 table.
 
 ## Status check, Nov 30 2026 (docs session)
@@ -362,7 +362,7 @@ headers, d4cd90bfc, Nov 16 3:11 pm; the reach items 249-268, a9443a4d7, Nov 16 1
    test timing question, re-run). Not covered: an object card with and without its scrollbar; ham tuning
    and memories at scales other than 1.75. Shots: Screenshots/zqa_pfill_scale<NNN>_<what>.png.
 4. **Disclosures:** every one opens and closes properly. open.
-5. **Screenshots show everything open:** disclosures expanded (Foraging especially). open.
+5. **Closed: the read of Dec 23 2026 found nothing left to build.** **Screenshots show everything open:** disclosures expanded (Foraging especially). Was: open.
 6. **Buttons:** every button clicked, its result checked; a list of every button and its expected
    result. The item card's back key: fixed in t13 (now an X); the rest open.
 7. **Hover flicker:** hints and tooltips settle and hold. The window box and close box: fixed in
@@ -413,7 +413,7 @@ headers, d4cd90bfc, Nov 16 3:11 pm; the reach items 249-268, a9443a4d7, Nov 16 1
       Two notes for the director, not failures: the preset buttons read "Plus" and "Accessible", not
       "Vanilla Plus" / "Vanilla Accessible"; with Loadouts off the Restock row still shows its choice
       (Casual) as if it applied. Screenshot: ZeDUI/qa/archive/Oct30_mouse_pass/qa18_additions_group.jpg.
-19. **The Restock row dims while Loadouts is off (director, Oct 30: "Yes, dim it").** chosen.
+19. **Closed: built, passed by QA Oct 30, then replaced or taken out again (the read of Dec 23 2026).** **The Restock row dims while Loadouts is off (director, Oct 30: "Yes, dim it").** Was: chosen.
     Found by QA in item 18's check: with Loadouts and outfits off, ZeD setup's Restock row still shows
     its choice (Casual) as if it applied, though Restock does nothing then. Choice: dim the row while
     Loadouts is off (live, as the Loadouts switch is ticked on the screen); its choice is kept and
@@ -2191,7 +2191,7 @@ item says so.
     fit and report. The old CD step made its own disc, which the radio does not count ("No CDs on you"), so insert,
     play and eject did not run here; the plain cards test already plays and stops the character's own CD. No game
     errors from ZeD (the two "Vehicles.Init.Radio" lines are the game's own).
-61. **The Vehicle tab on small screens (the director, Nov 2: undecided, must be decided before the beta).** open.
+61. **Closed: the read of Dec 23 2026 found nothing left to build.** **The Vehicle tab on small screens (the director, Nov 2: undecided, must be decided before the beta).** Was: open.
     - Beside the car figure, Type, Distance and Key show only their labels at small sizes.
     - **QA first:** one small-screen screenshot of the Vehicle tab with the hood open (1280x720 or the Deck,
       Normal text). The director picks the fix from it.
@@ -3118,7 +3118,7 @@ item says so.
 
 99. **For the next beta: two small faults (the director, Nov 6 2026: "Wait for the next one. I really want to get this thing uploaded").** Not in beta 6a, as either would want a regression. Locks: padlocks and combination locks open in a full card; they should open in a half card. The Z menu: on the main menu, Z in the toolbar still shows version 0.1.1-something; it should show the current version.
 
-100. **For later: EquipPacket in the server log (QA, Nov 6 2026).** "Wrong player connection index" repeats during multiplayer runs: 505 lines in one beta 6a run, mostly while teleporting, 302 in one run on Nov 5, so it predates the hot fix. See qa/archive/QA_BETA6A_20261106.md. Build, Nov 7, from the logs and the 42.22.2 jar: the client log has a matching "EquipPacket.set get invalid arguments" warning for each server line (217 each in the 22:56 run), starting seconds after the kit's /teleport. The client builds an equip message without a player (setData wants one IsoPlayer), so the server reads index -1 and drops the packet. ZeD never sends one: no sendEquip or equip packet anywhere in 42/; sendEquip does nothing on a client; the game's own hand update sends only for a local player with the right arguments. So the sender is game code we haven't pinned (IsoGameCharacter.tryPerformDropHeldItem is the one left in the classes read). Proof it isn't ZeD: the same teleport run with ZeD off; if it stays, it's the game's, for the TIS report.
+100. **Closed: not ZeD's (the read of Dec 23 2026).** **For later: EquipPacket in the server log (QA, Nov 6 2026).** "Wrong player connection index" repeats during multiplayer runs: 505 lines in one beta 6a run, mostly while teleporting, 302 in one run on Nov 5, so it predates the hot fix. See qa/archive/QA_BETA6A_20261106.md. Build, Nov 7, from the logs and the 42.22.2 jar: the client log has a matching "EquipPacket.set get invalid arguments" warning for each server line (217 each in the 22:56 run), starting seconds after the kit's /teleport. The client builds an equip message without a player (setData wants one IsoPlayer), so the server reads index -1 and drops the packet. ZeD never sends one: no sendEquip or equip packet anywhere in 42/; sendEquip does nothing on a client; the game's own hand update sends only for a local player with the right arguments. So the sender is game code we haven't pinned (IsoGameCharacter.tryPerformDropHeldItem is the one left in the classes read). Proof it isn't ZeD: the same teleport run with ZeD off; if it stays, it's the game's, for the TIS report.
 
 ## Test process
 
@@ -3240,7 +3240,7 @@ Items QA has confirmed in the game in full (their history stays in place above; 
     offline on the desk. The notepad's name (the director, Nov 7): **CletusWorks**, after ClarisWorks (1991, the
     all-in-one on every school Mac in 1993): the desktop icon reads CletusWorks with a page-with-writing picture, the
     window title "CletusWorks Notepad", so the joke is there for those who know and the plain word for everyone.
-105. **The gallery for beta 7 (the director, Nov 7 2026: "Anything out of date there we should update before we upload
+105. **Closed: the read of Dec 23 2026 found nothing left to build.** **The gallery for beta 7 (the director, Nov 7 2026: "Anything out of date there we should update before we upload
     the next beta at 1pm PST"; "Why alt tab to a wiki when you could F1 to live rules and data? That needs to be on the
     46 survival guide").** Before the upload (design, not committed): 52's two arrows that missed since the Nov 6 retake
     now land on Ask the admins and Turn PvP on, its paragraph follows the Server tab's order, and both figure captions
@@ -4644,7 +4644,7 @@ to be proposed.
     **Built:** notebook mode takes the print's page off and render tones only a print. reader_notebook_tone_sim 5/0.
     QA: test 14 (at 1x and 1.75x, a print read first).
 
-165. **b11n's first run after load (QA's true staged check of beta 11, Nov 11 2026; for beta 12, test side).** 156 failed
+165. **Closed: the read of Dec 23 2026 found nothing left to build.** **b11n's first run after load (QA's true staged check of beta 11, Nov 11 2026; for beta 12, test side).** 156 failed
     once in six (the first 4K run after load): the script set the Loot drawer to tab mode while the Character window was
     likely not on screen yet, so no prerender ran to fold it. The fold runs in both windows' prerender (3de432df), so a
     shown window never draws it unfolded; the script should wait for the window to be visible (isReallyVisible) before
@@ -5136,7 +5136,7 @@ to be proposed.
       Details (the director): Up stops at the face's Power button and goes no higher; Left or Right from there jumps out
       to the next panel or the tab strip, so the header row above the face is never reached.
 
-208. **Turning on an oven from the right-click menu should open its tab (the director, Nov 14 2026, playtest).** (Nov 16 2026, QA: built in beta 14, not yet checked in game (QA, beta 18 pass).) Was: open,
+208. **Closed: built, then replaced or taken out again (the read of Dec 23 2026).** **Turning on an oven from the right-click menu should open its tab (the director, Nov 14 2026, playtest).** (Nov 16 2026, QA: built in beta 14, not yet checked in game (QA, beta 18 pass).) Was: open,
    a request. Not a bug after all: the oven's controls are reachable on the pad from the inventory window's footer (the
    director found it). But the director wants it easier: choosing the oven and turning it on from the right-click menu
    should open the World window on the tab that holds the oven (the crafting / stations tab), so its controls are right
@@ -5209,7 +5209,7 @@ to be proposed.
    radios; or one name that covers both (the game's "Radio / TV"?) if the tab holds both kinds. Picture:
    zqa_ptl_tvtab.png.
 
-217. **A lag spike on closing the inventory (the director, Nov 14 2026, playtest).** (Nov 16 2026, QA: open (beta 18): only the frame logger exists, no cause found yet.) Was: open. Closing the windows (Y tap,
+217. **Closed but for its log line, which stands in Build's rows above (the read of Dec 23 2026).** **A lag spike on closing the inventory (the director, Nov 14 2026, playtest).** (Nov 16 2026, QA: open (beta 18): only the frame logger exists, no cause found yet.) Was: open. Closing the windows (Y tap,
    "hide pair") gave one large hitch. A frame logger (over 60 ms, with focus and window visibility) is running in the
    playtest to time it.
 218. **Controller: A doesn't open a door or a window though the prompt says A (the director, Nov 14 2026, playtest).** (Nov 16 2026, QA: open (beta 18): only the logging exists, no fix yet.) Was:
@@ -5742,9 +5742,9 @@ items marked "confirmed" in the code. "Check in game" means the code reads that 
     - Left: hud1-3 (the speed strip in split view) goes with the split view add-on: no player can meet it.
     - Pressed or read by QA after the send (Dec 23): one failed run in the Lua console is one error (menu2-3; `fm_left.lua` on main, at the main menu); the words list read in the language files, 59 lines of it on 1.1.9 and 119 on 1.2.5, all as asked. Not pressed, on purpose: hud1-3, and menu2-8, which the send tool writes: in each of the two downloads of Dec 23 the Homepage link of Picks opens the page of the item it came with.
 
-336. **BUILT Dec 22, sims pass; most of it pressed in the game by QA since (Dec 23, at its end). In 1.2.4 (Dec 22).** **1.2 alone, the lists at rest: 15 findings of QA's third read, its tried patch as it came (lists_at_rest_sim).** Immersive Searching and Loot Tracker hear of a looked into container again. The wheel one crate too far and back leaves none of the other crate's click places under the list, so a quick press takes the row that is seen. Also: a repaired thing between two bags side by side shows it within a third of a second; two or more containers side by side come to rest; a moved thing is never in both lists; Same type lights at once; other mods' marks fill in at rest; the open Filter narrows as it is typed; Multi-Slot's refusal stands its two and a half seconds.
+336. **BUILT Dec 22, sims pass; most of it pressed in the game by QA since (Dec 23, at its end). In 1.2.4 (Dec 22).** **1.2 alone, the lists at rest: 15 findings of QA's third read, its tried patch as it came (lists_at_rest_sim).** Immersive Searching and Loot Tracker hear of a looked into container again. The wheel one crate too far and back leaves none of the other crate's click places under the list, so a quick press takes the row that is seen. Also: a repaired thing between two bags side by side shows it within about half a second; two or more containers side by side come to rest; a moved thing is never in both lists; Same type lights at once; other mods' marks fill in at rest; the open Filter narrows as it is typed; Multi-Slot's refusal stands its two and a half seconds.
     - **With a controller, Up in the Skills and Equipment tabs reads the list to its top (pad-1).** A group's name stands over the top row in view, so the heading pinned over the list was nearer than the row before it, and the hand jumped there every few rows. The rows are in a scrolled view now, as Furniture's and the Server tab's: the list scrolls a step first, and the heading is reached at its top. Also: a click on the map's key or on an add-on's list over the map no longer goes to the map under it (maps3-1); on a slow PC no picture of a car's figure stays away (car-1). These three are on stable too, in 1.1.9 (Dec 23).
-    - Pressed by QA on 1.2.5 after the send (Dec 23, `fx_rest.lua` on main, with Immersive Searching, Loot Tracker, Has Been Read and Multi-Slot on): thirteen of the lists' sixteen ids (press-1 and shows-1 are one of the 15 findings), 14 checks right. With those mends taken out again twelve of the thirteen fail, as they should; rows-1 (a quick press after the wheel) passes there too, so its proof is still the sim's. shows-2 came to about half a second, which is what the check asks: 518 and 455 ms on average in its two runs, 957 and 738 at most, where the first paragraph above says a third of a second. Not pressed: press-2 (the right button held to aim: the game asks for the real button), rows-2 (rows lit a moment too long by Same type: a wash of color no script reads back), rows-3 (a row that breaks: the sim has it) and of press-7 the count in the headings (their words are not the list's own to read).
+    - Pressed by QA on 1.2.5 after the send (Dec 23, `fx_rest.lua` on main, with Immersive Searching, Loot Tracker, Has Been Read and Multi-Slot on): thirteen of the lists' sixteen ids (press-1 and shows-1 are one of the 15 findings), 14 checks right. With those mends taken out again twelve of the thirteen fail, as they should; rows-1 (a quick press after the wheel) passes there too, so its proof is still the sim's. shows-2 came to about half a second, which is what the check asks: 518 and 455 ms on average in its two runs, 957 and 738 at most. Not pressed: press-2 (the right button held to aim: the game asks for the real button), rows-2 (rows lit a moment too long by Same type: a wash of color no script reads back), rows-3 (a row that breaks: the sim has it) and of press-7 the count in the headings (their words are not the list's own to read).
     - car-1 pressed by QA after the send, on both builds (Dec 23, `fx_car.lua` on main): with each redraw of the figure made 7 ms slower, all 28 pictures of its worn parts were on it after 30 redraws.
 
 337. **BUILT Dec 22; seen right in the game by QA (its part 11). In 1.1.9 and 1.2.5 (Dec 23).** **The new cover, Double Window, on the game's Mods screen (Hermit, Dec 22 2026, asked by Docs: yes, in the builds after 1.1.8 and 1.2.4).** 42/poster.png and the poster of ZeD-GUI: Picks are the light cover drawn at 256 px, the same picture for both mods. No code.

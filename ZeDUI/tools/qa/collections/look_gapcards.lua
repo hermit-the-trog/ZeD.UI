@@ -86,8 +86,9 @@ for _, sz in ipairs({ "small", "large" }) do
         local id = row and row.entry and row.entry.name
         if id then ZeD.CraftingCore.handleRecipeClick(st, id) else say("no recipe to pick") end
     end)
+    step(100, function() RT.charTab("equip") end)
+    step(900, function() end)   -- (a tab's field is made as the tab draws)
     see("find_typed", function()
-        RT.charTab("equip")
         local f = RT.cw()._findFields and RT.cw()._findFields.equip
         if f and f.input then f.input:setText("be") else say("no Find field") end
     end)

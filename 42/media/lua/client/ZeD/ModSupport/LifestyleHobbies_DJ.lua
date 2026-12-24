@@ -135,7 +135,7 @@ end
 function DJ.lid()
     local A = ZeD.Atoms
     if A and A.popCloseLid then return A.popCloseLid() end
-    return px(16)
+    return px(19)
 end
 
 --- The plate's whole multiple on this player's screen: the scale's own (ZeD.Px), a step smaller while the plate,
