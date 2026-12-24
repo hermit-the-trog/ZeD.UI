@@ -2125,13 +2125,16 @@ function ZeD_ObjectCard:buildFocusables(win)
             -- the card top to bottom; scroll-follow brings the focused one in
             local y = z.y
             if inFoot then
-                if z.body and y + (z.h or 0) * 0.5 >= viewBottom then y = y - (self._bodyH or 0) end
+                -- (turned round, so the first of them is the nearest: with none on show Up went to the list's last row)
+                if z.body and y + (z.h or 0) * 0.5 >= viewBottom then y = viewBottom + (self._viewY or 0) - y - (z.h or 0) end
             elseif z.body then y = y + off
             elseif z.foot then y = y + span end
             out[#out + 1] = {
                 x = z.x, y = y, w = z.w, h = z.h, id = z.fid, zone = z,
                 isPrimary = z.primary,   -- (where a move into the card lands)
-                onFocus = function(w, el) end,
+                -- (up from the foot into the list: Down goes on through the list then, not back the way he came, which
+                -- shut the rows under the fold off. QA's F2, its second read, Dec 24 2026)
+                onFocus = function(w, el) if inFoot and zz.body then w._navLast = nil end end,
                 onActivate = function(w, el) card:runZone(zz) end,
                 onCancel = function(w, el)
                     -- (QA MD4, Nov 26 2026) a kind's own B first (the medic card shuts the game's treatment menu
