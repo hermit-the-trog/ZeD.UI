@@ -5,6 +5,9 @@
 --   FLUID   the question up: From on another row, Into on another row, then Yes; the bottle dropped, emptied, filled with
 --           something else, drunk from; two bottles of the same name; the rain collector swapped by the game, gone,
 --           walked away from; each also in the last instant before Yes, with no card refresh between
+--   LIST    a campfire with 19 fuels, the controller on it (QA's F2, Dec 24 2026): the real FocusManager.lua walks the
+--           card's stops. Down goes through every row before the foot and never from the foot back into the list; Up
+--           from the foot goes to the last row on show
 --   OTHERS  trough, butcher hook, padlock, farm plot and campfire: the thing changed under the question, and the
 --           question left alone (Yes still acts; a level that moves is followed, not a reason to drop the question)
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/oc_question_sim.lua
@@ -242,6 +245,7 @@ load("ObjectCards.lua")
 local OC = ZeD.ObjectCards
 OC.eachSquare = function(_, _, fn) for _, sq in ipairs(P.near or {}) do fn(sq) end end   -- (the squares in reach)
 for _, k in ipairs({ "Fluid", "Trough", "Hook", "Lock", "Farm", "Fire" }) do load("ObjectCard" .. k .. ".lua") end
+local fireBody = OC.kinds.fire.body   -- (LIST, below)
 -- (only the fluid card's own body is needed here: its rows are what the mouse pressed)
 for id, def in pairs(OC.kinds) do if id ~= "fluid" then def.body = function() return 0 end end end
 CARD = ZeD_ObjectCard:new(0, 0, 480, 900, 0)
@@ -589,6 +593,134 @@ taken, onFire[2] = 0, nil
 ask("campfire, more put on it at the press", "fire", camp, "take", "Pot of Soup")
 click(YES, function() onFire[2] = item("Steak") end)
 check("campfire, more put on it at the press: nothing is done", taken == 0, taken)
+
+-- ---------------------------------------------------------------------------
+-- LIST: a long list and the foot under it, by controller (QA's F2)
+-- ---------------------------------------------------------------------------
+do
+    onFire[1], onFire[2] = nil, nil
+    OC.kinds.fire.body = fireBody
+    Events = setmetatable({}, { __index = function(t, k) local e = { Add = noop, Remove = noop }; rawset(t, k, e); return e end })
+    LuaEventManager, triggerEvent = { AddEvent = noop }, noop
+    JoypadState = { players = {}, joypads = {}, controllers = {} }
+    getJoypadData, isDebugEnabled, ZeD.uiSound = noop, function() return false end, noop
+    getMaxActivePlayers = function() return 4 end
+    getCore = function() return { getScreenWidth = function() return 1920 end, getScreenHeight = function() return 1080 end } end
+    ZeD.Input = { Detector = { getMode = function() return "gamepad" end } }
+    dofile(ROOT .. "42/media/lua/client/ZeD/Input/SpatialNav.lua")
+    dofile(ROOT .. "42/media/lua/client/ZeD/Input/FocusManager.lua")
+    local Focus = ZeD.Input.Focus
+
+    local fuels = {}
+    for i = 1, 19 do
+        local it = item("Fuel " .. string.format("%02d", i))
+        function it:getName() return self.name end
+        function it:getFullType() return "Base." .. self.name end
+        function it:getDisplayCategory() return "Material" end
+        function it:getType() return self.name end
+        fuels[i] = it
+    end
+    campingFuelType = setmetatable({}, { __index = function() return 1 end })
+    ISCampingMenu.getNearbyFuelInfo = function() return { fuelList = fuels, tinderList = {}, starters = {}, itemCount = {} } end
+    ISCampingMenu.getFuelDurationForItem = function(it) return tonumber(it.name:match("%d+")) and 40 - tonumber(it.name:match("%d+")) or 0 end
+    CARD = ZeD_ObjectCard:new(0, 0, 480, 360, 0)
+
+    -- the World window, as far as the card's stops ask: the ring's zone, filled every frame as content._focusRefresh does
+    local zoneT = { zone = "worldItemCard", focusable = true, elements = {}, focusedElementIdx = 1, landOn = Focus.landOnPrimary }
+    local WIN = { _zedLabel = "World", playerNum = 0, _itemDrawerPanel = CARD, _focusRing = { zoneT }, _focusIdx = 1 }
+    function WIN:isVisible() return true end
+    function WIN:isReallyVisible() return true end
+    function WIN:pointerOn() return true end
+    function WIN:getX() return 0 end
+    function WIN:getY() return 0 end
+    function CARD:getX() return 0 end
+    function CARD:getY() return 0 end
+    function CARD:isVisible() return true end
+    ZeD_WorldWindow.getWindow = function() return WIN end
+    local function stops()
+        local prev = zoneT.elements[zoneT.focusedElementIdx or 1]
+        local want, keep = CARD._pendingFocus or (prev and prev.id), nil
+        local els = CARD:buildFocusables(WIN)
+        for i, el in ipairs(els) do if el.id == want then keep = i; break end end
+        if keep and CARD._pendingFocus == want then CARD._pendingFocus = nil end
+        Focus.setRingZoneElements(WIN, "worldItemCard", els, keep)
+    end
+    WIN._focusFresh = stops
+    local function at() local e = Focus.getFocusedElement(WIN); return e and e.id or "?" end
+    local function rest() for _ = 1, 3 do frame(); stops() end end   -- (the frames between two presses)
+    local function press(dir) Focus.dispatchJoypadDir(WIN, dir, { player = 0, id = 0 }); rest(); return at() end
+    local function onShow(fid)
+        local z = zone(fid)
+        return z ~= nil and z.y >= CARD._viewY and z.y + z.h <= CARD._viewY + CARD._viewH
+    end
+    local function isFoot(id) return id:sub(1, 8) == "oc:verb:" end
+    local function upOut() local a; for _ = 1, 4 do a = press("up"); if not isFoot(a) then break end end return a end   -- (the foot can be two rows of verbs)
+    local function wheel(p) CARD.scroll:setScrollPos(p); rest() end
+
+    check("LIST: the campfire's card opens", OC.open(P, "fire", camp))
+    Focus.registerWindow(WIN)
+    Focus.claimFocus(WIN)
+    rest()
+    check("LIST: its list is longer than the card", (CARD._bodyH or 0) > 2 * (CARD._viewH or 0), CARD._bodyH)
+    check("LIST: the controller opens on Add fuel, in the foot", at() == "oc:verb:fuel", at())
+    -- from the foot, the list at its top
+    local function lastOnShow()   -- (the lowest button of the list at least half in sight)
+        local last
+        for _, z in ipairs(CARD._zones) do if z.body and z.fid and z.y + z.h * 0.5 < CARD._viewY + CARD._viewH then last = z.fid end end
+        return last
+    end
+    local last = lastOnShow()
+    local a = press("down")
+    a = isFoot(a) and press("down") or a
+    check("LIST: Down from the foot stays there", isFoot(a), a)
+    a = upOut()
+    check("LIST: Up from the foot: the last row on show", a == last, tostring(a) .. ", not " .. tostring(last))
+    check("LIST: ... and the list stays where it was, near its top", onShow("fire:fuel:1"), CARD.scroll.scrollPos)
+    -- down the whole list
+    Focus.focusWhere(WIN, "worldItemCard", function(e) return e.id == "fire:fuel:1" end); rest()
+    local walk, hidden = {}, nil
+    for _ = 1, 40 do
+        a = press("down")
+        if isFoot(a) then break end
+        walk[#walk + 1] = a
+        if not onShow(a) then hidden = hidden or a end
+    end
+    local right = #walk == 18
+    for i, id in ipairs(walk) do if id ~= "fire:fuel:" .. (i + 1) then right = false end end
+    check("LIST: Down from the first fuel goes through all 19, then to the foot", right and isFoot(a), #walk .. " rows, then " .. a .. " (" .. table.concat(walk, " ") .. ")")
+    check("LIST: ... each of them brought into sight", hidden == nil, hidden)
+    local foot = a
+    a = press("down")
+    a = isFoot(a) and press("down") or a
+    check("LIST: Down again stays in the foot, never back in the list", isFoot(a), a)
+    a = upOut()
+    check("LIST: Up from the foot, the list at its end: the last fuel", a == "fire:fuel:19", a)
+    local up = 0
+    for _ = 1, 40 do a = press("up"); if a:sub(1, 5) ~= "fire:" then break end up = up + 1 end
+    check("LIST: Up goes back through all the fuels and Add all to the card's head", up == 19 and a == "oc:back", up .. ", then " .. a)
+    -- the list half way: what is on the screen counts
+    Focus.focusWhere(WIN, "worldItemCard", function(e) return e.id == foot end); rest()
+    wheel(0.5)
+    last = lastOnShow()
+    local p = CARD.scroll.scrollPos
+    a = upOut()
+    check("LIST: Up from the foot, the list half way: the last row on show", a == last and math.abs(CARD.scroll.scrollPos - p) < 0.1,
+        tostring(a) .. ", not " .. tostring(last))
+    -- the side: a move out of the foot starts where the foot is drawn
+    Focus.focusWhere(WIN, "worldItemCard", function(e) return e.id == foot end); rest()
+    local e, z = Focus.getFocusedElement(WIN), zone(foot)
+    check("LIST: on the foot, its stop is where it is drawn", e.y == z.y, e.y .. " and " .. z.y)
+    -- Add fuel's own jump into the list still finds a row under the foot
+    CARD:press({ id = "fuel", jump = "fire:fuel:15" }); rest()
+    check("LIST: a jump from the foot to a row out of sight lands on it", at() == "fire:fuel:15" and onShow("fire:fuel:15"), at())
+    -- a card that fits is as it was
+    CARD.height = 900
+    for _ = 1, 3 do rest() end
+    Focus.focusWhere(WIN, "worldItemCard", function(x) return x.id == "fire:fuel:19" end); rest()
+    a = press("down")
+    local b = press("up")
+    check("LIST: a card that fits: the last fuel, the foot and back", isFoot(a) and b == "fire:fuel:19", a .. ", " .. b)
+end
 
 print = realPrint
 print("oc_question_sim: " .. checks .. " checks, " .. failed .. " failed")
