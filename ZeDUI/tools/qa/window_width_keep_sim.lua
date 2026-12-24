@@ -33,6 +33,9 @@
 --                  as wide as it is with no card, near the screen's right edge too
 --   SHUT           the World window's columns closed at the screen's right edge, with no drawer open: moved from there, the next
 --                  tab's close and the next opening leave it where he put it
+--   PUSHED OUT     a small screen's World window, three columns, an object's card (a lock, a door) with no room beside it:
+--                  the columns it pushed out come back as it closes, those containers and no other, though a step in
+--                  between put the crates in another order, took one out of reach or found it locked
 --   ONE            one column (the main list or the floor hidden beside one pick) is the one list: a drag in and out beside a
 --                  card, or out as far as it goes, is kept, and what two columns were owed beside a card is not added to it
 --   WIDEST         the left edge dragged out past the widest the window goes: the right one stays
@@ -195,6 +198,7 @@ local C = assert(loadstring(STRIPS
 local W = assert(loadstring(STRIPS
     .. cut(wwSrc, "--- INV_MIN_BESIDE_CARD do not fit together", "-- Drawer width dispatch"):gsub("^[^\n]*\n", "")
     .. cut(wwSrc, "function ZeD_WorldWindow.tabCardW(", "\nend\n", true)
+    .. wwSrc:match("\n(local OBJECT_CARD_W%s*=%s*%d+)") .. "\n" .. cut(wwSrc, "function ZeD_WorldWindow.objectDrawerW(", "\nend\n", true)
     .. cut(wwSrc, "local function getWorldTargetDrawerW(win)", "-- A drawer that widened the window")
     .. cut(wwSrc, "local function settleCapPush(win)", "\nend\n", true)
     .. cut(wwSrc, "local function worldStateOf(win)", "-- ============================================================================\n-- UTILITY")
@@ -204,6 +208,7 @@ local W = assert(loadstring(STRIPS
     .. cut(wwSrc, "local function enterWorldMC(win, content)", "\nend\n", true)
     .. cut(wwSrc, "local function snapWorldColumns(win)", "-- (KISS #10) A plain click on a container's picture on Loot")
     .. cut(wwSrc, "function ZeD_WorldWindow._showAlone(win, content, cIdx)", "\nend\n", true)
+    .. "function ZeD_WorldWindow.stepSim(win, oldContainers)\n" .. cut(wwSrc, "        -- Remap _mcSelected indices by inventory identity\n", "        win._mcSelected = newSelected\n", true) .. "end\n"
     .. cut(wwSrc, "_switchWorldTabForNav = function(win, content, tabId)", "\nend\n", true)
     .. "local function press(win, content, tabId)\nlocal T = ZeD.T\n"
     .. cut(wwSrc, "            if tabId == \"loot\" then\n                -- LOOT: snap", "                -- Reset tab scroll\n") .. "end\nend\n"
@@ -703,6 +708,92 @@ for _, su in ipairs(SETUPS) do
     check(su[1] .. " world, SHUT: a tab opened and closed, the window where he put it", w:getX() == x, x .. " now " .. w:getX())
     w = reopen(w)
     check(su[1] .. " world, SHUT: and opened again", w:getX() == x, x .. " now " .. w:getX())
+end
+
+-- PUSHED OUT: an object's card beside three columns. A step reads the containers again, in another order (stepSim: the
+-- window's own remap of its picks); the places the card's columns were kept by were other crates' then
+do
+    local pushed = 0
+    for _, su in ipairs(SETUPS) do
+        setup(su)
+        local T, name = ZeD.T, su[1] .. " world, PUSHED OUT: "
+        local function start(picks, shown)
+            local w = fresh("world", false)
+            w._containers = {}
+            for i, nm in ipairs({ "crate", "bag", "shelf", "fridge", "floor" }) do w._containers[i] = { inventory = nm, isFloor = nm == "floor" or nil } end
+            w._activeContainer = shown or 1
+            for _, ci in ipairs(picks or { 2, 3 }) do W.column(w, w._mainContent, ci); frames(w, 5) end
+            return w
+        end
+        local function picks(w)
+            local t = {}
+            for i, ci in ipairs(w._mcSelected) do t[i] = tostring((w._containers[ci] or {}).inventory) end
+            return table.concat(t, " ") .. ", on show " .. tostring(w._containers[w._activeContainer].inventory)
+        end
+        local function lists(w)
+            local t = {}
+            for i, ci in ipairs(w._mainContent._selectedContainers or {}) do t[i] = tostring((w._containers[ci] or {}).inventory) end
+            return table.concat(t, " ")
+        end
+        local function object(w, on)
+            w._drawerObject = on and { def = {} } or nil
+            w._drawerMode, w._drawerOpen = on and "object" or nil, on or #w._mcSelected > 0
+            frames(w)
+        end
+        local function step(w, order, locked)
+            local old = w._containers
+            local shown = old[w._activeContainer].inventory
+            w._containers = {}
+            for i, nm in ipairs(order) do
+                w._containers[i] = { inventory = nm, isFloor = nm == "floor" or nil, locked = nm == locked or nil }
+                if nm == shown then w._activeContainer = i end
+            end
+            ZeD_WorldWindow.stepSim(w, old)
+            frames(w, 5)
+        end
+        local w = start()
+        local was, on = picks(w), lists(w)
+        object(w, true)
+        if #w._mcSelected == 1 then   -- (one of the two went: a screen with room for all three, or for one, has nothing to show here)
+            pushed = pushed + 1
+            object(w, false)
+            check(name .. "back as the card closes", picks(w) == was and lists(w) == on, was .. "; now " .. picks(w))
+            local wide = w:getWidth()
+            for _, order in ipairs({ { "fridge", "shelf", "bag", "crate", "floor" }, { "bag", "shelf", "crate", "floor" }, { "stove", "crate", "fridge", "bag", "shelf", "floor" } }) do
+                w = start()
+                object(w, true); step(w, order); object(w, false)
+                check(name .. "a step to " .. table.concat(order, " ") .. ": the same ones back", picks(w) == was and lists(w) == on and w:getWidth() == wide,
+                    was .. ", " .. wide .. " wide; now " .. picks(w) .. ", " .. w:getWidth())
+            end
+            -- (the first pick is the one that goes)
+            w = start()
+            object(w, true); step(w, { "fridge", "stove", "crate", "shelf", "floor" }); object(w, false)
+            check(name .. "that one out of reach: no other in its place", picks(w) == "shelf, on show crate", picks(w))
+            w = start()
+            object(w, true); step(w, { "fridge", "bag", "crate", "shelf", "floor" }, "bag"); object(w, false)
+            check(name .. "that one locked: left out", picks(w) == "shelf, on show crate", picks(w))
+            -- (four, the one on show picked too, so a column already: counted twice, they had room for four and not for
+            -- the five it made)
+            w = start({})
+            w:setX(SW - T.px(36) - T.px(36) - T.px(840)); frames(w, 2)
+            for _, ci in ipairs({ 1, 2, 3, 4 }) do W.column(w, w._mainContent, ci); frames(w, 5) end
+            was, on = picks(w), lists(w)
+            object(w, true)
+            local left = #w._mcSelected
+            object(w, false)
+            check(name .. "four, the one on show picked too: all back", was == "crate bag shelf fridge, on show crate" and left == 1
+                and picks(w) == was and lists(w) == on, left .. " left of " .. was .. "; now " .. picks(w))
+            -- (the columns closed by hand beside the card, others picked: his own from then on)
+            w = start()
+            object(w, true)
+            W.alone(w, w._mainContent, 4); frames(w, 5)
+            W.column(w, w._mainContent, 3); frames(w, 5)
+            object(w, false)
+            W.column(w, w._mainContent, 1); frames(w, 5)
+            check(name .. "the columns closed by hand, others picked: none comes back uninvited", picks(w) == "shelf crate, on show fridge", picks(w))
+        end
+    end
+    check("PUSHED OUT: a screen where the card pushes one out", pushed > 0, pushed)
 end
 
 -- ONE: one column, the first container hidden beside one pick
