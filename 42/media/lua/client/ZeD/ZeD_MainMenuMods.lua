@@ -1160,7 +1160,8 @@ function ZeD_MMMods:savePreset()          -- New...: the band's field holds the 
     if not self:nameFree(name) then return end
     self:writeProfile(name)
     self:setConfirm(false)
-    self:say(ZeD.tr("UI_ZeD_Mods_SaySaved", name, #(extra(name).order or {})))
+    local n = #(extra(name).order or {})
+    self:say(ZeD.tr(n == 1 and "UI_ZeD_Mods_SaySavedOne" or "UI_ZeD_Mods_SaySaved", name, n))
 end
 
 function ZeD_MMMods:updateProfile()
@@ -1993,7 +1994,7 @@ function ZeD_MMMods:drawWsRows(x, y, w, h, vy)
             local tc = onFocus and T.textOnFocus or T.textHead
             self:drawText(ZeD.Atoms.truncateText(it.title, f2, maxW), nx, ry + T.px(5), tc.r, tc.g, tc.b, tc.a or 1, f2)
             local sub
-            if it.children > 0 then sub = ZeD.tr("UI_ZeD_Mods_WsCollectionItems", it.children)
+            if it.children > 0 then sub = ZeD.tr(it.children == 1 and "UI_ZeD_Mods_WsCollectionItemsOne" or "UI_ZeD_Mods_WsCollectionItems", it.children)
             elseif it.state == "missing" then sub = ZeD.tr("UI_ZeD_Mods_WsNotFetched")
             else
                 local bits = {}

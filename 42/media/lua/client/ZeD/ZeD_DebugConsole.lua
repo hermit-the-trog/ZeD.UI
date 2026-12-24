@@ -964,7 +964,7 @@ function W:export()
     local name, n, tried = L.export()
     local T = ZeD.T
     if name then
-        self._status = { text = tr("UI_ZeD_Console_Exported", n, name), color = T.positive }
+        self._status = { text = tr(n == 1 and "UI_ZeD_Console_ExportedOne" or "UI_ZeD_Console_Exported", n, name), color = T.positive }
         DC.lastExport = name
     else
         self._status = { text = tr("UI_ZeD_Console_ExportFailed", tried or ""), color = T.danger }

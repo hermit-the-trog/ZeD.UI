@@ -305,7 +305,8 @@ local function recordBand(panel, wl, it, x, y, w, lv, draw)
     local note = nil
     if it and not it.rec then
         local _, d = Log.wall(wl.p, "each")
-        note = tr("UI_ZeD_Fish_StillToCatch", math.max(0, #Log.species() - d))
+        local left = math.max(0, #Log.species() - d)
+        note = (left == 1) and tr("UI_ZeD_Fish_StillToCatchOne") or tr("UI_ZeD_Fish_StillToCatch", left)
         local lim = Fishing and Fishing.Utils and Fishing.Utils.skillSizeLimit and Fishing.Utils.skillSizeLimit[lv]
         for _, sp in ipairs(Log.species()) do
             if sp.type == it.type and lim and sp.cfg.maxWeight and sp.cfg.maxWeight > lim then

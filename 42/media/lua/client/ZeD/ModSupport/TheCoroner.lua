@@ -198,6 +198,7 @@ if ZeD.trDefaults then
     ZeD.trDefaults({
         UI_ZeD_TCA_TestsDone = "%1 of %2 tests done",
         UI_ZeD_TCA_RegionsLeft = "%1 regions not inspected yet.",
+        UI_ZeD_TCA_RegionsLeftOne = "%1 region not inspected yet.",
         UI_ZeD_TCA_TimeOfDeath = "Time of death",
         UI_ZeD_TCA_CauseOfDeath = "Cause of death",
         UI_ZeD_TCA_PadHold = "hold A until the ring fills",
@@ -517,7 +518,7 @@ function X.drawContent(ui, x, y, maxW)
             y = y + px(8)
         end
     end
-    if wounds and left > 0 then y = lines(tr("UI_ZeD_TCA_RegionsLeft", left), x, y, maxW, T.textDim) + px(4) end
+    if wounds and left > 0 then y = lines(tr(left == 1 and "UI_ZeD_TCA_RegionsLeftOne" or "UI_ZeD_TCA_RegionsLeft", left), x, y, maxW, T.textDim) + px(4) end
     if TCA_Client and TCA_Client.isDebug and TCA_Client.isDebug() and ui.drawDebug then y = y + ui:drawDebug(x, y, maxW) end
     return y - startY
 end

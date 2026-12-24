@@ -368,6 +368,7 @@ ZeD.trDefaults({
     UI_ZeD_Belt_WatchFull = "%1 | Full watch", UI_ZeD_Belt_Replace = "Replace %1",
     UI_ZeD_Belt_InBags = "Also on you", UI_ZeD_Belt_BestLight = "Best light: %1",
     UI_ZeD_Belt_AmmoEmpty = "Empty", UI_ZeD_Belt_AmmoMags = "%1 mag", UI_ZeD_Belt_AmmoRounds = "%1 rds",
+    UI_ZeD_Belt_AmmoRoundsOne = "%1 rd",
     UI_ZeD_Belt_AmmoBoxes = "+%1 box", UI_ZeD_Belt_AmmoGunEmpty = "%1 | empty",
     UI_ZeD_Belt_AmmoInMag = "%1 | %2 in the magazine", UI_ZeD_Belt_AmmoInCyl = "%1 | %2 in the cylinder",
     UI_ZeD_Belt_AmmoLoaded = "%1 | %2 loaded", UI_ZeD_Belt_AmmoChambered = "%1, 1 chambered",
@@ -784,10 +785,11 @@ function B.ammoWords(a)
     -- (the tab's big count keeps the short "Jammed": its width is laid out for "88+1"; the hover card names the Rack key)
     local count = a.jammed and ZeD.textCase(ZeD.tr("UI_ZeD_Jammed")) or (a.n == 0) and ZeD.textCase(ZeD.tr("UI_ZeD_Belt_AmmoEmpty")) or (a.chambered and (tostring(a.inGun) .. "+1") or tostring(a.inGun))
     local s1, s2
+    local rounds = (a.loose == 1) and "UI_ZeD_Belt_AmmoRoundsOne" or "UI_ZeD_Belt_AmmoRounds"
     if a.loaded > 0 then
-        s1, s2 = ZeD.tr("UI_ZeD_Belt_AmmoMags", a.loaded), ZeD.tr("UI_ZeD_Belt_AmmoRounds", a.loose)
+        s1, s2 = ZeD.tr("UI_ZeD_Belt_AmmoMags", a.loaded), ZeD.tr(rounds, a.loose)
     elseif a.loose > 0 or a.boxes > 0 then
-        s1 = ZeD.tr("UI_ZeD_Belt_AmmoRounds", a.loose)
+        s1 = ZeD.tr(rounds, a.loose)
         s2 = a.boxes > 0 and ZeD.tr("UI_ZeD_Belt_AmmoBoxes", a.boxes) or nil
     else
         s1 = getText("IGUI_None")

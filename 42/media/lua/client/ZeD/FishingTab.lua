@@ -266,7 +266,7 @@ local function baitSection(L, s, locked)
             for _, ft in ipairs(g.types) do names[#names + 1] = itemName(ft) end
             lines[#lines + 1] = { grade = tr(g.key), names = table.concat(names, ", ") }
         end
-        add(L, { k = "rate", cap = tr("UI_ZeD_Fish_RateCap", itemName(bt), s.ratedN), lines = lines })
+        add(L, { k = "rate", cap = (s.ratedN == 1) and tr("UI_ZeD_Fish_RateCapOne", itemName(bt)) or tr("UI_ZeD_Fish_RateCap", itemName(bt), s.ratedN), lines = lines })
     end
 end
 
@@ -863,7 +863,7 @@ local function drawHeader(panel, s, x, y, w)
     local words = tr(STATE_WORDS[s.state] or STATE_WORDS.norod)
     text(panel, words, lx + px(13), y + math.floor((h - tm:getFontHeight(f)) / 2), bad and T.danger or T.text, f)
     local right
-    if s.bobber then right = tr("UI_ZeD_Fish_BobberAt", s.bobber.d, tr(s.bobber.dir))
+    if s.bobber then right = tr(s.bobber.d == 1 and "UI_ZeD_Fish_BobberAtOne" or "UI_ZeD_Fish_BobberAt", s.bobber.d, tr(s.bobber.dir))
     elseif s.water then
         right = (s.water.d <= 1) and tr("UI_ZeD_Fish_WaterNear") or tr("UI_ZeD_Fish_WaterAt", s.water.d, tr(s.water.dir))
     end

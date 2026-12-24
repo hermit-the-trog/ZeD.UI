@@ -791,7 +791,7 @@ jd.focus = win
 win:update()
 check("pad: after typing, on Run", win.zone == "band" and win.bandFocus == 4)
 win:onJoypadDown(Joypad.AButton, jd)
-check("pad: A on Run runs the box", lastOf("ran").msg == "> print('pad')  (+1 lines)" and win:padText() == "")
+check("pad: A on Run runs the box", lastOf("ran").msg == "> print('pad')  (+1 line)" and win:padText() == "")
 win:onJoypadDirUp()
 check("pad: Up to the box", win.zone == "input")
 win:onJoypadDown(Joypad.LBumper, jd)

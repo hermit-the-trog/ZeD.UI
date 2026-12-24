@@ -654,7 +654,8 @@ local function fileError(s)
     item.whens[#item.texts] = when()   -- (each kept error's own time, for its card and its copy)
     if #item.texts > KEEP_ERRORS then table.remove(item.texts, 1); table.remove(item.whens, 1) end
     filePlace(item, name, s)
-    for _, t in ipairs(M.toasts) do if t.source == name and t.kind == "crit" then t.text = ZeD.tr("UI_ZeD_Msg_ToastErrors", item.count) end end
+    local words = (item.count == 1) and "UI_ZeD_Msg_ToastErrorsOne" or "UI_ZeD_Msg_ToastErrors"
+    for _, t in ipairs(M.toasts) do if t.source == name and t.kind == "crit" then t.text = ZeD.tr(words, item.count) end end
     bump()
 end
 
@@ -852,7 +853,7 @@ function M.copyBugReport(pn)
     local msg
     if not ok then msg = ZeD.tr("UI_ZeD_Msg_BugReportFailed")
     elseif n == 0 then msg = ZeD.tr("UI_ZeD_Msg_BugReportNone")
-    else msg = ZeD.tr("UI_ZeD_Msg_BugReportCopied", n) end
+    else msg = ZeD.tr(n == 1 and "UI_ZeD_Msg_BugReportCopiedOne" or "UI_ZeD_Msg_BugReportCopied", n) end
     print("[ZeD] Bug report: " .. tostring(n) .. " errors copied to the clipboard (" .. tostring(ok) .. ")")
     local modal = ISModalDialog:new(0, 0, 380, 160, msg, false, nil, nil, pn)
     modal:initialise()

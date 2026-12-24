@@ -437,7 +437,7 @@ local function drawTarget(panel, s, x, y, w, c, mode, info)
         local value = f.value
         if f.more and f.more > 0 then
             -- "Claw Hammer  + 3 more" (any one of them will do, as in vanilla)
-            local tail = "  " .. ZeD.tr("UI_ZeD_Furn_More", f.more)
+            local tail = "  " .. ZeD.tr(f.more == 1 and "UI_ZeD_Furn_MoreOne" or "UI_ZeD_Furn_More", f.more)
             local tailW = tm:MeasureStringX(f3, tail)
             value = ZeD.CraftingCore.truncText(value, f3, tx + tw - vx - tailW)
             panel:drawText(value, vx, cy + math.floor((fh - tm:getFontHeight(f3)) / 2), T.text.r, T.text.g, T.text.b, T.text.a or 1, f3)

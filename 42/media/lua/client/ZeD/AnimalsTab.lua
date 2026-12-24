@@ -2047,7 +2047,7 @@ local function structInfo(kind, o, player)
             local nb = ocall(o, "getNestBox", i)
             eggs = eggs + (nb and (ocall(nb, "getEggsNb") or 0) or 0)
         end
-        sub = ZeD.tr("UI_ZeD_Animals_HutchLine", inside and inside:size() or 0, ocall(o, "getMaxAnimals") or 20,
+        sub = ZeD.tr(eggs == 1 and "UI_ZeD_Animals_HutchLineOne" or "UI_ZeD_Animals_HutchLine", inside and inside:size() or 0, ocall(o, "getMaxAnimals") or 20,
             eggs, math.floor((ocall(o, "getHutchDirt") or 0) + 0.5) .. "%")
         -- which door is open (the Open button beside it opens the card)
         if ocall(o, "isOpen") then badge, variant = ZeD.tr("UI_ZeD_Animals_BadgeDoorOpen"), "positive"
