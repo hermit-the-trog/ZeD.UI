@@ -117,11 +117,17 @@ function ZeD_MMMemoriam:backToList()
 end
 
 function ZeD_MMMemoriam:delete()
+    -- (the next report is the one now in its place, else the last: far down a long list the first row was out of sight,
+    -- and nothing was marked. Dec 24 2026)
+    local at = 1
+    for i, r in ipairs(self:rows()) do if r.id == self._dTarget then at = i end end
     if self._dTarget then IM.remove(self._dTarget) end   -- (QA's F10: never a report picked since, as Load game)
-    self.sel = nil
-    self:keepSel()
+    local rows = self:rows()
+    local after = rows[math.min(at, #rows)]
+    self.sel = after and after.id or nil
     self._backFocus = nil                      -- (deleted: on to the next report's row)
     self:setConfirm(false)
+    self:followFocus()
 end
 
 function ZeD_MMMemoriam:setConfirm(mode)
