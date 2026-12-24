@@ -5810,7 +5810,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
             win._lastSetX = newX
         else
             -- At rest: accept user resize
-            if win:getWidth() > maxW then win:setWidth(maxW) end
+            ZeD.Halves.capWidth(win, maxW)
             -- (a window the player made narrower than the cap has nothing to give back; a folded drawer's window is
             -- narrower by the drawer, not by the player)
             -- (what a fold left owed for the drawer after it stays owed: _foldDebt, above)

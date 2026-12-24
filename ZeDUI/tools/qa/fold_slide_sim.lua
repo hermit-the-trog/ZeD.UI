@@ -49,6 +49,7 @@ local FOLD = nil
 -- (Grid width, Nov 22 2026: the width model now asks ZeD.Halves.gridHug, which leaves a list's side alone; these runs
 -- are lists, so it hands the width back, and invMin is the inventory's 200 units)
 ZeD = { Halves = { foldedTab = function() return FOLD end, gridHug = function(_, _, invW) return invW end,
+                   capWidth = function(win, maxW) if win:getWidth() > maxW then win:setWidth(maxW) end end,
                    invMin = function() return T.px(200) end }, Curtain = { sync = function() end } }
 -- the screen a window lives on (ZeD.screenOf, the real one cut from Organisms.lua: the width model and snapShut read it)
 do

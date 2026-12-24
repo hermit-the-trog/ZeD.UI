@@ -35,6 +35,7 @@
 --                  tab's close and the next opening leave it where he put it
 --   ONE            one column (the main list or the floor hidden beside one pick) is the one list: a drag in and out beside a
 --                  card, or out as far as it goes, is kept, and what two columns were owed beside a card is not added to it
+--   WIDEST         the left edge dragged out past the widest the window goes: the right one stays
 --   ANY            two thousand steps in no order (drags, tabs, views, openings): the list is always as wide as the last
 --                  drag left it
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/window_width_keep_sim.lua
@@ -753,6 +754,23 @@ for _, su in ipairs(SETUPS) do
                 got[i] = #w._mcSelected .. " picks, " .. w:getWidth() .. " wide at " .. w:getX()
             end
             check(su[1] .. " world list of " .. u .. ", CARD: a column opened over it, the window " .. (tenth == 10 and 9 or tenth) .. " tenths across: as with no card", got[1] == got[2], got[1] .. "; over a card " .. got[2])
+        end
+    end
+end
+
+-- WIDEST: the left edge dragged out further than the half screen, beside a tab and with none
+for _, su in ipairs(SETUPS) do
+    setup(su)
+    for _, k in ipairs({ "char", "world" }) do
+        for _, open in ipairs({ false, true }) do
+            local w = fresh(k, false)
+            dragTo(w, 260)
+            w:setX(SW - w:getWidth()); frames(w, 2)
+            if open then tab(w, "press") end
+            local right = w:getX() + w:getWidth()
+            drag(w, -w:getX(), "w")
+            check(su[1] .. " " .. k .. (open and ", a tab open" or "") .. ", WIDEST: the left edge dragged out, the right one in its place",
+                w:getX() + w:getWidth() == right and w:getWidth() == w._maxWinW, right .. " now " .. w:getX() + w:getWidth() .. ", " .. w:getWidth() .. " wide")
         end
     end
 end
