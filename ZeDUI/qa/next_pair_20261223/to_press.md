@@ -64,3 +64,28 @@ QA's own scripts first: any that press at a place worked out from the old number
 4. On a server, the chat window's menu, Name color: the palette opens in the menu. Pick a color, say something: the name has it. **Then close the game all the way, start it and join again: the color is still the picked one, with its check in the menu.** This is Hermit's condition. Going to the main menu alone proves nothing: the game forgets the color at a start, and what holds it is ZeD's `ZeD_chatcolor.txt`.
    Right after joining, before touching the menu: a second player sees the picked color on the first thing said, and the words over the head have it too.
 5. The same once with a color picked in Options (Personal text color, Apply).
+
+## 353, QA's read of the pair
+
+QA's own scripts for A1 to A15 and B10 to B12 first. What a script cannot see, and what was found beside them:
+
+1. World window, Loot, One list off: Ctrl-click the one crate on show (controller: hold A on it). Its name, weight, view button and Filter stay. Ctrl-click a second and a third crate, then open a generator's card and take a step. Close the card: the same crates are listed. At 1280x800 the card may push out both; both come back.
+2. Controller, the same with lists side by side: Right and Left from a row go to the list on that side, with three lists too. Tap A on a crate's button: Right goes to the tabs, never to nothing. One bag alone in Grid view: Down and Right go cell by cell, and the row stays in sight.
+3. Controller, Equip tab, A on a worn jacket: Down through the name row and the marks to the end of the card, then Up to the head.
+4. Controller: the full watch, A on Start, then A again. The same with the belt's Pause and with an oven's pop-out open.
+5. Controller: Install furniture from an item's menu. The D-pad moves the piece and A places it.
+6. Controller, main menu: A on a Workshop item's title and change note, on a block of a page, on Find in Mods and Load order. The keyboard comes and the typed words stay. Load game, X for Delete, then Left: the hand stays on Cancel.
+7. A sandbox preset called Hard?: Save is gray. A preset's file set to read only in Windows, then Replace: it says so, and the settings stay.
+8. Animals with Husbandry 9 or higher: a hen's page has no milk or wool trait, a cow's no egg one, and the line under the name reads "Angus Cow, Female". A cow: Milk in L with one decimal, "Last milked" in hours after you milk it and no such row before.
+9. A Livestock Trailer with its lid open and animals 1 to 3 tiles behind it: Load from here, in both text sizes and in Spanish.
+10. The Survival Guide at 1366x768 with Large text: Skill Books, Occupations, to the last page of it. The TV page on a save whose channels are dark: "No show that teaches airs in the next seven days."
+11. Right-click a bed called "Single Bed with ..." and a "Blue Armchair": the bed's and the chair's picture.
+12. Options, Button map and test, then Game sounds, from the pause screen and the main menu: no empty box on top of them. Find is back on the first page.
+13. The Lite look: a stove's and a radio's Off and On, at both text sizes.
+14. On a server: lift two bans one right after the other. The second answer says how long to wait and nothing about text.
+15. The belt with the mouse: rest on a box until its name shows, then go slowly on to the next. A name is there the whole way.
+16. Controller, both windows shut: the Character wheel's Belt slice, Right to the time keys, A on Pause, then Left to the bag button and A. The mark stays on it, and Left, Right and B still work.
+17. Controller, Load game, Rename: Left from Cancel goes to the name, Left again stays there, A brings the keyboard. The same in Documents and Notepad.
+18. Right-click a Blue Comfy Chair, a couch, a park bench and a clothing dryer: each draws itself. A bed, a tent and a sleeping bag draw the bed.
+19. On a server, Rules and news as staff: Pin twice within half a second. The second answer has no word about your text. Change a rule and do it again: it has.
+20. 1280x800, three crates side by side, open a generator's card, turn to face another crate, close the card: the three are back. The same with an item's card opened in between for five seconds.
