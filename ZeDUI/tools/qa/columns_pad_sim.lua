@@ -1,4 +1,4 @@
--- ZeDUI/tools/qa/columns_pad_sim.lua  (Dec 23 2026, Build, punch 353: A2, A4, A4b): lists side by side in the Character
+-- ZeDUI/tools/qa/columns_pad_sim.lua  (Dec 23 2026, Build, punch 353: A2, A3, A4, A4b): lists side by side in the Character
 -- and the World window, and what is left of them as they close. No game running: both windows' real container buttons,
 -- column toggles, ring sync, row stops, their per-frame refresh and the list's own step of a frame, the renderer's column
 -- dispatcher and one-column list, FocusManager.lua and SpatialNav.lua; the drawn rows alone are a stand-in, which notes
@@ -10,6 +10,10 @@
 --            list's stops are the rows on show
 --   HEADING  World window, the one crate on show Ctrl-clicked (or A held on it): the list keeps its name, weight, view
 --            button and Filter, its picks are counted, and the title is the crate's name; a second crate goes beside it
+--   CLOSED   A on a container's button with lists side by side: the columns' stops go with them, so Right from a row
+--            leaves the list; the same for A held on the last column, One list turned on, a click on a crate in the world
+--            and the columns closed by Go to saved position
+--   ANY      presses in no order, both windows, both views: the rule above after each
 -- Older code: columns_pad_sim.lua <another tree's folder>
 -- What it can't show: the real rows, their pictures and the buttons at the foot; where the marks are drawn.
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/columns_pad_sim.lua
@@ -485,6 +489,112 @@ for _, how in ipairs({ "ctrl", "holdA" }) do
         w[how]("crateA")
         check(tag .. "let go too, the one list as it was", w.shown() == "crateA" and #w.win._mcSelected == 0 and w.content.heads[1].info.name == "crateA", w.shown())
         check(tag .. "and its stops", w.wrong() == nil, w.wrong())
+    end
+end
+
+-- ---------------------------------------------------------------------------
+section("CLOSED")
+-- ---------------------------------------------------------------------------
+for _, side in ipairs(SIDES) do
+    local own, a, b = NAMES[side][1], NAMES[side][2], NAMES[side][3]
+    for _, v in ipairs(VIEWS) do
+        local tag = "CLOSED (" .. side .. ", " .. v[1] .. "): "
+        -- (what Right means from a row of the one list: the Character window's bags, the World window's tabs)
+        local function alone(w, name, what)
+            check(tag .. what .. ": that list alone", w.shown() == name, w.shown())
+            check(tag .. what .. ": no stop but its own", w.wrong() == nil, w.wrong())
+            for _, q in ipairs(w.win._focusRing) do
+                if q.zone:find("MC%d+$") then check(tag .. what .. ": no list's stops left over", false, q.zone) end
+            end
+            if not v[2] then
+                w.on(w[name].things[3])
+                local to = w.look("right")
+                check(tag .. what .. ": Right from a row leaves the list", to:find(side == "char" and "^button" or "^tab") ~= nil, to)
+            end
+        end
+        for _, pick in ipairs({ own, a, b }) do
+            local w = open(side, { grid = v[2] })
+            w.holdA(a)
+            check(tag .. "two lists side by side", w.shown() == a .. "+" .. own, w.shown())
+            check(tag .. "their stops where they are", w.wrong() == nil, w.wrong())
+            w.tapA(pick)
+            local at = Focus.getFocusedElement(w.win)
+            check(tag .. "A on " .. pick .. "'s button: the focus on its first row", at and at.item == w[pick].things[1], at and at.id)
+            alone(w, pick, "A on " .. pick .. "'s button")
+        end
+        local w = open(side, { grid = v[2] })
+        w.holdA(a)
+        w.holdA(a)
+        local at = Focus.getFocusedElement(w.win)
+        check(tag .. "A held on the last column's button: the focus stays on the button", at and at.containerIdx == w[a].at, at and at.id)
+        alone(w, own, "A held on the last column's button")
+        w = open(side, { grid = v[2] })
+        w.holdA(a)
+        w.win.setWidth = noop   -- (no room to give or take: the same width with one list as with two)
+        w.holdA(a)
+        alone(w, own, "the same in a window that keeps its width")
+        w = open(side, { grid = v[2] })
+        w.holdA(a)
+        w.W.close(w.win)
+        w.frame(4)
+        alone(w, own, "closed by Go to saved position")
+        w = open(side, { grid = v[2] })
+        w.holdA(a)
+        w.on(w[a].things[2])
+        w.click(b)
+        alone(w, b, "a click on another container")
+        if side == "world" then
+            w = open(side, { grid = v[2] })
+            w.holdA(a)
+            ZeD_WorldWindow.selectContainer(w[b], nil, 0)
+            w.frame(4)
+            alone(w, b, "a crate clicked in the world")
+            w = open(side, { grid = v[2] })
+            w.holdA(a)
+            w.win._containers[0] = { inventory = box("near", 6), name = "near", isNearby = true }
+            w.win._activeContainer, ONELIST = 0, true
+            w.frame(4)
+            check(tag .. "One list turned on: no list's stops left over", w.wrong() == nil and w.shown() == "near", w.wrong() or w.shown())
+            ONELIST = false
+        end
+    end
+end
+
+-- ---------------------------------------------------------------------------
+section("ANY")
+-- ---------------------------------------------------------------------------
+do
+    local SEED = 20261223
+    local function rnd(n) SEED = (SEED * 16807) % 2147483647; return SEED % n + 1 end
+    for _, side in ipairs(SIDES) do
+        for _, v in ipairs(VIEWS) do
+            local w = open(side, { grid = v[2], sizes = { 22, 9, 40, 0 } })
+            local bad, trail = nil, {}
+            for i = 1, 400 do
+                local what, name = rnd(7), NAMES[side][rnd(4)]
+                PAD = rnd(4) > 1
+                if PAD then Focus.padUsed(0) end
+                local did
+                if what <= 2 then w.tapA(name); did = "A " .. name
+                elseif what <= 4 then w.holdA(name); did = "hold A " .. name
+                elseif what == 5 then w.click(name); did = "click " .. name
+                elseif what == 6 then w.ctrl(name); did = "Ctrl " .. name
+                else
+                    local cs = w.content._colStates
+                    local s = cs and cs[rnd(#cs)].scroll or w.content._scroll
+                    s.scrollPos = (rnd(11) - 1) / 10
+                    did = "scroll"
+                end
+                trail[#trail + 1] = did
+                w.frame(3)
+                w.win._focusFresh(w.win)
+                local e = w.wrong()
+                -- (a list with nothing in it has no row to stand on)
+                if e then bad = "step " .. i .. ", " .. table.concat(trail, ", ", math.max(1, #trail - 3)) .. ": " .. e; break end
+            end
+            PAD = true
+            check("ANY (" .. side .. ", " .. v[1] .. "): 400 presses, every stop where its thing is after each", bad == nil, bad)
+        end
     end
 end
 

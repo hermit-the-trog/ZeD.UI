@@ -2524,6 +2524,8 @@ exitWorldMC = function(win, content, shown)
     end
     -- Always snap window to base (prevents width corruption), what is owed for a card still open with it
     ZeD.Halves.showList(win, true)
+    -- (the columns' stops go with them, whoever closed them: Right from a row went on to rows no longer on screen)
+    if _syncWorldRingZones then _syncWorldRingZones(win, content) end
 end
 
 --- The Loot columns closed, back to one list, as the tab strip closes them on the way to another tab. "Go to saved
@@ -2712,9 +2714,7 @@ mcToggleWorldContainer = function(win, content, cIdx)
                 if not win._mainVisible then
                     win._mainVisible = true
                 end
-                exitWorldMC(win, content)  -- snaps window internally
-                -- MC fully exited — refresh the ring (the column zones go non-focusable)
-                if _syncWorldRingZones then _syncWorldRingZones(win, content) end
+                exitWorldMC(win, content)  -- snaps window internally, and refreshes the ring
                 return
             end
         else
@@ -5524,7 +5524,6 @@ function ZeD_WorldWindow.toggle(playerNum)
         end
         if #(win._mcSelected or {}) == 0 and self._colStates then
             exitWorldMC(win, self)
-            if _syncWorldRingZones then _syncWorldRingZones(win, self) end
         end
         local colsBefore = self._colStates
 

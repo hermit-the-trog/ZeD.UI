@@ -705,6 +705,12 @@ local function enterMultiContainer(win, content)
     win._invDrawerOpen = true
 end
 
+-- Forward-decl: exitMultiContainer and mcToggleContainer's tail call _syncRingZonesToActiveTab to
+-- refresh the per-column charMC<n> ring zones. Without hoisting, the closure
+-- captures the name as a global at creation time and the
+-- `if _syncRingZonesToActiveTab then` guard silently skips.
+local _syncRingZonesToActiveTab
+
 -- shown: the container listed after it (none: the main one)
 local function exitMultiContainer(win, content, shown)
     win._mcSelected = {}
@@ -719,6 +725,8 @@ local function exitMultiContainer(win, content, shown)
     end
     -- Always snap window to base (prevents width corruption from any caller), what is owed for a card still open with it
     ZeD.Halves.showList(win, true)
+    -- (the columns' stops go with them, whoever closed them: Right from a row went on to rows no longer on screen)
+    if _syncRingZonesToActiveTab then _syncRingZonesToActiveTab(win, content) end
 end
 
 --- The Loot columns closed, back to the one list, as the tab strip closes them on the way to another tab. "Go to
@@ -727,12 +735,6 @@ end
 ZeD_CharacterWindow.closeColumns = function(win)
     if #(win._mcSelected or {}) > 0 and win._mainContent then exitMultiContainer(win, win._mainContent) end
 end
-
--- Forward-decl: mcToggleContainer's tail calls _syncRingZonesToActiveTab to
--- refresh the per-column charMC<n> ring zones. Without hoisting, the closure
--- captures the name as a global at creation time and the
--- `if _syncRingZonesToActiveTab then` guard silently skips.
-local _syncRingZonesToActiveTab
 
 local function mcToggleContainer(win, content, cIdx)
     -- MC only allowed on Loot tab
