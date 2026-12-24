@@ -134,6 +134,9 @@ function ISWorldMap.HideWorldMap(playerNum)
         ZeD.MapsTab.closePopout(win)
         return
     end
+    -- (the game's own Hide counts on its Show having made the game's map; under ZeD's there may be none: a mod's call
+    -- to put the map away threw. QA's hunt c51-S3, Dec 23 2026)
+    if not ISWorldMap_instance then return end
     return _origHide(playerNum)
 end
 

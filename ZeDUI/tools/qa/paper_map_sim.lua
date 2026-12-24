@@ -471,7 +471,9 @@ map = newItem("MuldraughMap")
 PLAYERS[0]._inv.items = { map }
 ISInventoryPaneContextMenu.onCheckMap(map, 0)
 LOG = {}
+ISWorldMap_instance = { isVisible = function() return false end }   -- (the game's own map was made)
 ISWorldMap.HideWorldMap(0)
+ISWorldMap_instance = nil
 check("Hide (the world map's) leaves the paper open", WIN._mapPopout ~= nil and WIN._mapPaperItem == map and logHas("vanilla:HideWorldMap"))
 LOG = {}
 ISWorldMap.ToggleWorldMap(0)
