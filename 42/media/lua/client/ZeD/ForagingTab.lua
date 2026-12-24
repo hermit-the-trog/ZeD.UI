@@ -1101,16 +1101,18 @@ end
 -- DRAW: RECENT FINDS
 -- ============================================================================
 
-local function drawFindsHeader(panel, x, y, w)
+local function drawFindsHeader(panel, x, y, w, open)
     local T = ZeD.T
     local tm = ZeD.TM
     local h = T.sortBarH   -- row 2's height and font (punch list 178)
     local f5 = T.sortFont
 
     -- Column heads (row 2, the sort font, sentence case): surface 2 drawn once over the body,
-    -- a content line under (none above: the section over it ends with its own, and the two lay together. Place 4,
-    -- the director's pick, Dec 24 2026)
+    -- a content line under, and one line over it, never two (Place 4, the director's pick, Dec 24 2026). More detail
+    -- folded (open false): its own line, drawn again on the same dots, as this surface covers half of a High Contrast
+    -- line. Open: the grid ends with no line, so this one is the only one.
     ZeD.Surface.fill(panel, x, y, w, h, "surf2")
+    ZeD.Atoms.drawDividerH(panel, x, open and y or (y - T.hair), w, false)
     ZeD.Atoms.drawDividerH(panel, x, y + h - T.px(1), w, false)
 
     local labelY = y + math.floor((h - tm:getFontHeight(f5)) / 2)
@@ -1316,7 +1318,7 @@ function ZeD.ForagingTab.render(panel, win, x, y, w, h)
     curY = curY + drawSwitches(panel, win, x, curY, cw, swList, swN)
     curY = curY + drawDisclosure(panel, win, x, curY, cw)
     curY = curY + drawMoreBody(panel, win, x, curY, cw)
-    curY = curY + drawFindsHeader(panel, x, curY, cw)
+    curY = curY + drawFindsHeader(panel, x, curY, cw, win._moreDetailOpen)
     curY = curY + drawFindsRows(panel, win, x, curY, cw, h)
     panel:clearStencilRect()
 
