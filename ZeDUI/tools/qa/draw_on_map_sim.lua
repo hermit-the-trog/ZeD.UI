@@ -9,9 +9,10 @@ local function ok(c, name, d)
 end
 require = function() end
 getActivatedMods = function() return { size = function() return 1 end, get = function() return "\\DRAW_ON_MAP" end } end
-getTimestampMs = function() return 0 end
+local NOW, CLIENT = 0, false
+getTimestampMs = function() return NOW end
 isMouseButtonDown = function() return true end
-isClient = function() return false end
+isClient = function() return CLIENT end
 ISMap = { SCALE = 0.666 }
 
 local function store()
@@ -60,6 +61,34 @@ local was = #WORLD.list
 EXT.mouseDown(paper, win, 10, 10); EXT.drawMap(paper, win)
 ok(#paper.store.list < n and #WORLD.list == was, "the eraser on the paper takes the paper's")
 EXT.mouseUp(paper, win, 10, 10)
+
+-- ON A SERVER (c45-S5): a shared mark is taken off by asking, and stays till the answer. The game sends 300 map
+-- messages a second and lets the rest go, so each mark is asked for once, and again only after a second.
+CLIENT = true
+local shared, sent, sentFor = map(false), 0, {}
+local x1, m1, m2 = 10, { isShared = function() return true end, isText = function() return false end }, { isShared = function() return true end, isText = function() return false end }
+shared.store.list = { m1, m2 }
+function shared.store:hitTest(x) return x < 100 and 0 or 1 end
+function shared.store:sendRemoveSymbol(sym) sent = sent + 1; sentFor[sym] = (sentFor[sym] or 0) + 1 end
+ZeD.MapsTabExt.pointer = function() return x1, 10 end
+EXT.mouseDown(shared, win, 10, 10)
+for _ = 1, 30 do EXT.drawMap(shared, win); NOW = NOW + 16 end      -- (half a second on the first mark, no answer yet)
+ok(sent == 1 and sentFor[m1] == 1, "a shared mark is asked for once while the server answers", sent)
+x1 = 300
+for _ = 1, 5 do EXT.drawMap(shared, win); NOW = NOW + 16 end
+ok(sentFor[m2] == 1, "the next mark swept is asked for too", sentFor[m2])
+x1, NOW = 10, NOW + 1000
+EXT.drawMap(shared, win)
+ok(sentFor[m1] == 2, "no answer in a second: asked again", sentFor[m1])
+EXT.mouseUp(shared, win, 10, 10)
+EXT.mouseDown(shared, win, 10, 10); EXT.drawMap(shared, win)
+ok(sentFor[m1] == 3, "a new press asks at once", sentFor[m1])
+EXT.mouseUp(shared, win, 10, 10)
+ok(#shared.store.list == 2, "a shared mark is never taken off here alone")
+m1.isShared = function() return false end
+EXT.mouseDown(shared, win, 10, 10); EXT.drawMap(shared, win); EXT.mouseUp(shared, win, 10, 10)
+ok(shared.store.list[1] ~= m1, "a mark of your own is taken off at once")
+CLIENT = false
 
 PEN = false
 S.arm(win, "line")

@@ -160,6 +160,11 @@ local function eraseAt(mp, x, y, sweep)
     local sym = api:getSymbolByIndex(idx)
     if not ZeD.MapNotes.canModify(sym) then return end
     if isClient() and sym:isShared() and not sym:isText() then
+        -- (asked once: the mark stays till the server answers, and asking at every hit, up to 81 a frame, used up the
+        -- game's 300 map messages a second, so marks swept next were left. Again after a second. c45-S5, Dec 23 2026)
+        local at = sweep.asked[sym]
+        if at and sweep.now - at < 1000 then return end
+        sweep.asked[sym] = sweep.now
         api:sendRemoveSymbol(sym)
     else
         api:removeSymbolByIndex(idx)
@@ -171,7 +176,8 @@ end
 -- last frame (WorldMapSymbolTool_FreeHandEraser:render)
 local function eraseSweep(mp, win, x, y)
     local s = st(win)
-    local sweep = { hit = false }
+    local now = getTimestampMs()
+    local sweep = { hit = false, asked = s.asked, now = now }
     eraseAt(mp, x, y, sweep)
     local steps, px, py = 1, 0, 0
     if s.prevX then
@@ -195,7 +201,6 @@ local function eraseSweep(mp, win, x, y)
         end
     end
     s.prevX, s.prevY = x, y
-    local now = getTimestampMs()
     if sweep.hit and win._playerObj and now - (s.eraseSound or 0) > 150 then
         s.eraseSound = now
         win._playerObj:playSoundLocal("MapRemoveMarking")
@@ -275,7 +280,7 @@ local function press(mp, win, x, y)
     elseif s.tool == "line" then
         s.stroke = { wx = wx, wy = wy, line = true }
     elseif s.tool == "erase" then
-        s.erasing, s.prevX, s.prevY = true, nil, nil
+        s.erasing, s.prevX, s.prevY, s.asked = true, nil, nil, {}   -- (asked: the shared marks this stroke asked the server for)
     end
     return true
 end
