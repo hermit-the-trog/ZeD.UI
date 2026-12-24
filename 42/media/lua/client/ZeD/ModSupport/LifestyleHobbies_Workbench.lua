@@ -322,9 +322,11 @@ function WB.minutes(ticks)
     return math.floor(d * 100 + 0.5) / 100
 end
 
+-- the plain time, a minute at the least (the mod's own window writes its minutes and "min"; this window is ZeD's.
+-- punch 359, Dec 24 2026)
 local function timeText(ticks)
     if not ticks then return nil end
-    return "~" .. tostring(WB.minutes(ticks)) .. " " .. getText("IGUI_Inventions_GameMinutes")
+    return "~" .. ZeD.hm(math.max(1, WB.minutes(ticks)))
 end
 
 -- a cost estimate's color (the mod's getCostTextColor: dearer than twice red, half or more yellow, else green)

@@ -31,7 +31,7 @@ local EN = {
     ContextMenu_Inventions_Research = "Research", ContextMenu_Inventions_Production = "Production",
     ContextMenu_Inventions_Gadgets = "Gadgets", ContextMenu_Inventions_Toys = "Toys", ContextMenu_Inventions_Curios = "Curios",
     IGUI_Inventions_Abandon = "It seems you may have been working on another project. Are you sure you want to abandon it?",
-    IGUI_Inventions_GameMinutes = "min", IGUI_Inventions_CostEst = "Estimated Costs", IGUI_Inventions_SkillReq = "Skills Required",
+    IGUI_Inventions_CostEst = "Estimated Costs", IGUI_Inventions_SkillReq = "Skills Required",
     IGUI_Inventions_Effects = "Effects: ", IGUI_Inventions_StartRes = "Start", IGUI_Inventions_CostEstFN = "Drainables are counted in uses",
     IGUI_Inventions_Difficulty_0 = "easy", IGUI_Inventions_Difficulty_1 = "normal", IGUI_Inventions_Difficulty_2 = "hard",
     IGUI_Inventions_Difficulty_3 = "hardest",
@@ -77,6 +77,13 @@ ZeD = { tr = function(k, a)
     return v
 end }
 ZeD.trDefaults = function(t) for k, v in pairs(t) do defaults[k] = v end end
+-- (the plain time as Tr.lua writes it, punch 359)
+do
+    local f = assert(io.open(ROOT .. "42/media/lua/shared/ZeD/Tr.lua", "rb"))
+    local src = f:read("*a"):gsub("\r\n", "\n")
+    f:close()
+    assert(loadstring(src:match("function ZeD%.hm%(.-\nend\n")))()
+end
 ZeD.trDefaults({ UI_ZeD_Prompt_Keyboard = "Keyboard", UI_ZeD_Prompt_Select = "Choose", UI_ZeD_Prompt_Press = "Press" })
 require = function() end
 
@@ -426,7 +433,7 @@ check("the estimated costs by part, the mod's sums", cs.head == "Estimated Costs
     cs.rows[1] and (cs.rows[1].label .. " " .. cs.rows[1].value))
 check("an example part's picture", cs.rows[1].tex.path == "Item_Base.ScrapMetal")
 check("the cost square (penalty 1: yellow) and the note", cs.rows[1].dot == YELLOW and cs.foot == "*Drainables are counted in uses")
-check("the time in the mod's minutes", d.time == "~24 min", d.time)
+check("the time, the mod's minutes as a plain time", d.time == "~0:24", d.time)
 check("it can start", d.enable)
 local dl = WB.researchInfo(player, MD, KNOWN[1], imps[4], 3)
 check("skills short: off, the skill red, ZeD's reason", not dl.enable and dl.sections[1].rows[1].dot == RED and dl.why == defaults.UI_ZeD_LSWB_NeedSkills)
@@ -455,7 +462,7 @@ check("a thing's details: description and the category's note", dp.title == "Pow
 local st = dp.sections[1]
 check("its stats: level, how many made, category", st.head == "Stats" and st.rows[1].value == "2" and st.rows[2].value == "2" and st.rows[3].value == "Tool")
 check("its costs item by item", dp.sections[2].rows[1].label == "Scrap Metal" and dp.sections[2].rows[1].value == "4")
-check("its time", dp.time == "~8 min", dp.time)
+check("its time", dp.time == "~0:08", dp.time)
 local toys = WB.products(MD, "Toys", KNOWN, TOYS)
 local dt = WB.productionInfo(MD, toys[1], 3)
 check("a toy: its note in plain lines, its category, a furniture one says Furniture",
@@ -498,7 +505,7 @@ end
 click(hitsOf("mid")[2])
 check("a click picks an improvement, its details show", win.s.r.mid == 2 and has("Sharper edge") and has("Effects: Cuts deeper."))
 check("the skill and cost squares", DOTS[1] == "green" and DOTS[2] == "yellow")
-check("the band says the time; Start is on", BAND.status and BAND.status.text == "Time: ~24 min" and not BAND.buttons[2].disabled
+check("the band says the time; Start is on", BAND.status and BAND.status.text == "Time: ~0:24" and not BAND.buttons[2].disabled
     and BAND.buttons[2].help == EN.Tooltip_LSRSM_ResBtn)
 check("the pointer's help line is the row's kind", HELP == imps[2].tip)
 click(hitsOf("mid")[5])
@@ -514,7 +521,7 @@ check("Production opens on the same gadget", win.s.tab == "production" and TABS[
     and WB.view(win.s).mid[win.s.p.mid].text == "Neural Hat")
 check("its heads", has("Categories") and has("Things to make"))
 check("3 categories, the things in Gadgets", #hitsOf("left") == 3 and #hitsOf("mid") == 2)
-check("its details", has("Stats") and has("Num. Created") and BAND.status.text == "Time: ~8 min")
+check("its details", has("Stats") and has("Num. Created") and BAND.status.text == "Time: ~0:08")
 check("Start is on for a thing to make", not BAND.buttons[2].disabled and BAND.buttons[2].help == EN.Tooltip_LSRSM_ProdBtn)
 click(hitsOf("left")[2])
 check("Toys", #hitsOf("mid") == 1 and has("Yo-yo"))

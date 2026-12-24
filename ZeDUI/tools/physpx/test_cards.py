@@ -156,7 +156,7 @@ def generators():
         g.items = c.o.L.table_from([c.o.L.table_from(["Fridge", 0.08]), c.o.L.table_from(["Freezer", 0.08]), c.o.L.table_from(["Lights", 0.04])])
         c.show(t, player)
         texts = [x[0] for x in c.o.paint.texts]
-        check(f"{item} run time line", "RUN TIME LEFT" in texts and "29:32 HRS" in texts, True)
+        check(f"{item} run time line", "RUN TIME LEFT" in texts and "29:32" in texts, True)
         check(f"{item} outlet while running does nothing", c.press("gen:outlet", t, player), False)
         # the load meter: calibrated to vanilla's figures (a fridge and freezer + lights 0.20 L/h above idle = 0.4 of
         # the scale); past full scale the OVERLOAD lamp lights
@@ -201,7 +201,7 @@ def grill():
         c.o.ms(120); c.show(t, player)
     check("grill thermometer warmed up in 12 s", round(t._grillT, 2) > 0.6, True)
     texts = [x[0] for x in c.o.paint.texts]
-    check("grill gas line", "15:00 HRS" in texts, True)
+    check("grill gas line", "15:00" in texts, True)
     c.o.paint.image().save(os.path.join(HERE, "out", "org_grill_propane.png"))
     check("grill the centre knob shuts it off", (c.press("bbq:burner", t, player), bool(b.lit)), (True, False))
     c.show(t, player)

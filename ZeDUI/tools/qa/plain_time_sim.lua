@@ -6,7 +6,8 @@
 --   3. The words: no removed key is named anywhere under 42/, no English text has a number with a cut time word, and in
 --      every language a text drawn around a plain time has no unit after it and a text in words has the whole word.
 --   4. The widths of the mod's own letters (42/media/fonts): the cell beside a cooking bar, the choices of a repeating
---      message on one row of the narrowest card, the marks under a fire's fuel, a weapon's swing on the half card.
+--      message on one row of the narrowest card, the marks under a fire's fuel, a weapon's swing on the half card, an
+--      animal's Last milked and a drying rack's recipe on the half card.
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/plain_time_sim.lua
 local ROOT = string.gsub(arg and arg[0] or "", "ZeDUI[/\\]tools[/\\]qa[/\\]plain_time_sim%.lua$", "")
 local LUA = ROOT .. "42/media/lua/"
@@ -204,13 +205,25 @@ do
     end
 end
 
+-- the Lifestyle: Hobbies workbench: the mod's minutes in ZeD's window (the window whole: lifestyle_workbench_sim)
+do
+    local W = read(Z .. "ModSupport/LifestyleHobbies_Workbench.lua")
+    local src = fn(W, "function WB.minutes(ticks)") .. fn(W, "local function timeText(ticks)") .. "\nreturn timeText(...)"
+    for _, c in ipairs({ { 8640, "~0:24" }, { 27000, "~1:15" }, { 100, "~0:01" } }) do
+        place("Lifestyle's workbench, " .. c[1] .. " ticks", c[2], function()
+            return run(src, { WB = {}, getText = function() return "min" end, getSandboxOptions = function() return { getDayLengthMinutes = function() return 60 end } end }, c[1])
+        end)
+    end
+end
+
 -- "... ago": an animal's page, the Mods screen, the staff's cards
 do
     local A = cut(read(Z .. "AnimalsTab.lua"), "        local lastMilked = ad.getLastMilkedHours(animal)", "\n        end\n", true)
     for _, c in ipairs({ { 0.4, "within the hour" }, { 1.9, "1 hour ago" }, { 5, "5 hours ago" }, { 60, "60 hours ago" } }) do
         place("last milked, " .. c[1] .. " hours", c[2], function()
             local out
-            run(A, { ad = { getLastMilkedHours = function() return c[1] end }, x = 0, curY = 0, drawTextRow = function(_, _, _, _, v) out = v; return 0 end })
+            run(A, { ad = { getLastMilkedHours = function() return c[1] end }, x = 0, curY = 0, w = 0, T = { sp = { scrollbarW = 14 } },
+                ZeD = setmetatable({ Molecules = { getTabPad = function() return 8 end } }, { __index = ZeD }), drawTextRow = function(_, _, _, _, v) out = v; return 0 end })
             return out
         end)
     end
@@ -338,7 +351,7 @@ end
 -- texts in words (English names hours, minutes, seconds or days): the whole word in every language, after the number and
 -- anywhere else in the text ("%1 real hours"). Russian, Ukrainian, Polish, Czech and Romanian bend the word by the
 -- count, which one text can't follow: theirs take a form that holds for every count ("przed %1 godzinami", "около %1
--- часов назад") or put the word before the number ("dní na kus: %1")
+-- часов назад") or put the word before the number ("dní/kus: %1")
 local ALONE = { RU = set("ч мин сек дн"), UA = set("год хв сек дн"), PL = set("godz min sek"), CS = set("hod min sek"), RO = set("min sec"), FI = set("min pv"),
     DE = set("Std min Min Sek"), TH = set("ชม"), TR = set("dk sn"), ID = set("mnt dtk"), DA = set("min sek"), NO = set("min sek"), FR = set("min sec") }
 local timedN = 0
@@ -364,6 +377,27 @@ for _, l in ipairs(LANGS) do
         check(l .. " " .. k .. " is in its own words", (TEXT[l]["UI_ZeD_" .. k] or "") ~= "")
     end
 end
+
+-- an "... ago" text inside the text around it: no word twice running ("visto há há 3 horas")
+for _, l in ipairs(LANGS) do
+    for around, agos in pairs({ Adm_LastHere = "Adm_AgoNow Adm_AgoMin Adm_AgoHours Adm_AgoDays",
+        Mods_WsUpdatedAgo = "ModScan_AgoHour ModScan_AgoHourOne ModScan_AgoHours ModScan_AgoYesterday ModScan_AgoDays" }) do
+        for ago in agos:gmatch("%S+") do
+            local inner = (TEXT[l]["UI_ZeD_" .. ago]:gsub("%%1", "3"))
+            local s = (TEXT[l]["UI_ZeD_" .. around]:gsub("%%1", function() return inner end))
+            local last, twice = nil, false
+            for w in s:gmatch("%S+") do if w == last then twice = true end; last = w end
+            check(l .. " " .. around .. " around " .. ago .. ": no word twice", not twice, s)
+        end
+    end
+end
+-- the hour gone by is not told with the words of the hour to come (entro, dans, belül, dalam, w ciągu: "within")
+for l, w in pairs({ IT = "entro", FR = "dans", HU = "belül", ID = "dalam", PL = "w ciągu" }) do
+    check(l .. " ModScan_AgoHour: the hour gone by", not TEXT[l].UI_ZeD_ModScan_AgoHour:find(w, 1, true), TEXT[l].UI_ZeD_ModScan_AgoHour)
+end
+-- the broadcast's day: "days left: 3", since "in days: 3" is no phrase in either
+check("RU Hidden_InDays: days left", TEXT.RU.UI_ZeD_Hidden_InDays == "Осталось дней: %1", TEXT.RU.UI_ZeD_Hidden_InDays)
+check("UA Hidden_InDays: days left", TEXT.UA.UI_ZeD_Hidden_InDays == "Залишилося днів: %1", TEXT.UA.UI_ZeD_Hidden_InDays)
 
 -- ---------------------------------------------------------------------------
 -- 4. THE WIDTHS
@@ -438,6 +472,70 @@ do
                 local ok, e = pcall(run, ROW, env)
                 check(z[1] .. " " .. l .. ": a weapon's swing is one line on the half card", ok and #drew == 2 and drew[1][1] == label and drew[2][1] == value
                     and math.abs(drew[1][2] - drew[2][2]) < 8, ok and label .. " " .. value or e)
+            end
+        end
+    end
+end
+
+-- an animal's Last milked and a drying rack's recipe on the half card (220 units, the page's scrollbar over its end), by
+-- their own code: no words past the scrollbar or over the label, a value with no room beside the label is under it, and
+-- a recipe's name cut short is whole in the help line
+do
+    local A = read(Z .. "AnimalsTab.lua")
+    local MILK = "local VITAL_ROW_H = 22\n" .. fn(A, "local function drawTextRow(") .. cut(A, "        local lastMilked = ad.getLastMilkedHours(animal)", "\n        end\n", true) .. "\nreturn curY"
+    local M = read(Z .. "StationMachine.lua")
+    local RACK = fn(M, "local function durationText(sec)") .. fn(M, "local function label(") .. cut(M, "    -- RECIPE line\n", "    cy = cy + rowH + gap\n")
+    local TRUNC = fn(read(Z .. "CraftingCore.lua"), "function CC.truncText(str, font, maxW)")
+    local NAME = "Dry Large Leather"
+    for _, z in ipairs({ { "small", 1, "" }, { "large", 1.15, "Lg" } }) do
+        local F1, F2, F3 = face("sec" .. z[3]), face("body" .. z[3]), face("stat" .. z[3])
+        local px = function(v) return math.floor(v * z[2] + 0.5) end
+        local TT = setmetatable({ px = px, fontF1 = F1, fontF2 = F2, fontF3 = F3, sp = { scrollbarW = px(14) } }, { __index = col })
+        local tm = { MeasureStringX = function(_, f, s) return measure(f, s) end, getFontHeight = function() return 12 end }
+        local card, bar = px(220), px(14)
+        for _, l in ipairs(LANGS) do
+            local lt = function(key, ...)
+                local a = { ... }
+                return ((TEXT[l][key] or key):gsub("%%(%d)", function(i) return tostring(a[tonumber(i)]) end))
+            end
+            local CC = {}
+            run(TRUNC, { CC = CC, ZeD = { TM = tm } })
+            local Zl = { T = TT, TM = tm, tr = lt, textCase = function(s) return s end, CraftingCore = CC,
+                Molecules = { getTabPad = function() return px(8) end },
+                Atoms = { truncateText = function(s, f, room) return measure(f, s) <= room and s or "..." end } }
+            -- (a language ZeD's letters lack is drawn with the game's own, whose widths are not known here)
+            local ours = true
+            for ch in (TEXT[l].UI_ZeD_Machine_Recipe .. TEXT[l].UI_ZeD_Machine_DaysEach):gmatch("[%z\1-\127\194-\244][\128-\191]*") do if not F1[code(ch)] then ours = false end end
+            for _, h in ipairs({ 0.4, 1.5, 5, 30 }) do
+                for _, w in ipairs({ card, px(456) }) do
+                    local drew = {}
+                    local ok, y = pcall(run, MILK, { panel = { drawText = function(_, s, x, yy, _, _, _, _, f) drew[#drew + 1] = { s = s, x = x, y = yy, r = x + measure(f, s) } end },
+                        tc = function(s) return s end, x = px(8), curY = 0, w = w - 2 * px(8), T = TT, ZeD = Zl, ad = { getLastMilkedHours = function() return h end } })
+                    local a, b = drew[1], drew[2]
+                    local name = z[1] .. " " .. l .. ": Last milked " .. h .. " hours" .. (w == card and "" or ", the wide card")
+                    check(name .. " ends before the scrollbar", ok and b.r <= w - bar, ok and b.s .. " ends at " .. b.r .. " of " .. w - bar or y)
+                    if ok then
+                        check(name .. " is clear of its label, the row as tall as it is", (b.y == a.y and b.x > a.r and y == px(22)) or (b.y == a.y + px(22) and y == 2 * px(22)), b.x .. " " .. y)
+                        if ours then check(name .. " is whole", b.s ~= "...", b.s) end
+                        if l == "EN" or w ~= card then check(name .. " is one row", y == px(22), y) end
+                        if l == "EN" and w ~= card then check(name .. " starts where the other rows' values do", b.x == px(8) + px(100), b.x) end
+                    end
+                end
+            end
+            for _, sec in ipairs({ 86400, 172800, 604800, 3600, 43200, 60, 1200 }) do
+                local drew, help = {}, nil
+                Zl.Help = { set = function(_, s) help = s end }
+                Zl.Atoms.drawTextRight = function(_, s, r) drew.time, drew.timeX = s, r - measure(F1, s) end
+                local iw = px(220) - 2 * px(10)
+                local ok, e = pcall(run, RACK, { panel = { drawText = function(_, s, x, _, _, _, _, _, f) if f == F2 then drew.name, drew.r = s, x + measure(f, s) end end },
+                    ZeD = Zl, T = TT, A = Zl.Atoms, tm = tm, lx = px(10), rx = px(10) + iw, iw = iw, cy = 0, rowH = px(22),
+                    d = { recipe = { getTranslationName = function() return NAME end }, time = sec }, call = function(o, m) return o[m](o) end, hov = function() return true end })
+                local name = z[1] .. " " .. l .. ": a rack's recipe, " .. sec .. " seconds"
+                check(name .. ": it is drawn", ok, e)
+                if ours then check(name .. ": the name is clear of the time", ok and drew.r <= drew.timeX, ok and drew.name .. " ends at " .. drew.r .. ", " .. drew.time .. " starts at " .. drew.timeX or e) end
+                check(name .. ": a name cut short is whole in the help line", ok and (drew.name == NAME or help == NAME .. " " .. drew.time), help)
+                -- (the base game's racks take 1, 2 or 7 days)
+                if ours and sec >= 86400 then check(name .. ": three letters of the name at the least", ok and #drew.name >= 6, drew.name) end
             end
         end
     end

@@ -2154,7 +2154,7 @@
     "UI_ZeD_Mods_WsUpdatedAgo": "Frissítve: %1",
     "UI_ZeD_ModScan_AgoDate": "%3. %1. %2.",
     "UI_ZeD_ModScan_AgoDays": "%1 napja",
-    "UI_ZeD_ModScan_AgoHour": "egy órán belül",
+    "UI_ZeD_ModScan_AgoHour": "kevesebb mint egy órája",
     "UI_ZeD_ModScan_AgoHourOne": "1 órája",
     "UI_ZeD_ModScan_AgoHours": "%1 órája",
     "UI_ZeD_ModScan_AgoYesterday": "tegnap",
