@@ -163,7 +163,13 @@ check("BUG: rows under any other row are left as they were", d.children and d.ch
 
 print("-- BED")
 instanceof = function(o, cls) return type(o) == "table" and o._iso == true and cls == "IsoObject" end
-local function iso(props) return { _iso = true, getProperties = function() return { get = function(_, k) return props[k] end } end } end
+-- (a tile's properties: get for the named ones, has for a flag; every tile of the game's with a bed type has the bed
+-- flag too, ten kinds have the flag alone. newtiledefinitions.tiles, 42.23)
+IsoFlagType = { bed = "flag bed" }
+local function iso(props)
+    return { _iso = true, getProperties = function() return { get = function(_, k) return props[k] end,
+        has = function(_, f) return f == IsoFlagType.bed and (props.bed == true or props.BedType ~= nil) end } end }
+end
 local bed, chair = iso({ BedType = "goodBed", GroupName = "Simple", CustomName = "Bed" }), iso({})
 menu.subs[7] = { options = { opt("Rest", { param1 = bed }), opt("Sleep", { param1 = bed }) } }
 d = make(opt("Double Bed", { iconTexture = tex("furniture_bedding_01_8"), subOption = 7 }))
@@ -198,6 +204,19 @@ for _, t in ipairs({ { "goodBed", "Twin", "Beds" }, { "badBed", "Blue", "Cheap S
     d = make(opt(t[2] .. " " .. t[3], { iconTexture = seat, subOption = 23 }))
     check("THING: " .. d.name .. ": the bed", d.pxIcon == "bed", d.pxIcon)
 end
+-- (QA's F9, Dec 24 2026) beds with the bed flag and no bed type; the seats, benches, tables and toilets of that kind stay
+for _, t in ipairs({ { "Crafted", "Bed", true }, { "Prisoners", "Bed", true }, { "Makeshift", "Mattress", true }, { "Birchwood", "Bench" },
+    { "Brick Mall", "Bench" }, { "Blue", "Seat" }, { "Pile o' Crepe", "Chair" }, { "50s Diner", "Table" }, { "Low", "Toilet" }, { "Fancy", "Toilet" } }) do
+    local o = iso({ bed = true, GroupName = t[1], CustomName = t[2] })
+    menu.subs[23] = { options = { opt("Rest", { param1 = o }), opt("Sleep", { param1 = o }) } }
+    d = make(opt(t[1] .. " " .. t[2], { iconTexture = seat, subOption = 23 }))
+    if t[3] then check("THING: " .. d.name .. ", a bed with no bed type: the bed", d.pxIcon == "bed" and d.iconTintable == true, d.pxIcon)
+    else check("THING: " .. d.name .. ", no bed type: its own picture", d.iconTexture == seat and d.pxIcon == nil, d.pxIcon) end
+end
+-- (a thing with a bed's name and no bed flag is no bed: a mod's flower bed)
+menu.subs[23] = { options = { opt("Rest", { param1 = iso({ GroupName = "Flower", CustomName = "Bed" }) }) } }
+d = make(opt("Flower Bed", { iconTexture = seat, subOption = 23 }))
+check("THING: a thing named a bed that the game has no bed flag on: its own picture", d.iconTexture == seat and d.pxIcon == nil, d.pxIcon)
 do  -- (C4) a dryer's row has a list and no picture
     local keepT, keepG = Translator, getTexture
     Translator = { getMoveableDisplayName = function(n) return n end }
