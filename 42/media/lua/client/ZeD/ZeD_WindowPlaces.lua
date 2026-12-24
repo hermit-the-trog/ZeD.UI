@@ -227,8 +227,6 @@ local function goPair(win, k, rec, CW)
     local accent = win._accentKey   -- (the restore would take the option's accent when the place has none)
     CW.applyState(win, cs)
     win._accentKey = accent
-    -- (the World window grows right: its anchor is its right edge, as the reset sets it)
-    if pairOf(k) == "world" then win._anchorRightEdge = win:getX() + win:getWidth() end
     win._lastSetX = win:getX()
     if CW.syncRing then CW.syncRing(win) end
 end

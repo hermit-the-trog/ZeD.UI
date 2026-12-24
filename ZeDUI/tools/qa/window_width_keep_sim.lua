@@ -15,6 +15,7 @@
 --   CAP            a small screen's full card squeezes the list: a drag that finds no room is not taken for a new width
 --   FIT            a small screen's fitted width set again by a drag is the player's, saved as it is
 --   FOLD           a drag beside a drawer its half folded: kept, and the drawer's close adds nothing to it
+--   RESET          Reset this window after a drag: the usual width in the usual place, and it comes back so
 --   ROLL           a narrow window rolled up to its title bar and down again, and a first opening at a width under the
 --                  library's least: as wide as it was, in its place
 --   ANY            two thousand steps in no order (drags, tabs, views, openings): the list is always as wide as the last
@@ -363,6 +364,17 @@ for _, su in ipairs(SETUPS) do
                 tab(w, "press")
                 check(tag .. ", CAP: the tab closed, the list as wide as before it opened", side(w) == s0, s0 .. " now " .. side(w))
             end
+            -- RESET, after a drag
+            w = fresh(k, grid)
+            dragTo(w, 200)
+            ZeD_Window.resetLayout(k, 0)
+            frames(w, 5)
+            s, e = side(w), edge(w)
+            -- (as a fresh opening, but for the two windows' rooms, 5 units apart, and a rounding)
+            check(tag .. ", RESET: the usual width again, in the usual place", math.abs(T.px(w._baseInvW) - T.px(base0)) <= T.px(5) + 1
+                and s == shown(w, T.px(w._baseInvW)) and e == e0, s0 .. " at " .. e0 .. ", now " .. s .. " at " .. e)
+            w = reopen(w)
+            check(tag .. ", RESET: and it comes back so", side(w) == s and edge(w) == e, s .. " at " .. e .. ", back " .. side(w) .. " at " .. edge(w))
         end
 
         -- VIEW: the list's width, grid and back
