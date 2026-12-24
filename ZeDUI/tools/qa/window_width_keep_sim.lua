@@ -37,6 +37,7 @@
 --                  card, or out as far as it goes, is kept, and what two columns were owed beside a card is not added to it
 --   WIDEST         the left edge dragged out past the widest the window goes: the right one stays
 --   CORNER         a window narrower and lower than usual in the screen's bottom right corner is opened there again
+--   SPLIT          split view: the second player's columns, opened by his part's left edge, stay in his part
 --   ANY            two thousand steps in no order (drags, tabs, views, openings): the list is always as wide as the last
 --                  drag left it
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/window_width_keep_sim.lua
@@ -791,6 +792,20 @@ for _, su in ipairs(SETUPS) do
         check(su[1] .. " " .. k .. ", CORNER: opened again where it was", math.abs(w:getX() - x) <= 1 and math.abs(w:getY() - y) <= 1,
             x .. ", " .. y .. " now " .. w:getX() .. ", " .. w:getY())
     end
+end
+
+-- SPLIT: two parts side by side, the Character window of the second near its part's left edge
+for _, su in ipairs(SETUPS) do
+    setup(su)
+    local half = math.floor(SW / 2)
+    local w = fresh("char", false); four(w)
+    ZeD.splitWindows, ZeD.playerRect = true, function(p) return p * half, 0, half, SH end
+    w.playerNum = 1
+    dragTo(w, 200)
+    w:setX(half + ZeD.T.px(10)); frames(w, 2)
+    C.column(w, w._mainContent, 2); frames(w, 5)
+    check(su[1] .. ", SPLIT: two columns, in the player's own part", #w._mcSelected == 1 and w:getX() == half, half .. " now " .. w:getX())
+    ZeD.splitWindows, ZeD.playerRect = nil, nil
 end
 
 -- ANY: steps in no order. The list's width is what the last drag that moved it left (never under a list's least), and

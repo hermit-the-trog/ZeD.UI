@@ -878,6 +878,8 @@ local function mcToggleContainer(win, content, cIdx)
         win._drawerCapPush = math.max(0, left - snapX)
         if snapX < left then win:setX(left) end
         win._lastSetX = win:getX()
+    elseif snapX < ZeD.screenLeftOf(win) then   -- (split view: stopped at his part's left edge, as the game stops it at 0)
+        win:setX(ZeD.screenLeftOf(win))
     end
 
     -- MC state changed — rebuild the per-column charMC<n> zones.
