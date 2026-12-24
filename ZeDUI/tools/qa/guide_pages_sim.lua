@@ -190,6 +190,28 @@ for _, code in ipairs(S.langs) do
         end
     end
 end
+-- one sentence and no table (the TV page with no show on the air): no head, no thick rule under one, no room for them
+-- (QA's one test, Dec 24 2026)
+do
+    S.words("EN")
+    S.setText(1)
+    local bk = S.new()
+    local thick, lowest
+    bk.drawTextZoomed = function() end
+    bk.drawTextureScaled, bk.drawTextureScaledAspect = bk.drawTextZoomed, bk.drawTextZoomed
+    bk.drawRect = function(_, _, _, _, h) if math.abs(h - 1.5) < 0.001 then thick = thick + 1 end end
+    bk.drawRectBorder = function(_, _, y, _, h) lowest = math.max(lowest, y + h) end
+    local function page(cols, row)
+        thick, lowest = 0, 0
+        bk:drawRulesPage({ kind = "rules", topic = { id = "t", title = "Television" }, ri = 1, rules = { title = "On TV", cols = cols, rows = { row }, notes = {} } }, 0, 0, PW, 1)
+        return thick, lowest
+    end
+    local rule, foot = page({ "" }, { "No show." })
+    local rule2, foot2 = page({ "Day" }, { "Today" })
+    check("HEAD one sentence: no rule under a head it has not", rule == 0, rule)
+    check("HEAD a table keeps the rule under its heads", rule2 == 1, rule2)
+    check("HEAD one sentence: its box is the head's room shorter", foot2 - foot > 10, foot2 - foot)
+end
 check("the book's own pcalls caught nothing", #S.logs == 0, S.logs[1])
 print("guide_pages_sim: " .. checks .. " checks, " .. failed .. " failed")
 os.exit(failed > 0 and 1 or 0)

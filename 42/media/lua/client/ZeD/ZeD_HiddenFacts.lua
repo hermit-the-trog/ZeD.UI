@@ -387,11 +387,12 @@ function F.tvPage()
     local cut = SandboxVars and tonumber(SandboxVars.LevelForMediaXPCutoff)
     if cut then notes[#notes + 1] = tr("UI_ZeD_Hidden_TVCutoff", cut) end
     local sched = F.schedule()
+    -- (one sentence and no show: no head over it. "Channel" stood there. QA's one test, Dec 24 2026)
     if not sched then
-        return { title = title, cols = { getText("IGUI_RadioChannel") }, rows = { { tr("UI_ZeD_Hidden_TVUnavailable") } }, notes = notes }
+        return { title = title, cols = { "" }, rows = { { tr("UI_ZeD_Hidden_TVUnavailable") } }, notes = notes }
     end
     if #sched == 0 then
-        return { title = title, cols = { getText("IGUI_RadioChannel") }, rows = { { tr("UI_ZeD_Hidden_TVNone") } }, notes = notes }
+        return { title = title, cols = { "" }, rows = { { tr("UI_ZeD_Hidden_TVNone") } }, notes = notes }
     end
     local rows = {}
     for _, s in ipairs(sched) do
