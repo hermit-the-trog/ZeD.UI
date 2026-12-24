@@ -1466,6 +1466,9 @@ TC.items.member = {
             actsW = actsW + c.w + px(6)
         end
         if nameW + badgeW + stW + actsW + px(8) <= w then
+            -- (taller with buttons in it: they stand clear of the row's line and of the one over it, punch 351)
+            for _, c in ipairs(it.acts) do line = math.max(line, ZeD.Atoms.ctlRowH(c.h)) end
+            it.lineH = line
             local dx = w - actsW + px(6)
             for _, c in ipairs(it.acts) do
                 c.dx, c.dy = dx, math.floor((line - c.h) / 2)
@@ -1476,7 +1479,7 @@ TC.items.member = {
         end
         local h = X.flowActs(it.acts, w, 0)
         for _, c in ipairs(it.acts) do c.dy = c.dy + line - px(ROW_PAD) end
-        return line - px(ROW_PAD) + h + px(ROW_PAD)
+        return line - px(ROW_PAD) + h + px(7)
     end,
     draw = function(panel, win, t, it, x, dy, w, mx, my)
         local T, A = ZeD.T, ZeD.Atoms
@@ -1491,7 +1494,7 @@ TC.items.member = {
         if c then onF = D.mark(panel, x, dy, w, it.lineH, D.focusOf(win, "tk:" .. c.id)) end
         local tc = onF and T.textOnFocus or T.text
         local name = A.truncateText(X.memberName(it), T.fontF2, it.nameRoom)
-        local y = dy + px(ROW_PAD)
+        local y = dy + math.floor((it.lineH - ZeD.TM:getFontHeight(T.fontF2)) / 2)
         panel:drawText(name, x, y, tc.r, tc.g, tc.b, tc.a or 1, T.fontF2)
         local tx = x + math.max(ZeD.TM:MeasureStringX(T.fontF2, name) + px(8), px(NAME_COL))
         local right = x + it.nameRoom

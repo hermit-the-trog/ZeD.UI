@@ -17,7 +17,8 @@
 --                       picture is a push button with its words); hint = its name after the
 --                       pointer rests (default text), help = the help line's words while it is
 --                       pointed at (default hint); on = the active look, dim = the disabled look
---     row(win)       -> nil or { h = design px, draw = fn(ctx) }: a row under the toolbar
+--     row(win)       -> nil or { h = design px, draw = fn(ctx) }: a row under the toolbar (no h: the height
+--                       that keeps a push button clear of the lines over and under it)
 --     gridRow(win)   -> the same, under the disclosure's mark grid (while it is open)
 --                       ctx: ctx:label(text), ctx:text(text, dim), ctx:gap(px),
 --                       ctx:button(id, text, { on, dim, hint, help, activate }) (a push button;
@@ -296,15 +297,18 @@ function Ctx:slider(id, o)
     local zid = "map:ext:" .. id
     local zx, zw = x - T.px(4), w + T.px(8)
     local hover = A.mouseIn(panel, zx, self.y, zw, self.h)
+    -- (the wash and the controller's mark: as tall as the row's push buttons)
+    local washH = math.min(T.buttonH, self.h - T.px(8))
+    local washY = self.y + math.floor((self.h - washH) / 2)
     local drag = self.win._mapExtDrag
     local held = drag ~= nil and drag.id == zid
     if hover then
         local hv = T.hover
-        panel:drawRect(zx, self.y + T.px(4), zw, self.h - T.px(8), hv.a or 1, hv.r, hv.g, hv.b)
+        panel:drawRect(zx, washY, zw, washH, hv.a or 1, hv.r, hv.g, hv.b)
         local hl = o.help or o.hint
         if hl then ZeD.Help.set(panel, hl) end
     end
-    if self.focId == zid then ZeD.Focus.mark(panel, zx, self.y + T.px(4), zw, self.h - T.px(8), FOCUS) end
+    if self.focId == zid then ZeD.Focus.mark(panel, zx, washY, zw, washH, FOCUS) end
     local span = math.max(1e-6, o.max - o.min)
     local v = o.get()
     local frac = (math.max(o.min, math.min(o.max, v)) - o.min) / span
@@ -358,7 +362,7 @@ function E.drawRows(panel, win, x, y, w, kind, focId)
     for _, d in ipairs(E.list) do
         local r = call(d, kind, win)
         if r and r.draw then
-            local h = T.px(r.h or 32)
+            local h = r.h and T.px(r.h) or ZeD.Atoms.ctlRowH(T.buttonH)   -- (punch 351)
             -- surface 2, one layer over the window (ZeD.Surface), a content line on top
             ZeD.Atoms.surfaceFill(panel, x, y + total, w, h, "surf2")
             ZeD.Atoms.drawDividerH(panel, x, y + total, w, false)

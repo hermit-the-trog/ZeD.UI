@@ -152,10 +152,12 @@ local function driveGizmo(t)
     G:setGizmo(t.pn, gizmo)
 end
 
+local function axisH() return ZeD.T.px(28) end   -- (one axis: no lines between the rows)
+
 local function axisRow(card, x, y, w, t, section, ax)
     local T, tm = ZeD.T, ZeD.TM
     local A = ZeD.Atoms
-    local h = math.max(T.px(28), T.buttonH + T.px(2))
+    local h = axisH()
     local f1, f3 = T.fontF1, T.fontF3
     local ac = T.accent
     local isMove = section == "move"
@@ -231,8 +233,9 @@ function def.body(card, x, y, w, t, player)
     local my = card:getMouseY()
     local mx = card:getMouseX()
     local inCard = mx >= 0 and mx < card:getWidth()
-    local sec = T.px(20)
-    local rowH = math.max(T.px(28), T.buttonH + T.px(2))
+    local headGap = T.px(4)   -- (under a section's line, so the first row's - and + stand clear of it: punch 351)
+    local sec = T.px(20) + headGap
+    local rowH = axisH()
     local moveTop, moveBot = y, y + sec + rowH * 3
     local turnTop = moveBot + T.px(8)
     local turnBot = turnTop + sec + rowH * 3
@@ -242,10 +245,10 @@ function def.body(card, x, y, w, t, player)
     end
     pcall(driveGizmo, t)
 
-    y = y + UI.section(card, x, y, w, getText("IGUI_ExtendedPlacement_ModeMovement"), ZeD.tr("UI_ZeD_Place_WithinTile"))
+    y = y + UI.section(card, x, y, w, getText("IGUI_ExtendedPlacement_ModeMovement"), ZeD.tr("UI_ZeD_Place_WithinTile")) + headGap
     for _, ax in ipairs(AXES.move) do y = y + axisRow(card, x, y, w, t, "move", ax) end
     y = y + T.px(8)
-    y = y + UI.section(card, x, y, w, getText("IGUI_ExtendedPlacement_ModeRotation"), ZeD.tr("UI_ZeD_Place_Degrees"))
+    y = y + UI.section(card, x, y, w, getText("IGUI_ExtendedPlacement_ModeRotation"), ZeD.tr("UI_ZeD_Place_Degrees")) + headGap
     for _, ax in ipairs(AXES.turn) do y = y + axisRow(card, x, y, w, t, "turn", ax) end
     return y - y0
 end

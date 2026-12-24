@@ -2081,7 +2081,7 @@ end
 local function renderTreatBand(panel, win, x, y, w)
     local T, A, M = ZeD.T, ZeD.Atoms, ZeD.Molecules
     local bh, edge, gap = T.buttonH, T.px(8), T.px(8)
-    local by = y + T.px(5)
+    local by = y + math.floor((M.bandH() - bh) / 2)
     local row = ZeD.HealthTab.selectedTreatPart(win)
     local partName = row and ZeD.partLabel(row.name) or ""
     local open = win._healthMenuOpen == true
@@ -2131,7 +2131,7 @@ function ZeD.HealthTab._renderBand(panel, win, x, y, w)
     if win._healthFooterMode == "treat" then return renderTreatBand(panel, win, x, y, w) end
     local T, A, M, TM = ZeD.T, ZeD.Atoms, ZeD.Molecules, ZeD.TM
     local bh, edge, gap = T.buttonH, T.px(8), T.px(8)
-    local by = y + T.px(5)
+    local by = y + math.floor((M.bandH() - bh) / 2)
     local sel = ZeD.HealthTab.selectedExercise(win)
     local mins = ZeD.HealthTab.getExerciseMinutes(win)
     -- (drawing reads the 250 ms state; startSelected still asks the live canStart) (beast W18)

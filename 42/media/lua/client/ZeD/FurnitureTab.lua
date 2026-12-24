@@ -46,7 +46,7 @@ local MODE_BY_ID = {}
 for _, m in ipairs(MODES) do MODE_BY_ID[m.id] = m end
 
 local PREV_W, PREV_H = 84, 104
-local ROW_H, FACT_H, SEC_H = 28, 18, 20
+local ROW_H, FACT_H, SEC_H = 36, 18, 20   -- (a list row: its small button and the gap a line keeps, ZeD.Atoms.ctlRowH, punch 351)
 local SCROLL_STEP = 40
 -- facing: vanilla's face index (1 N, 2 W, 3 S, 4 E)
 local FACES = { { "N", 1 }, { "E", 4 }, { "S", 3 }, { "W", 2 } }

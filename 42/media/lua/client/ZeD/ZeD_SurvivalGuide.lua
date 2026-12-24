@@ -1139,10 +1139,10 @@ function ZeD_GuideWindow:layout()
     local bodyH = math.min(px(U.BODY_H), getPlayerScreenHeight(pn) - tbH - bandH - self:footerHeight() - px(20))
     local bodyY = tbH
     local listW = px(U.LIST_W)
-    local findH = T.inputH + px(U.PAD)
+    local findH = T.inputH + px(12)
     local sbW = T.sp.scrollbarW
     g.body = { y = bodyY, h = bodyH }
-    g.find = { x = px(U.PAD), y = bodyY + math.floor(px(U.PAD) / 2), w = listW - px(U.PAD) * 2, h = T.inputH }
+    g.find = { x = px(U.PAD), y = bodyY + px(6), w = listW - px(U.PAD) * 2, h = T.inputH }
     g.list = { x = 0, y = bodyY + findH, w = listW, h = bodyH - findH }
     g.head = { x = listW, y = bodyY, w = w - listW, h = px(U.HEAD_H) }
     g.text = { x = listW, y = bodyY + px(U.HEAD_H), w = w - listW, h = bodyH - px(U.HEAD_H) }
@@ -1203,7 +1203,7 @@ function ZeD_GuideWindow:layout()
 
     -- the band: the game's start-up box at the left, Previous and Next at the right
     local bh = T.buttonH
-    local fy = bandY + px(5)
+    local fy = bandY + math.floor((bandH - bh) / 2)
     g.foot = {}
     local label = getText("IGUI_Tutorial_ShowGuide")
     g.foot[1] = { id = "startup", x = px(U.BAND_EDGE), y = fy, w = T.checkboxSz + px(6) + tw(T.fontF2, label), h = bh, label = label, check = true }

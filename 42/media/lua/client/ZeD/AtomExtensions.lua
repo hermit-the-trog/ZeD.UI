@@ -588,10 +588,10 @@ end
 --   popCloseUp(panel, x, y)    the release: closes, held. closes when the press and the release were both on the
 --                              box (the caller then runs its own close path); held when the press was the box's
 --                              (the caller returns without doing anything else with the release)
---   popCloseLid()              the room a frameless face leaves over itself for the box: the box and a 3u gap
+--   popCloseLid()              the room a frameless face leaves over itself for the box: the box and a 6u gap
 -- ---------------------------------------------------------------------------
 function ZeD.Atoms.popCloseLid()
-    return ZeD.T.closeBoxSz + ZeD.T.px(3)
+    return ZeD.T.closeBoxSz + ZeD.T.px(6)   -- (clear of the face's top line: punch 351)
 end
 
 function ZeD.Atoms.popCloseDraw(panel, x, y)

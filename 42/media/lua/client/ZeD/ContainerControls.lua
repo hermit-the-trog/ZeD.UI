@@ -65,7 +65,7 @@ local CT = ZeD.ContainerControls
 -- (the band is the library's: ZeD.Molecules.bandH() tall, T.buttonH buttons)
 CT.PAD_X   = 8     -- design units: the band's edges
 CT.GAP     = 8     -- between buttons (4 between two icons)
-CT.DIV_PAD = 5     -- each side of the divider before the container's own buttons
+CT.DIV_PAD = 6     -- each side of the divider before the container's own buttons
 CT.REFRESH_MS = 3000   -- ms: the safety beat for rebuilding the button set when nothing it watches moved
 CT.EVENT_MS   = 250    -- ms: a container event rebuilds it at most this often (a transfer fires many)
 CT.SIZE_MS    = 250    -- ms: while counts keep changing (a batch moving), the row is rebuilt at most this often

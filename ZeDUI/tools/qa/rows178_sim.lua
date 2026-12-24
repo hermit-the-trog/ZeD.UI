@@ -472,7 +472,7 @@ do
     local piece = cutFn(MOL, "function ZeD.Molecules.drawCardBackBar(")
     check("Molecules.lua: drawCardBackBar is row 1 high, compact or not",
         piece and piece:find("h, btnH, padX, gap, btnPadX = T.stripH, T.buttonH - T.px(4)", 1, true)
-              and piece:find("h, btnH, padX, gap, btnPadX = T.stripH, T.buttonH, T.px(6)", 1, true))
+              and piece:find("h, btnH, padX, gap, btnPadX = T.stripH, T.buttonH, T.px(7)", 1, true))
 end
 
 print("rows178_sim: " .. checks .. " checks, " .. failed .. " failed")

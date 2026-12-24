@@ -58,6 +58,7 @@ TC.DATE_SAYS_UTC = DATE_SAYS_UTC
 
 local PAD, ROW_PAD, CARD_PAD = 10, 7, 12   -- design units
 local CHIP_GAP, FIELD_PAD = 6, 4
+local PAGER_PAD = 6                        -- over and under the page buttons: the last row's line keeps this far off
 local FACT_GAP, FLAG_H = 10, 26
 local DIM_A = 0.55                         -- a row that is no longer open, as drawn
 local FLASH_MS = 6000                      -- a card's answer stays in the help line this long
@@ -107,6 +108,8 @@ D.MONTHS = MONTHS
 -- TC.items: k -> { gap: design units above it, layout(win, it, w, sh), draw(panel, win, t, it, x, dy, w, mx, my, ctx),
 --   stops(it, x0, dy, w, add) }, in a card or a tab's list alike. ctx: hits, prefix, viewY, viewH, covered.
 --   stops may be left out: nothing to press. add returns the stop.
+--   room: only for an item that starts with a control: how far down that control starts (TC.topRoom).
+--   it.top: design units more above this one item, on a card.
 TC.kinds = TC.kinds or {}
 TC.items = TC.items or {}
 
@@ -660,6 +663,15 @@ end
 -- ---------------------------------------------------------------------------
 -- ITEMS IN A TAB'S LIST (w: the width inside the tab's side margins)
 -- ---------------------------------------------------------------------------
+--- The design units an item leaves over its first control, or nil when it starts with words or a row. The Admin tab tops
+--- them up under a heading, so the control stands 6u clear of the heading's line (AdminTab.lua's measure).
+function TC.topRoom(it)
+    local ext = TC.items[it.t]
+    if ext then return ext.room end
+    if it.t == "chips" or it.t == "find" then return 4 end
+    return nil
+end
+
 --- An item's height at width w; TC.items' own kinds measure themselves.
 function TC.itemH(it, w)
     local T = ZeD.T
@@ -687,7 +699,7 @@ function TC.itemH(it, w)
             right = right - px(CHIP_GAP)
         end
         it.ctls[1].dx, it.ctls[1].dy = 0, 0
-        return T.buttonH + px(8)
+        return T.buttonH + 2 * px(PAGER_PAD)
     end
     return 0
 end
@@ -750,7 +762,7 @@ function D.drawPager(panel, win, t, it, x, dy, cw, mx, my)
     local T, A, M = ZeD.T, ZeD.Atoms, ZeD.Molecules
     local pad = px(PAD)
     for _, c in ipairs(it.ctls) do
-        local bx, by = x + pad + c.dx, dy + px(4) + c.dy
+        local bx, by = x + pad + c.dx, dy + px(PAGER_PAD) + c.dy
         local hov = mx ~= nil and mx >= bx and mx < bx + c.w and my >= by and my < by + c.h
         M.drawButton(panel, bx, by, c.w, c.h, c.text, "default", hov and isMouseButtonDown(0), nil,
             { hover = hov, disabled = c.disabled, help = c.why or c.help, win = win, focus = D.focusOf(win, t.prefix .. c.id) })
@@ -762,7 +774,7 @@ function D.drawPager(panel, win, t, it, x, dy, cw, mx, my)
         local rx = x + pad + (second and second.dx or (cw - 2 * pad))
         local c = T.textDim
         local s = A.truncateText(it.text, T.fontF3, math.max(0, rx - lx - px(8)))
-        panel:drawText(s, lx, dy + px(4) + math.floor((T.buttonH - ZeD.TM:getFontHeight(T.fontF3)) / 2), c.r, c.g, c.b, c.a or 1, T.fontF3)
+        panel:drawText(s, lx, dy + px(PAGER_PAD) + math.floor((T.buttonH - ZeD.TM:getFontHeight(T.fontF3)) / 2), c.r, c.g, c.b, c.a or 1, T.fontF3)
     end
 end
 
@@ -821,7 +833,7 @@ function TC.itemStops(out, st, it, x0, dy, cw, flag)
     elseif tt == "find" then
         add(it.c, x0 + it.lw + px(8), dy + px(4), cw - 2 * pad - it.lw - px(8), ZeD.T.inputH, it.y)
     elseif tt == "pager" then
-        for _, c in ipairs(it.ctls) do add(c, x0 + c.dx, dy + px(4), c.w, c.h, it.y) end
+        for _, c in ipairs(it.ctls) do add(c, x0 + c.dx, dy + px(PAGER_PAD), c.w, c.h, it.y + px(PAGER_PAD)) end
     end
 end
 
@@ -2251,7 +2263,7 @@ function D.layout(win, items, wAll, sh)
         local w = it.ind and (wAll - 2 * px(it.ind)) or wAll
         local ext = TC.items[k]
         if ext then
-            y = y + px(ext.gap or 0)
+            y = y + px(ext.gap or 0) + px(it.top or 0)
             it.h = ext.layout(win, it, w, sh)
         elseif k == "insetTop" then
             y = y + px(8)
@@ -2303,6 +2315,8 @@ function D.layout(win, items, wAll, sh)
         elseif k == "field" then
             it.h = D.fieldH(win, it, w, sh)
         elseif k == "fact" then
+            -- (a box open over it ends in a line, and the fact's button starts at its top: punch 351)
+            if it.c and last == "insetEnd" then y = y + px(6) end
             local btnW = 0
             if it.c then
                 it.c.w, it.c.h = M.buttonW(it.c.text), T.buttonH - px(4)

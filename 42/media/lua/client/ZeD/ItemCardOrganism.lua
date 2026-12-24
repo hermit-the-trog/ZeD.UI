@@ -1281,7 +1281,7 @@ local function compactVerbs(verbs, w)
     if grab then
         local T = ZeD.T
         local gap, pad = T.px(4), T.px(8)
-        local room = w - T.px(4) * 2 - (T.buttonH - T.px(4)) - gap
+        local room = w - T.px(7) * 2 - (T.buttonH - T.px(4)) - gap
         local need = 0
         for _, v in ipairs({ grab, out[1], out[2] }) do
             need = need + ZeD.TM:MeasureStringX(T.fontF3, ZeD.btnCase(v.label or "")) + pad * 2 + gap
@@ -1298,7 +1298,7 @@ local function compactVerbs(verbs, w)
     -- else they are in More's menu as before (the director's call 8: Lite and the 220 card)
     local T = ZeD.T
     local gap, pad = T.px(4), T.px(8)
-    local room = w - T.px(4) * 2 - (T.buttonH - T.px(4)) - gap
+    local room = w - T.px(7) * 2 - (T.buttonH - T.px(4)) - gap
     local function used()
         local n = 0
         for _, v in ipairs(out) do n = n + ZeD.TM:MeasureStringX(T.fontF3, ZeD.btnCase(v.label or "")) + pad * 2 + gap end

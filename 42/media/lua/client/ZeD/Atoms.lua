@@ -280,6 +280,15 @@ function ZeD.Atoms.drawDividerV(panel, x, y, h, strong)
     panel:drawRect(x, y, w, h, c.a, c.r, c.g, c.b)
 end
 
+--- THE GAP between a line and a pressed thing (punch 351, the director's eye, Dec 23 2026: "Look for divider lines
+-- that are drawn too close to buttons"). A button, chip, tab or field stands 6u clear of any line over or under it.
+-- The height of a row or strip that holds a control h px tall and ends in its own line: draw the control in the
+-- middle of it (7u down; the line over it or under it takes 1). The foot band (M.bandH) is this for a push button.
+-- Rows ask here; no file counts its own room round a button.
+function ZeD.Atoms.ctlRowH(h)
+    return h + 2 * ZeD.T.px(7)
+end
+
 -- ============================================================================
 -- 02b. SELECTIVE BORDER (draw helper)
 -- Like drawRectBorder but only draws the edges specified in the edges table.
@@ -1852,7 +1861,7 @@ function ZeD.Atoms.drawProgressBand(panel, x, y, w, mode, label, percent, timeSt
     -- Sizing presets: the card's narrow (220w) and wide (480w) looks
     local padX, padTop, padBot, gapV, barH, btnS
     if compact then
-        padX, padTop, padBot, gapV = T.px(8), T.px(5), T.px(6), T.px(4)
+        padX, padTop, padBot, gapV = T.px(8), T.px(6), T.px(7), T.px(4)
         barH, btnS = A.fillBarCompactH(), T.buttonH - T.px(4)
     else
         padX, padTop, padBot, gapV = T.px(12), T.px(6), T.px(7), T.px(5)

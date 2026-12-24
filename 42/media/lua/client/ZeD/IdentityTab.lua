@@ -1978,7 +1978,7 @@ function ZeD.IdentityTab.cameraZone(win)
     local s = T.px(18)
     local z = win._idCamZ or {}
     win._idCamZ = z
-    z.x, z.y, z.w, z.h = pr.x + pr.w - s - T.px(4), pr.y + pr.h - s - T.px(4), s, s
+    z.x, z.y, z.w, z.h = pr.x + pr.w - s - T.px(6), pr.y + pr.h - s - T.px(6), s, s
     return z
 end
 local function photoActivate(win)

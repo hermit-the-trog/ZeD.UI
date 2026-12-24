@@ -52,8 +52,11 @@ local O  = ZeD_MMOptions
 local PF = ZeD.PadFigure
 
 -- design units
-local SND_ROW_H, CAT_ROW_H, CATS_W = 32, 30, 200
+local CAT_ROW_H, CATS_W = 30, 200
 local PICK_H, SLIDER_W, PLAY_W = 34, 220, 64
+
+-- a sound's row: Play or Stop in it (a row's smaller button), 6u clear of the rows' lines (punch 351)
+local function sndRowH() return ZeD.Atoms.ctlRowH(ZeD.T.buttonH - ZeD.T.px(4)) end
 
 local function ms() return MainScreen and MainScreen.instance end
 local function mo() local m = ms(); return m and m.mainOptions end
@@ -889,7 +892,7 @@ function O:drawSoundsPage(x, y, w, h)
     UI.insetBox(self, lx, y, lw, h)
     local rows = sndRows(self, cats[self.sndCat] and cats[self.sndCat].id)
     local vy, vh = y + T.px(1), h - T.px(2)
-    local rh = T.px(SND_ROW_H)
+    local rh = sndRowH()
     local total = #rows * rh
     local sbW = T.sp.scrollbarW
     local over = total > vh
@@ -1056,7 +1059,7 @@ function O:wheel(del)
     if not l then return false end
     local mx, my = getMouseX() - self:getAbsoluteX(), getMouseY() - self:getAbsoluteY()
     if mx < l.x or mx > l.x + l.w or my < l.y or my > l.y + l.h then return false end
-    self.scroll = (self.scroll or 0) + del * ZeD.T.px(SND_ROW_H) * 2
+    self.scroll = (self.scroll or 0) + del * sndRowH() * 2
     return true
 end
 

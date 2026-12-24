@@ -613,7 +613,7 @@ end
 function W:_drawCmds(x, top, w, h, bandY, joy)
     local T = ZeD.T
     local pad = px(U.PAD)
-    local hh = px(U.HEAD)
+    local hh = ZeD.Atoms.ctlRowH(T.inputH)   -- (the Log page's head: the search clear of its line)
     local server = CC.server()
     local _, shown = self:_cmdItems(server)
     self:_cmdHead(x, top, w, hh, joy, shown, server)

@@ -39,7 +39,7 @@ local PAD         = 10
 local CAT_H       = 15     -- category row (the part list's)
 local AROW_H      = 40     -- animal row
 local PORT_SZ     = 28     -- portrait in an animal row
-local LROW_H      = 34     -- load-from-here row
+local LROW_H      = 36     -- load-from-here row (a small button and the gap a line keeps from it, ZeD.Atoms.ctlRowH, punch 351)
 local LPORT_SZ    = 24
 local SPACE_H     = 10     -- the floor bar
 local SROW_H      = 22     -- summary row
@@ -47,7 +47,7 @@ local DOT_SZ      = 7
 local AV_W, AV_H  = 128, 160   -- 3D figure box (vanilla's 160x200, same shape)
 local VROW_H      = 20     -- vital row on the card
 local VBAR_W      = 40
-local PICK_H      = 32     -- GIVE WATER / FEED row
+local PICK_H      = 36     -- GIVE WATER / FEED row (the same)
 local SEC_H       = 20
 -- a section's head: the category row (the one section style, punch list 175 D6), no fold triangle (it does
 -- not fold), SEC_H tall, its words at the card's inset

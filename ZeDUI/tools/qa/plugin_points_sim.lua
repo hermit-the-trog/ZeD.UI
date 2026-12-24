@@ -337,7 +337,7 @@ check("CARD: the registry found", icBlock ~= nil)
 freshZeD()
 loadAPI()
 ZeD.ItemCard = {}
-ZeD.Atoms = { FLAG_ICON = { fav = "star", nocraft = "craft_off", dispose = "trash" } }
+ZeD.Atoms = { FLAG_ICON = { fav = "star", nocraft = "craft_off", dispose = "trash" }, ctlRowH = function(h) return h + 14 end }
 run("ItemCard.lua (the registries)", icBlock)
 local IC = ZeD.ItemCard
 -- the mark strip, run from Molecules.lua (its chips recorded)

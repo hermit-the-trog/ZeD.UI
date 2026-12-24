@@ -4481,8 +4481,8 @@ end
 
 local MIN_COL_W      = 140   -- minimum usable column width (compact mode)
 local COMFORT_COL_W  = 220   -- preferred column width when space allows
-local XFER_W_NORMAL  = 32    -- transfer strip between columns (2-3 cols)
-local XFER_W_COMPACT = 24    -- narrower XFER strip at 4+ cols (drop badge, keep arrow+icon)
+local XFER_W_NORMAL  = 34    -- transfer strip between columns (2-3 cols)
+local XFER_W_COMPACT = 28    -- narrower XFER strip at 4+ cols (drop badge, keep arrow+icon)
 
 -- Adaptive XFER strip width based on column count
 -- Returns DESIGN units (exported; the Character and World windows wrap it in T.px)
@@ -4499,8 +4499,11 @@ local function renderXferStrip(self, stripX, stripH, selectedContainers, contain
     local A = ZeD.Atoms
     local y0 = topY or 0
     local sw = xferW or T.px(XFER_W_NORMAL)
-    local btnW = sw - T.px(6)  -- 3px margin each side
+    local padX = T.px(7)   -- each side of the buttons: 6 clear of the strip's own lines (punch 351)
+    local btnW = sw - 2 * padX
     local compact = (sw <= T.px(XFER_W_COMPACT))
+    -- (the number has the right end of a wide strip's button: the arrow and the icon stand a little left of the middle)
+    local offMid = compact and 0 or T.px(2)
 
     -- (no fill of its own: the window body is under it, one layer)
     -- Left/right edges: structure lines between the panes
@@ -4509,7 +4512,7 @@ local function renderXferStrip(self, stripX, stripH, selectedContainers, contain
     self:drawRect(stripX + sw - T.px(1), y0, T.px(1), stripH - y0, brd.a, brd.r, brd.g, brd.b)
 
     -- Destination buttons (no header label — just small top padding)
-    local btnX = stripX + T.px(3)
+    local btnX = stripX + padX
     local btnY = y0 + T.px(XFER_HDR_H)
 
     local mx = self:getMouseX()
@@ -4533,7 +4536,7 @@ local function renderXferStrip(self, stripX, stripH, selectedContainers, contain
         -- Arrow direction (geometric)
         local arrowSz = T.px(5)
         local arrowDrawY = btnY + math.floor((T.px(XFER_BTN_H) - arrowSz) / 2)
-        local arrowDrawX = btnX + math.floor((btnW - arrowSz) / 2)
+        local arrowDrawX = btnX + math.floor((btnW - arrowSz) / 2) - offMid
         local txtColor = isSource and T.textDim or T.textSec
         if i == activeCol then
             -- Dash for source column (1px horizontal line)
@@ -4548,7 +4551,7 @@ local function renderXferStrip(self, stripX, stripH, selectedContainers, contain
         -- Container icon (tiny)
         if container and container.texture then
             local icoSz = compact and T.px(10) or T.px(12)
-            local icoX = btnX + math.floor((btnW - icoSz) / 2)
+            local icoX = btnX + math.floor((btnW - icoSz) / 2) - offMid
             local icoY = btnY + math.floor((T.px(XFER_BTN_H) - icoSz) / 2)
             self:drawTextureScaledAspect(container.texture, icoX, icoY, icoSz, icoSz,
                 isSource and 0.3 or 0.7, 1, 1, 1)

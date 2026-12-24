@@ -42,7 +42,7 @@ check("inCloseBox: inside", A.inCloseBox(r, 23, 33))
 check("inCloseBox: the edges count (ZeD_Window's test)", A.inCloseBox(r, 10, 20) and A.inCloseBox(r, 36, 46))
 check("inCloseBox: a pixel off is out", not A.inCloseBox(r, 9, 30) and not A.inCloseBox(r, 37, 30) and not A.inCloseBox(r, 20, 47))
 check("inCloseBox: no rect, no hit", not A.inCloseBox(nil, 0, 0) and not A.inCloseBox(r, nil, 30))
-check("popCloseLid: the box and a 3u gap", A.popCloseLid() == 26 + 6)
+check("popCloseLid: the box and a 6u gap", A.popCloseLid() == 26 + 12)   -- (3u before punch 351: a pressed thing stands 6 clear of a line)
 
 -- ---------------------------------------------------------------------------
 -- DRAW, PRESS, RELEASE on a stub panel

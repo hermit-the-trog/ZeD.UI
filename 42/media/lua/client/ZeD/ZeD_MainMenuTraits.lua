@@ -38,6 +38,7 @@ local UI = MM.ui
 -- design units
 local HEAD_H, PROF_H, TRAIT_H, SKILL_H = 26, 60, 30, 26   -- (PROF_H 60: was 50, the buckles crowded at 4K; Hermit, Nov 28 2026: "space them out")
 local PROF_PIC_W, PROF_PIC_H, TRAIT_ICON = 42, 30, 18
+local CHOICE_FOOT = 3   -- under a trait's choice buttons: with the row's own room, 6u clear of its line (punch 351)
 local TOP_SHARE = 0.53   -- the lists' part of the room; the card has the rest (the mockup's split)
 
 -- (Hermit, Nov 28 2026: "Use the belt buckle art in the new game professions selection") each profession row shows the
@@ -560,7 +561,7 @@ function ZeD_MMTraits:panes()
             local ch = askHooks("choice", tr)
             if ch then
                 row.noRule = true
-                to[#to + 1] = { h = T.px(TRAIT_H), kind = "choice", trait = tr, text = row.text, choice = ch, focusable = true,
+                to[#to + 1] = { h = T.px(TRAIT_H) + T.px(CHOICE_FOOT), kind = "choice", trait = tr, text = row.text, choice = ch, focusable = true,
                                 act = function() self:nextChoice(ch) end }
             end
         end
@@ -653,7 +654,7 @@ function ZeD_MMTraits:prerender()
     for _, r in ipairs(cols[6]) do
         if r.kind == "choice" and MM.textW(f2, r.choice.label) + T.px(10) + choiceW(r.choice) > room6c then
             r.twoLine = true
-            r.h = T.px(TRAIT_H) * 2
+            r.h = T.px(TRAIT_H) * 2 + T.px(CHOICE_FOOT)
         end
     end
     self:drawColumn(6, d2 + one, botY, w - pad - d2 - one, botH, cols[6], heads[6])

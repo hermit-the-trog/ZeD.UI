@@ -187,13 +187,13 @@ ZeD = {
     },
     Molecules = {
         drawWindowTitleBar = function() count("title") end,
-        bandH = function() return T.buttonH + T.px(10) end,
+        bandH = function() return T.buttonH + T.px(14) end,
         buttonW = function() return T.px(90) end,
         drawBand = function(p, x, y, w, spec)
             local out = { buttons = {} }
             local n = #spec.buttons
             for i, b in ipairs(spec.buttons) do
-                out.buttons[i] = { x = w - (n - i + 1) * T.px(100), y = y + T.px(5), w = T.px(90), h = T.buttonH, id = b.id }
+                out.buttons[i] = { x = w - (n - i + 1) * T.px(100), y = y + T.px(7), w = T.px(90), h = T.buttonH, id = b.id }
             end
             return T.buttonH + T.px(10), out
         end,

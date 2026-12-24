@@ -84,7 +84,7 @@ function S.draw(win, x, y, w, h, clip)
     win:drawRect(ox - T.px(2), oy - T.px(2), T.px(4), T.px(4), 1, ac.r, ac.g, ac.b)
     local word = getText("UI_MS_Preview")
     local kw = ZeD.Molecules.buttonW(word)
-    MM.drawBtn(win, { x = bx + bw - kw - T.px(6), y = by + T.px(6), w = kw, h = T.buttonH, compact = true, text = word, variant = "default" }, false, false, false)
+    MM.drawBtn(win, { x = bx + bw - kw - T.px(7), y = by + T.px(7), w = kw, h = T.buttonH, compact = true, text = word, variant = "default" }, false, false, false)
     local M = MuzzleSmoke
     if #parts > 0 and type(M) == "table" and fails < FAILS then
         local ok, err = pcall(function()
