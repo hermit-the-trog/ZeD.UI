@@ -441,6 +441,125 @@ kb2:accept()
 check("Keyboard: Accept does not call onCancel", wrongCall == false)
 
 -- ---------------------------------------------------------------------------
+section("F12: the keyboard's own line shows that the default is selected, until the first key")
+-- ---------------------------------------------------------------------------
+do
+    -- the game's text box as 42.23 has it (UITextBox2): a selection runs from the caret to another place, selectAll puts
+    -- the caret at the end; a char takes the selection's place, Back takes the selection away, an arrow ends it. Nothing
+    -- tells Lua what is selected
+    local function box(text)
+        local b = newField(text)
+        b.cur, b.to = #text, #text
+        function b:setText(s) self.text = tostring(s or ""); self.cur, self.to = #self.text, #self.text end
+        function b:selectAll() self.cur, self.to = #self.text, 0 end
+        function b:getCursorPos() return self.cur end
+        function b:isReallyVisible() return true end
+        local function put(s, with)
+            local lo, hi = math.min(s.cur, s.to), math.max(s.cur, s.to)
+            s.text = s.text:sub(1, lo) .. with .. s.text:sub(hi + 1)
+            s.cur, s.to = lo + #with, lo + #with
+        end
+        function b:char(ch) put(self, ch) end
+        function b:key(code)
+            if code == Keyboard.KEY_BACK then
+                if self.cur == self.to then self.cur = math.max(0, self.cur - 1) end
+                put(self, "")
+            else
+                self.cur = math.max(0, math.min(#self.text, self.cur + (code == Keyboard.KEY_LEFT and -1 or 1)))
+                self.to = self.cur
+            end
+        end
+        function b:selected() return self.cur ~= self.to end
+        return b
+    end
+    local ACC = { r = 0.9, g = 0.5, b = 0.1 }
+    local T0 = ZeD.T
+    local col = { r = 0, g = 0, b = 0, a = 1 }
+    ZeD.T = { px = function(v) return v end, accent = ACC, selectionA = 0.3, text = { r = 1, g = 1, b = 1 }, base = col, borderS = col, fontF2 = "F2" }
+    ZeD.TM = { getFontHeight = function() return 12 end, MeasureStringX = function(_, _, s) return 7 * #s end }
+    ZeD.Atoms = { truncateText = function(s, _, w) return s:sub(1, math.floor(w / 7)) end }
+    ZeD.Molecules = {}
+    ZeD.Focus = { style = function() return "ring" end }
+    ZeD_Window.prerender = noop
+    getTimestampMs = function() return 0 end
+    local KB = ZeD.Keyboard
+    local drew
+    local k = setmetatable({ setVisible = noop, addToUIManager = noop, setAlwaysOnTop = noop, removeFromUIManager = noop, bringToTop = noop,
+        layout = function(s) s._g = { keys = {}, line = { x = 10, y = 10, w = 300, h = 30 } } end,
+        drawRect = function(_, x, y, w, h, a, r, g, b) if r == ACC.r and g == ACC.g and b == ACC.b then drew[#drew + 1] = { x = x, w = w, h = h, a = a } end end,
+        drawRectBorder = noop, drawText = function(_, s, x) drew.text, drew.x, drew.under = s, x, #drew end }, ZeD_Keyboard)
+    local wasInstance = KB.instance
+    KB.instance = k
+    local fld
+    queueCharEvent = function(ch) fld:char(ch) end
+    queueKeyEvent = function(code) fld:key(code) end
+    local function line() drew = {}; k:prerender(); return drew end
+    -- what the line shows must be what the field holds, at every step
+    local function agree(what)
+        local d = line()
+        check("F12 " .. what .. ": the line shows a selection when there is one, and only then", (#d == 1) == fld:selected(), #d .. " drawn, selected " .. tostring(fld:selected()))
+        return d
+    end
+    fld = box("Kate Bloom")
+    KB.selectDefault(fld)
+    k:show(0, fld, nil)
+    local d = agree("opened on the default")
+    check("F12 opened: the color is as wide as the name and lies under its letters", d[1] ~= nil and d[1].w == 70 and d[1].x == d.x and d.under == 1)
+    k:pressKey({ lo = "j", up = "J" })
+    check("F12 the first key takes the name's place", fld.text == "j", fld.text)
+    agree("after the first key")
+    k:pressKey({ lo = "o", up = "O" })
+    agree("after the next")
+    -- each of the other presses that end it
+    for _, id in ipairs({ "left", "right", "delete", "space" }) do
+        fld = box("Kate Bloom")
+        KB.selectDefault(fld)
+        k:show(0, fld, nil)
+        agree(id .. ", opened")
+        k:pressKey({ id = id })
+        agree(id .. ", pressed")
+    end
+    -- Shift and Caps end nothing
+    fld = box("Kate Bloom")
+    KB.selectDefault(fld)
+    k:show(0, fld, nil)
+    k:pressKey({ id = "shift" })
+    k:pressKey({ id = "caps" })
+    agree("Shift and Caps pressed")
+    -- typed on the PC's own keyboard, or clicked into, with this one up
+    fld:char("x")
+    agree("a key of the PC's own keyboard")
+    fld = box("Kate Bloom")
+    KB.selectDefault(fld)
+    k:show(0, fld, nil)
+    fld.cur, fld.to = 3, 3
+    agree("a click in the field")
+    -- a field that offers nothing, a default changed since, an empty one
+    fld = box("a note")
+    k:show(0, fld, nil)
+    agree("an ordinary field")
+    fld = box("Kate Bloom")
+    KB.selectDefault(fld)
+    fld:char("K")
+    k:show(0, fld, nil)
+    agree("a default typed over before")
+    fld = box("")
+    KB.selectDefault(fld)
+    k:show(0, fld, nil)
+    agree("an empty default")
+    -- Documents and Notepad select the name after the keyboard is up; the sandbox's number cell before
+    fld = box("Shopping")
+    k:show(0, fld, nil)
+    KB.selectDefault(fld)
+    agree("a name selected once the keyboard is up")
+    local function src(name) local h = io.open(ZDIR .. name, "rb"); local s = h:read("*a"); h:close(); return s end
+    for _, n in ipairs({ "ZeD_MainMenuDocs.lua", "ZeD_MainMenuNotes.lua", "ZeD_MainMenuSandbox.lua" }) do
+        check("F12 " .. n .. ": selects through ZeD.selectDefault, so the keyboard knows", not src(n):find(":selectAll()", 1, true))
+    end
+    KB.instance, ZeD.T = wasInstance, T0
+end
+
+-- ---------------------------------------------------------------------------
 section("#6 Options > Find: ZeD's own options with ZeD's controls")
 -- ---------------------------------------------------------------------------
 load("ZeD_MainMenuOptionGroups.lua")

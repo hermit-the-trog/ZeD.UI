@@ -139,6 +139,9 @@ function KB.selectDefault(e)
     local ok, t = pcall(function() return e:getInternalText() end)
     e._zedDefaultText = ok and t or nil
     pcall(function() e:selectAll() end)
+    -- (the keyboard already up on this field shows the selection too: Documents and Notepad select after they open it)
+    local k = KB.instance
+    if k and k.textEntryBox == e then k._allSel = (e._zedDefaultText or "") ~= "" end
 end
 ZeD.selectDefault = KB.selectDefault
 
@@ -169,8 +172,12 @@ function ZeD_Keyboard:show(playerNum, textEntryBox, joypadData)
     self.isRTPressed = joypadData and (joypadData.id or -1) >= 0 and isJoypadRTPressed and isJoypadRTPressed(joypadData.id) or false
     if textEntryBox then textEntryBox:focus() end
     -- a question's default still standing: selected again, so the first key replaces it (KB.selectDefault)
+    -- _allSel: the whole text is selected, and the keyboard's own line shows it until the first key (QA's F12, Dec 24
+    -- 2026: the name went with the first key, and nothing had said it would). The game tells no one what is selected
+    self._allSel = false
     if textEntryBox and textEntryBox._zedDefaultText ~= nil and self._orig == textEntryBox._zedDefaultText then
         pcall(function() textEntryBox:selectAll() end)
+        self._allSel = self._orig ~= ""
     end
     self:setVisible(true)
     self:addToUIManager()
@@ -269,6 +276,7 @@ function ZeD_Keyboard:typeChar(ch)
     local e = self.textEntryBox
     if not e then return end
     if not e:isFocused() then e:focus() end
+    self._allSel = false
     queueCharEvent(ch)
 end
 
@@ -283,6 +291,7 @@ function ZeD_Keyboard:keyCode(code)
     local e = self.textEntryBox
     if not e then return end
     if not e:isFocused() then e:focus() end
+    self._allSel = false
     queueKeyEvent(code)
 end
 
@@ -476,6 +485,12 @@ function ZeD_Keyboard:prerender()
             shown = text:sub(offset + 1)
         end
         shown = A.truncateText(shown, f, maxW)
+        -- (typed or clicked in from outside, with the PC's own keyboard or the mouse, the text or the caret has moved)
+        if self._allSel and (cur ~= #text or e:getInternalText() ~= self._orig) then self._allSel = false end
+        if self._allSel then
+            local ac = T.accent
+            self:drawRect(tx, ty, ZeD.TM:MeasureStringX(f, shown), fhh, T.selectionA or 0.30, ac.r, ac.g, ac.b)
+        end
         self:drawText(shown, tx, ty, tc.r, tc.g, tc.b, tc.a or 1, f)
         local cx = tx + ZeD.TM:MeasureStringX(f, text:sub(offset + 1, cur))
         if clockStep(getTimestampMs() or 0, 500, 2) == 0 then
