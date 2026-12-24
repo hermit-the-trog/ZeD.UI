@@ -118,11 +118,14 @@ function ZeD_MMMemoriam:delete()
     if self._dTarget then IM.remove(self._dTarget) end   -- (QA's F10: never a report picked since, as Load game)
     self.sel = nil
     self:keepSel()
+    self._backFocus = nil                      -- (deleted: on to the next report's row)
     self:setConfirm(false)
 end
 
 function ZeD_MMMemoriam:setConfirm(mode)
     if self.confirm == mode then return end
+    -- (Dec 24 2026, QA's note: B or Cancel goes back to the stop the question was asked from, as in the other windows)
+    if mode and not self.confirm then self._backFocus = self.focusId end
     self.confirm = mode
     -- (QA's F10, Dec 24 2026: the report the question opened on is kept: words typed in Find under it can move the pick)
     if mode then self._dTarget = self.sel end
@@ -130,7 +133,8 @@ function ZeD_MMMemoriam:setConfirm(mode)
         if self.find:isFocused() then self.find:unfocus() end
         self.focusId = "confirm:no"            -- (a question that loses something lands on Cancel)
     else
-        self.focusId = self.sel and ("row:" .. self.sel) or "close"
+        self.focusId = self._backFocus or (self.sel and ("row:" .. self.sel)) or "close"
+        self._backFocus = nil
     end
 end
 

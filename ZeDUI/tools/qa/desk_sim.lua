@@ -759,5 +759,70 @@ if MAIL then
     mw:close(); D.frame()
 end
 
+-- ---------------------------------------------------------------------------
+section("B or Cancel at a question goes back to the button that asked (Dec 24 2026, QA's note)")
+do
+    local was = W.pad
+    W.pad = true
+    local function asks(w, name, btn, label)
+        for _, how in ipairs({ "B", "Cancel" }) do
+            w.focusId = btn; D.press(w, btn)
+            check(name .. ", " .. label .. ": asks, the hand on Cancel", w.confirm and w.focusId == "confirm:no", w.focusId)
+            if how == "B" then w:joyB(); D.frame() else D.press(w, "confirm:no") end
+            check(name .. ", " .. label .. ", " .. how .. ": the hand back on it", not w.confirm and w.focusId == btn and D.spec(w, btn) ~= nil, w.focusId)
+        end
+    end
+    local dl = root.docsWin
+    MM.openDocs(); D.frame()
+    asks(dl, "Documents", "rename", "Rename")
+    asks(dl, "Documents", "delete", "Delete")
+    dl.focusId = "delete"; D.press(dl, "delete"); D.press(dl, "confirm:yes")
+    check("Documents, deleted: the next note's row, as before", dl.focusId == "row:" .. tostring(dl.sel) and D.spec(dl, dl.focusId) ~= nil, dl.focusId)
+    dl.focusId = "rename"; D.press(dl, "rename"); MM.showView("desktop"); D.frame()
+    MM.openDocs(); D.frame()
+    check("Documents, left with a question open and opened again: the picked row", not dl.confirm and dl.focusId == "row:" .. tostring(dl.sel), dl.focusId)
+    dl:close(); D.frame()
+
+    local nw = root.notepadWin
+    N.clearDraft(); nw:openId(N.list()[1].id)
+    MM.showView("notepad"); D.frame()
+    asks(nw, "CletusWorks", "rename", "Rename")
+    asks(nw, "CletusWorks", "delete", "Delete")
+    nw.edit:type(" more"); D.frame()
+    asks(nw, "CletusWorks, words not saved", "new", "New")
+    nw.focusId = "new"; D.press(nw, "new"); D.press(nw, "confirm:discard")
+    check("CletusWorks, Discard: on to the new page", nw.doc.id == nil and nw.focusId == "doc", nw.focusId)
+    nw:openId(N.list()[1].id); D.frame()
+    nw.focusId = "delete"; D.press(nw, "delete"); D.press(nw, "confirm:yes")
+    check("CletusWorks, deleted: the new page", nw.doc.id == nil and nw.focusId == "doc", nw.focusId)
+    MM.showView("desktop"); D.frame()
+
+    local mv = root.memoriamWin
+    MM.openMemoriam(); D.frame()
+    asks(mv, "In Memoriam", "delete", "Delete")
+    mv.focusId = "delete"; D.press(mv, "delete"); D.press(mv, "confirm:yes")
+    check("In Memoriam, deleted: the next one's row", mv.focusId == "row:" .. tostring(mv.sel) and D.spec(mv, mv.focusId) ~= nil, mv.focusId)
+    MM.showView("desktop"); D.frame()
+
+    if MAIL then
+        local mw = root.mailWin
+        root.icons:open("mail"); mw.compose = nil; mw.folder = "inbox"; D.frame()
+        D.press(mw, "row:1")
+        asks(mw, "Mail", "delete", "Delete")
+        mw.focusId = "delete"; D.press(mw, "delete"); D.press(mw, "confirm:yes")
+        check("Mail, deleted: New letter, as before", mw.focusId == "new", mw.focusId)
+        D.press(mw, "new"); mw.textEntry:setText("words"); D.frame()
+        asks(mw, "Mail, a letter begun", "cancel", "Cancel")
+        mw.focusId = "f:to"; mw:joyB(); D.frame()
+        check("Mail, B in a letter begun asks", mw.confirm == "discard" and mw.focusId == "confirm:no", mw.focusId)
+        mw:joyB(); D.frame()
+        check("... and B again is back in the letter, where it was", mw.compose and mw.focusId == "f:to", mw.focusId)
+        D.press(mw, "cancel"); D.press(mw, "confirm:yes")
+        check("Mail, discarded: New letter, as before", mw.compose == nil and mw.focusId == "new", mw.focusId)
+        mw:close(); D.frame()
+    end
+    W.pad = was
+end
+
 print("desk_sim: " .. checks .. " checks, " .. failed .. " failed")
 if failed > 0 then os.exit(1) end
