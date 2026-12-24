@@ -762,7 +762,8 @@ both("a find's pointer", function(root)
 end)
 both("the Map key", function(root)
     Events = events()
-    ISWorldMap = { ShowWorldMap = idle, HideWorldMap = idle, ToggleWorldMap = idle }
+    ISWorldMap_instance = nil
+    ISWorldMap = { ShowWorldMap = idle, HideWorldMap = function() ISWorldMap_instance:close() end, ToggleWorldMap = idle }   -- (Hide as the game's: ISWorldMap.lua 1574)
     function getSpecificPlayer() return {} end
     local strip, popped, bad, at = {}, 0, false, nil
     local win = { _actionTabStrip = strip, _activeTab = "maps" }
@@ -786,6 +787,13 @@ both("the Map key", function(root)
     strip._hitZones = { { id = "tab:maps", x = 0, y = 0 } }
     ticks(100)
     r[3] = { "a map that fails to unfold is not asked for on every tick", #Events.OnTick.list == 0, true, #Events.OnTick.list }
+    local fine, why = pcall(ISWorldMap.HideWorldMap, 0)
+    r[4] = { "a mod puts the map away where the game's was never made: nothing thrown", fine, true, why }
+    local closed = 0
+    ISWorldMap_instance = { isVisible = function() return false end, close = function() closed = closed + 1 end }
+    pcall(ISWorldMap.HideWorldMap, 0)
+    ISWorldMap_instance = nil
+    r[5] = { "the game's own map is put away by the game", closed == 1, false, closed }
     return r
 end)
 
