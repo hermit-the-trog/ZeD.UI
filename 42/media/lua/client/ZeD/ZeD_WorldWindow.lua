@@ -1696,8 +1696,9 @@ _buildWorldInvRowFocusables = function(win)
     -- but those stops stay, so Right from the strip lands on them and not on the footer's Take all)
     if not items or #items == 0 then
         -- (punch list 256: every category folded leaves no rows, but their headings stay stops to open them by)
+        local x, w = ZeD.InventoryRenderer.mainSpan(c)
         local els = ZeD.InventoryRenderer.catElements(c._headCats or (c._useGroups and c._catOrder) or nil, c._stackedGroups, c._itemRenderYMap,
-            0, ZeD.T.px(200), c._rowView, nil, nil, c._inventory)
+            x, w, c._rowView, nil, nil, c._inventory)
         for _, e in ipairs(ZeD.InventoryRenderer.toggleElements(c._viewToggleRects)) do els[#els + 1] = e end
         return els
     end
@@ -1711,14 +1712,15 @@ _buildWorldInvRowFocusables = function(win)
     local yMap = c._itemRenderYMap or {}
     local xMap = c._itemRenderXMap or {}   -- (the grid: each cell's x)
     local gcell = c._gridCell
+    local colX, colW = ZeD.InventoryRenderer.mainSpan(c)
     for i = 1, #items do
         local item = items[i]
         local yCoord = yMap[item] or (i * rowH)
         elements[#elements + 1] = {
             -- (Nov 15 2026, add-on hooks: a cell an add-on's layout spans over several squares has its own size,
             -- GridLayout.lua; without one the maps are nil and every cell is gcell square, as before)
-            x = (xMap[item] or 0), y = yCoord,
-            w = (c._itemRenderWMap and c._itemRenderWMap[item]) or gcell or T.px(200),
+            x = (xMap[item] or colX), y = yCoord,
+            w = (c._itemRenderWMap and c._itemRenderWMap[item]) or gcell or colW,
             h = (c._itemRenderHMap and c._itemRenderHMap[item]) or gcell or rowH,
             id = "invrow:" .. tostring(i),
             item = item,
@@ -1789,11 +1791,11 @@ _buildWorldInvRowFocusables = function(win)
         ZeD.InventoryRenderer.padItemButtons(elements[#elements])   -- (Nov 14 2026, punch list 223: X moves, A on an open card is the menu; 225: hold A on food eats)
     end
     -- an open stack's header row: a stop of its own (Nov 15 2026, punch list 245; A on it shuts the stack)
-    for _, e in ipairs(ZeD.InventoryRenderer.headElements(c._openHeads, yMap, 0, T.px(200), c._rowView, nil, nil, c._inventory)) do
+    for _, e in ipairs(ZeD.InventoryRenderer.headElements(c._openHeads, yMap, colX, colW, c._rowView, nil, nil, c._inventory)) do
         elements[#elements + 1] = e
     end
     -- a category's heading: a stop of its own (Nov 16 2026, punch list 256; A folds or opens it)
-    for _, e in ipairs(ZeD.InventoryRenderer.catElements(c._headCats or (c._useGroups and c._catOrder) or nil, c._stackedGroups, yMap, 0, T.px(200), c._rowView, nil, nil, c._inventory)) do
+    for _, e in ipairs(ZeD.InventoryRenderer.catElements(c._headCats or (c._useGroups and c._catOrder) or nil, c._stackedGroups, yMap, colX, colW, c._rowView, nil, nil, c._inventory)) do
         elements[#elements + 1] = e
     end
     -- seed only when nothing is remembered: a rebuild (scroll, an item gone) must not
@@ -3415,16 +3417,16 @@ local function _holdWorldView(win)
 end
 
 -- True when the main list's rows moved since the last ask: the scroll, the grid's cell and layout, the width, the view
--- keys, the filters, the view's foot (which rows are out of it).
+-- keys, the filters, the view's foot (which rows are out of it), its place beside other lists.
 function ZeD_WorldWindow._rowGeoChanged(win, c)
     local g = win._rowGeo
     local new = not g
     if new then g = {}; win._rowGeo = g end
     local a, b, d = c._scroll and c._scroll.scrollPos, c._gridCell, c._gridLayoutGen
     local e, f = c._renderW or c:getWidth(), c._viewToggleRects and #c._viewToggleRects or 0
-    local h, i = ZeD.InventoryRenderer.filterGen(c), c._rowView and c._rowView.bottom
-    if not new and g.a == a and g.b == b and g.d == d and g.e == e and g.f == f and g.h == h and g.i == i then return false end
-    g.a, g.b, g.d, g.e, g.f, g.h, g.i = a, b, d, e, f, h, i
+    local h, i, x = ZeD.InventoryRenderer.filterGen(c), c._rowView and c._rowView.bottom, ZeD.InventoryRenderer.mainSpan(c)
+    if not new and g.a == a and g.b == b and g.d == d and g.e == e and g.f == f and g.h == h and g.i == i and g.x == x then return false end
+    g.a, g.b, g.d, g.e, g.f, g.h, g.i, g.x = a, b, d, e, f, h, i, x
     return true
 end
 

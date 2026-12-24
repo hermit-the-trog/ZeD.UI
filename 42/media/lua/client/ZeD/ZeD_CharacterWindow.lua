@@ -1986,8 +1986,9 @@ _buildInvRowFocusables = function(win, old)
     -- but those stops stay, so Right from the strip lands on them and not on the footer's Take all)
     if not items or #items == 0 then
         -- (punch list 256: every category folded leaves no rows, but their headings stay stops to open them by)
+        local x, w = ZeD.InventoryRenderer.mainSpan(c)
         local els = ZeD.InventoryRenderer.catElements(c._headCats or (c._useGroups and c._catOrder) or nil, c._stackedGroups, c._itemRenderYMap,
-            0, ZeD.T.px(200), c._rowView, nil, nil, c._inventory)
+            x, w, c._rowView, nil, nil, c._inventory)
         for _, e in ipairs(ZeD.InventoryRenderer.toggleElements(c._viewToggleRects)) do els[#els + 1] = e end
         return els
     end
@@ -2001,14 +2002,15 @@ _buildInvRowFocusables = function(win, old)
     local yMap = c._itemRenderYMap or {}
     local xMap = c._itemRenderXMap or {}   -- (the grid: each cell's x)
     local gcell = c._gridCell
+    local colX, colW = ZeD.InventoryRenderer.mainSpan(c)
     local hooked = ZeD.GridLayout.active() ~= nil   -- (an add-on's grid layout gives every stop a hold of its own)
     for i = 1, #items do
         local item = items[i]
         local yCoord = yMap[item] or (i * rowH)
         -- (Nov 15 2026, add-on hooks: a cell an add-on's layout spans over several squares has its own size,
         -- GridLayout.lua; without one the maps are nil and every cell is gcell square, as before)
-        local ex = (xMap[item] or 0)
-        local ew = (c._itemRenderWMap and c._itemRenderWMap[item]) or gcell or T.px(200)
+        local ex = (xMap[item] or colX)
+        local ew = (c._itemRenderWMap and c._itemRenderWMap[item]) or gcell or colW
         local eh = (c._itemRenderHMap and c._itemRenderHMap[item]) or gcell or rowH
         local kept = old and old[i]
         if kept and kept.item == item and kept.itemIndex == i and (kept.holdDragIf ~= nil) == hooked then
@@ -2095,11 +2097,11 @@ _buildInvRowFocusables = function(win, old)
         if not kept then ZeD.InventoryRenderer.padItemButtons(elements[#elements]) end   -- (Nov 14 2026, punch list 223: X moves, A on an open card is the menu; 225: hold A on food eats)
     end
     -- an open stack's header row: a stop of its own (Nov 15 2026, punch list 245; A on it shuts the stack)
-    for _, e in ipairs(ZeD.InventoryRenderer.headElements(c._openHeads, yMap, 0, T.px(200), c._rowView, nil, nil, c._inventory)) do
+    for _, e in ipairs(ZeD.InventoryRenderer.headElements(c._openHeads, yMap, colX, colW, c._rowView, nil, nil, c._inventory)) do
         elements[#elements + 1] = e
     end
     -- a category's heading: a stop of its own (Nov 16 2026, punch list 256; A folds or opens it)
-    for _, e in ipairs(ZeD.InventoryRenderer.catElements(c._headCats or (c._useGroups and c._catOrder) or nil, c._stackedGroups, yMap, 0, T.px(200), c._rowView, nil, nil, c._inventory)) do
+    for _, e in ipairs(ZeD.InventoryRenderer.catElements(c._headCats or (c._useGroups and c._catOrder) or nil, c._stackedGroups, yMap, colX, colW, c._rowView, nil, nil, c._inventory)) do
         elements[#elements + 1] = e
     end
     -- Seed first-item focus so accent paints immediately on section enter
@@ -2484,10 +2486,11 @@ function ZeD_CharacterWindow._mainInvDirty(win, self, newItems)
     local w, nT = self._renderW or self:getWidth(), self._viewToggleRects and #self._viewToggleRects or 0
     local fg = ZeD.InventoryRenderer.filterGen(self)
     local vb = self._rowView and self._rowView.bottom   -- (the list's view: which rows are out of it)
+    local x = ZeD.InventoryRenderer.mainSpan(self)      -- (a list more or fewer beside it moves it in the same width)
     -- (inv: the container shown is part of what these rows are, by the object)
     if g.pos ~= pos or g.cell ~= cell or g.glg ~= glg or g.w ~= w or g.nT ~= nT or g.fg ~= fg or g.vb ~= vb
-       or g.inv ~= self._inventory then
-        g.pos, g.cell, g.glg, g.w, g.nT, g.fg, g.vb, g.inv = pos, cell, glg, w, nT, fg, vb, self._inventory
+       or g.x ~= x or g.inv ~= self._inventory then
+        g.pos, g.cell, g.glg, g.w, g.nT, g.fg, g.vb, g.x, g.inv = pos, cell, glg, w, nT, fg, vb, x, self._inventory
         dirty = true
     end
     return dirty
@@ -2495,9 +2498,10 @@ end
 
 -- the stops of the main list that are no thing's (open stacks' headers, category headings, the view and Filter ones)
 function ZeD_CharacterWindow._mainInvOther(c, yMap)
-    local R, w = ZeD.InventoryRenderer, ZeD.T.px(200)
-    local els = R.headElements(c._openHeads, yMap, 0, w, c._rowView, nil, nil, c._inventory)
-    for _, e in ipairs(R.catElements(c._headCats or (c._useGroups and c._catOrder) or nil, c._stackedGroups, yMap, 0, w,
+    local R = ZeD.InventoryRenderer
+    local x, w = R.mainSpan(c)
+    local els = R.headElements(c._openHeads, yMap, x, w, c._rowView, nil, nil, c._inventory)
+    for _, e in ipairs(R.catElements(c._headCats or (c._useGroups and c._catOrder) or nil, c._stackedGroups, yMap, x, w,
         c._rowView, nil, nil, c._inventory)) do els[#els + 1] = e end
     for _, e in ipairs(R.toggleElements(c._viewToggleRects)) do els[#els + 1] = e end
     return els

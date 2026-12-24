@@ -174,6 +174,10 @@ local function list(t, side)
     end
     local parts = {}
     for i, p in ipairs(IR_COLS) do parts[i] = fn(t.IR, p) end
+    -- (newer parts of the renderer the columns and the stops call, where the tree has them)
+    for _, p in ipairs({ "function ZeD.InventoryRenderer.mainSpan(" }) do
+        if t.IR:find(p, 1, true) then table.insert(parts, 1, fn(t.IR, p)) end
+    end
     local render, getColumnAtX, rebuild = assert(loadstring("local renderItemList, cuesOn = ...\nlocal containerKey = ZeD.InventoryRenderer.containerKey\n"
         .. "local function filterFrame() end\nlocal function filterEnd() end\nlocal function renderXferStrip() end\nlocal function renderContainerBar() end\n"
         .. "local function getXferW() return 20 end\nlocal MIN_COL_W, CONTAINER_BAR_H = 100, 20\n"
