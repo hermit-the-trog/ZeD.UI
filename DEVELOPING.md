@@ -3,7 +3,7 @@
 One page for whoever maintains this next. It says what the project needs, where the
 parts are, how to check a change in the game and how a build goes to the Workshop.
 It was written on October 28, 2026 against Build 42.22 and brought up to date on
-December 22, 2026, after 1.1.8 and 1.2.4; the game moves, so check dates on
+December 23, 2026, after 1.1.9 and 1.2.5; the game moves, so check dates on
 anything that looks stale.
 
 ## What the project is
@@ -148,8 +148,8 @@ how to run it; none is needed to run the mod, only to change its pictures.
   `ZeDUI/workshop/thumbnail/double_window/double_window.py` draws the covers of both
   items (`release_1_0.py` names the two files; every build takes its cover along) and
   the picture on the game's Mods screen (`double_window_light_256.png`, copied to
-  `42/poster.png` and `ZeDUI/picks_mod/ZeD_Picks/42/poster.png` for the builds after
-  1.1.8 and 1.2.4).
+  `42/poster.png` and `ZeDUI/picks_mod/ZeD_Picks/42/poster.png`, in the builds since
+  1.1.9 and 1.2.5).
 
 ## How a build goes to the Workshop
 

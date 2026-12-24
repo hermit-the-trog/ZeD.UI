@@ -7,25 +7,16 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 - **Build 42.23 is the game's Stable since Dec 14, 06:41 PST**, with no 42.22 branch to go back to. This PC has
   it too. 1.1.4's release test on it: 16 of 17, the one being the test script's by Build's reading. The stable, Loadouts
   and Multi-Slot pages read "Build 42.23: Yes" (Hermit, Dec 14).
-- **Stable is 1.1.8 and Unstable 1.2.4** (both Dec 22, on Hermit's "Both go up as soon as the tests pass.": 1.1.8 at
-  21:27, tag `v1.1.8` on e5f051951; 1.2.4 at 22:19, tag `v1.2.4-unstable` on 47ace4afa on bridges-12). Since Dec 17 the
-  two lines go up in pairs: bug fixes as 1.1.x on stable, 1.2 on Unstable, which is public (Hermit, Dec 17). Before
-  that: 1.1.5 and 1.2 (Dec 17), 1.2.1 (Dec 17), 1.1.6 and 1.2.2 (Dec 21), 1.1.7 and 1.2.3 (Dec 22 08:36). QA's verdicts
-  on the newest two are `ZeDUI/qa/CHECK_release_1_1_8_20261222.md` and `CHECK_release_1_2_4_20261222.md`; the rest is in
-  STATE.md.
-- **Stable 1.1.9 and Unstable 1.2.5 go up once QA has given its word on each** (Hermit's go for both, Dec 23 at 14:09,
-  to Build: "Send both to Steam once QA has repeated those parts."). The builds are d62df1b52 (main) and c99174cd5
-  (bridges-12). QA's release test passes on both, 16 of 16 each, at 4K and at 1280x800, with the nine small faults
-  mended that QA had found by reading them (punch 345: 0480681b4 on main, 9ca53c2e4 on bridges-12). Build sends both,
-  tags them `v1.1.9` and `v1.2.5-unstable` and posts their short notes. Until the tags are there, push nothing under
-  `42/`, `common/` or `ZeDUI/workshop/` on either branch. STATE.md, "Next", says what QA has pressed and what is still
-  in its list. 1.1.8 has punches 324 to 334 but for 330; 1.2.4 has 324 to 336. 1.1.9 has 335 to 345; 1.2.5 has 337 to
-  345. 340 mends the one fault known to be new in both live builds: a mod's key changed in Options and not applied goes
-  back without a question. 1.1.8 alone has one more, which 336 mends: on a slow PC a part of the car's picture can stay
-  missing. The other known faults of the two are older, among them leave-1 (STATE.md, "Next") and the controller's
-  cross, which stays on the map when you go back to the mouse; QA has asked for no hotfix. The last step for 1.1.8 and
-  1.2.4 is done: Build posted each change note's short version under its page on Dec 23 (`comment_1.1.8.txt`, and
-  `comment_unstable_1.2.4.txt` on bridges-12). See STATE.md, "Stable 1.1.8 and Unstable 1.2.4, Dec 22".
+- **Stable is 1.1.9 and Unstable 1.2.5** (both Dec 23 at 15:29, on Hermit's "Send both to Steam once QA has repeated
+  those parts.": tag `v1.1.9` on 9c7757471 and tag `v1.2.5-unstable` on c99174cd5 on bridges-12). Since Dec 17 the two
+  lines go up in pairs: bug fixes as 1.1.x on stable, 1.2 on Unstable, which is public (Hermit, Dec 17). Before that:
+  1.1.5 and 1.2 (Dec 17), 1.2.1 (Dec 17), 1.1.6 and 1.2.2 (Dec 21), 1.1.7 and 1.2.3 (Dec 22 08:36), 1.1.8 and 1.2.4 (Dec
+  22 21:27 and 22:19). QA's verdicts on the newest two are `ZeDUI/qa/CHECK_release_1_1_9_20261223.md` and
+  `CHECK_release_1_2_5_20261223.md`, both on main; the rest is in STATE.md.
+- **Nothing is left to do for this pair.** Build posted the short version of each change note as a comment under its
+  page on Dec 23, at 16:07 and 16:08 (`comment_1.1.9.txt`, and `comment_unstable_1.2.5.txt` on bridges-12). 1.1.9 has
+  punches 335 to 345 and 1.2.5 has 337 to 345. Two small faults from before went out with both (punch 346). STATE.md,
+  "Stable 1.1.9 and Unstable 1.2.5, Dec 23", says what QA has pressed and what nobody has tried.
 - **Stable 1.1.4** (Dec 14 11:04, on Hermit's own go; tag `v1.1.4` on 4fe7cf873, note
   `ZeDUI/workshop/changenote_1.1.4.txt`): bug fixes only, punches 316 to 320.
 - **Stable 1.1.3** (Dec 11 19:57, on Hermit's own go; tag `v1.1.3` on b905ac026, note
@@ -59,10 +50,10 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   on Unstable (Loot Tracker); stable 1.0.23 and Unstable 1.0.24 on Dec 7 (below); stable 1.0.23.1 on Dec 8; stable
   1.0.25 and 1.0.25.1 on Dec 9; stable 1.1 on Dec 10, 1.1.1, 1.1.2 and 1.1.3 on Dec 11, 1.1.4 on Dec 14; stable 1.1.5
   and Unstable 1.2 and 1.2.1 on Dec 17; stable 1.1.6 and Unstable 1.2.2 on Dec 21; stable 1.1.7 and Unstable 1.2.3, then
-  stable 1.1.8 and Unstable 1.2.4, on Dec 22 (above). ZeD supports This Is Your Life, KillCount, WorldMap Name Symbols,
-  Roadworthy, Lifestyle: Hobbies, Loot Tracker, Atmospheric Looting, You Are Here, The Coroner: Autopsy, B42 Comfortable
-  Drying Rack Handling, Limber Up, Nutrition Reborn, Armor Makes Sense, Highlight Dead Animals, Highlight Interactibles,
-  PZ Optimization and One Eyed Trait. Each build is listed in STATE.md.
+  stable 1.1.8 and Unstable 1.2.4, on Dec 22; stable 1.1.9 and Unstable 1.2.5 on Dec 23 (above). ZeD supports This Is
+  Your Life, KillCount, WorldMap Name Symbols, Roadworthy, Lifestyle: Hobbies, Loot Tracker, Atmospheric Looting, You
+  Are Here, The Coroner: Autopsy, B42 Comfortable Drying Rack Handling, Limber Up, Nutrition Reborn, Armor Makes Sense,
+  Highlight Dead Animals, Highlight Interactibles, PZ Optimization and One Eyed Trait. Each build is listed in STATE.md.
 - **Add-ons:** ZeD-GUI: Loadouts (3848812318) is 1.0.1 since Dec 11 19:54 (the ZeD disk icon, the reviewed page), public;
   ZeD-GUI: Multi-Slot (3841153250) is still 1.0, public. ZeD-GUI:
   Quick Loot 0.2.2 (3852772195) went up Dec 7, public. ZeD-GUI: Casualties Undead (3853741437, needs Casualties
@@ -82,8 +73,8 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 
 ## What comes next
 
-- First 1.1.9 and 1.2.5 (above): Hermit's go is given. After QA's word on each, Build sends both and posts their short
-  notes.
+- The next pair, a 1.1.x for stable and a 1.2.x for Unstable, has no plan yet. Punch 346 and what Build's answer lists
+  as left (`ZeDUI/qa/bughunt_20261222/build_answer.md`) wait for it.
 - 1.2, "ZeD-GUI 1.2: Built for the biggest collections!" (Hermit, Dec 10): support every mod in the top Build 42
   collections, each whole collection on at once (Hermit, Dec 13). The code is on `bridges-12` (worktree
   `Zomboid/wt/v12`, on GitHub since Dec 22). The ten biggest collections have all run whole in the game, but for the
@@ -95,18 +86,19 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   which 1.2 needs, went up Dec 11.
 - QA's bug hunt of Dec 22 (`ZeDUI/qa/CHECK_bughunt_20261222.md`) ended in the first hours of Dec 23: Build's fixes are
   in on both lines, N14 to N18 with them. QA has read them up to 2998b1540 and 67ad9a8d3 and has pressed them in the
-  running game (`pressed_in_the_game.md`): nothing found held 1.1.8 or 1.2.4 back. Mended for the versions after: six
-  small faults more, five of them the controller's (punch 338), Escape and a controller's Start in a running game, which
-  leave Options and Sandbox options without asking (punches 339, 342 and 344), a mod's changed key in Options (punch
-  340) and the six of QA's last part (punch 341; `after_both_went_out.md` in the same folder). What is left is small and
-  listed in Build's answer (`ZeDUI/qa/bughunt_20261222/build_answer.md`). Hermit said yes to QA's six small calls on Dec
-  23, and Build made the five changes among them that morning (punch 343; STATE.md, "Next"). For stable, the small
-  faults, the wording ones and the controller's Up in Skills and Equipment are on main since Dec 22 at 22:20, for 1.1.9.
+  running game (`pressed_in_the_game.md`): nothing found held 1.1.8 or 1.2.4 back. Mended in 1.1.9 and 1.2.5: six small
+  faults more, five of them the controller's (punch 338), Escape and a controller's Start in a running game, which left
+  Options and Sandbox options without asking (punches 339, 342 and 344), a mod's changed key in Options (punch 340) and
+  the six of QA's last part (punch 341; `after_both_went_out.md` in the same folder). What is left is small and listed
+  in Build's answer (`ZeDUI/qa/bughunt_20261222/build_answer.md`). Hermit said yes to QA's six small calls on Dec 23,
+  and the five changes among them are in both builds too (punch 343). With 1.1.9 stable also has the mends that 1.2.4
+  had already (punches 335 and 336): 18 more small faults, 12 in the words and the controller's Up in Skills and
+  Equipment.
 - The new Workshop covers, "Double Window" (Hermit, Dec 22), are on Steam: light windows on stable since 1.1.8 and in
   the small copy on the Dishes page, the same with UNSTABLE in white on a red strip on Unstable since 1.2.4. The send
-  tools on both lines carry them. The game's Mods screen gets the light one in 1.1.9 and 1.2.5 (Hermit, Dec 22); it is
-  on main and bridges-12, and QA saw ZeD-GUI's right on ZeD's own Mods screen; the game's own screen and the copy for
-  Picks are still to be seen. STATE.md, "Next", says where the files are.
+  tools on both lines carry them. The game's Mods screen has the light one since 1.1.9 and 1.2.5 (Hermit, Dec 22); QA
+  saw ZeD-GUI's right on ZeD's own Mods screen; the game's own screen and the copy for Picks are still to be seen.
+  STATE.md, "Next", says where the files are.
 - The joke lines in the Chinese About page stay as they are (Hermit, Dec 11).
 - Unstable is public (Hermit, Dec 17: "Keep it public"). Every send tool sends it as Public since Dec 22 (5b52ccc68).
 - Workshop page fixes (Dec 10) are live and checked: four page texts, both collections (Supported Mods 52 items,
@@ -117,9 +109,8 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 - Split view (107) is out of ZeD-GUI and waits as a later add-on (Hermit, Dec 9); its switch stays off.
 - Testers report in the pinned "QA, Tester, and Bug reports" thread on the Unstable item, not as contributors
   (https://steamcommunity.com/workshop/filedetails/discussion/3824968485/574930338697167281/).
-- After 1.1.8 and 1.2.4 the builds go on in pairs, a 1.1.x for stable and a 1.2.x for Unstable. Uploads go only on
-  Hermit's own go, after QA's one final test on the frozen code (no fix-retest loops). 1.1.9 and 1.2.5 have passed it,
-  each on its own commit (Dec 23).
+- The builds go on in pairs, a 1.1.x for stable and a 1.2.x for Unstable. Uploads go only on Hermit's own go, after QA's
+  one final test on the frozen code (no fix-retest loops). 1.1.9 and 1.2.5 passed it on Dec 23, each on its own commit.
 - When Hermit edits a page on Steam, copy his text into the page file (stable: `description_1.0_v4.bbcode`) so
   `release_1_0.py verify` keeps matching. The stable page is close to the 7,940-byte limit the tools allow.
 - Waiting on The Indie Stone: Hermit posted the 42.23 question (`ZeDUI/workshop/tis_question_42_23_saves.txt`) on the
@@ -146,13 +137,14 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 
 ## Only Hermit can do these
 
-- Approve pages, change notes and the corkboard; give the go for every upload. Nothing of this is open: his go for 1.1.9
-  and 1.2.5 came on Dec 23 at 14:09, after Build had told him what changed in their notes.
+- Approve pages, change notes and the corkboard; give the go for every upload. Nothing of this is open: 1.1.9 and 1.2.5
+  went up on Dec 23 on his go of 14:09, after Build had told him what changed in their notes.
 - Set required items on Steam (Add/Remove Required Items; the dialog doesn't open for Claude's clicks), and press
   Upload in the game's Workshop window for a new item (Claude's mouse doesn't reach the game).
 - Allow the Steam app at the computer when a session has to post there, as with the short change notes after each send.
   It takes two or three taps, for the app and for control of the full screen, and the card closes after about five
-  minutes.
+  minutes, so ask once he says he is there. A Steam page has to be open first: with no Steam window up the request fails
+  before he sees a card (Build, Dec 23).
 - Start the game once with the RDO mod still off (QA asked on Dec 23): the live version then sets that mod's ten
   settings right, which had run together in his settings file.
 - Answer the open calls in `ZeDUI/RELEASE_1.0_READINESS.md` part 4.
