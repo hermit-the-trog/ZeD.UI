@@ -1157,7 +1157,10 @@ function Focus.ensureEntry(w)
         w._navLast = nil
         w._focusPendingEntry = nil
         el = zone.elements[zone.focusedElementIdx]
+        -- (_focusEntering: the player moved nothing, so an open card and its pick stay: InventoryRenderer.padFollow)
+        w._focusEntering = true
         if el then _fireCb("element.onFocus", el.onFocus, w, el) end
+        w._focusEntering = nil
         return
     end
     if live then return end   -- (the list has no rows yet: keep what is lit)
@@ -1166,7 +1169,9 @@ function Focus.ensureEntry(w)
             w._focusIdx = i
             z.focusedElementIdx = _clampIdx(z.focusedElementIdx, z.elements)
             local e = z.elements[z.focusedElementIdx]
+            w._focusEntering = true
             if e then _fireCb("element.onFocus", e.onFocus, w, e) end
+            w._focusEntering = nil
             return
         end
     end
