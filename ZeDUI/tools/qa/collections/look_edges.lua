@@ -74,16 +74,16 @@ step(500, function() check(S.w.focusId == "apply" and S.w:anyChanged(), "put bac
 step(300, function()
     S.jp, S.jd = MM.joypad, { focus = MainScreen.instance, lastfocus = MainScreen.instance }
     MM.joypad = function() return S.jd end
-    S.w:joyBumper("right")
+    S.w:joyBumper(1)
 end)
 for _ = 1, 8 do
     step(500, function()
         if S.num then return end
         for _, b in ipairs(S.w._specs or {}) do if not S.num and b.rowRef and b.rowRef.kind == "entry" and not S.w:rowDisabled(b.rowRef) then S.num, S.id = b.rowRef, b.id end end
-        if not S.num then S.w:joyBumper("right") end
+        if not S.num then S.w:joyBumper(1) end
     end)
 end
-step(500, function() S.w.focusId = S.id; S.w:joyA() end)
+step(500, function() check(S.id ~= nil, "a number among the settings", tostring(S.id)); S.w.focusId = S.id; S.w:joyA() end)
 step(700, function() local k = ZeD.Keyboard.instance; check(ZeD.Keyboard.isVisible() and S.jd.focus == k, "A on a number: the keyboard is up and has the controller", S.num and S.num.name) end)
 shot("sandbox_keyboard")
 step(300, function() if ZeD.Keyboard.isVisible() then ZeD.Keyboard.instance:accept() end end)
