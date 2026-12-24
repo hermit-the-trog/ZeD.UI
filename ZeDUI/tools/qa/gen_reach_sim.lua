@@ -6,6 +6,7 @@
 --   positive colour running and the dim one off
 --   a floor the power does not reach: no outline, "Not this floor"
 --   the switch turns it off and on, kept in the player's mod data only while off
+--   the row's words in Russian and Ukrainian begin with a capital, as every other tile count alone on its row
 -- Each check fails on the code before this work.
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/gen_reach_sim.lua
 
@@ -207,6 +208,14 @@ do
     HL = {}
     PW.reachRow(card, 0, 0, 480, t, p1)
     check("on again: the outline is back", #HL > 0)
+end
+
+for _, l in ipairs({ "RU", "UA" }) do
+    local f = assert(io.open(ROOT .. "42/media/lua/shared/Translate/" .. l .. "/UI.json", "rb"))
+    local s = f:read("*a"); f:close()
+    local function word(k) return string.match(s, '"' .. k .. '"%s*:%s*"([^"]*)"') end
+    local reach, car = word("UI_ZeD_Power_ReachTiles"), word("UI_ZeD_Veh_Tiles")
+    check(l .. ": the reach is worded as the car's tile count", reach ~= nil and reach == car, tostring(reach) .. " / " .. tostring(car))
 end
 
 print("gen_reach_sim: " .. checks .. " checks, " .. failed .. " failed")
