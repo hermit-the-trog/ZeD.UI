@@ -106,7 +106,7 @@ end
 -- ---------------------------------------------------------------------------------------------- NG39, NG30
 local sbs = read(Z .. "ZeD_MainMenuSandbox.lua")
 do
-    local sp = cut(sbs, "(function ZeD_MMSandbox:savePreset.-\nend%s)", "SB savePreset")
+    local sp = cut(sbs, "(local function ownPreset.-\nend%s.-function ZeD_MMSandbox:savePreset.-\nend%s)", "SB savePreset")
     ZeD_MMSandbox = {}
     local S = { presetList = { selected = 1 }, changed = 0 }
     function S:settingsFromUI() end

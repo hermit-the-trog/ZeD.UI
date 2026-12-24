@@ -212,6 +212,10 @@ function ZeD_TIYLLooks:buildFoot()
         local fh = T.px(24)
         local by = self.height - self:stripH() - MM.bandH()
         MM.ui.styleEntry(self.field, fx, by + math.floor((MM.bandH() - fh) / 2), math.max(T.px(80), first - T.px(12) - fx), fh)
+    elseif self.confirm == "replace" then
+        self:drawFoot({ Z.btn("confirm:no", getText("UI_btn_cancel"), function() self:renameOutfit() end),
+                        Z.btn("confirm:yes", ZeD.tr("UI_ZeD_Traits_Replace"), function() self:saveOutfit(true) end, "danger") },
+                      ZeD.tr("UI_ZeD_Looks_AskReplaceOutfit", tostring(self._replaceName or "")), false)
     elseif self.confirm == "delete" then
         self:drawFoot({ Z.btn("confirm:no", getText("UI_btn_cancel"), function() self:setConfirm(false) end),
                         Z.btn("confirm:yes", getText("UI_TIYL_Common_Remove"), function() self:deleteOutfit() end, "danger") },

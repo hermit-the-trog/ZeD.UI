@@ -36,11 +36,13 @@ end
 C.REFUSED_4223 = {
     getSaveInfo = true, getLastPlayedDate = true, getTextureFromSaveDir = true, deleteSave = true,
     renameSavefile = true, setSavefilePlayer1 = true, showFolderInDesktop = true, checkSaveFolderExists = true,
-    saveOptions = true, quitToDesktop = true, savePresetFile = true,
+    quitToDesktop = true, savePresetFile = true,
     initDefaultAnnotations = true, getFullSaveDirectoryTable = true,
     getSteamWorkshopStagedItems = true,   -- (builds a SteamWorkshopItem, whose constructor is refused: Dec 8 2026)
     -- (newSandboxOptions left the list Dec 9 2026: RC3 marks SandboxOptions' constructor AllowModCallers, and the
     -- preset getter it fell back to is refused there; an earlier 42.23 that refuses it is remembered on the first try.
+    -- saveOptions left it Dec 23 2026 (punch 352): the released 42.23 writes options.ini for mods too, ConfigFile.write has
+    -- no caller check; an earlier one that refuses it is remembered on the first try.
     -- serverSettingsLoad left it Dec 23 2026: the released 42.23 reads a server's files for mods, "serverModsRead")
 }
 C._refused = C._refused or {}
@@ -82,9 +84,9 @@ function C.saveFolderExists(key)
     return false
 end
 
---- Saves the game's options now where the game lets a mod (42.22). 42.23 refuses Core.saveOptions to mods
---- (ConfigFile.write calls disallowModCallers); there the option is already set on Core, and the game writes
---- options.ini itself when it quits, so it is kept all the same. True when it was written now.
+--- Saves the game's options now, where the game lets a mod: 42.22 and the released 42.23 do; the 42.23 release
+--- candidates refused it (ConfigFile.write called disallowModCallers), which is remembered on the first try. True when
+--- it was written now.
 function C.saveOptions()
     local core = getCore and getCore()
     if not core or C.refuses("saveOptions") then return false end
@@ -93,7 +95,7 @@ function C.saveOptions()
     return ok
 end
 
---- The survival guide's "show at start-up" box, set and kept. Where saving options is refused to mods (42.23) the
+--- The survival guide's "show at start-up" box, set and kept. Where saving options is refused to mods the
 --- game's own handler for that box sets and saves it (SurvivalGuide:onClickShowSurvivalGuide, which also shows the
 --- game's "Press F1" note when it is turned off, as it does without ZeD).
 function C.setShowSurvivalGuide(on)

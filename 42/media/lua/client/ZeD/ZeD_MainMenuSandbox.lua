@@ -624,11 +624,30 @@ function ZeD_MMSandbox:loadPreset(i)
     MM.clickSound()
 end
 
+-- the player's own preset of that name, as the list spells it, or nil. A preset is a file, and Windows takes "mine" and
+-- "Mine" for one file. A built-in of the name has no file to lose.
+local function ownPreset(s, name)
+    local low = string.lower(name)
+    for _, p in ipairs(s.presets or {}) do
+        if p.userDefined and string.lower(tostring(p.name)) == low then return tostring(p.name) end
+    end
+    return nil
+end
+
 -- vanilla's onSavePreset (its name rules, the preset file, the list reloaded and the new one chosen)
-function ZeD_MMSandbox:savePreset()
+-- A name the player's own preset already has asks first, as a build's does on the Traits page (punch 352; the game writes
+-- over it with no question). replace = true is the question's yes, for the preset the question named.
+function ZeD_MMSandbox:savePreset(replace)
     local s = sand()
-    local name = self.field:getText() or ""
+    local name = replace and (self._replaceName or "") or (self.field:getText() or "")
     if not s or not SandboxOptions.isValidPresetName(name) then return end
+    local own = not replace and ownPreset(s, name) or nil
+    if own then
+        self._replaceName, self._typedName = own, name
+        self:setConfirm("replace")
+        return
+    end
+    self._replaceName, self._typedName = nil, nil
     local options = ZeD.Compat.newSandboxOptions()
     if not options then return end
     s:settingsFromUI(options)
@@ -688,9 +707,9 @@ function ZeD_MMSandbox:commitText()
 end
 
 -- The answer the controller lands on when a question opens: loading a preset over changes and
--- deleting one can lose work, so they land on the answer that stays and Load and Delete need a
--- deliberate move; Save as preset loses nothing and lands on Save.
-local SAFE_ANSWER = { load = "confirm:no", delete = "confirm:no" }
+-- deleting or replacing one can lose work, so they land on the answer that stays and Load, Delete and
+-- Replace need a deliberate move; Save as preset asks before it loses one and lands on Save.
+local SAFE_ANSWER = { load = "confirm:no", delete = "confirm:no", replace = "confirm:no" }
 function ZeD_MMSandbox:setConfirm(mode)
     if self.confirm == mode then return end
     -- (B on a question goes back to the stop it was asked from)
@@ -741,6 +760,17 @@ function ZeD_MMSandbox:buildStrip(stripY, stripH, w)
             { "confirm:no", getText("UI_btn_cancel"), function() self:setConfirm(false) end },
             { "confirm:yes", getText("UI_btn_delete"), function() self:deletePreset() end, "danger" } },
             ZeD.tr("UI_ZeD_Sandbox_AskDelete", tostring(p and p.name or "")))
+    elseif self.confirm == "replace" then
+        -- (Cancel goes back to the name with it still typed)
+        local name = tostring(self._typedName or "")
+        UI.stripSpecs(self, stripY, w, row, {}, {
+            { "confirm:no", getText("UI_btn_cancel"), function()
+                self:setConfirm("save")
+                self.field:setText(name)
+                if ZeD.selectDefault then ZeD.selectDefault(self.field) end
+            end },
+            { "confirm:yes", ZeD.tr("UI_ZeD_Traits_Replace"), function() self:savePreset(true) end, "danger" } },
+            ZeD.tr("UI_ZeD_Sandbox_AskReplace", tostring(self._replaceName or "")))
     elseif self.confirm == "save" then
         local ask = ZeD.tr("UI_ZeD_Sandbox_AskName")
         local valid = SandboxOptions.isValidPresetName(self.field:getText() or "")

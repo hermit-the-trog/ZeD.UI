@@ -101,7 +101,7 @@ function ZeD_MMLooks:new()
     o.noHelpBand = true
     o.pageIdx = 1
     o.scroll = 0
-    o.confirm = false     -- false | "save" | "delete"
+    o.confirm = false     -- false | "save" | "replace" | "delete"
     o.snap = {}
     o.ctx = { hot = nil, press = nil, wasDown = false }
     return o
@@ -552,13 +552,29 @@ function ZeD_MMLooks:loadOutfit(i)
     v:loadOutfit(v.savedBuilds)
 end
 
-function ZeD_MMLooks:saveOutfit()
+-- A name an outfit already has asks first, as a build's does on the Traits page (punch 352; the game writes over it with
+-- no question). replace = true is the question's yes, with the name held from the field.
+function ZeD_MMLooks:saveOutfit(replace)
     local v = looks()
-    local name = self.field:getText() or ""
+    local name = replace and (self._replaceName or "") or (self.field:getText() or "")
     if not v or not v:saveBuildValidate(name) then return end
+    if not replace and CharacterCreationMain.readSavedOutfitFile()[name] ~= nil then
+        self._replaceName = name
+        self:setConfirm("replace")
+        return
+    end
+    self._replaceName = nil
     v:saveBuildStep2({ internal = "OK", parent = { entry = { getText = function() return name end } } }, nil)
     self:setConfirm(false)
     MM.clickSound()
+end
+
+-- the question's Cancel: back to the name, still typed
+function ZeD_MMLooks:renameOutfit()
+    local name = tostring(self._replaceName or "")
+    self:setConfirm("save")
+    self.field:setText(name)
+    if ZeD.selectDefault then ZeD.selectDefault(self.field) end
 end
 
 -- the outfit goes from the file; the character on screen stays (vanilla loaded another)
@@ -580,10 +596,10 @@ end
 
 function ZeD_MMLooks:commitText() if self.confirm == "save" then self:saveOutfit() end end
 
--- The answer the controller lands on when a question opens: deleting an outfit loses it, so that
--- question lands on Cancel and Delete needs a deliberate move; naming an outfit lands on Save, with
--- the keys already in the name field.
-local SAFE_ANSWER = { delete = "confirm:no" }
+-- The answer the controller lands on when a question opens: deleting or replacing an outfit loses it, so
+-- those questions land on Cancel and Delete and Replace need a deliberate move; naming an outfit lands on
+-- Save, with the keys already in the name field.
+local SAFE_ANSWER = { delete = "confirm:no", replace = "confirm:no" }
 function ZeD_MMLooks:setConfirm(mode)
     if self.confirm == mode then return end
     -- (B on a question goes back to the stop it was asked from)
@@ -647,6 +663,11 @@ function ZeD_MMLooks:buildStrip(stripY, stripH, w)
         for _, b in ipairs(self._specs) do if b.row == row then firstBtn = math.min(firstBtn, b.x) end end
         local fh = T.px(24)
         UI.styleEntry(self.field, fx, stripY + math.floor((stripH - fh) / 2), math.max(T.px(80), firstBtn - T.px(12) - fx), fh)
+    elseif self.confirm == "replace" then
+        UI.stripSpecs(self, stripY, w, row, {}, {
+            { "confirm:no", getText("UI_btn_cancel"), function() self:renameOutfit() end },
+            { "confirm:yes", ZeD.tr("UI_ZeD_Traits_Replace"), function() self:saveOutfit(true) end, "danger" } },
+            ZeD.tr("UI_ZeD_Looks_AskReplaceOutfit", tostring(self._replaceName or "")))
     elseif self.confirm == "delete" then
         local v = looks()
         UI.stripSpecs(self, stripY, w, row, {}, {
