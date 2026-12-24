@@ -1,0 +1,5 @@
+# ZeDUI/tools/qa/fx_corner.txt  (Dec 23 2026, QA): the corners of punch 345, in play. fx_again.txt has the two at the main menu.
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+fx_pad.lua | fxp | timeout=30
+fx_corner.lua | fx_corner | timeout=330

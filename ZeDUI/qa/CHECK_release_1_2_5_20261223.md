@@ -14,7 +14,8 @@
 | Release test in Russian, 4K | the same 16, the longest words | 16 of 16 pass, 1953 checks |
 | What reading 1.2.5 turned up | fx_leave.lua and fx_leave2.lua: Escape and Start over Options and Sandbox options, the quick actions, the restart note, Discard after an Apply, a very short list | 15 right |
 | Build's six presses | fx_start.lua and fx_five.lua: Start over changes not applied, the display question (Keep, Cancel, left alone 20 seconds), the five small calls, the map's cross after a trigger, Up from Bring it back on a popped-out oven | 36 right |
-| The Shortcut's bar | fx_shortcut.lua with that mod on: above the belt, above one and two rows of moodles, moved in play, the place 1.2.4 let the mod save, and a bar the player dragged stays his | 9 right |
+| The corners of those presses | fx_corner.lua: Start at the restart note and at the display question, with the pause screen opened by the controller, and by the keyboard while a window holds the controller; Start in Sandbox options the second way; Escape with no Main menu key set. fx_again.lua: Options picked again at the main menu under both notes | 26 right, pressed after the send, on the same code |
+| The Shortcut's bar | fx_shortcut.lua with that mod on: above the belt, above one and two rows of moodles, moved in play, the place 1.2.4 let the mod save, and a bar the player dragged stays his. After the send, on the same code: that place with a bigger bar, two settings changed while paused, a bar taller than the screen | 13 right |
 | The Sandbox window from the Admin tab, on a server | mp_sbxpad.lua: a change, then Start and Escape | 7 right |
 | The hunt's fixes pressed in the game, 4K | the eight scripts of fx_press.txt | 352 right, none wrong, none skipped |
 | The newest ones | fx_next.txt: Escape with a mod's key changed, the map's cross with the mouse, a mod's settings kept while it is off | 15 right |

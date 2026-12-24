@@ -1,0 +1,2 @@
+# ZeDUI/tools/qa/fx_again.txt  (Dec 23 2026, QA): Options picked again at the main menu. Start it with -Menu, as fm.txt.
+fx_again.lua | fx_again | timeout=120
