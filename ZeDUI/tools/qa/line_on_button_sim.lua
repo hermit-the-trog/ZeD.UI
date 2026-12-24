@@ -244,7 +244,15 @@ local function same(what, got, want) here(what, got == want, tostring(got) .. " 
 whole("RadioTab.lua")
 local J = whole("JournalTab.lua", { "drawHeader", "renderJournal" })
 local AN = whole("AnimalsTab.lua", { "drawSubmodeStrip", "drawZoneRosterHead" })
-local FO = whole("ForagingTab.lua", { "drawFindsHeader", "drawDisclosure", "drawStatGrid" })
+local FO = whole("ForagingTab.lua", { "drawFindsHeader", "drawDisclosure", "drawStatGrid", "drawSubHeader" })
+-- what the tab hands drawFindsHeader for the line over it, from its own call
+local FO_OPEN
+do
+    local h = assert(io.open(CLIENT .. "ForagingTab.lua", "rb"))
+    local call = h:read("*a"):match("curY = curY %+ drawFindsHeader%(panel, x, curY, cw, ([^\r\n]*)%)\r?\n")
+    h:close()
+    FO_OPEN = assert(loadstring("local win = ... return " .. assert(call)))
+end
 local FI = whole("FishingTab.lua", { "drawItem" })
 local function field() local e = ISTextEntryBox:new("", 0, 0, 10, 10); e._zed = true; return e end
 
@@ -310,16 +318,18 @@ end)
 
 place("place 4, the line over Foraging's finds", function(T, px)
     local w, y = px(420), px(100)
-    for _, open in ipairs({ false, true }) do
+    for _, state in ipairs({ "folded", "open", "open, no modifiers" }) do
+        local open = state ~= "folded"
         clear()
         local panel = newPanel(w, px(700))
-        local win = { _moreDetailOpen = open }
+        local win = { _moreDetailOpen = open, _frameModifiers = state == "open" and { 1, 2, 3, 4 } or {} }
         local h = FO.drawDisclosure(panel, win, 0, y, w)
         local under = y + h
-        if open then
+        if state == "open, no modifiers" then under = under + FO.drawSubHeader(panel, 0, under, w, "Modifiers", "0%")
+        elseif open then
             under = under + FO.drawStatGrid(panel, 0, under, w, { { label = "a", value = "1" }, { label = "b", value = "2" }, { label = "c", value = "3" }, { label = "d", value = "4" } })
         end
-        local hh = FO.drawFindsHeader(panel, 0, under, w, open)
+        local hh = FO.drawFindsHeader(panel, 0, under, w, FO_OPEN(win))
         local at = under - T.line(2)
         -- what is seen where More detail (or its grid) meets the finds: which rows of dots a line still shows on
         local seen, first, last = 0, nil, nil
@@ -331,7 +341,7 @@ place("place 4, the line over Foraging's finds", function(T, px)
             end
             if on then seen = seen + 1; first = first or r; last = r end
         end
-        local what = open and "More detail open" or "More detail folded"
+        local what = "More detail " .. state
         here(what .. ": one line there, as thick as a line is", seen == T.line(T.borderW) and last - first + 1 == seen, seen .. " dots")
         same(what .. ": the finds' head is as tall as before", hh, T.sortBarH)
         here(what .. ": the head keeps the line under it", #linesIn(under + hh - px(1), under + hh) > 0)

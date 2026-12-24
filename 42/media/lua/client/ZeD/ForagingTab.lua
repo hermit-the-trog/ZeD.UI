@@ -1110,7 +1110,8 @@ local function drawFindsHeader(panel, x, y, w, open)
     -- Column heads (row 2, the sort font, sentence case): surface 2 drawn once over the body,
     -- a content line under, and one line over it, never two (Place 4, the director's pick, Dec 24 2026). More detail
     -- folded (open false): its own line, drawn again on the same dots, as this surface covers half of a High Contrast
-    -- line. Open: the grid ends with no line, so this one is the only one.
+    -- line. Open: the grid ends with no line, so this one is the only one. Open with no modifiers the Modifiers head's
+    -- line is the last thing over it, so it goes as folded.
     ZeD.Surface.fill(panel, x, y, w, h, "surf2")
     ZeD.Atoms.drawDividerH(panel, x, open and y or (y - T.hair), w, false)
     ZeD.Atoms.drawDividerH(panel, x, y + h - T.px(1), w, false)
@@ -1318,7 +1319,7 @@ function ZeD.ForagingTab.render(panel, win, x, y, w, h)
     curY = curY + drawSwitches(panel, win, x, curY, cw, swList, swN)
     curY = curY + drawDisclosure(panel, win, x, curY, cw)
     curY = curY + drawMoreBody(panel, win, x, curY, cw)
-    curY = curY + drawFindsHeader(panel, x, curY, cw, win._moreDetailOpen)
+    curY = curY + drawFindsHeader(panel, x, curY, cw, win._moreDetailOpen and #(win._frameModifiers or {}) > 0)
     curY = curY + drawFindsRows(panel, win, x, curY, cw, h)
     panel:clearStencilRect()
 
