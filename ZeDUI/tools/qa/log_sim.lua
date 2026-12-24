@@ -1429,7 +1429,7 @@ do
         { "the ban on x was lifted in the game", "admin", "ban lifted in the game", "x", "lifted in the game: the game's user list no longer has the name banned" },
         { "the IP ban on x was lifted in the game", "admin", "ip ban lifted in the game", "x", "the IP is off the game's list; the ban on the name stands" },
         { 'sent a server message: "Restart soon"', "admin", "server message", nil, "Restart soon" },
-        { "set a repeating message, 15 min: x", "admin", "repeating message", nil, "15 min: x" },
+        { "set a repeating message, every 15 minutes: x: y", "admin", "repeating message", nil, "15 min: x: y" },
         { "spawned 10 x Bandage to Rosa", "admin", "spawn", "Rosa", "10 x Base.Bandage to Rosa" },
         { "spawned 2 x Bandage to themselves", "admin", "spawn", nil, "2 x Base.Bandage to me" },
         { "spawned 1 x Bandage on the ground", "admin", "spawn", nil, "1 x Base.Bandage to ground" },

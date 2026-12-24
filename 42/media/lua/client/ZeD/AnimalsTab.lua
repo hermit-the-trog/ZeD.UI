@@ -3039,9 +3039,10 @@ local function drawProductionSection(panel, x, y, w, animal, player)
     if ad.canSee(player, "last_milked") then
         local lastMilked = ad.getLastMilkedHours(animal)
         if lastMilked then
-            local hoursAgo = math.floor(lastMilked)
+            local n = math.floor(lastMilked)
             curY = curY + drawTextRow(panel, x, curY, ZeD.tr("UI_ZeD_Animals_LastMilked"),
-                ZeD.tr("UI_ZeD_Animals_HoursAgo", hoursAgo), nil)
+                (n < 1 and ZeD.tr("UI_ZeD_ModScan_AgoHour")) or (n == 1 and ZeD.tr("UI_ZeD_ModScan_AgoHourOne"))
+                    or ZeD.tr("UI_ZeD_ModScan_AgoHours", n), nil)
         end
     end
 

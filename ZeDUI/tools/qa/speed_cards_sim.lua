@@ -769,7 +769,7 @@ end
 do
     local function build(text)
         local log, cw = {}, {}
-        local env = { instanceof = function() return true end, ZeD = { tr = function(k, a) return k .. (a or "") end, upper = function(t) return t end },
+        local env = { instanceof = function() return true end, ZeD = { tr = function(k, a) return k .. (a or "") end, hm = tostring, upper = function(t) return t end },
             _safeNotify = function(it, what, d) log[#log + 1] = it.n .. " " .. what .. " " .. (d and (d.mode .. d.percent .. d.timeStr) or "") end,
             ZeD_CharacterWindow = { getWindow = function(pn) return cw[pn] end }, ZeD_WorldWindow = { getWindow = function(pn) return cw[pn + 4] end } }
         load("hooks", between(text, "local _cookTracked = {}", "-- The queue poll above is already") .. "\nPOLL, TRACKED = _pollCooking, _cookTracked", env)()

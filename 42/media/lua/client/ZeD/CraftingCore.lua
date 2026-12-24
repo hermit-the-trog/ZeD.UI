@@ -4596,14 +4596,7 @@ function CC.renderCraftCard(panel, x, y, w, h, state, config, rd, playerObj)
 
     -- Craft time (getTime returns seconds)
     if rd.craftTime and rd.craftTime > 0 then
-        local t = rd.craftTime
-        local timeStr
-        if t >= 60 then
-            timeStr = ZeD.tr("UI_ZeD_Craft_TimeMinSec", math.floor(t / 60), math.floor(t % 60))
-        else
-            timeStr = ZeD.tr("UI_ZeD_Craft_TimeSec", math.floor(t))
-        end
-        bw = A.drawBadge(panel, timeStr, chipX, curY, "accent", nil, nil, true)
+        bw = A.drawBadge(panel, ZeD.ms(math.floor(rd.craftTime)), chipX, curY, "accent", nil, nil, true)
         chipX = chipX + bw + T.px(4)
     end
 

@@ -1831,7 +1831,7 @@ local function aboutRows()
     local up = math.floor((now() - (MM._bootMs or now())) / 60000)
     rows[#rows + 1] = { "kv", ZeD.tr("UI_ZeD_MainMenu_AboutEncryption"), ZeD.tr("UI_ZeD_MainMenu_AboutEncryptionValue"), T.px(18) }
     rows[#rows + 1] = { "kv", ZeD.tr("UI_ZeD_MainMenu_AboutPhoneTaps"), ZeD.tr("UI_ZeD_MainMenu_AboutPhoneTapsValue"), T.px(18) }
-    rows[#rows + 1] = { "kv", ZeD.tr("UI_ZeD_MainMenu_AboutUptime"), (up >= 60) and ZeD.tr("UI_ZeD_MainMenu_UptimeHours", math.floor(up / 60), string.format("%02d", up % 60)) or ZeD.tr("UI_ZeD_MainMenu_UptimeMinutes", up), T.px(18) }
+    rows[#rows + 1] = { "kv", ZeD.tr("UI_ZeD_MainMenu_AboutUptime"), ZeD.hm(up), T.px(18) }
     rows[#rows + 1] = { "kv", ZeD.tr("UI_ZeD_MainMenu_AboutDisplay"), sw .. " x " .. sh .. DOT .. string.format("%.2fx", T.scale or 1), T.px(18) }
     rows[#rows + 1] = { "kv", ZeD.tr("UI_ZeD_MainMenu_AboutZeD"), MM.zedVersion(), T.px(18) }
     rows[#rows + 1] = { "kv", ZeD.tr("UI_ZeD_MainMenu_AboutGame"), ZeD.tr("UI_ZeD_MainMenu_BuildVersion", MM.version()), T.px(18) }

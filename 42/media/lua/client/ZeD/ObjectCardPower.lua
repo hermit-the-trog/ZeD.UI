@@ -60,7 +60,6 @@ local OP = ZeD.ObjectCardPlain
 OP.BIG_PX = 26            -- the readout's large type (design units), as the radio's simple card
 
 ZeD.trDefaults({
-    UI_ZeD_PlainCard_HrsUnit = "hrs",
     UI_ZeD_PlainCard_DaysUnit = "days",
     UI_ZeD_PlainCard_Join = "%1 | %2",
 })
@@ -579,35 +578,26 @@ function def.pill(t)
     return ZeD.tr("UI_Off"), T.textDim
 end
 
--- "33:20" from hours
-local function hhmm(hours)
-    if not hours or hours <= 0 then return "00:00" end
-    local h = math.floor(hours)
-    local m = math.floor((hours - h) * 60)
-    if h > 99 then return "99:59" end
-    return (h < 10 and "0" or "") .. tostring(h) .. ":" .. (m < 10 and "0" or "") .. tostring(m)
-end
-
--- the run time left at the current draw: its words and their key ("33:20" hrs, or days past 100 hours).
+-- the run time left at the current draw: "33:20", or past 100 hours the whole days and true ("5", days).
 -- getTotalPowerUsing already carries the sandbox fuel factor: it is the litres burnt per game hour, so
 -- fuel / draw is the run time left
 local function runTime(d)
-    local hrs, unitKey = "--:--", "UI_ZeD_Power_Hrs"
+    local left, inDays = "--:--", false
     if d.on then
         local draw = (d.total and d.total > 0) and d.total or d.base
         if draw and draw > 0 then
             local hh = d.fuel / draw
             if hh >= 100 then
                 local days = math.floor(hh / 24)
-                hrs, unitKey = (days > 999) and "999+" or tostring(days), "UI_ZeD_Power_Days"
+                left, inDays = (days > 999) and "999+" or tostring(days), true
             else
-                hrs = hhmm(hh)
+                left = ZeD.hm(math.floor(hh * 60))
             end
         end
     elseif d.fuel <= 0 then
-        hrs = "00:00"
+        left = ZeD.hm(0)
     end
-    return hrs, unitKey
+    return left, inDays
 end
 
 -- the plate for this generator: by its item, else the one a modded set borrows
@@ -689,8 +679,8 @@ local function drawPlate(card, x, y, w, t)
     OC.faceZone(card, px0, y, des.w * k, des.h * k, t.obj)   -- (a click away from the controls pops the face out)
     ZeD.ObjectCardPower.face(card, px0, y, k, des, t)
     local h = des.h * k + T.px(6)
-    local hrs, unitKey = runTime(d)
-    h = h + UI.pair(card, x, y + h, w, ZeD.tr("UI_ZeD_Power_RunTimeLeft"), ZeD.tr(unitKey, hrs), ZeD.tr("UI_ZeD_Power_Fuel"),
+    local left, inDays = runTime(d)
+    h = h + UI.pair(card, x, y + h, w, ZeD.tr("UI_ZeD_Power_RunTimeLeft"), inDays and ZeD.tr("UI_ZeD_Power_Days", left) or left, ZeD.tr("UI_ZeD_Power_Fuel"),
         ZeD.tr("UI_ZeD_Power_FuelOf", string.format("%.1f", d.fuel), math.floor(d.max + 0.5)))
     return h
 end
@@ -726,11 +716,11 @@ local function drawPlain(card, x, y, w, t)
     local F = OP.sources(pid)
     local st = plateState(d)
     local y0 = y
-    local hrs, unitKey = runTime(d)
+    local left, inDays = runTime(d)
     y = y + OP.readout(card, x, y, w, {
         cols = {
-            { label = ZeD.tr("UI_ZeD_Power_RunTimeLeft"), big = hrs, live = d.on,
-              unit = ZeD.tr(unitKey == "UI_ZeD_Power_Days" and "UI_ZeD_PlainCard_DaysUnit" or "UI_ZeD_PlainCard_HrsUnit") },
+            { label = ZeD.tr("UI_ZeD_Power_RunTimeLeft"), big = left, live = d.on,
+              unit = inDays and ZeD.tr("UI_ZeD_PlainCard_DaysUnit") or nil },
             { label = ZeD.tr("UI_ZeD_Power_Fuel"), big = string.format("%.1f", d.fuel),
               unit = ZeD.tr("UI_ZeD_PlainCard_OfL", math.floor(d.max + 0.5)) },
         },

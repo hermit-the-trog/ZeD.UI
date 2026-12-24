@@ -153,12 +153,10 @@ local function clock12(h, m)
     if h12 == 0 then h12 = 12 end
     return string.format("%d:%02d", h12, m)
 end
--- an oven timer: hours and minutes ("0:24", "2:00")
-local function hmm(sec)
-    local m = math.ceil((sec or 0) / 60)
-    return string.format("%d:%02d", math.floor(m / 60), m % 60)
-end
--- a microwave timer: minutes and seconds ("0:47", "60:00")
+-- an oven timer: hours and minutes ("0:24", "2:00"), a minute begun counted whole
+local function hmm(sec) return ZeD.hm(math.ceil((sec or 0) / 60)) end
+-- a microwave timer: minutes and seconds ("0:47"), a full hour "60:00", as its own display counts (not ZeD.ms, whose
+-- "1:00:00" the glass has no room for)
 local function mss(sec)
     local s = math.ceil(sec or 0)
     return string.format("%d:%02d", math.floor(s / 60), s % 60)
@@ -446,9 +444,8 @@ local function stateLine(st, r)
         return tc(ZeD.tr("UI_Off")) .. dot .. pw .. ((r.timer > 0) and (dot .. tc(ZeD.tr("UI_ZeD_Appliance_Set", mss(r.left)))) or ""), T.textDim
     end
     local heat = (r.temp > 0) and tempText(r.temp) or tc(ZeD.tr("UI_Off"))
-    local mins = math.ceil(r.left / 60)
-    if r.on then return tc(ZeD.tr("UI_On")) .. dot .. heat .. ((r.timer > 0) and (dot .. tc(ZeD.tr("UI_ZeD_Appliance_MinLeft", mins))) or ""), T.positive end
-    return tc(ZeD.tr("UI_Off")) .. ((r.temp > 0) and (dot .. tc(ZeD.tr("UI_ZeD_Appliance_SetHeat", heat))) or "") .. ((r.timer > 0) and (dot .. tc(ZeD.tr("UI_ZeD_Appliance_TimerMin", mins))) or ""), T.textDim
+    if r.on then return tc(ZeD.tr("UI_On")) .. dot .. heat .. ((r.timer > 0) and (dot .. tc(ZeD.tr("UI_ZeD_Appliance_Left", hmm(r.left)))) or ""), T.positive end
+    return tc(ZeD.tr("UI_Off")) .. ((r.temp > 0) and (dot .. tc(ZeD.tr("UI_ZeD_Appliance_SetHeat", heat))) or "") .. ((r.timer > 0) and (dot .. tc(ZeD.tr("UI_ZeD_Appliance_TimerMin", hmm(r.left)))) or ""), T.textDim
 end
 
 -- ----------------------------------------------------------------------------
@@ -1319,7 +1316,7 @@ function SA.render(panel, win, x, y, w, h, state, st, opts)
             local byy = cyy + math.floor((rowH - bh) / 2)
             local fc = (rw.mode == "danger") and T.danger or ((rw.mode == "pos") and T.positive or T.accent)
             A.drawFillBar(panel, bx, byy, barW, rw.p, false, fc, bh, rw.name)   -- (ten segments; "Steak 64%")
-            local ptxt = rw.left and (rw.mode == "danger" or rw.mode == "warn") and ZeD.tr("UI_ZeD_Appliance_MinShort", rw.left) or (tostring(math.floor(rw.p * 100 + 0.5)) .. "%")
+            local ptxt = rw.left and (rw.mode == "danger" or rw.mode == "warn") and ZeD.hm(rw.left) or (tostring(math.floor(rw.p * 100 + 0.5)) .. "%")
             A.drawTextRight(panel, ptxt, rx, cyy + math.floor((rowH - tm:getFontHeight(T.fontF3)) / 2), T.fontF3, T.text)
         end
         A.drawDividerH(panel, x + T.px(10), cyy + rowH - T.px(1), cw - T.px(20), false)

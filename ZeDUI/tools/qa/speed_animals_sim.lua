@@ -510,7 +510,7 @@ do
         isDead = function() return false end }
     local OC = { REFRESH = 15, BROWSE_EVERY = 60, LEASH = 6, squareDist = function() return 1 end }
     load("local OC = ...\n" .. cut(OCSRC, "local function sixtieths(", "local function browsePhase(e)") .. fn(OCSRC, "local function browsePhase(e)")
-        .. cut(OCSRC, "-- Every loaded square within r tiles", "-- \"2 h 20 m\"") .. fn(OCSRC, "function OC.tick(e, player)"), OC)
+        .. cut(OCSRC, "-- Every loaded square within r tiles", "-- Where an item sits, for list rows") .. fn(OCSRC, "function OC.tick(e, player)"), OC)
     local function def(o)
         local d = o or {}
         d.id = "test"

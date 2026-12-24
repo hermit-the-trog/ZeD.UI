@@ -332,7 +332,7 @@ function M.CombatFacts(item)
         rows = {
             {label = getText("Tooltip_weapon_Damage"), value = (dmgMin and dmgMax) and string.format("%.1f - %.1f", dmgMin, dmgMax) or "-"},
             {label = getText("Tooltip_weapon_Range"),  value = (rangeMin and rangeMax) and string.format("%.1f - %.1f m", rangeMin, rangeMax) or "-"},
-            {label = ZeD.tr("UI_ZeD_Card_Swing"),      value = swingTime and string.format("%.2f s", swingTime) or "-"},
+            {label = ZeD.tr("UI_ZeD_Card_Swing"),      value = swingTime and ZeD.tr("UI_ZeD_Card_SwingSeconds", string.format("%.2f", swingTime)) or "-"},
         },
     }
 

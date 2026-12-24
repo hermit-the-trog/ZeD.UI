@@ -66,7 +66,7 @@ local function aboutTime(sec)
 end
 SM.aboutTime = aboutTime
 
--- The recipe line's time for one item: "2 days each", "5 hours each", "20 min each".
+-- The recipe line's time for one item: "2 days each", "5 hours each", "20 minutes each".
 local function durationText(sec)
     sec = math.max(0, sec or 0)
     if sec >= 86400 then
@@ -77,7 +77,8 @@ local function durationText(sec)
         local h = math.floor(sec / 3600 + 0.5)
         return h == 1 and ZeD.tr("UI_ZeD_Machine_HourEachOne") or ZeD.tr("UI_ZeD_Machine_HoursEach", h)
     end
-    return ZeD.tr("UI_ZeD_Machine_MinEach", math.max(1, math.floor(sec / 60 + 0.5)))
+    local m = math.max(1, math.floor(sec / 60 + 0.5))
+    return m == 1 and ZeD.tr("UI_ZeD_Machine_MinEachOne") or ZeD.tr("UI_ZeD_Machine_MinEach", m)
 end
 
 -- The game's CraftLogicUILogic for the station (it knows what is drying), made

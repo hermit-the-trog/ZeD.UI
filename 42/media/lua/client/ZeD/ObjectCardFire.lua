@@ -637,12 +637,11 @@ end
 local function drawFuelStrip(card, x, y, w, d)
     local T, tm = ZeD.T, ZeD.TM
     local y0 = y
-    local maxH = d.max / 60
-    -- big readout: time left + "of fuel | holds 8 h"
+    -- big readout: time left + "of fuel | holds 8:00"
     local bigPx = 26
-    local bw = UI.big(card, OC.hm(d.fuel), x, y, bigPx, T.text) or 0
+    local bw = UI.big(card, ZeD.hm(d.fuel), x, y, bigPx, T.text) or 0
     local bigH = math.floor(T.px(bigPx) * 1.0)
-    local small = ZeD.textCase(ZeD.tr("UI_ZeD_Fire_OfFuelHolds", math.floor(maxH + 0.5)))
+    local small = ZeD.textCase(ZeD.tr("UI_ZeD_Fire_OfFuelHolds", ZeD.hm(d.max)))
     local f1 = T.fontF1
     card:drawText(small, x + bw + T.px(8), y + bigH - tm:getFontHeight(f1), T.textDim.r, T.textDim.g, T.textDim.b, T.textDim.a or 1, f1)
     y = y + bigH + T.px(8)
@@ -650,20 +649,19 @@ local function drawFuelStrip(card, x, y, w, d)
     -- amber; out, the fuel waiting, muted amber
     local fillC = d.lit and T.warning or ZeD.colorBlend(T.warning, T.surf2, d.smoulder and 0.35 or 0.6)
     local bh = T.fillBarH
-    -- (ten segments; the help line the time left, as the readout says it: "Fuel 2h 30m")
+    -- (ten segments; the help line the time left, as the readout says it: "Fuel 2:30")
     if ZeD.Atoms.drawFillBar(card, x, y, w, d.fuel / math.max(1, d.max), false, fillC, bh) then
-        ZeD.Help.set(card, ZeD.tr("UI_ZeD_Bar_Help", ZeD.tr("IGUI_GlobalObject_Fuel"), OC.hm(d.fuel)))
+        ZeD.Help.set(card, ZeD.tr("UI_ZeD_Bar_Help", ZeD.tr("IGUI_GlobalObject_Fuel"), ZeD.hm(d.fuel)))
     end
     y = y + bh + T.px(4)
-    -- scale: Now ... Full with even hour marks between
+    -- scale: Now ... Full with even marks between ("+2:00")
     local f5 = T.fontF5
     local dc = T.textDim
     card:drawText(ZeD.textCase(ZeD.tr("UI_ZeD_Fire_ScaleNow")), x, y, dc.r, dc.g, dc.b, dc.a or 1, f5)
     ZeD.Atoms.drawTextRight(card, ZeD.textCase(ZeD.tr("UI_ZeD_Fire_ScaleFull")), x + w, y, f5, dc)
     local marks = 3
     for k = 1, marks do
-        local hrs = maxH * k / (marks + 1)
-        local lbl = ZeD.textCase(ZeD.tr("UI_ZeD_Fire_ScaleHours", math.floor(hrs + 0.5)))
+        local lbl = "+" .. ZeD.hm(d.max * k / (marks + 1))
         local lw = tm:MeasureStringX(f5, lbl)
         card:drawText(lbl, x + math.floor(w * k / (marks + 1) - lw / 2), y, dc.r, dc.g, dc.b, dc.a or 1, f5)
     end
@@ -689,7 +687,7 @@ local function fireBody(card, x, y, w, t, player)
             local rr = r
             y = y + UI.pick(card, x, y, w, {
                 tex = r.tex, name = r.name,
-                gain = r.dur and ("+" .. OC.hm(r.dur)) or nil,
+                gain = r.dur and ("+" .. ZeD.hm(r.dur)) or nil,
                 tag = r.need or r.with,
                 button = getText("ContextMenu_Light"), fid = "fire:light:" .. i, enabled = r.enabled ~= false,
                 help = ZeD.tr("UI_ZeD_Fire_HelpLightWith", r.name),
@@ -709,7 +707,7 @@ local function fireBody(card, x, y, w, t, player)
             local lotFits = d.fuel + rows.totalDur <= d.max
             y = y + UI.pick(card, x, y, w, {
                 tex = rows[1].tex, name = ZeD.tr("UI_ZeD_Fire_AllFuel", rows.totalN),
-                gain = "+" .. OC.hm(rows.totalDur),
+                gain = "+" .. ZeD.hm(rows.totalDur),
                 tag = (not lotFits) and ZeD.tr("UI_ZeD_Fire_TagFull") or nil,
                 button = ZeD.tr("ContextMenu_AddAll"), fid = "fire:fuelall", enabled = lotFits,
                 help = ZeD.tr("UI_ZeD_Fire_HelpAddPlain"),
@@ -718,7 +716,7 @@ local function fireBody(card, x, y, w, t, player)
         end
         for i, r in ipairs(rows) do
             local rr = r
-            local gain = r.count > 1 and ZeD.tr("UI_ZeD_Fire_GainEach", OC.hm(r.dur)) or ("+" .. OC.hm(r.dur))
+            local gain = r.count > 1 and ZeD.tr("UI_ZeD_Fire_GainEach", ZeD.hm(r.dur)) or ("+" .. ZeD.hm(r.dur))
             y = y + UI.pick(card, x, y, w, {
                 tex = r.tex, name = r.name, where = r.where, gain = gain,
                 tag = (not r.fits) and ZeD.tr("UI_ZeD_Fire_TagFull") or nil,
@@ -732,7 +730,7 @@ local function fireBody(card, x, y, w, t, player)
                 y = y + UI.pick(card, x, y, w, {
                     tex = r.tex,
                     name = ZeD.tr(r.allFits and "UI_ZeD_Fire_NameAll" or "UI_ZeD_Fire_NameAllThatFit", r.baseName, r.fitN),
-                    gain = "+" .. OC.hm(r.dur * r.fitN),
+                    gain = "+" .. ZeD.hm(r.dur * r.fitN),
                     button = ZeD.tr("ContextMenu_AddAll"), fid = "fire:fuelmany:" .. i, enabled = r.fits,
                     help = ZeD.tr("UI_ZeD_Fire_HelpAddMany", r.baseName),
                     run = function(c, p) t.addFuelMany(p, rr) end,
@@ -785,11 +783,7 @@ end
 local function ignite(p, tt) if not tt.obj:isLit() then liveToggle(p, tt) end end
 
 -- the gas left as hours and minutes ("12:30"; "0:00" with no tank)
-local function gasText(d)
-    if not d.tank then return "0:00" end
-    local gm = math.floor(d.fuel % 60)
-    return tostring(math.floor(d.fuel / 60)) .. ":" .. (gm < 10 and "0" or "") .. tostring(gm)
-end
+local function gasText(d) return ZeD.hm(d.tank and math.floor(d.fuel) or 0) end
 
 ZeD.trDefaults({
     UI_ZeD_PlainCard_Burner = "Burner",
@@ -806,7 +800,7 @@ local function propanePlain(card, x, y, w, t)
     local y0 = y
     local st = grillState(t, d)
     y = y + OP.readout(card, x, y, w, { cols = {
-        { label = ZeD.tr("UI_ZeD_Fire_GasLeft"), big = gasText(d), unit = ZeD.tr("UI_ZeD_PlainCard_HrsUnit"), live = d.tank },
+        { label = ZeD.tr("UI_ZeD_Fire_GasLeft"), big = gasText(d), live = d.tank },
     } })
     y = y + OP.row(card, x, y, w, { label = ZeD.tr("UI_ZeD_PlainCard_LidHeat"), share = st.grillTemp,
         shareC = d.lit and T.warning or nil })
@@ -890,7 +884,7 @@ local function propaneBody(card, x, y, w, t, player)
             ZeD.ObjectCardFire.grillFace(card, px0, y, k, des, t)
             y = y + des.h * k + T.px(6)
         end
-        y = y + UI.pair(card, x, y, w, ZeD.tr("UI_ZeD_Fire_GasLeft"), ZeD.tr("UI_ZeD_Fire_Hrs", gasText(d)), ZeD.tr("UI_ZeD_Fire_Tank"), d.tank and ZeD.tr("UI_ZeD_Fire_TankIn") or ZeD.tr("IGUI_None")) + gap
+        y = y + UI.pair(card, x, y, w, ZeD.tr("UI_ZeD_Fire_GasLeft"), gasText(d), ZeD.tr("UI_ZeD_Fire_Tank"), d.tank and ZeD.tr("UI_ZeD_Fire_TankIn") or ZeD.tr("IGUI_None")) + gap
     end
     local items = d.container and call(d.container, "getItems")
     local n = items and items:size() or 0

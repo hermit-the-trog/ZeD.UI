@@ -15,8 +15,8 @@ Total keys: 5389.
 - [Accent](#accent) (1)
 - [Act](#act) (284)
 - [ActionBar](#actionbar) (4)
-- [Animals](#animals) (196)
-- [Appliance](#appliance) (21)
+- [Animals](#animals) (195)
+- [Appliance](#appliance) (19)
 - [Belt](#belt) (34)
 - [Card](#card) (95)
 - [Char](#char) (32)
@@ -38,7 +38,7 @@ Total keys: 5389.
 - [ETW](#etw) (7)
 - [Farm](#farm) (50)
 - [Find](#find) (12)
-- [Fire](#fire) (60)
+- [Fire](#fire) (58)
 - [Fish](#fish) (161)
 - [Fluid](#fluid) (31)
 - [Flyer](#flyer) (4)
@@ -53,14 +53,14 @@ Total keys: 5389.
 - [Hutch](#hutch) (41)
 - [Identity](#identity) (21)
 - [Inv](#inv) (19)
-- [ItemAct](#itemact) (3)
+- [ItemAct](#itemact) (2)
 - [ItemMenu](#itemmenu) (1)
 - [Join](#join) (44)
 - [Journal](#journal) (51)
 - [Keyboard](#keyboard) (12)
 - [Lock](#lock) (58)
 - [Looks](#looks) (11)
-- [Machine](#machine) (18)
+- [Machine](#machine) (19)
 - [MainMenu](#mainmenu) (51)
 - [Map](#map) (81)
 - [Mem](#mem) (82)
@@ -69,16 +69,16 @@ Total keys: 5389.
 - [MMWord](#mmword) (2)
 - [Modal](#modal) (2)
 - [Mods](#mods) (293)
-- [ModScan](#modscan) (36)
+- [ModScan](#modscan) (37)
 - [Msg](#msg) (38)
 - [NewGame](#newgame) (3)
 - [Notebook](#notebook) (23)
-- [ObjCard](#objcard) (17)
+- [ObjCard](#objcard) (13)
 - [Options](#options) (93)
 - [Papers](#papers) (21)
 - [PartAbbr](#partabbr) (14)
 - [Place](#place) (8)
-- [Power](#power) (47)
+- [Power](#power) (46)
 - [Print](#print) (2)
 - [Progress](#progress) (1)
 - [Prompt](#prompt) (40)
@@ -487,7 +487,6 @@ Action bar over the character's head: one label per game action (pixel face, cap
 | `UI_ZeD_Animals_HookBlood` | `Blood %1 L` | Animals tab butcher hook row: blood still to collect in litres (one item of a list; %1 = litres) | 16 |
 | `UI_ZeD_Animals_HookLeft` | `%1 left` | Animals tab butcher hook row, second line: what is still on the animal (%1 = the items above joined with " \| ") | 40 |
 | `UI_ZeD_Animals_HookNothingLeft` | `Nothing left` | Animals tab butcher hook row, second line: the animal on the hook has been fully butchered | 16 |
-| `UI_ZeD_Animals_HoursAgo` | `%1h ago` | Animals tab animal view, Last milked row: hours since (%1 = hours) | 12 |
 | `UI_ZeD_Animals_HutchLine` | `%1 / %2 birds \| %3 eggs \| dirt %4` | Animals tab hutch row, second line (%1 birds inside, %2 capacity, %3 eggs, %4 dirtiness as a percentage with its % sign) | 50 |
 | `UI_ZeD_Animals_InSeason` | `In season` | Animals tab animal view, Mating row: the animal is in its mating season | 14 |
 | `UI_ZeD_Animals_LastMilked` | `Last milked` | Animals tab animal view, Production: label of the row that tells when the animal was last milked | 16 |
@@ -633,9 +632,7 @@ Action bar over the character's head: one label per game action (pixel face, cap
 | `UI_ZeD_Appliance_Empty` | `Empty` | Craft tab, oven or microwave: line when nothing is inside | 16 |
 | `UI_ZeD_Appliance_InMicrowave` | `In the microwave` | Craft tab, microwave: section heading above the food inside | 28 |
 | `UI_ZeD_Appliance_InOven` | `In the oven` | Craft tab, oven: section heading above the food inside | 28 |
-| `UI_ZeD_Appliance_Left` | `%1 left` | Craft tab, microwave state line: time remaining (%1 is like 1:30) | 12 |
-| `UI_ZeD_Appliance_MinLeft` | `%1 min left` | Craft tab, oven state line: minutes remaining | 14 |
-| `UI_ZeD_Appliance_MinShort` | `%1m` | Craft tab, oven or microwave food row: minutes left, after the bar (short) | 6 |
+| `UI_ZeD_Appliance_Left` | `%1 left` | Craft tab, the line under an oven or a microwave, and its Timer row: time left on the timer (%1 is a plain time, 1:30, never with a unit) | 12 |
 | `UI_ZeD_Appliance_NoPower` | `No power` | Craft tab, oven or microwave: line under the plate when unpowered | 12 |
 | `UI_ZeD_Appliance_PopIn` | `Bring it back` | Craft tab, oven or microwave in its own window: button that puts it back in the tab | 18 |
 | `UI_ZeD_Appliance_PopOut` | `Open in its own window` | Craft tab, oven or microwave: hover hint of the icon button that opens it in a window of its own | 28 |
@@ -648,7 +645,7 @@ Action bar over the character's head: one label per game action (pixel face, cap
 | `UI_ZeD_Appliance_Raw` | `Raw` | Craft tab, oven or microwave: tag on a raw food row | 10 |
 | `UI_ZeD_Appliance_Set` | `%1 set` | Craft tab, microwave state line: time set while off (%1 is like 1:30) | 12 |
 | `UI_ZeD_Appliance_SetHeat` | `Set %1` | Craft tab, oven state line: heat that is set while off (%1 is like 200Â°C) | 14 |
-| `UI_ZeD_Appliance_TimerMin` | `Timer %1 min` | Craft tab, oven state line: timer set while off | 14 |
+| `UI_ZeD_Appliance_TimerMin` | `Timer %1` | Craft tab, the line under an oven: the timer set while it is off (%1 is hours:minutes, 0:24, never with a unit) | 14 |
 | `UI_ZeD_Appliance_EmptyOven` | `Nothing is in the oven.` | Craft tab, oven: line when nothing is inside | 32 |
 | `UI_ZeD_Appliance_EmptyMicrowave` | `Nothing is in the microwave.` | Craft tab, microwave: line when nothing is inside | 32 |
 
@@ -745,6 +742,7 @@ Action bar over the character's head: one label per game action (pixel face, cap
 | `UI_ZeD_Card_ShortWind` | `Wind` | Defense Facts, narrow card: short label for Wind Resistance | 9 |
 | `UI_ZeD_Card_SicknessRisk` | `Sickness risk` | Nutrition Facts: chance of illness from the food | 22 |
 | `UI_ZeD_Card_Swing` | `Swing` | Combat Facts: swing time of a weapon | 22 |
+| `UI_ZeD_Card_SwingSeconds` | `%1 seconds` | Combat Facts: the swing time of a weapon, right of Swing. %1 is a number like 1.35. The whole word, not a cut one | 22 |
 | `UI_ZeD_Card_ThirstReduction` | `Thirst reduction` | Nutrition Facts: how much eating the food lowers thirst | 22 |
 | `UI_ZeD_Card_VerbEquip` | `Equip` | Item card header button: put on or hold the item | 10 |
 | `UI_ZeD_Card_VerbOffHand` | `Off hand` | Item card header button: hold a weapon in the second hand | 10 |
@@ -909,8 +907,6 @@ Action bar over the character's head: one label per game action (pixel face, cap
 | `UI_ZeD_Craft_SortName` | `Name` | Craft, Build and Journal tabs: sort button | 8 |
 | `UI_ZeD_Craft_SortRecent` | `Recent` | Craft and Build tabs: sort button (recently made recipes) | 10 |
 | `UI_ZeD_Craft_TagFuel` | `Fuel` | Craft tab, recipe card: small tag on a fuel ingredient | 6 |
-| `UI_ZeD_Craft_TimeMinSec` | `%1m%2s` | Recipe card: badge with the time a craft takes (minutes and seconds) | 10 |
-| `UI_ZeD_Craft_TimeSec` | `%1s` | Recipe card: badge with the time a craft takes (seconds) | 8 |
 | `UI_ZeD_Craft_UseStation` | `Use %1` | Craft tab, recipe card: button that binds the nearby station; %1 is the station name in lower case | 24 |
 | `UI_ZeD_Craft_CategoryHelp` | `Category: press to choose which recipes the list shows` | Craft tab: help line over the category choice above the recipe list | - |
 
@@ -1371,9 +1367,8 @@ The Find field in the heading of the Character window's Skills and Equipment tab
 | `UI_ZeD_Fire_ConfirmTakeApart` | `Take the campfire apart? You get 3 stones; what is on it drops.` | Fire card: confirmation in the footer | - |
 | `UI_ZeD_Fire_Fire` | `Fire` | Fire card: card title when the game gives the fire no name | 24 |
 | `UI_ZeD_Fire_FuelFull` | `The fire holds no more fuel` | Fire card: the NEEDS line under the verbs | - |
-| `UI_ZeD_Fire_GainEach` | `+%1 each` | Fire card: time one piece of fuel adds when more than one is carried; %1 is the time, e.g. '+1 h 30 m each' | 16 |
+| `UI_ZeD_Fire_GainEach` | `+%1 each` | Fire card: time one piece of fuel adds when more than one is carried; %1 is hours:minutes, e.g. '+1:30 each' | 16 |
 | `UI_ZeD_Fire_GasLeft` | `Gas left` | Fire card: propane barbecue, label of the hours of gas | 14 |
-| `UI_ZeD_Fire_Hrs` | `%1 hrs` | Fire card: propane barbecue, hours of gas as H:MM, e.g. 12:30 hrs | 12 |
 | `UI_ZeD_Fire_InsertTank` | `Insert tank` | Fire card: verb button on the propane barbecue | 14 |
 | `UI_ZeD_Fire_LightWith` | `Light with` | Fire card: section heading over the lighting methods | - |
 | `UI_ZeD_Fire_NameAll` | `%1: all (%2)` | Fire card: fuel row that adds every piece of one kind; %1 is the item name, %2 the number | - |
@@ -1385,7 +1380,7 @@ The Find field in the heading of the Character window's Skills and Equipment tab
 | `UI_ZeD_Fire_NeedsFuel` | `Needs fuel` | Fire card: tag on the kindling row of the Light with list | 14 |
 | `UI_ZeD_Fire_NeedsStick` | `Needs a stick` | Fire card: tag on the kindling row of the Light with list | 14 |
 | `UI_ZeD_Fire_NeedTank` | `Insert tank: needs a propane tank` | Fire card: the NEEDS line under the verbs of a propane barbecue | - |
-| `UI_ZeD_Fire_OfFuelHolds` | `of fuel \| holds %1 h` | Fire card: small text beside the big time-left readout; %1 is the most hours the fire can hold (the bar is a separator) | 24 |
+| `UI_ZeD_Fire_OfFuelHolds` | `of fuel \| holds %1` | Fire card: small text beside the big time-left readout; %1 is the most time the fire can hold as hours:minutes, 8:00, never with a unit (the bar is a separator) | 24 |
 | `UI_ZeD_Fire_OnTheFire` | `On the fire` | Fire card: section heading over the cooking rows | - |
 | `UI_ZeD_Fire_OnTheGrill` | `On the grill` | Fire card: section heading over the cooking rows of a propane barbecue | - |
 | `UI_ZeD_Fire_PillOut` | `Out` | Fire card: header pill for a fire that is out | 12 |
@@ -1393,7 +1388,6 @@ The Find field in the heading of the Character window's Skills and Equipment tab
 | `UI_ZeD_Fire_PutOut` | `Put out` | Fire card: verb button | 12 |
 | `UI_ZeD_Fire_RemoveTank` | `Remove tank` | Fire card: verb button on the propane barbecue | 14 |
 | `UI_ZeD_Fire_ScaleFull` | `Full` | Fire card: right end of the fuel strip's scale | 6 |
-| `UI_ZeD_Fire_ScaleHours` | `+%1 H` | Fire card: hour marks along the fuel strip's scale, e.g. +2 H | 8 |
 | `UI_ZeD_Fire_ScaleNow` | `Now` | Fire card: left end of the fuel strip's scale | 6 |
 | `UI_ZeD_Fire_TagFull` | `Full` | Fire card: tag on a fuel row that no longer fits (bordered tag) | 8 |
 | `UI_ZeD_Fire_TakeApart` | `Take apart` | Fire card: verb button (danger), campfire only | 12 |
@@ -2009,7 +2003,6 @@ The Find field in the heading of the Character window's Skills and Equipment tab
 
 | Key | English | Where it shows | Max |
 |---|---|---|---|
-| `UI_ZeD_ItemAct_MinutesShort` | `%1m` | Item card progress band, minutes left to cook or burn (%1 is the number) | 6 |
 | `UI_ZeD_ItemAct_Reading` | `Reading` | Item card progress band label while a book is read | 14 |
 | `UI_ZeD_ItemAct_Repairing` | `Repairing` | Item card progress band label while clothing is repaired | 14 |
 
@@ -2046,7 +2039,7 @@ The Find field in the heading of the Character window's Skills and Equipment tab
 | `UI_ZeD_Join_KvAddress` | `Address` | Join screen: caps label in the server facts (about 12 letters of room) | 12 |
 | `UI_ZeD_Join_KvWhitelist` | `Whitelist` | Join screen: caps label in the server facts | 12 |
 | `UI_ZeD_Join_LastOn` | `last on %1` | Join screen: under a saved account, after a \| separator. %1 is the date of the last logon | - |
-| `UI_ZeD_Join_MinPlayed` | `%1 min played` | Join screen: under a saved account. %1 is the minutes played | - |
+| `UI_ZeD_Join_MinPlayed` | `%1 played` | Join screen: under a saved account. %1 is the time played as hours:minutes, 12:40, never with a unit | - |
 | `UI_ZeD_Join_Modded` | `Modded` | Join screen: tick box on the Public tab (show modded servers) and a tag on a server row | - |
 | `UI_ZeD_Join_NoServers` | `No servers to show.` | Join screen: empty Public list | - |
 | `UI_ZeD_Join_NotPlayed` | `Not played yet` | Join screen: under a saved account that never joined | - |
@@ -2238,7 +2231,8 @@ The Find field in the heading of the Character window's Skills and Equipment tab
 | `UI_ZeD_Machine_HourEachOne` | `1 hour each` | Craft tab, drying rack recipe line: how long each item takes | 14 |
 | `UI_ZeD_Machine_HoursEach` | `%1 hours each` | Craft tab, drying rack recipe line: how long each item takes | 14 |
 | `UI_ZeD_Machine_Left` | `%1 left` | Craft tab, drying rack progress text; %1 is the "ABOUT ..." time phrase | 30 |
-| `UI_ZeD_Machine_MinEach` | `%1 min each` | Craft tab, drying rack recipe line: how long each item takes | 14 |
+| `UI_ZeD_Machine_MinEach` | `%1 minutes each` | Craft tab, drying rack recipe line: how long each item takes (2 minutes or more). Whole words, not cut ones | 16 |
+| `UI_ZeD_Machine_MinEachOne` | `1 minute each` | Craft tab, drying rack recipe line: how long each item takes, one minute | 16 |
 | `UI_ZeD_Machine_NothingFits` | `Nothing you carry fits this rack.` | Craft tab, drying rack: line when none of your items can go on it | - |
 | `UI_ZeD_Machine_Recipe` | `Recipe` | Craft tab, drying rack: small heading before the recipe name | 10 |
 | `UI_ZeD_Machine_Start` | `Start` | Craft tab, drying rack: start button | 8 |
@@ -2297,8 +2291,6 @@ The Find field in the heading of the Character window's Skills and Equipment tab
 | `UI_ZeD_MainMenu_SaveAndQuit` | `Save and quit` | Pause window: button that saves and quits to the main menu | 16 |
 | `UI_ZeD_MainMenu_SaveDate` | `%1, %2 %3` | Main menu: a save named by date. %1 game mode, %2 month abbreviation, %3 day of the month. Example: Sandbox, Oct 12 | - |
 | `UI_ZeD_MainMenu_TermsOfService` | `Terms of service` | Main menu bar, ZeD menu: opens the terms of service | - |
-| `UI_ZeD_MainMenu_UptimeHours` | `%1 h %2 min` | About block: uptime of an hour or more. %1 hours, %2 minutes (two digits) | - |
-| `UI_ZeD_MainMenu_UptimeMinutes` | `%1 min` | About block: uptime under an hour. %1 minutes | - |
 | `UI_ZeD_MainMenu_Desktop` | `Desktop...` | Main menu bar, Settings menu: opens the Desktop window, where the monitor's desktop (its wallpaper) is picked. The three dots say a window opens | 24 |
 
 ## Map
@@ -2883,8 +2875,9 @@ The Find field in the heading of the Character window's Skills and Equipment tab
 |---|---|---|---|
 | `UI_ZeD_ModScan_AgoDate` | `%1 %2, %3` | Mod manager: conflicts and Workshop state: a date, for an update older than two weeks. %1 month abbreviation, %2 day, %3 year | - |
 | `UI_ZeD_ModScan_AgoDays` | `%1 days ago` | Mod manager: conflicts and Workshop state: when a Workshop item was last updated. %1 is days (2 or more) | - |
-| `UI_ZeD_ModScan_AgoHour` | `within the hour` | Mod manager: conflicts and Workshop state: when a Workshop item was last updated | - |
-| `UI_ZeD_ModScan_AgoHours` | `%1 h ago` | Mod manager: conflicts and Workshop state: when a Workshop item was last updated. %1 is whole hours (1 to 23) | - |
+| `UI_ZeD_ModScan_AgoHour` | `within the hour` | Mod manager: conflicts and Workshop state: when a Workshop item was last updated. An animal's page, Last milked row | - |
+| `UI_ZeD_ModScan_AgoHourOne` | `1 hour ago` | Mod manager: when a Workshop item was last updated. An animal's page, Last milked row | - |
+| `UI_ZeD_ModScan_AgoHours` | `%1 hours ago` | Mod manager: conflicts and Workshop state: when a Workshop item was last updated. An animal's page, Last milked row. %1 is whole hours (2 or more; on an animal's page it can be over 24). Whole words, not cut ones | - |
 | `UI_ZeD_ModScan_AgoYesterday` | `yesterday` | Mod manager: conflicts and Workshop state: when a Workshop item was last updated | - |
 | `UI_ZeD_ModScan_CountBuilding` | `%1 building` | Mod manager: conflicts and Workshop state: a count of the game's scripts a mod replaces, one: %1 is 1 | - |
 | `UI_ZeD_ModScan_CountBuildings` | `%1 buildings` | Mod manager: conflicts and Workshop state: a count of the game's scripts a mod replaces, several: %1 is the number | - |
@@ -3009,10 +3002,6 @@ The Find field in the heading of the Character window's Skills and Equipment tab
 | `UI_ZeD_ObjCard_Done` | `Done` | Object cards, cooking rows: right of the bar on cooked food | 6 |
 | `UI_ZeD_ObjCard_GaugeE` | `E` | Object cards, fuel gauge face: the empty end of the needle's arc (one letter) | 2 |
 | `UI_ZeD_ObjCard_GaugeF` | `F` | Object cards, fuel gauge face: the full end of the needle's arc (one letter) | 2 |
-| `UI_ZeD_ObjCard_Hours` | `%1 h` | Object cards: a duration of whole hours (e.g. 3 h) | 10 |
-| `UI_ZeD_ObjCard_HoursMinutes` | `%1 h %2 m` | Object cards: a duration of hours and minutes (e.g. 2 h 20 m) in times left and fuel left; h and m stand for hours and minutes | 14 |
-| `UI_ZeD_ObjCard_MinLeft` | `%1m` | Object cards, cooking rows: minutes left to cook or to burn, right of the bar (e.g. 12m) | 6 |
-| `UI_ZeD_ObjCard_Minutes` | `%1 m` | Object cards: a duration under an hour (e.g. 45 m) | 10 |
 | `UI_ZeD_ObjCard_TagRaw` | `Raw` | Object cards, cooking rows: tag on raw food while the heat is off (in a bordered tag) | 10 |
 | `UI_ZeD_ObjCard_WhereNearby` | `Nearby` | Object cards, pick lists: where an item sits when it is not in the inventory and not in a named bag | 12 |
 | `UI_ZeD_ObjCard_HelpBack` | `Back: close this card` | Object cards: help line over the Back button that closes the card | - |
@@ -3191,7 +3180,6 @@ The Find field in the heading of the Character window's Skills and Equipment tab
 | `UI_ZeD_Power_Fuel` | `Fuel` | Generator card: label of the fuel reading under the plate | 10 |
 | `UI_ZeD_Power_FuelOf` | `%1 of %2 L` | Generator card: fuel in the tank under the plate, e.g. 4.5 OF 10 L | 14 |
 | `UI_ZeD_Power_Fumes` | `Indoors. Running it here fills the building with toxic fumes. Move it outside first.` | Generator card: warning band (red) while the generator stands inside a building | - |
-| `UI_ZeD_Power_Hrs` | `%1 hrs` | Generator card: run time left under the plate as hours and minutes, e.g. 33:20 HRS | 12 |
 | `UI_ZeD_Power_MayFail` | `%1 \| may fail to start` | Generator card: value of the condition line at 50% or less; %1 is the percentage with its sign, e.g. 40% (the bar is a separator) | - |
 | `UI_ZeD_Power_NeedCan` | `Add fuel: needs a can with petrol` | Generator card: the NEEDS line under the verbs | - |
 | `UI_ZeD_Power_NeedConnected` | `Turn on: needs it connected` | Generator card: the NEEDS line under the verbs | - |
@@ -4849,8 +4837,8 @@ Limits here are estimates from the English: the cards wrap, buttons and tags do 
 | `UI_ZeD_Adm_NoteStay` | `%1 is banned and is still on the server. The game's ban is on the Bans card.` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | - |
 | `UI_ZeD_Adm_NoteHead` | `Admin` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | 14 |
 | `UI_ZeD_Adm_AgoNow` | `just now` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | 14 |
-| `UI_ZeD_Adm_AgoMin` | `%1 min ago` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | 16 |
-| `UI_ZeD_Adm_AgoHours` | `%1 h ago` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | 14 |
+| `UI_ZeD_Adm_AgoMin` | `%1 minutes ago` | Admin tab, staff only: when a player was last on, 2 minutes or more. Whole words, not cut ones | 16 |
+| `UI_ZeD_Adm_AgoHours` | `%1 hours ago` | Admin tab, staff only: when a player was last on, 2 hours or more. Whole words, not cut ones | 16 |
 | `UI_ZeD_Adm_AgoDays` | `%1 days ago` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | 17 |
 | `UI_ZeD_Adm_Online` | `online` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | 14 |
 | `UI_ZeD_Adm_NeverSeen` | `not seen yet` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | 18 |
@@ -4860,7 +4848,7 @@ Limits here are estimates from the English: the cards wrap, buttons and tags do 
 | `UI_ZeD_Adm_SeeBanned` | `You're banned from %1.` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | 32 |
 | `UI_ZeD_Adm_SeeReason` | `Reason: %1` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | 16 |
 | `UI_ZeD_Adm_SeeAppeal` | `Appeal: %1` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | 16 |
-| `UI_ZeD_Adm_SeeLeaving` | `Leaving the server in %1 s.` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | 41 |
+| `UI_ZeD_Adm_SeeLeaving` | `Leaving the server in %1.` | What a player who is kicked or banned sees: %1 is the time left as minutes:seconds, 0:08, never with a unit | 41 |
 | `UI_ZeD_Adm_Leave` | `Leave` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | 14 |
 | `UI_ZeD_Adm_SumKind` | `%1 %2` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | 14 |
 | `UI_ZeD_Adm_SumNone` | `%1 with no kind` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | 25 |
@@ -4874,7 +4862,6 @@ Limits here are estimates from the English: the cards wrap, buttons and tags do 
 | `UI_ZeD_Adm_MsgHint` | `Every player sees this in chat` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | 44 |
 | `UI_ZeD_Adm_RepeatEvery` | `Repeat every` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | 18 |
 | `UI_ZeD_Adm_HelpRepeat` | `The server sends it again at this pace until someone stops it, with or without you on.` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | - |
-| `UI_ZeD_Adm_EveryMin` | `%1 min` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | 14 |
 | `UI_ZeD_Adm_Send` | `Send` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | 14 |
 | `UI_ZeD_Adm_HelpSendMsg` | `Sends it to every player now.` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | 43 |
 | `UI_ZeD_Adm_SentRepeat` | `Sent, and again every %1 minutes until you stop it.` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | - |
@@ -4884,7 +4871,7 @@ Limits here are estimates from the English: the cards wrap, buttons and tags do 
 | `UI_ZeD_Adm_Stop` | `Stop` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | 14 |
 | `UI_ZeD_Adm_HelpStop` | `No more of this message.` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | 34 |
 | `UI_ZeD_Adm_Stopped` | `Stopped.` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | 14 |
-| `UI_ZeD_Adm_EveryN` | `every %1 min` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | 18 |
+| `UI_ZeD_Adm_EveryN` | `every %1 minutes` | Admin tab, staff only: right of a repeating server message: how often it is sent (15, 30, 60 or 120). Whole words, not cut ones | 20 |
 | `UI_ZeD_Adm_PlayerCount` | `%1 online, %2 in all` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | 30 |
 | `UI_ZeD_Adm_FindHint` | `A name, a role, a Steam name` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | 42 |
 | `UI_ZeD_Adm_HelpFind` | `Finds players as you type.` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | 40 |
@@ -5594,7 +5581,7 @@ Limits here are estimates from the English: the cards wrap, buttons and tags do 
 | `UI_ZeD_Log_A_Lifted` | `the ban on %1 ran out` | The Log card, staff only. A_, P_, V_, S_, F_ lines are read straight after a player's name, so write a verb phrase: 'Pat killed %1'. Kind_ names a filter | 31 |
 | `UI_ZeD_Log_A_GameBan` | `put the game's ban on %1: %2` | The Log card, staff only. A_, P_, V_, S_, F_ lines are read straight after a player's name, so write a verb phrase: 'Pat killed %1'. Kind_ names a filter | 42 |
 | `UI_ZeD_Log_A_Msg` | `sent a server message: %1` | The Log card, staff only. A_, P_, V_, S_, F_ lines are read straight after a player's name, so write a verb phrase: 'Pat killed %1'. Kind_ names a filter | 39 |
-| `UI_ZeD_Log_A_Repeat` | `set a repeating message, %1` | The Log card, staff only. A_, P_, V_, S_, F_ lines are read straight after a player's name, so write a verb phrase: 'Pat killed %1'. Kind_ names a filter | 41 |
+| `UI_ZeD_Log_A_RepeatEvery` | `set a repeating message, every %1 minutes: %2` | The Log card, staff only. A_, P_, V_, S_, F_ lines are read straight after a player's name, so write a verb phrase: 'Pat killed %1'. Kind_ names a filter. %1 is 15, 30, 60 or 120, %2 the message. Whole words, not cut ones | 41 |
 | `UI_ZeD_Log_A_RepeatStop` | `stopped a repeating message` | The Log card, staff only. A_, P_, V_, S_, F_ lines are read straight after a player's name, so write a verb phrase: 'Pat killed %1'. Kind_ names a filter | 41 |
 | `UI_ZeD_Log_A_Spawn` | `spawned %1 x %2 to %3` | The Log card, staff only. A_, P_, V_, S_, F_ lines are read straight after a player's name, so write a verb phrase: 'Pat killed %1'. Kind_ names a filter | 31 |
 | `UI_ZeD_Log_A_SpawnSelf` | `spawned %1 x %2 to themselves` | The Log card, staff only. A_, P_, V_, S_, F_ lines are read straight after a player's name, so write a verb phrase: 'Pat killed %1'. Kind_ names a filter | 43 |
