@@ -754,7 +754,8 @@ end
 
 -- (punch 313) The game names a bed's row for its tile and draws a cut piece of the bed's sprite there; the row opens
 -- Rest and Sleep (ISWorldObjectContextMenuLogic.doBedMenu; a chair's row opens Rest too). True when a child row acts
--- on something with a bed type, the property the game's own sleep reads.
+-- on something with a bed type, the property the game's own sleep reads. (Seats have one too, "badChair" and
+-- "averageChair": an armchair's row is a chair's. Seen in the game, punch 353, B10)
 local function opensBed(children)
     for _, ch in ipairs(children) do
         local o = ch.vanillaRef
@@ -763,7 +764,8 @@ local function opensBed(children)
             for i = 1, 4 do
                 local c = cands[i]
                 local ok, bed = pcall(function()
-                    return instanceof(c, "IsoObject") and c:getProperties() and c:getProperties():get("BedType") ~= nil
+                    local t = instanceof(c, "IsoObject") and c:getProperties() and c:getProperties():get("BedType")
+                    return t and string.find(tostring(t), "Chair", 1, true) == nil
                 end)
                 if ok and bed then return true end
             end

@@ -184,6 +184,9 @@ check("THING: a single bed draws the bed, not the gun of Single", d.pxIcon == "b
 menu.subs[22] = { options = { opt("Rest", { param1 = chair }) } }
 d = make(opt("Blue Armchair", { iconTexture = seat, subOption = 22 }))
 check("THING: a blue armchair draws the chair, not the paint", d.iconTexture == seat and d.pxIcon == nil and not d.iconTintable, d.pxIcon)
+menu.subs[23] = { options = { opt("Rest", { param1 = iso({ BedType = "averageChair" }) }), opt("Sleep", { param1 = iso({ BedType = "averageChair" }) }) } }
+d = make(opt("Blue Armchair", { iconTexture = seat, subOption = 23 }))
+check("THING: ... one that can be slept in too, no bed", d.iconTexture == seat and d.pxIcon == nil, d.pxIcon)
 d = make(opt("Blue Armchair", { iconTexture = seat, subOption = 22 }))
 check("THING: ... and again from the kept names", d.iconTexture == seat and d.pxIcon == nil, d.pxIcon)
 local cut = tex("furniture_seating_01_9")
