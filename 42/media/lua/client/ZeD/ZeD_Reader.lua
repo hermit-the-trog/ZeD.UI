@@ -444,7 +444,7 @@ local function radio(self, id, label, on, fn, x, st, help)
     local T = ZeD.T
     local A = ZeD.Atoms
     local bh = T.buttonH
-    local by = st.y + T.px(5)
+    local by = st.y + math.floor((ZeD.Molecules.bandH() - bh) / 2)
     local rs = A.radioSize()
     local lw = tw(T.fontF3, label)
     local w = T.px(4) + rs + T.px(6) + lw + T.px(8)
@@ -462,7 +462,7 @@ local function push(self, id, text, fn, variant, x, st, help, w)
     local T = ZeD.T
     local Mo = ZeD.Molecules
     local bh = T.buttonH
-    local by = st.y + T.px(5)
+    local by = st.y + math.floor((ZeD.Molecules.bandH() - bh) / 2)
     local bw = w or Mo.buttonW(text)
     local o = _btnOpts
     o.hover, o.disabled, o.focus, o.win, o.help = self._hot == id, false, nil, self, help
@@ -475,7 +475,7 @@ local _icoOpts = {}
 local function iconBtn(self, id, glyph, fn, x, st, hint, help, disabled)
     local T = ZeD.T
     local bh = T.buttonH
-    local by = st.y + T.px(5)
+    local by = st.y + math.floor((ZeD.Molecules.bandH() - bh) / 2)
     local o = _icoOpts
     o.hover, o.disabled, o.win, o.hint, o.help, o.id = self._hot == id, disabled, self, hint, help, id
     o.pressed = self._down == id
@@ -503,7 +503,7 @@ function ZeD_Reader:drawStrip(st)
     _bandSpec.win = self
     Mo.drawBand(self, 0, st.y, st.w, _bandSpec)   -- (the fill and its line; the controls are the Reader's own)
     local bh = T.buttonH
-    local by = st.y + T.px(5)
+    local by = st.y + math.floor((ZeD.Molecules.bandH() - bh) / 2)
     local gap = T.px(U.GAP)
     local x = T.px(U.EDGE)
     x = x + iconBtn(self, "back", "back", function() self:close() end, x, st, nil, ZeD.tr("UI_ZeD_Reader_HelpBack")) + gap
@@ -1113,7 +1113,7 @@ function ZeD_Reader:drawNoteStrip(st)
     local T = ZeD.T
     local Mo = ZeD.Molecules
     local bh = T.buttonH
-    local by = st.y + T.px(5)
+    local by = st.y + math.floor((ZeD.Molecules.bandH() - bh) / 2)
     local gap = T.px(U.GAP)
     if self.confirm == "erase" then
         local q = ZeD.tr("UI_ZeD_Reader_EraseAsk", self.pageIx)

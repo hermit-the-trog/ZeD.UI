@@ -199,30 +199,31 @@ local function wrap(s, font, w)
     if cur ~= "" or #out == 0 then out[#out + 1] = cur end
     return out
 end
-ZeD.Atoms = setmetatable({ wrapText = wrap, truncateText = function(s) return s end, tagW = function(s) return #s * CHAR + 12 end },
+ZeD.Atoms = setmetatable({ wrapText = wrap, truncateText = function(s) return s end, tagW = function(s) return #s * CHAR + 12 end,
+    ctlRowH = function(h) return h + 2 * ZeD.T.px(7) end },
     { __index = function() return function() return 0 end end })
 ZeD.Molecules = setmetatable({
     getTabHeaderH = function() return ZeD.T.px(37) end, getTabPad = function() return ZeD.T.px(8) end,
-    bandH = function() return ZeD.T.buttonH + 2 * ZeD.T.px(5) end,
+    bandH = function() return ZeD.Atoms.ctlRowH(ZeD.T.buttonH) end,
     buttonW = function(s) return #s * CHAR + 20 end,
     drawSectionHeader = function() return 20 end,
-    -- (the real band's layout: buttons right to left from the edge, the lead keys from the left, 5u down)
+    -- (the real band's layout: buttons right to left from the edge, the lead keys from the left, 7u down: punch 351)
     drawBand = function(_, x, y, w, spec)
         local out, T = { buttons = {}, lead = {} }, ZeD.T
         local right = x + w - T.px(8)
         for i = #(spec.buttons or {}), 1, -1 do
             local bw = #spec.buttons[i].label * CHAR + 20
             right = right - bw
-            out.buttons[i] = { x = right, y = y + T.px(5), w = bw, h = T.buttonH }
+            out.buttons[i] = { x = right, y = y + T.px(7), w = bw, h = T.buttonH }
             right = right - T.px(8)
         end
         local left = x + T.px(8)
         for i, b in ipairs(spec.lead or {}) do
             local bw = #b.label * CHAR + 20
-            out.lead[i] = { x = left, y = y + T.px(5), w = bw, h = T.buttonH }
+            out.lead[i] = { x = left, y = y + T.px(7), w = bw, h = T.buttonH }
             left = left + bw + T.px(8)
         end
-        return T.buttonH + 2 * T.px(5), out
+        return ZeD.Atoms.ctlRowH(T.buttonH), out
     end,
 }, { __index = function() return function() return 0 end end })
 local function panel()

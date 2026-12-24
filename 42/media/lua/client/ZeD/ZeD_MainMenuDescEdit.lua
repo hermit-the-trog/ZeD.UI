@@ -34,7 +34,7 @@ local BB = ZeD.BB
 
 -- the palette's and the preview's shares of the body's width; the cards' measures in design units
 local PAL_SHARE, PREVIEW_SHARE = 0.2, 0.36
-local CARD_PAD, CARD_GAP, HEAD_H = 8, 8, 24
+local CARD_PAD, CARD_GAP, HEAD_H = 8, 8, 28   -- (HEAD_H: a card's small buttons and 6u to the field under them, punch 351)
 
 local function copyBlocks(bs)
     local out = {}
@@ -317,7 +317,7 @@ function ZeD_MMDescEdit:drawPalette(x, y, w, h)
     self:drawText(ZeD.tr("UI_ZeD_DescEdit_AddSection"), ix, cy, la.r, la.g, la.b, la.a or 1, f1)
     cy = cy + MM.fontH(f1) + T.px(6)
     for i, s in ipairs(BB.SECTIONS) do
-        if cy + T.buttonH > y + h - T.px(4) then break end
+        if cy + T.buttonH > y + h - T.px(7) then break end   -- (the last one 6u clear of the box's edge)
         cy = self:palBtn("sec:" .. i, BB.text(s[1]), function() self:addSection(s) end, ix, cy, iw, 200 + i)
     end
 end

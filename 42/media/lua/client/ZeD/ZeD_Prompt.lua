@@ -50,7 +50,7 @@ local U = {
     BAND_EDGE = 8, BAND_GAP = 8,   -- (the band's own: M.drawBand)
     LABEL_GAP = 6, WHY_GAP = 7, HEAD_GAP = 8,
     ROW_H = 34, STEP_GAP = 6, VAL_W = 44, TICK_ROW = 30,
-    SM_PAD = 7, SM_GAP = 4, TVAL_W = 64,
+    SM_PAD = 7, SM_GAP = 6, TVAL_W = 64,
     SWATCH = 18, SWATCH_GAP = 6,
     PARA_GAP = 10, MARGIN = 8,
 }
@@ -982,7 +982,7 @@ function ZeD_Prompt:layout()
 
     -- the band at the foot, answers right-aligned (the main one last), then the help line.
     -- The rects are where M.drawBand puts the buttons: 8u from the right edge, 8u apart,
-    -- 5u below the band's top.
+    -- in the middle of the band's height.
     local h = tbH + bodyH + footH + helpH
     g.foot = { y = tbH + bodyH, h = footH }
     local bh = T.buttonH
@@ -990,7 +990,7 @@ function ZeD_Prompt:layout()
     g.buttons = {}
     for i, b in ipairs(answers) do
         local bw = buttonWidth(b)
-        local r = { x = bx, y = g.foot.y + T.px(5), w = bw, h = bh, b = b, id = b.internal }
+        local r = { x = bx, y = g.foot.y + math.floor((footH - bh) / 2), w = bw, h = bh, b = b, id = b.internal }
         g.buttons[#g.buttons + 1] = r
         g.hits[#g.hits + 1] = { id = "btn" .. i, x = r.x, y = r.y, w = r.w, h = r.h, b = b }
         bx = bx + bw + T.px(U.BAND_GAP)

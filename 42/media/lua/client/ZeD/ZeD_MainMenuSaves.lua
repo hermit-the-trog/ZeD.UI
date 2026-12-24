@@ -36,7 +36,7 @@ local U  = MM.U
 -- design units
 local MARGIN, TOP_GAP = 20, 12
 local LIST_SHARE = 0.43             -- the list's share of the Load Game body
-local FIND_H, HEAD_H, ROW_H, ROW_THUMB = 34, 20, 48, 40
+local HEAD_H, ROW_H, ROW_THUMB = 20, 48, 40
 local PREV_THUMB_H = 220
 local KV_LABEL_W, KV_ROW_H = 96, 20
 local ICON_W, ICON_H, ICON_COLS = 114, 128, 6
@@ -157,6 +157,12 @@ local function typeIn(e, submit)
     pcall(function() e:focus() end)
 end
 MM.typeIn = typeIn
+
+--- The height of a list's Find row (punch 351): its field, or with buttons = true the push buttons that share the row,
+--- 6u clear of the lines over and under it (ZeD.Atoms.ctlRowH). Every menu window with a Find field asks here.
+local function findRowH(buttons)
+    return ZeD.Atoms.ctlRowH(buttons and ZeD.T.buttonH or ZeD.T.px(24))
+end
 
 --- A typed field as one of the window's controller stops (punch list 252): a spec at (x, y, w, h) in the window
 --- (noDraw: the field draws itself) whose A is typeIn, and the controller's mark while the hand is on it. row / col
@@ -658,7 +664,7 @@ function ZeD_MMLoad:drawList(x, y, w, h)
     local ax, ay = self:getAbsoluteX(), self:getAbsoluteY()
     -- the box and the Find row
     insetBox(self, x, y, w, h)
-    local fH = T.px(FIND_H)
+    local fH = findRowH()
     ZeD.Surface.fill(self, x + T.px(1), y + T.px(1), w - 2 * T.px(1), fH - T.px(1), "surf2")
     ZeD.Atoms.drawDividerH(self, x, y + fH, w, true)
     local f2, c = T.fontF2, T.text
@@ -1330,4 +1336,4 @@ function ZeD_MMDesk:onMouseWheel(del) return MM.wheel(del) end
 --- desk's notes and mail, ...) and Sandbox in game draw their bands, fields and boxes with these.
 MM.ui = { insetBox = insetBox, newEntry = newEntry, styleEntry = styleEntry, placeOnTube = placeOnTube,
           stripSpecs = stripSpecs, drawStripAndButtons = drawStripAndButtons, plain = plain,
-          typeIn = typeIn, fieldStop = fieldStop }
+          typeIn = typeIn, fieldStop = fieldStop, findRowH = findRowH }

@@ -42,7 +42,7 @@ local N  = ZeD.SandboxNotes
 
 -- design units
 local WIN_W, WIN_H = 1060, 860
-local PAGES_W, FIND_H, PAGE_ROW_H = 210, 34, 30   -- (the Options window's)
+local PAGES_W, PAGE_ROW_H = 210, 30   -- (the Options window's)
 local STRING_W = 420
 local HIST_MAX = 60          -- applies kept in History (the oldest go first)
 local NOTE_MS = 6000         -- how long "Applied ..." stays in the strip

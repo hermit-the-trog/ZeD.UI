@@ -245,7 +245,7 @@ function ZeD_FormCard:prerender()
         local room = w - pad - x
         self:drawText(A.truncateText(tostring(hd.name or ""), T.fontF4, room), x, tb + pad, tc.r, tc.g, tc.b, tc.a or 1, T.fontF4)
         if hd.sub then self:drawText(A.truncateText(tostring(hd.sub), T.fontF3, room), x, tb + pad + fh(T.fontF4), dc.r, dc.g, dc.b, dc.a or 1, T.fontF3) end
-        A.drawDividerH(self, 0, tb + pad + s + math.floor(pad / 2), w, false)
+        A.drawDividerH(self, 0, self._view.y - px(6) - T.hair, w, false)   -- (6u over the first field: punch 351)
     end
     -- the rows, scrolled inside the view
     local v = self._view

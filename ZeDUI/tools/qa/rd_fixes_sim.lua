@@ -184,6 +184,7 @@ ZeD.T = { px = ident, line = ident, borderW = 1, fontF1 = "f1", fontF2 = "f2", f
     text = C, textDim = C, accent = C, positive = C, warning = C, danger = C, textOnFocus = C, hover = C }
 ZeD.TM = { MeasureStringX = function(_, f, s) return #tostring(s) * 7 end, getFontHeight = function() return 10 end }
 ZeD.Atoms = setmetatable({ textCase = ident, truncateText = ident, rowBarW = function() return 40 end,
+    ctlRowH = function(h) return h + 2 * ident(7) end,   -- (a row round a control: 7 over and under)
     pctText = function(v) return tostring(v) end, radioSize = function() return 10 end, statusColor = function() return C end,
     wrapText = function(s) return { s } end, mouseIn = function() return false end }, { __index = function() return noop end })
 ZeD.Molecules = setmetatable({ buttonW = function(s) return #tostring(s) * 7 + 10 end, bandH = function() return 24 end,

@@ -2712,7 +2712,7 @@ local function renderFooter(panel, win, s, x, y, w, v, chr, inspected, cm, barSh
     end
 
     if showSort then
-        local by = y + T.px(5)
+        local by = y + math.floor((M.bandH() - bh) / 2)
         local sx = x + edge
         local mx, my = panel:getMouseX(), panel:getMouseY()
         local hov = (not isGamepad(ZeD.playerNumOf(win))) and mx >= sx and mx < sx + sortW and my >= by and my < by + bh

@@ -549,7 +549,8 @@ end
 local function layoutBody(win, st, L, x, y, w)
     local T = ZeD.T
     y = layoutSubhead(L, ZeD.tr("UI_ZeD_SPNCC_Body"), x, y, w)
-    local rh = T.px(BROW_H)
+    local bh = T.buttonH - T.px(4)     -- Shave: a push button inside a row
+    local rh = ZeD.Atoms.ctlRowH(bh)   -- (clear of the row's lines: punch 351)
     local rows = {}
     if not st.female then rows[#rows + 1] = { "beard", ZeD.tr("UI_ZeD_SPNCC_BeardStubble"), st.data.stubbleBeard } end
     rows[#rows + 1] = { "head", ZeD.tr("UI_ZeD_SPNCC_HeadStubble"), st.data.stubbleHead }
@@ -558,7 +559,6 @@ local function layoutBody(win, st, L, x, y, w)
         local it = addItem(L, { kind = "groom", key = r[1], text = r[2], grown = r[3] and true or false, x = x, y = y, w = w, h = rh })
         -- its Shave button, placed here so it is a controller stop while scrolled out of view too
         local bw = math.max(T.px(64), ZeD.TM:MeasureStringX(T.fontF3, getText("UI_characreation_shave")) + T.px(20))
-        local bh = T.buttonH - T.px(4)   -- a push button inside a row
         it.btn = { x = x + w - bw, y = math.floor((rh - bh) / 2), w = bw, h = bh }
         y = y + rh
     end
@@ -578,8 +578,8 @@ local function layoutBody(win, st, L, x, y, w)
         local on = (sandbox().MuscleVisuals or 1) ~= 2
         addItem(L, { kind = "status", text = getText("UI_Muscle"),
             value = on and ZeD.tr("UI_ZeD_SPNCC_MuscleFrom") or ZeD.tr("UI_ZeD_SPNCC_MuscleOff"), on = on,
-            x = x, y = y, w = w, h = rh })
-        y = y + rh
+            x = x, y = y, w = w, h = T.px(BROW_H) })
+        y = y + T.px(BROW_H)
     end
     return y
 end
@@ -1178,7 +1178,7 @@ function S.buildFocusables(win)
     for _, e in ipairs(st.els or {}) do
         if e.item and e.item.kind == "groom" and e.item.btn then
             out[#out + 1] = { x = e.item.btn.x, y = e.y + e.item.btn.y, w = e.item.btn.w, h = e.item.btn.h, id = e.id, spn = true,
-                cy = e.cy, item = e.item, onFocus = e.onFocus, onActivate = e.onActivate }
+                cy = e.cy + e.item.btn.y, item = e.item, onFocus = e.onFocus, onActivate = e.onActivate }   -- (cy: the key's own top, for followFocus)
         elseif e.item and e.item.kind ~= "groom" then
             out[#out + 1] = e
         end

@@ -2556,9 +2556,9 @@ function ZeD.Molecules.drawCardBackBar(panel, x, y, w, name, verbs, progressActi
     -- (row 1's height either way, so a card's bar lines up with the strips beside it; compact keeps its
     -- smaller keys and tighter gaps for the half card)
     if compact then
-        h, btnH, padX, gap, btnPadX = T.stripH, T.buttonH - T.px(4), T.px(4), T.px(4), T.px(8)
+        h, btnH, padX, gap, btnPadX = T.stripH, T.buttonH - T.px(4), T.px(7), T.px(4), T.px(8)
     else
-        h, btnH, padX, gap, btnPadX = T.stripH, T.buttonH, T.px(6), T.px(6), T.px(10)
+        h, btnH, padX, gap, btnPadX = T.stripH, T.buttonH, T.px(7), T.px(6), T.px(10)
     end
     local btnY = y + math.floor((h - btnH) / 2)
 
@@ -2653,11 +2653,14 @@ function ZeD.Molecules.drawCardFlagStrip(panel, x, y, w, marks, compact, outRect
     local A = ZeD.Atoms
     opts = opts or NO_OPTS
 
-    local h, padX, gap, lblPadR
+    -- (the chips stand 6u clear of the name's line over them and the strip's own under them: punch 351)
+    local chipH = T.px(A.FLAG_CHIP_H)
+    local h = A.ctlRowH(chipH)
+    local padX, gap, lblPadR
     if compact then
-        h, padX, gap, lblPadR = T.px(24), T.px(8), T.px(4), T.px(2)
+        padX, gap, lblPadR = T.px(8), T.px(4), T.px(2)
     else
-        h, padX, gap, lblPadR = T.px(28), T.px(12), T.px(6), T.px(4)
+        padX, gap, lblPadR = T.px(12), T.px(6), T.px(4)
     end
 
     -- The content line under it (no fill: the card's own surface is the one layer)
@@ -2666,7 +2669,6 @@ function ZeD.Molecules.drawCardFlagStrip(panel, x, y, w, marks, compact, outRect
 
     local font   = T.fontF1
     local labelH = T.fontF1H or ZeD.TM:MeasureStringY(font, "M")
-    local chipH  = T.px(A.FLAG_CHIP_H)
     local rowY   = y + math.floor((h - chipH) / 2)
 
     -- (QA's visual noise audit 34, Nov 20 2026: the word "Marked" before the four buttons is gone; each names itself
@@ -3464,7 +3466,7 @@ end
 
 -- ============================================================================
 -- 19. ALT-BACK STRIP (draw helper)
--- The 20u strip over the alternatives list: the back key and where it goes
+-- The strip over the alternatives list: the back key and where it goes
 -- back to, the owned count, and an "Owned only" checkbox.
 -- opts: optional { focusId = "back" / "ownedOnly" (with focus = its mark opts) or
 --       focusParts, win }: the part with the controller's focus (the mark goes
@@ -3478,7 +3480,8 @@ function ZeD.Molecules.drawAltBackStrip(panel, x, y, w, slotName, ownedCount, to
     local A  = ZeD.Atoms
     local tm = ZeD.TM
     opts = opts or NO_OPTS
-    local h  = T.sortBarH   -- row 2 (punch list 178)
+    local keySz = T.sortBarH - T.px(4)   -- (the key keeps row 2's small size, punch list 178; the strip gives it the gap, 351)
+    local h  = A.ctlRowH(keySz)
     local font = T.sortFont
 
     -- Surface 2 (no stacking) and the structure line under it
@@ -3490,7 +3493,6 @@ function ZeD.Molecules.drawAltBackStrip(panel, x, y, w, slotName, ownedCount, to
 
     -- Left: the back key, then where it goes back to ("Recipes"): one stop, the mark under both
     local backLabel = ZeD.tr("EC_Recipes")
-    local keySz = h - T.px(4)
     local keyY = y + math.floor((h - keySz) / 2)
     local backX = x + T.px(4) + keySz + T.px(4)
     local backW = tm:MeasureStringX(font, backLabel)
@@ -4034,7 +4036,7 @@ function ZeD.Molecules.drawCraftActionStrip(panel, x, y, w, qty, maxQty, canCraf
 
     -- the left part's width first (the stepper, the max readout), so the button takes the rest
     local innerH = T.buttonH
-    local innerY = by + T.px(5)
+    local innerY = by + math.floor((H - innerH) / 2)
     local cx = x + T.px(8)
     local font = T.fontF3
     local qtyW = math.max(innerH, tm:MeasureStringX(font, tostring(qty)) + T.px(8))
@@ -4747,10 +4749,10 @@ end
 -- from the edges.
 -- ----------------------------------------------------------------------------
 
---- The band's height: T.buttonH + 2 x T.px(5).
+--- The band's height: a push button and the gap a line keeps from it, over and under (ZeD.Atoms.ctlRowH).
+-- A tab that draws a control of its own in the band puts it in the middle: y + math.floor((M.bandH() - T.buttonH) / 2).
 function ZeD.Molecules.bandH()
-    local T = ZeD.T
-    return T.buttonH + 2 * T.px(5)
+    return ZeD.Atoms.ctlRowH(ZeD.T.buttonH)
 end
 
 --- Draw the band with its top-left at (x, y) (y = the pane's bottom - M.bandH()).
@@ -4826,7 +4828,7 @@ function ZeD.Molecules.drawBand(panel, x, y, w, spec)
     local H = M.bandH()
     local edge, gap = spec.edge or T.px(8), spec.gap or T.px(8)   -- (screen px: a band short of room closes them up)
     local bh = T.buttonH
-    local by = y + T.px(5)
+    local by = y + math.floor((H - bh) / 2)
     local out = { buttons = {}, icons = {}, lead = {} }
 
     A.surfaceFill(panel, x, y, w, H, "surf2")

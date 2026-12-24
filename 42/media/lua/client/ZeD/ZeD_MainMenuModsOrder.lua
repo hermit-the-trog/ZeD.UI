@@ -29,7 +29,7 @@ local UI = MM.ui
 local O  = ZeD.ModOrder
 
 -- design units
-local ROW_H, HEAD_H, GAP_H, FIND_H, TITLE_H = 32, 26, 18, 34, 26
+local ROW_H, HEAD_H, GAP_H, TITLE_H = 32, 26, 18, 26
 local DETAIL_PAD = 12
 local LIST_SHARE = 0.5
 local UNDO_MAX = 30
@@ -941,7 +941,7 @@ function ZeD_MMMods:drawOrder(x, y, w, h)
     local top = y + T.px(1)
     local v = self:orderView()
     if isOrder then
-        local fH = T.px(FIND_H)
+        local fH = UI.findRowH(true)
         ZeD.Surface.fill(self, x + T.px(1), top, listW - 2 * T.px(1), fH - T.px(1), "surf2")
         ZeD.Atoms.drawDividerH(self, x, top + fH - T.px(1), listW, true)
         self:findBar(x, top, listW, fH, self.find, "find", v.countText, modal)
@@ -1268,7 +1268,7 @@ function ZeD_MMMods:drawOrderDetail(px0, y, pw0, h, modal)
             cy = cy + MM.fontH(f1) + T.px(3)
             local bc = T.border
             self:drawRect(rx, cy, rw, T.px(1), bc.a, bc.r, bc.g, bc.b)
-            cy = cy + T.px(6)
+            cy = cy + T.px(7)   -- (a rule's Remove right under the line: 6u clear of it, punch 351)
         elseif it.t == "labels" then
             -- a separator's label swatches (ZeD_MainMenuModsFolders: labelSwatches)
             rowN = rowN + 1
@@ -1593,8 +1593,8 @@ function ZeD_MMMods:drawLoadPicker(x, y, w, h)
     if P.ttw ~= pw then P.ttw, P.tt = pw, ZeD.Atoms.truncateText(P.title, T.fontF2, pw - T.px(20)) end
     self:drawText(P.tt, px + T.px(10), py + math.floor((tH - MM.fontH(T.fontF2)) / 2), tc.r, tc.g, tc.b, tc.a or 1, T.fontF2)
     local v = self:pickView()
-    local fY = py + tH + T.px(4)
-    local fH = T.px(FIND_H)
+    local fY = py + tH + T.px(1)   -- (the row's own room is the gap to the title and to the list)
+    local fH = UI.findRowH(true)
     self:findBar(px, fY, pw, fH, self.pfind, "lpfind", v.countText, false)
     -- the foot: what Load after does, then Cancel and Load after
     local bh = T.buttonH
@@ -1632,8 +1632,8 @@ function ZeD_MMMods:drawLoadPicker(x, y, w, h)
     self._specs[#self._specs + 1] = cancel
     self._specs[#self._specs + 1] = ok
     -- the list
-    local lx, ly = px + T.px(10), fY + fH + T.px(4)
-    local lw, lhh = pw - T.px(20), ty - T.px(8) - (fY + fH + T.px(4))
+    local lx, ly = px + T.px(10), fY + fH + T.px(1)
+    local lw, lhh = pw - T.px(20), ty - T.px(8) - ly
     UI.insetBox(self, lx, ly, lw, lhh, true)
     self:drawPickRows(v, lx, ly, lw, lhh, gp, ax, ay)
 end

@@ -229,6 +229,10 @@ local function measure(L, w)
         elseif it.k == "line" then
             it.h = f2h + px(ROW_GAP)
         elseif it.k == "tk" then
+            -- (a tick, a chip or a field that comes first under a heading stands 6u clear of the heading's line: punch
+            -- 351. Its item may leave some of that itself)
+            local room = i > 1 and L[i - 1].k == "head" and ZeD.TicketCards.topRoom(it)
+            if room then y = y + math.max(0, px(6) - px(room)) end
             it.h = ZeD.TicketCards.itemH(it, inner)
         elseif it.k == "btns" then
             y = y + px(BTN_GAP)

@@ -666,7 +666,8 @@ local function drawPouring(card, x, y, w, t, player)
     local T, tm = ZeD.T, ZeD.TM
     local A = ZeD.Atoms
     local ac = T.accent
-    local h = math.max(T.px(32), T.buttonH + T.px(8))
+    local bh = T.buttonH - T.px(4)
+    local h = A.ctlRowH(bh)   -- (Stop 6u clear of the box's edge, at its right too: punch 351)
     UI.fill(card, x, y, w, h, "surf2")
     A.frame(card, x, y, w, h, T.borderS)
     local f1, f3 = T.fontF1, T.fontF3
@@ -680,8 +681,7 @@ local function drawPouring(card, x, y, w, t, player)
     if t.d and t.d.maxHidden then v = txt("Fluid_Unknown", "Unknown") end   -- (QA FL6, Nov 26 2026)
     local stop = getText("IGUI_media_stop")
     local bw = UI.buttonW(stop)
-    local bh = T.buttonH - T.px(4)
-    local bx = x + w - T.px(6) - bw
+    local bx = x + w - T.px(7) - bw
     local fid = "fl:stop"
     UI.button(card, bx, y + math.floor((h - bh) / 2), stop, { w = bw, h = bh, fid = fid, body = true, focus = card:focusOf(fid),
         help = ZeD.tr("UI_ZeD_Fluid_HelpStop"),
@@ -754,7 +754,7 @@ local function drawRows(card, x, y, w, t, d, wide)
     local y0 = y
     local f2, f5 = T.fontF2, T.fontF5
     local bh = T.buttonH - T.px(4)
-    local rh = wide and math.max(T.px(30), T.buttonH) or (T.px(4) + math.max(tm:getFontHeight(f2), T.px(16)) + T.px(3) + bh + T.px(4))
+    local rh = wide and A.ctlRowH(bh) or (T.px(4) + math.max(tm:getFontHeight(f2), T.px(16)) + T.px(3) + bh + T.px(7))
     local fromTxt, intoTxt = ZeD.tr("UI_ZeD_Fluid_From"), ZeD.tr("UI_ZeD_Fluid_Into")
     local btnW = math.max(UI.buttonW(intoTxt), UI.buttonW(fromTxt))
     for _, r in ipairs(d.rows) do
@@ -793,7 +793,7 @@ local function drawRows(card, x, y, w, t, d, wide)
                 local gw = T.px(104)
                 local gx = rx - gw
                 local gh = A.fillBarCompactH()
-                local gy = y + T.px(4)
+                local gy = y + math.floor((rh - gh - T.px(2) - tm:getFontHeight(f5)) / 2)
                 -- ten segments; the help line the words under it ("1.2 L / 4.0 L", "Unknown")
                 if A.drawSegFill(card, gx, gy, gw, gh, 10,
                         (not r.hidden) and A.fillSegsLit((r.color and r.cap > 0) and math.min(1, r.amt / r.cap) or 0) or 0, r.color or T.info) then   -- (no lit segments when hidden: QA FL6, Nov 26 2026)

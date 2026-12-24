@@ -356,10 +356,14 @@ function SM.render(panel, win, x, y, w, h, state, st)
     local rowH, cellH, cg = T.px(ROW_H), T.px(CELL_H), T.px(GAP)
     local inRows = gridRows(math.max(d.cap, #d.drying + #d.waiting))
     local outRows = gridRows(math.max(COLS, #d.outputs))
-    local bagN = math.max(1, #d.bag)
+    -- (a push button at the list-row height; a bag row is as tall as its Add needs to stand clear of the lines, and
+    -- the outputs drop a little under their Take all: punch 351)
+    local bh = math.min(T.buttonH - T.px(4), rowH)
+    local addH = A.ctlRowH(bh)
+    local takeGap = (#d.outputs > 0) and (T.px(6) - math.floor((rowH - bh) / 2)) or 0
     local totalH = pad + rowH + gap + rowH + inRows * cellH + (inRows - 1) * cg + gap
-        + rowH + gap + rowH + outRows * cellH + (outRows - 1) * cg + gap
-        + rowH + bagN * rowH + pad
+        + rowH + gap + rowH + takeGap + outRows * cellH + (outRows - 1) * cg + gap
+        + rowH + ((#d.bag > 0) and #d.bag * addH or rowH) + pad
 
     local viewY, viewH = y + headH, h - headH
     state._viewY, state._viewH = viewY, viewH   -- (ST.inView)
@@ -424,8 +428,7 @@ function SM.render(panel, win, x, y, w, h, state, st)
     end
     cy = cy + inRows * cellH + (inRows - 1) * cg + gap
 
-    -- START / STOP + progress (push buttons at the list-row height; the progress is the framed strip)
-    local bh = math.min(T.buttonH - T.px(4), rowH)
+    -- START / STOP + progress (the progress is the framed strip)
     local btnLabel = ZeD.tr(d.running and "UI_ZeD_Machine_Stop" or "UI_ZeD_Machine_Start")
     local bw = math.max(T.px(70), M.buttonW(btnLabel))
     local by = cy + math.floor((rowH - bh) / 2)
@@ -459,7 +462,7 @@ function SM.render(panel, win, x, y, w, h, state, st)
             { hover = hov(rx - tw, ty, tw, bh), focus = (fid == "craft:m:takeAll") or nil })
         zones[#zones + 1] = { type = "mTakeAll", fid = "craft:m:takeAll", x = rx - tw, y = ty, w = tw, h = bh }
     end
-    cy = cy + rowH
+    cy = cy + rowH + takeGap
     for i = 1, outRows * COLS do
         local e = d.outputs[i]
         local col, row = (i - 1) % COLS, math.floor((i - 1) / COLS)
@@ -481,6 +484,7 @@ function SM.render(panel, win, x, y, w, h, state, st)
     end
     local addL = ZeD.tr("UI_ZeD_Machine_Add")
     local addW = math.max(T.px(48), M.buttonW(addL))
+    rowH = addH
     for _, g in ipairs(d.bag) do
         local id = "craft:m:add:" .. g.type
         local isz = T.px(16)

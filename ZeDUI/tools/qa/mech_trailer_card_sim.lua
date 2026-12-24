@@ -107,6 +107,7 @@ local function load(srcMT, srcTR)
         end,
         truncateText = function(t) return t end, wrapText = function(t) return { t } end,
         fillBarCompactH = function() return 6 end, statusColor = function() return col end, tagW = function() return 40 end,
+        ctlRowH = function(h) return h + 2 * 7 end,   -- (Molecules' band asks it, punch 351)
         STATUS_SEGS = 5, drawFillBar = function() return false end, drawRadio = function() return 10 end,
         drawProgressBand = function(_, x, y, w, _, _, _, _, rect) if rect then rect.x, rect.y, rect.w, rect.h = x, y, 20, 20 end; return 20 end,
         drawScrollTrack = function(_, x, y, w, h) W.track = { x = x, y = y, w = w, h = h } end,

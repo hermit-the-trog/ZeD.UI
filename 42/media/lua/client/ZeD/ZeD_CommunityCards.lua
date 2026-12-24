@@ -176,7 +176,7 @@ TC.items.cmpost = {
                 bx = bx + c.w + px(6)
             end
         end
-        return px(5) + #it.lines * f2h + px(3) + foot + px(5)
+        return px(5) + #it.lines * f2h + px(3) + foot + (it.ctls and px(7) or px(5))   -- (7: a button 6u over the post's line, punch 351)
     end,
     draw = function(panel, win, t, it, x, dy, w, mx, my, ctx)
         local T, tm = ZeD.T, ZeD.TM
@@ -231,7 +231,7 @@ end
 
 -- cmrow: a rule typed in place, with its number and Up, Down, Remove beside it, or under it when they will not fit
 TC.items.cmrow = {
-    gap = 4,
+    gap = 6,   -- (a rule's keys and field clear of the next field's border)
     layout = function(win, it, w, sh)
         local T = ZeD.T
         local s = T.buttonH - px(2)
@@ -241,7 +241,7 @@ TC.items.cmrow = {
         it.under = w - num - px(6) - keys < px(150)
         it.fw = it.under and (w - num) or (w - num - px(6) - keys)
         it.fh = P.fieldH(win, it, it.fw, sh)
-        if it.under then return it.fh + px(4) + s end
+        if it.under then return it.fh + px(6) + s end
         return math.max(it.fh, s)
     end,
     draw = function(panel, win, t, it, x, dy, w, mx, my, ctx)
@@ -253,7 +253,7 @@ TC.items.cmrow = {
         D.drawField(panel, win, t, it, x + num, dy, it.fw, it.fh, ctx.viewY, ctx.viewH, ctx.covered)
         ctx.hits[#ctx.hits + 1] = { x = x + num, y = dy, w = it.fw, h = it.fh, c = it.c, field = it }
         local kx = x + w - it.keysW
-        local ky = it.under and (dy + it.fh + px(4)) or dy
+        local ky = it.under and (dy + it.fh + px(6)) or dy
         for i, c in ipairs(it.keys) do
             if c.live then c.live(c) end
             local bx = kx + (i - 1) * (it.s + px(4))
@@ -268,7 +268,7 @@ TC.items.cmrow = {
         local num = px(NUM_W)
         add(it.c, x0 + num, dy, it.fw, it.fh, it.y)
         local kx = x0 + w - it.keysW
-        local ky = it.under and (it.fh + px(4)) or 0
+        local ky = it.under and (it.fh + px(6)) or 0
         for i, c in ipairs(it.keys) do
             add(c, kx + (i - 1) * (it.s + px(4)), dy + ky, it.s, it.s, it.y + ky)
         end

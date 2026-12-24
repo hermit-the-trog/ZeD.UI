@@ -89,6 +89,7 @@ ZeD = {
         truncateText = function(s) return s end,
         wrapText = function(s) return { s } end,
         radioSize = function() return 12 end,
+        ctlRowH = function(h) return h + 14 end,   -- (a row with a control in it: punch 351)
     }, { __index = function() return noop end }),
     Molecules = setmetatable({
         getTabHeaderH = function() return 30 end,
@@ -352,6 +353,37 @@ do
     check("it shut", head(DET) and head(DET).expanded == false)
     inView("A again: still in view", 500, DET)
     Fo.getFocusedWindow, Fo.getFocusedElement = nil, nil
+end
+-- the pad onto a Shave key under the view's foot: the whole key comes in, not its row's top alone (punch 351: the row is taller
+-- than the key by 7 over and under it)
+do
+    S.closed.face, S.closed.det = false, true
+    local w = newWin()
+    local md = w._playerObj.getModData().SPNCharCustom
+    md.stubbleHead, md.bodyHair = true, true
+    w._playerObj.getInventory = function() return { containsEvalRecurse = function() return true end } end
+    drawAt(w, 300)
+    local _, a2 = stops(w)
+    local el = a2["spn:shave:head"]
+    check("Shave is a stop while it is out of view", el ~= nil and el.y >= 300 - 40, el and el.y)
+    if el then
+        Fo.getFocusedWindow, Fo.getFocusedElement = function() return w end, function() return el end
+        drawAt(w, 300)
+        drawAt(w, 300)
+        local _, a3 = stops(w)
+        local e2 = a3["spn:shave:head"]
+        check("the D-pad down to it shows the whole key, 6 clear of the band", e2 and e2.y + e2.h + 6 <= 300 - 40 and e2.y >= 30, e2 and (e2.y .. " + " .. e2.h))
+        -- and back up to it from under it
+        w._spncc.scroll:setScrollPos(1)
+        w._spncc.lastPinned = "other"
+        el = a3["spn:shave:head"]
+        drawAt(w, 300)
+        drawAt(w, 300)
+        local _, a4 = stops(w)
+        e2 = a4["spn:shave:head"]
+        check("and from under it the key is whole", e2 and e2.y >= 30 and e2.y + e2.h <= 300 - 40, e2 and (e2.y .. " + " .. e2.h))
+        Fo.getFocusedWindow, Fo.getFocusedElement = nil, nil
+    end
 end
 -- the mouse, wheeled to the bottom with both lists as they start
 do

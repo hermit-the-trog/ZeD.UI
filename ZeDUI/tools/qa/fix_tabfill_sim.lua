@@ -99,7 +99,7 @@ ZeD.Atoms = {
 -- buttonH + 10, Zone A's columns)
 ZeD.Molecules = {
     getTabPad = function() return 8 end, getTabPadTop = function() return 8 end, getTabHeaderH = function() return 37 end,
-    bandH = function() return ZeD.T.buttonH + 10 end,
+    bandH = function() return ZeD.T.buttonH + 14 end,
     drawStatRow = function() return 16 end,
     drawStatRowDot = function(panel, x, y, w, label, value) panel.rows = panel.rows or {}; panel.rows[label] = value; return 16 end,
     drawFillBar = function() return 13 end,
@@ -224,7 +224,7 @@ if okT and okF and okN then
     local els = frame()
     els = frame()   -- (the figure's rects are its last draw's, as in game)
     local view = win._thermalBodyRect
-    check("the default view: 299 between the header and the band", view.h == 299, view.h)
+    check("the default view: 295 between the header and the band", view.h == 295, view.h)   -- (299 before punch 351: the band is 4 taller)
     local cells = 0
     for _, e in ipairs(els) do if isCell(e) then cells = cells + 1 end end
     check("the default view: the grid starts under it (no cell is a stop at the top)", cells == 0, cells)

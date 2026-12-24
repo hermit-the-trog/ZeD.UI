@@ -73,11 +73,9 @@ function OP.on()
     return ok and v == true
 end
 
--- a row's height: a push button with room round it
-local function rowH()
-    local T = ZeD.T
-    return math.max(T.px(24), T.buttonH + T.px(6))
-end
+-- the height of a line of words alone (a line that holds a control is ZeD.Atoms.ctlRowH tall, its line clear of the
+-- control: punch 351)
+local function rowH() return ZeD.T.px(32) end
 
 -- one half of an on/off switch: wide enough for either word
 local function segW()
@@ -219,13 +217,15 @@ function OP.row(card, x, y, w, r)
     local cw = ctlW(c)
     local vw = valueW(r)
     local two = cw > 0 and (lw + gap + vw + gap + cw > w)
-    local h = two and (lh + lh) or lh
+    local bh = T.buttonH
+    local ch = A.ctlRowH(bh)
+    if cw > 0 and not two then lh = ch end
+    local h = two and (lh + ch) or lh
     local ac = T.accent
     card:drawText(label, x, y + math.floor((lh - tm:getFontHeight(f1)) / 2), ac.r, ac.g, ac.b, 1, f1)
     local right = x + w
     local vx = x + lw + gap
-    local bh = T.buttonH
-    local cy = y + math.floor((lh - bh) / 2)
+    local cy = y + math.floor((ch - bh) / 2)
     if two then
         drawValue(card, vx, y, right - vx, lh, r, label)
         cy = cy + lh

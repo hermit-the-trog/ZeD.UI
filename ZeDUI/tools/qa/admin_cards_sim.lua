@@ -1516,7 +1516,11 @@ do
     check("Add XP: the amount with multipliers ticked", hasS('/addxp "Kade_R" Aiming=25 -true'))
     -- logs and warning points
     press("tk:addlog")
+    -- (the field is the card's last: scrolled to, as a hand would. It stood 2 px inside this window's view until the rows
+    -- with buttons over it grew, punch 351)
+    TC.qaState(st).scroll:setScrollPos(1)
     typeIn("slog", "Asked about the generator")
+    TC.qaState(st).scroll:setScrollPos(0)
     press("tk:sgo")
     check("Add log: the game's addUserlog as AdminLog", has("log+Kade_R:AdminLog:Asked about the generator"))
     M.logs.Kade_R = { { type = "AdminLog", text = "Old", by = "Rosa", amount = 0 } }

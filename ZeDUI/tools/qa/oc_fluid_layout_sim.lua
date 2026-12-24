@@ -136,6 +136,7 @@ ZeD.Atoms = {
     fillSegsLit = function(f) return math.floor((f or 0) * 10 + 1e-6) end,
     drawSegFill = function(_, x, y, w, h) noteBox("seg", x, y, w, h); return false end,
     fillBarCompactH = function() return 4 end,
+    ctlRowH = function(h) return h + 14 end,   -- (a row round a control: ZeD.Atoms.ctlRowH, 7 over and under)
     frame = function(_, x, y, w, h) noteBox("frame", x, y, w, h) end,
     drawStatusDot = function(_, x, y, c, s) noteBox("dot", x, y, s, s) end,
     drawSmoothBar = function(_, x, y, w) noteBox("bar", x, y, w, 4) end,

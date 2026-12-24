@@ -167,7 +167,7 @@ TC.items.lline = {
         end
         it.rowH = P.lineH(it)
         if it.btns then
-            it.btnH = F.flowLayout(win, it.btns, w - it.tx) + px(6)
+            it.btnH = F.flowLayout(win, it.btns, w - it.tx) + px(7)   -- (6u over the line's rule: punch 351)
             return it.rowH + it.btnH
         end
         return it.rowH
@@ -314,7 +314,8 @@ function P.filterItems(items, st, card, page)
             chips[#chips + 1] = { id = "lk:" .. k, text = P.kindWord(k), on = card.kindF == k, help = tr("UI_ZeD_Log_HelpKind"), run = function() setKind(k) end }
         end
     end
-    items[#items + 1] = { k = "lfilt", label = lKind, lw = lw, ctls = chips }
+    -- (4 more after the ticket's box: its foot line is 6u over the chips too)
+    items[#items + 1] = { k = "lfilt", label = lKind, lw = lw, ctls = chips, top = card.around and 4 or nil }
     local word = card.who or tr("UI_ZeD_Log_Anyone")
     local who = { id = "lwho", text = word, box = true, boxW = ZeD.Molecules.popupMenuW(word, true), help = tr("UI_ZeD_Log_HelpWho") }
     who.run = function(ww)

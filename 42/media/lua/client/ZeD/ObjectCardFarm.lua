@@ -792,7 +792,7 @@ function def.body(card, x, y, w, t, player)
                 local item = it
                 local name = call(it, "getName") or "?"
                 if sameItem(it, cur) then
-                    local rh = math.max(T.px(26), T.buttonH)
+                    local rh = UI.pickH()
                     card:drawRect(x, y, w, rh, T.selectionA, T.accent.r, T.accent.g, T.accent.b)
                 end
                 y = y + UI.pick(card, x, y, w, {
@@ -814,7 +814,8 @@ function def.body(card, x, y, w, t, player)
             y = y + UI.section(card, x, y, w, ZeD.tr("UI_ZeD_Farm_Pests"), right)
             local showAll = ZeD.Disclose.setting() == "all"
             for i, pe in ipairs(d.pests) do
-                local rh = math.max(T.px(24), T.buttonH)
+                local canTreat = pe.spray or showAll
+                local rh = canTreat and UI.pickH() or math.max(T.px(24), T.buttonH)   -- (taller only with its button)
                 local f1 = T.fontF1
                 local ac = T.accent
                 card:drawText(ZeD.textCase(ZeD.tr(pe.def.label)), x + T.px(2), y + math.floor((rh - tm:getFontHeight(f1)) / 2), ac.r, ac.g, ac.b, 1, f1)
@@ -826,7 +827,7 @@ function def.body(card, x, y, w, t, player)
                 local fid = "farm:treat:" .. i
                 local pp = pe
                 local vx = bx - T.px(12)
-                if pe.spray or showAll then
+                if canTreat then
                     UI.button(card, bx, by, treat, { w = bw, h = bh, disabled = pe.spray == nil, fid = fid, body = true,
                         help = ZeD.tr("UI_ZeD_Farm_HelpTreatPest", ZeD.textCase(ZeD.tr(pe.def.label))),
                         focus = card:focusOf(fid),

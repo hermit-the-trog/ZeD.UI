@@ -727,12 +727,19 @@ function UI.row(card, x, y, w, tex, name, value, valueC)
     return h
 end
 
+-- A pick row's height: its button, clear of the row's line and of the one over it (punch 351). A row or a wash drawn
+-- by a kind of its own beside pick rows asks here too.
+function UI.pickH()
+    local T = ZeD.T
+    return A.ctlRowH(T.buttonH - T.px(4))
+end
+
 -- Pick row: icon, name, location, gain, tag, push button. Stamps a zone; returns height.
 -- opts = { tex, name, where, gain, gainC (the square's colour; default positive), button, fid, run,
 --          enabled, tag, tagC (the tag's status colour; textDim or nil = plain), help }
 function UI.pick(card, x, y, w, opts)
     local T, tm = ZeD.T, ZeD.TM
-    local h = math.max(T.px(26), T.buttonH)
+    local h = UI.pickH()
     local isz = T.px(16)
     if opts.tex then card:drawTextureScaledAspect(opts.tex, x + T.px(2), y + math.floor((h - isz) / 2), isz, isz, 1, 1, 1, 1) end
     local label = opts.button or getText("UI_btn_add")

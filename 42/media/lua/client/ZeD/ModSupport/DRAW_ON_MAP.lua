@@ -227,7 +227,7 @@ end
 function X.row(win)
     local s = st(win)
     if not s.open then return nil end
-    return { h = 32, draw = function(ctx)
+    return { draw = function(ctx)
         local ink = ZeD.MapsTab.ink(win)
         if not ctx.narrow then ctx:label(word("UI_DrawOnMap_Draw")) end
         -- (a greyed tool's hint is the game's reason: the help line says it)

@@ -595,7 +595,8 @@ local function band(card, x, y, w, t, player)
     local busyText = A.textCase(d.busyText or "")
     -- the row with the bar, the percent and Stop; in the half card the busy words get rows
     -- of their own above it, wrapped to the band, so neither the words nor the bar is squeezed out at 220
-    local rowH = math.max(T.px(32), T.buttonH + T.px(8))
+    local bh = T.buttonH - T.px(4)
+    local rowH = A.ctlRowH(bh)   -- (Stop 6u clear of the band's edge, at its right too: punch 351)
     local stacked = w < T.px(300)
     local lines = stacked and wrapKept(card, "busy", busyText, f1, w - T.px(16)) or nil
     local lh = tm:getFontHeight(f1) + T.px(2)   -- (one wrapped line's height)
@@ -606,8 +607,7 @@ local function band(card, x, y, w, t, player)
     A.frame(card, x, y, w, h, T.borderS)
     local stop = getText("IGUI_media_stop")
     local bw = UI.buttonW(stop)
-    local bh = T.buttonH - T.px(4)
-    local bx = x + w - T.px(6) - bw
+    local bx = x + w - T.px(7) - bw
     UI.button(card, bx, ry + math.floor((rowH - bh) / 2), stop, { w = bw, h = bh, fid = "lk:stop", body = true, focus = card:focusOf("lk:stop"),
         help = ZeD.tr("UI_ZeD_Lock_HelpStop"), run = function() pcall(function() ISTimedActionQueue.clear(player) end) end })
     local pct = 0

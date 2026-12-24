@@ -25,7 +25,7 @@ local U  = MM.U
 local UI = MM.ui
 local IM = ZeD.InMemoriam
 
-local ROW_H, FIND_H, STEP = 40, 34, 40     -- design units
+local ROW_H, STEP = 40, 40     -- design units
 local function tr(k, ...) return ZeD.tr(k, ...) end
 
 --- Show the In Memoriam window; with id, that character's report.
@@ -157,7 +157,7 @@ function ZeD_MMMemoriam:drawList(x, y, w, h)
     local T = ZeD.T
     local ax, ay = self:getAbsoluteX(), self:getAbsoluteY()
     UI.insetBox(self, x, y, w, h)
-    local fH = T.px(FIND_H)
+    local fH = UI.findRowH()
     ZeD.Surface.fill(self, x + T.px(1), y + T.px(1), w - 2 * T.px(1), fH - T.px(1), "surf2")
     ZeD.Atoms.drawDividerH(self, x, y + fH, w, true)
     local f2, f3, c = T.fontF2, T.fontF3, T.text

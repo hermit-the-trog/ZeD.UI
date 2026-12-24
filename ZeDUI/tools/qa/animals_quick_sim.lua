@@ -1730,7 +1730,7 @@ do
     local function rec(kind, y, h) drawn[#drawn + 1] = { kind = kind, y = y, h = h, clip = panel.clip } end
     local Z2 = {
         T = { px = px, sp = { scrollbarW = 14 }, buttonH = 40, hover = { r = 1, g = 1, b = 1, a = 0.1 } },
-        Atoms = { mouseIn = function() return false end },
+        Atoms = { mouseIn = function() return false end, ctlRowH = function(h) return h + 2 * px(7) end },
         Molecules = {
             getTabPad = function() return 10 end,
             drawCategoryRow = function(p, x, y, w, t, n, e, o) local h = (o and o.h) or px(15); rec("head", y, h); return h end,
@@ -1855,10 +1855,13 @@ do
     ok = allInside()
     local s1 = (win._animalsStructZones or {})[1]
     local hy = TOP + px(15) + STRUCT
+    -- (the head is Sort's height and 7u over and under it, so no line touches the button: punch 351)
+    local sortH = 40 - px(4)
     check("ZONEPAGE a page that fits: no bar, the trough under its head, the Animals head and rows under it",
         ok and bar == nil and s1 ~= nil and s1.y == TOP + px(15) and win._animalsSortZone ~= nil
-        and win._animalsSortZone.y == hy and #(win._animalsRosterZones or {}) == 2
-        and win._animalsRosterZones[1].y == hy + 40)
+        and win._animalsSortZone.y == hy + px(7) and win._animalsSortZone.h == sortH
+        and win._animalsZoneHelpZone.y == hy + px(7) and win._animalsZoneHelpZone.h == sortH
+        and #(win._animalsRosterZones or {}) == 2 and win._animalsRosterZones[1].y == hy + sortH + 2 * px(7))
 
     -- the clicks: a press is taken only inside the region
     check("ZONEPAGE presses on structures, Sort and Help are gated to the region",

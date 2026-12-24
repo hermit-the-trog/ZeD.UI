@@ -184,9 +184,9 @@ function ZeD_MMMods:drawPalette()
     if not p then return end
     local T = ZeD.T
     local ax, ay = self:getAbsoluteX(), self:getAbsoluteY()
-    local cell = T.px(20)
+    local cell, pad = T.px(20), T.px(7)   -- (pad: the swatches 6u clear of the frame, as in Options, punch 351)
     local cols, rowsN = 14, 6
-    local pw, ph = cols * cell + T.px(8), rowsN * cell + T.px(8)
+    local pw, ph = cols * cell + 2 * pad, rowsN * cell + 2 * pad
     local px = math.min(p.anchor.x - ax, self.width - pw - T.px(8))
     local py = p.anchor.y - ay + p.anchor.h + T.px(4)
     if py + ph > self.height - T.px(8) then py = p.anchor.y - ay - ph - T.px(4) end
@@ -198,8 +198,8 @@ function ZeD_MMMods:drawPalette()
     self._hits[#self._hits + 1] = { id = "mods:pal", x = ax + px, y = ay + py, w = pw, h = ph }
     for i, code in ipairs(PALETTE) do
         local col = paletteColor(code)
-        local cx = px + T.px(4) + ((i - 1) % cols) * cell
-        local cy = py + T.px(4) + math.floor((i - 1) / cols) * cell
+        local cx = px + pad + ((i - 1) % cols) * cell
+        local cy = py + pad + math.floor((i - 1) / cols) * cell
         self:drawRect(cx + T.px(1), cy + T.px(1), cell - 2 * T.px(1), cell - 2 * T.px(1), 1, col.r, col.g, col.b)
         local isCur = math.abs((cur.r or -1) - col.r) < 0.02 and math.abs((cur.g or -1) - col.g) < 0.02 and math.abs((cur.b or -1) - col.b) < 0.02
         if isCur or MM.ctx.hot == "mods:pal:" .. i then ZeD.Atoms.frame(self, cx, cy, cell, cell, T.text) end
@@ -330,7 +330,7 @@ function ZeD_MMMods:drawOptionsTab(d, ix, iw, cy, vy, vh)
         elseif MM.textW(f1, head) + sw + T.px(20) < iw then self:drawText(sub, ix + iw - sw, cy, dim.r, dim.g, dim.b, dim.a or 1, T.fontF3) end
         cy = cy + MM.fontH(head and f1 or T.fontF3) + T.px(3)
         self:drawRect(ix, cy, iw, T.px(1), T.border.a, T.border.r, T.border.g, T.border.b)
-        cy = cy + T.px(2)
+        cy = cy + T.px(3)   -- (with the row's own 4u over its box: 6u clear of the line)
         for _, e in ipairs(sec.entries) do
             if e.kind == "header" then
                 cy = cy + T.px(6)
