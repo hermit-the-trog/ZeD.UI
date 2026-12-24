@@ -1038,6 +1038,7 @@ function ZeD_MMTraits:joyDir(dir)
             local c = self.jcol
             if c <= 3 and #self:stops(c + 3) > 0 then c = c + 3 end
             if self:setJoy(c, self.jlast[c] or #self:stops(c)) then return end
+            if self:landJoy() then return end   -- (that pane gone empty: Up from Next left the window. Dec 24 2026)
         end
         return ZeD_MMWindow.joyDir(self, dir)
     end
