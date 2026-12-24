@@ -1640,6 +1640,9 @@ function ZeD.Atoms.drawPendingHover(ov, win, noAuto)
         local top, bot = math.max(bd.y, py), math.min(bd.y + bd.h, py + ph)
         if bot - top > 0 then bd.y, bd.h = top, bot - top end
     end
+    -- (the belt's names lie over its own boxes: the box under the pointer says its name at once. The name before was
+    -- gone and the next one waited until it was stale, 150 ms with none: punch 353)
+    if win._hintsOverBoxes and Bn.letGo then Bn.letGo(win, r.key) end
     Bn.draw(ov, c, a, r.side or "above", { key = r.key, since = st.since, owner = win, bounds = bd })
 end
 

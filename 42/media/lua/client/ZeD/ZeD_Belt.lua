@@ -968,6 +968,7 @@ function ZeD_BeltHUD:new(playerNum)
     self.__index = self
     o.playerNum = playerNum or 0
     o._zedLabel = "Belt"
+    o._hintsOverBoxes = true   -- (its names are kept inside it, over the boxes beside: ZeD.Atoms.drawPendingHover)
     o.backgroundColor = { r = 0, g = 0, b = 0, a = 0 }
     o.borderColor = { r = 0, g = 0, b = 0, a = 0 }
     o._boxes = {}
