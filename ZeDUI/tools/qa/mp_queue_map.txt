@@ -1,0 +1,8 @@
+# ZeDUI/tools/qa/mp_queue_map.txt  (Dec 23 2026, QA): punch 347, point 8: Draw On The Map's eraser over marks shared with everyone. It needs that
+# mod (Workshop 2804531012, id DRAW_ON_MAP) on the server and in the admin's game, and mp_run.ps1 has no way to put another mod there, so it is
+# started through mp_queue_map.ps1 beside this file, once on each build's tree:
+#   pwsh -File ZeDUI/tools/qa/mp_queue_map.ps1 -ZedDir <worktree> -Report mp_queue_map
+# (Started by mp_run.ps1 alone, the script's first check says that the mod is not on, and it stops there.) The admin alone: a shared mark leaves his
+# map only on the server's word, so nobody else is needed to see it go. About 6 minutes. Pictures: zqa_mp_queue_map_1_shared.png, _2_gone.png.
+A | rt_kit.lua          | rtk      | 60  | setup
+A | mp_queue_map.lua    | mp_qmap  | 220

@@ -1,0 +1,52 @@
+# ZeDUI/tools/qa/mp_answers2.txt  (Dec 23 2026, QA): on the test server, the presses mp_answers.txt leaves open:
+#   punch 352, point 5   a color picked in Options (Personal text color, Apply) by the second player: he says something and both screens
+#                        show it; he leaves, closes the game, starts it again and joins: still that color, on both screens
+#   A1 of QA's read      right after that join, before he opens or says anything, the words over his own head and the color the other
+#                        player's game holds for him are the kept one; and the same after his character has died and he has made a new one
+#   A15 of QA's read     an unban that is refused does not say that a text is kept; nor (C5, its second read) a refusal on a card whose
+#                        boxes ZeD filled itself: a Pin on the Rules and news card, a role's card. With half a post typed it does say so
+# bob (B) picks, leaves, dies; the admin (A) looks on, for the reasons in mp_answers.txt: only bob's game can be closed and started again
+# within a run, and his folder stays as it is between the two starts.
+# How to start it, once for each build (-ZedDir is the build's folder, the one with 42\mod.info in it):
+#   $qa = "<this folder>"
+#   Start-Process pwsh "-File `"$qa\key_post.ps1`" -Minutes 45 -Stg `"$env:USERPROFILE\ZomboidMpA`""                          # the mouse on the admin's game
+#   Start-Process pwsh "-Command `"1..2 | ForEach-Object { & '$qa\key_post.ps1' -Minutes 45 -Stg '$env:USERPROFILE\Zomboid\zedqa_p2' }`""  # on bob's; twice, it ends as his game closes
+#   pwsh -File "$qa\mp_run.ps1" -Steps mp_answers2.txt -Report mp_answers2 -ZedDir <build> -ServerLua "$qa\mp_ow2_server.lua" -NewWorld
+# -ServerLua is a must here: bob's character dies on the server, by that helper. Without it mp_answers2_stage.lua fails and says so.
+# -NewWorld too: a character dies, two names are banned for a moment, and both players are in God Mode.
+# Without key_post.ps1 it runs as well: the elements' own mouse handlers are called then, and the checks say so.
+# About 25 minutes a build (worked out from mp_answers.txt and its three joins, not yet measured).
+# "B leave" is the pause screen's own way to the main menu; then mp_answers_quit.lua presses Quit and Exit there. mp_run.ps1 starts his
+# game again by itself at the next B line, once it has gone. In the report "bob's game starts" must be there twice: if not, nothing after
+# mp_answers_gone.lua proves a thing.
+# A build without the mends: mp_answers2_unban.lua, mp_answers2_first.lua and mp_answers2_held.lua fail, and that is what they are for.
+# Pictures: in bob's Screenshots options_, own_, dead and new_life, in the admin's unban and seen_ (zqa_mp_answers2_...).
+A | rt_kit.lua             | rtk       | 60  | setup
+A | mp_answers2_unban.lua  | mp_ans2ub | 230    # A15 and C5; nobody else is needed for it
+B in
+A | mp_ow2_kit.lua         | ow2k      | 60  | setup
+A | mp_answers_kit.lua     | ansk      | 60  | setup
+A | mp_answers2_kit.lua    | ans2k     | 60  | setup
+A | mp_answers2_stage.lua  | mp_ans2st | 250    # open ground, noon, side by side
+B | rt_kit.lua             | rtk       | 60  | setup
+B | mp_ow2_kit.lua         | ow2k      | 60  | setup
+B | mp_answers_kit.lua     | ansk      | 60  | setup
+B | mp_answers2_kit.lua    | ans2k     | 60  | setup
+B | mp_answers2_options.lua | mp_ans2op | 360   # 352.5: Options, the palette, Apply, what he says
+A | mp_answers2_seen.lua   | mp_ans2sn | 230    # the same line on the other player's screen
+B leave
+B | mp_answers_quit.lua    | mp_ansqt  | 150    # at his main menu: Quit, Exit; his game closes after its DONE
+A | mp_answers_gone.lua    | mp_ansgo  | 180    # he is off the server; then 80 seconds for his program to end
+B | rt_kit.lua             | rtk       | 60  | setup    # this line starts his game again and brings him in
+B | mp_ow2_kit.lua         | ow2k      | 60  | setup
+B | mp_answers_kit.lua     | ansk      | 60  | setup
+B | mp_answers2_kit.lua    | ans2k     | 60  | setup
+B | mp_answers2_first.lua  | mp_ans2fi | 120    # A1: nothing pressed or said yet, his own game
+A | mp_answers2_held.lua   | mp_ans2he | 200    # A1: and the other player's
+B | mp_answers2_says.lua   | mp_ans2sa | 230    # 352.5, its second half: he speaks
+A | mp_answers2_seen.lua   | mp_ans2sn | 230
+B | mp_answers2_death.lua  | mp_ans2de | 420    # A1: he dies, Restart, a new character
+A | mp_answers2_held.lua   | mp_ans2he | 200
+B | mp_answers2_says.lua   | mp_ans2sa | 230
+A | mp_answers2_seen.lua   | mp_ans2sn | 230
+B | mp_answers_back.lua    | mp_ansbk  | 90     # his old color again

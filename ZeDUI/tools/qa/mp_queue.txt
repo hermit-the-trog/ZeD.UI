@@ -1,0 +1,16 @@
+# ZeDUI/tools/qa/mp_queue.txt  (Dec 23 2026, QA): on the test server, the points of punches 349 and 350 that need one. The admin (A) alone first,
+# then bob (B) for his 21 commands. For mp_run.ps1, which says what each kind of line does; a new world each time, once on each build's tree:
+#   pwsh -File ZeDUI/tools/qa/mp_run.ps1 -Steps mp_queue.txt -Report mp_queue -ZedDir <worktree> -NewWorld
+# (1.2's own tree has no mp_run.ps1: run this one, from the stable tree, with -ZedDir at 1.2's.) About 10 to 12 minutes a build, most of it the
+# server and the two games coming up. It needs no helper beside the shim's own, and no other mod; the map's point is mp_queue_map.txt.
+# Pictures, all in the admin's Screenshots; the report's MANUAL lines say what to look for in each:
+#   zqa_mp_queue_chat_solid_1.png, _solid_2.png, _see60_1.png, _see60_2.png     349, the Chat window's tabs
+#   zqa_mp_queue_unban.png, zqa_mp_queue_claim_1.png, _2.png, zqa_mp_queue_log.png     350, the words for one
+A | rt_kit.lua          | rtk       | 60  | setup
+A | mp_queue_chat.lua   | mp_qchat  | 120    # 349: the tabs on whole dots, and their four pictures
+A | mp_queue_unban.lua  | mp_qunban | 200    # 350: two unbans right after each other, "Wait 1 second, then try again"
+A | mp_queue_claim.lua  | mp_qclaim | 220    # 350: two vehicle claims right after each other, the same words over his head
+B in
+B | rt_kit.lua          | rtk       | 60  | setup
+B | mp_queue_21.lua     | mp_q21    | 140    # 350: exactly 21 commands in a moment, one of them dropped
+A | mp_queue_log.lua    | mp_qlog   | 110    # 350: the Log card says "1 command dropped so far"

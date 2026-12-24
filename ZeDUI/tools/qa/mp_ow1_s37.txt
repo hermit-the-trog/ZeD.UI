@@ -1,0 +1,7 @@
+# ZeDUI/tools/qa/mp_ow1_s37.txt  (Dec 23 2026, QA): punch S37, the 1.2 build alone: a member's opened row with the three buttons, in French,
+# Hungarian and Russian. For stage_branch_run.ps1 (single player, no other mod, no key_post.ps1), once for each language:
+#   pwsh -File ZeDUI/tools/qa/stage_branch_run.ps1 -ZedDir <the 1.2 tree> -Manifest ZeDUI/tools/qa/mp_ow1_s37.txt -Report mp_ow1_s37_fr -Language FR
+#   ... -Report mp_ow1_s37_hu -Language HU          ... -Report mp_ow1_s37_ru -Language RU
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+mp_ow1_s37.lua | mp_o1s7 | timeout=130

@@ -32,7 +32,8 @@ param(
     [Parameter(Mandatory)][string[]]$Steps, [Parameter(Mandatory)][string]$Report,
     [string]$ZedDir = "$($env:USERPROFILE)\Zomboid\mods\ZeD-UI", [switch]$NewWorld,
     [string]$Set = "PlayerSafehouse=true;AdminSafehouse=true;DoLuaChecksum=false;SafehouseAllowNonResidential=true;FactionDaySurvivedToCreate=0",
-    [string[]]$ServerLua = @(), [int]$Width = 1280, [int]$Height = 800, [switch]$Check
+    [string[]]$ServerLua = @(), [int]$Width = 1280, [int]$Height = 800, [switch]$Check,
+    [string]$ModList = ""   # other mods for the server and both games: a file of lines "<id>|<the mod's folder>" ("#" starts a comment)
 )
 $ErrorActionPreference = "Stop"
 $Qa = $PSScriptRoot
@@ -70,6 +71,13 @@ foreach ($sf in $Steps) {
 }
 if ($bad.Count) { $bad; "not started"; exit 2 }
 if ($Check) { "$($plan.Count) steps, $(@($plan | Where-Object { $_.Do -eq 'run' }).Count) scripts: fine"; exit 0 }
+$modDirs = @()
+if ($ModList) {
+    $modDirs = @(Get-Content -LiteralPath $ModList | Where-Object { $_ -match '\|' -and $_ -notmatch '^\s*#' } | ForEach-Object { ($_ -split '\|')[1].Trim() })
+    foreach ($d in $modDirs) { if (-not (Test-Path -LiteralPath $d)) { "no such mod folder: $d, not started"; exit 2 } }
+}
+# the other mods beside ZeD in one game's own folder (the games take the list of what is on from the server as they join)
+function Add-Mods([string]$to) { foreach ($d in $modDirs) { $t = "$to\$(Split-Path $d -Leaf)"; if (Test-Path -LiteralPath $t) { Remove-Item -LiteralPath $t -Recurse -Force }; Copy-Item -LiteralPath $d $t -Recurse } }
 if (-not (Test-Path "$ZedDir\42\mod.info")) { "no 42\mod.info in $ZedDir"; exit 2 }
 if ((Test-Path $StgA) -and -not (Test-Path $Mark)) { "$StgA is there and this script did not make it: not started"; exit 2 }
 if (Test-GameRunning) { "a game is running: not started"; exit 2 }
@@ -81,7 +89,12 @@ if ($held) { "$LockFile says $held`: not started"; exit 2 }
 function Con($s) { return ([string](Read-Text "$($s.Dir)\console.txt")) -replace "`0", "" }
 function Since($s, [int]$from) { $t = Con $s; if ($t.Length -ge $from) { return $t.Substring($from) }; return $t }
 function Count-Of([string]$t, [string]$re) { return ([regex]::Matches($t, $re)).Count }
+# (Dec 24 2026) the frame readout of zedqa_run.ps1 in bob's game too: the admin's has it from its start. One source: its lines are read from there.
+$FpsPrefix = ""
+$runText = [string](Read-Text "$Qa\zedqa_run.ps1")
+if (-not $env:ZEDQA_NOFPS -and $runText -match '(?s)\r?\n(\$FpsPrefix = .*?\$FpsPrefix\.Replace\([^\r\n]*)') { . ([scriptblock]::Create($Matches[1])) }
 function Send($s, [string]$lua) {
+    if ($FpsPrefix -and $s.Dir -ne $StgA) { $lua = $FpsPrefix + $lua }
     foreach ($m in "zed_ui", "zedqashim") { foreach ($n in "zedqa.go", "zedqa.counter", "zedqa.lua") { $q = "$($s.Dir)\mod_storage\$m\$n"; if (Test-Path $q) { Remove-Item $q -Force } } }
     $c = "$($s.Dir)\Lua\zedqa.counter"; [long]$n = 9999; if (([string](Read-Text $c)).Trim() -match '^\d+$') { $n = [long]([string](Read-Text $c)).Trim() }
     Write-Text "$($s.Dir)\Lua\zedqa.lua" $lua; $n++; Write-Text $c "$n"; Write-Text "$($s.Dir)\Lua\zedqa.go" "$n"
@@ -160,6 +173,7 @@ function Start-Bob {
     New-Item -ItemType Directory -Force "$($Side.B.Dir)\mods" | Out-Null
     if (Test-Path "$($Side.B.Dir)\mods\ZeDQAShim") { Remove-Item "$($Side.B.Dir)\mods\ZeDQAShim" -Recurse -Force }
     Copy-Item "$Cache\mods\ZeDQAShim" "$($Side.B.Dir)\mods\ZeDQAShim" -Recurse
+    Add-Mods "$($Side.B.Dir)\mods"
     & "$Qa\mp_client2.ps1" -Start -ModSrc $ZedDir | Out-Null
     $p = Get-Owned "$($Side.B.Dir)\client.pid" "ProjectZomboid64"; if (-not $p) { throw "bob's game did not start" }
     Place $script:PidA 20; Place $p.Id ($Width + 60)
@@ -184,11 +198,13 @@ try {
     Write-Text "$StgA\Lua\zedqa.lock" "free"
 
     $srv = @{ Start = $true; Mods = "ZeD_UI;ZeDQAShim"; Set = $Set; ModSrc = $ZedDir; World = $World; ServerLua = $ServerLua }
+    if ($modDirs.Count) { $srv.Extra = $modDirs }
     if ($NewWorld) { $srv.NewWorld = $true }
     $o = @(& "$Qa\mp_server.ps1" @srv); if ($LASTEXITCODE -ne 0) { throw "the server did not start: $($o | Select-Object -Last 3)" }
     Add-Note "the server: $($o | Select-Object -Last 1), world $World, set: $Set"
     Copy-Item "$LuaDir\zedqa_mp.txt" "$StgA\Lua\"
     Copy-Item "$Cache\mods\ZeDQAShim" "$StgA\mods\ZeDQAShim" -Recurse
+    Add-Mods "$StgA\mods"
 
     $env:ZEDQA_NOSTEAM = "1"; $env:ZEDQA_ZDIR = $StgA
     & "$Qa\zedqa_run.ps1" -Manifest "$Qa\mp_pin_only.txt" -Mp -Mode windowed -Width $Width -Height $Height -KeepOpen -Report "$StgA\start.md" | Out-Null
@@ -239,6 +255,7 @@ finally {
         if (Up $Side.A) { Stop-Process -Id $script:PidA -Force; Add-Note "the admin's game did not quit: closed by its number" }
     }
     Invoke-PutBack "the server stopped" { & "$Qa\mp_server.ps1" -Stop | Out-Null }
+    if ($modDirs.Count) { Invoke-PutBack "the other mods out of bob's folder" { foreach ($d in $modDirs) { $t = "$($Side.B.Dir)\mods\$(Split-Path $d -Leaf)"; if (Test-Path -LiteralPath $t) { Remove-Item -LiteralPath $t -Recurse -Force } } } }
     $srvBad = @((([string](Read-Text "$Cache\server-stdout.txt")) -split "\r?\n") | Where-Object { $_ -match 'Exception thrown|attempted index of non-table|LuaError|function: .*ZeD' })
     if (-not $NewWorld) { foreach ($f in "Server\$World.ini", "Server\${World}_SandboxVars.lua", "db\$World.db") { Invoke-PutBack (Split-Path $f -Leaf) { Restore-Kept "$Cache\$f" } } }
     Remove-Item Env:\ZEDQA_ZDIR -ErrorAction SilentlyContinue

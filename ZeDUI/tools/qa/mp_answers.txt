@@ -1,0 +1,44 @@
+# ZeDUI/tools/qa/mp_answers.txt  (Dec 23 2026, QA): on the test server, the two points of the next pair's press list that need one:
+#   punch 351, point 7   the staff's cards: Remove on a player's row, Pin on a post, Level Up on a skill, pressed near their edges
+#   punch 352, point 4   the chat window's menu, Name color: pick a color, say something, the name has it; then leave to the main menu,
+#                        close the game, start it again and join: the color is still the picked one, for him and for the other player
+# The admin (A) plays the staff and is the one who looks on; bob (B) picks the color, because only his game can be closed and started
+# again within a run, and his folder (with its options.ini) stays as it is between the two starts: the admin's is made anew for each run.
+# How to start it, once for each build (-ZedDir is the build's folder, the one with 42\mod.info in it):
+#   $qa = "<this folder>"
+#   Start-Process pwsh "-File `"$qa\key_post.ps1`" -Minutes 60 -Stg `"$env:USERPROFILE\ZomboidMpA`""                          # the mouse on the admin's game
+#   Start-Process pwsh "-Command `"1..2 | ForEach-Object { & '$qa\key_post.ps1' -Minutes 60 -Stg '$env:USERPROFILE\Zomboid\zedqa_p2' }`""  # on bob's; twice, it ends as his game closes
+#   pwsh -File "$qa\mp_run.ps1" -Steps mp_answers.txt -Report mp_answers -ZedDir <build> -NewWorld
+# Without key_post.ps1 it runs too: the elements' own mouse handlers are called then, and the checks say so. About 30 minutes a build.
+# -NewWorld: bob gets a trait, a log line and levels for a moment, and both players are in God Mode.
+# The closing goes a player's way: "B leave" is the pause screen's own way to the main menu, then mp_answers_quit.lua presses Quit and Exit
+# there. mp_run.ps1 has no step for that; it starts bob's game again by itself at the next B line once it has gone, which is why an A line
+# that waits stands between the two. In the report "bob's game starts" must be there twice: if not, the last four scripts prove nothing.
+# The lines for "joined" (B join up to the second B leave) are not on the press list: they say whether a color that is lost goes with
+# the closing or already with the leaving. Pictures: in the admin's Screenshots staff_ and seen_, in bob's palette_ and own_ (zqa_mp_answers_...).
+B in
+A | rt_kit.lua            | rtk      | 60  | setup
+A | mp_ow2_kit.lua        | ow2k     | 60  | setup
+A | mp_answers_kit.lua    | ansk     | 60  | setup
+A | mp_answers_staff.lua  | mp_ansst | 720    # 351.7
+B | rt_kit.lua            | rtk      | 60  | setup
+B | mp_ow2_kit.lua        | ow2k     | 60  | setup
+B | mp_answers_kit.lua    | ansk     | 60  | setup
+B | mp_answers_color.lua  | mp_ansco | 270    # 352.4: the palette, the pick, what he says
+A | mp_answers_seen.lua   | mp_anssn | 230    # the same line on the other player's screen
+B leave
+B join
+B | rt_kit.lua            | rtk      | 60  | setup
+B | mp_ow2_kit.lua        | ow2k     | 60  | setup
+B | mp_answers_kit.lua    | ansk     | 60  | setup
+B | mp_answers_after.lua  | mp_ansaf | 270    # back after the main menu, the game stayed open
+A | mp_answers_seen.lua   | mp_anssn | 230
+B leave
+B | mp_answers_quit.lua   | mp_ansqt | 150    # at his main menu: Quit, Exit; his game closes after its DONE
+A | mp_answers_gone.lua   | mp_ansgo | 180    # he is off the server; then 80 seconds for his program to end
+B | rt_kit.lua            | rtk      | 60  | setup    # this line starts his game again and brings him in
+B | mp_ow2_kit.lua        | ow2k     | 60  | setup
+B | mp_answers_kit.lua    | ansk     | 60  | setup
+B | mp_answers_after.lua  | mp_ansaf | 270    # the director's condition, his own screen
+A | mp_answers_seen.lua   | mp_anssn | 230    # and the second player's
+B | mp_answers_back.lua   | mp_ansbk | 90     # his old color again

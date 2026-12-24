@@ -1,0 +1,6 @@
+# ZeDUI/tools/qa/mp_answers_staff.txt  (Dec 24 2026, QA): the staff's cards of mp_answers.txt alone (punch 351, point 7). How to start it: there.
+B in
+A | rt_kit.lua            | rtk      | 60  | setup
+A | mp_ow2_kit.lua        | ow2k     | 60  | setup
+A | mp_answers_kit.lua    | ansk     | 60  | setup
+A | mp_answers_staff.lua  | mp_ansst | 720
