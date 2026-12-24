@@ -4214,6 +4214,7 @@ local function renderMultiColumnContent(self)
         for i = 1, #colStates do
             if colStates[i].selectedItems == self._selectedItems then on = colStates[i]; break end
         end
+        local moved = on and on ~= self._mcOn   -- (a click or an A went to another list since the columns drew)
         if lastCs then
             -- (only what was put on the panel since the columns drew. Left as it was, it can be the picks of a column
             -- since closed, or of one whose rows its arrow sent on, and the last column lost its own to them; and the
@@ -4226,7 +4227,9 @@ local function renderMultiColumnContent(self)
                 for i = 1, #colStates do if colStates[i] == self._mcOn then on = self._mcOn; break end end
                 on.selectedItems = self._selectedItems
             end
-            if self._lastClickedItem ~= self._mcLast then (on or lastCs).lastClickedItem = self._lastClickedItem end
+            -- (moved: that click wrote the list's own last row. The panel's is the row before it when a press and its
+            -- release fell between two redraws, and a Shift-click after it ran from there. Dec 23 2026)
+            if not moved and self._lastClickedItem ~= self._mcLast then (on or lastCs).lastClickedItem = self._lastClickedItem end
             if on ~= lastCs then held = on end
             -- (the sort only when the panel's own was changed since the column drew, as the pad's L3 does: a click on
             -- the last column's heading writes the column's, and this undid it on the next frame. A column not drawn
