@@ -7,7 +7,8 @@
 --   SPLIT   a second player draws with his own view and keeps the first one's run (c02-B5, c01-B4)
 --   OVER    a press on another window draws no corner (N10)
 --   PAGES   back from an animal of no zone, a refused Save, Rename let go, empty heads, the arrow, yields
---           (c02-B2, B3, B4, B6, B7, B8); the help line on Back says where it goes (QA's F3, Dec 24 2026)
+--           (c02-B2, B3, B4, B6, B7, B8); the help line on Back says where it goes, and nothing for a bird
+--           its hutch's card opened, whose Back is that card again (QA's F3, Dec 24 2026)
 --   AGE     a lamb's row, its page and its row in a trailer say Baby once (QA's F4, Dec 24 2026)
 --   CARD    a click through a window or a menu, the scroll bar's strip, a short tap, a name read as a number, a pour
 --           kept while the arrows step away (c16-B1, B2, B3, B5, c15-B3)
@@ -352,15 +353,20 @@ end
 fault("PAGES Back from an animal of no zone goes to the overview", function(old) local v = back(old, nil); return v == "overview", v end)
 same("PAGES Back from an animal in a zone goes to its zone", function(old) return back(old, "Barn") == "zone" end)
 -- what the help line says with the pointer on Back
-local function backSays(old, view, submode, zoneName)
-    local AT, L = tab(old)
-    local win, said = { playerNum = 0 }, nil
-    local st = AT.getState(win)
-    st.view, st.submode, st.zoneName, st.animalRef = view, submode, zoneName, {}
+local CARDS = {}   -- the cards Back asked for
+local function onBack(L, win)
+    local said
     ZeD.T.hair, ZeD.Atoms.mouseIn = 1, function() return true end
     ZeD.Help.set = function(_, s) said = s end
     L.bar(setmetatable({}, { __index = function() return noop end }), win, 0, 0, 300)
     return said
+end
+local function backSays(old, view, submode, zoneName)
+    local AT, L = tab(old)
+    local win = { playerNum = 0 }
+    local st = AT.getState(win)
+    st.view, st.submode, st.zoneName, st.animalRef = view, submode, zoneName, {}
+    return onBack(L, win)
 end
 fault("PAGES Back on an animal of no zone says the overview", function(old)
     local s = backSays(old, "animal", "ranch", nil)
@@ -371,6 +377,50 @@ same("PAGES Back says its zone, the butcher list and the overview", function(old
         and backSays(old, "animal", "butcher", nil) == "UI_ZeD_Animals_HelpBackButcher"
         and backSays(old, "animal", "butcher", "Barn") == "UI_ZeD_Animals_HelpBackButcher"
         and backSays(old, "zone", "ranch", "Barn") == "UI_ZeD_Animals_HelpBackOverview"
+end)
+-- a bird opened as its hutch's card opens it (ObjectCardHutch.showBird: the way back first, then the page), the card
+-- standing (up) or gone when Back asks for it
+local function bird(old, zoneName, up)
+    local AT, L = tab(old, { getZoneName = function(a) return a.pen end },
+        { ObjectCards = { backTo = function(_, entry) CARDS[#CARDS + 1] = entry; return up end } })
+    CARDS = {}
+    local win, hen, card = { playerNum = 0 }, { pen = zoneName }, {}
+    AT.setReturnCard(win, card, hen)
+    AT.showAnimal(win, hen)
+    return AT, L, win, hen, card
+end
+for _, zone in ipairs({ "Coop", "" }) do
+    local at = zone == "" and "of no zone" or "in a zone"
+    local zn = zone ~= "" and zone or nil
+    local usual = zn and "UI_ZeD_Animals_HelpBackZone Coop" or "UI_ZeD_Animals_HelpBackOverview"
+    fault("PAGES Back on a bird its hutch's card opened, " .. at .. ", names no other page", function(old)
+        local _, L, win, _, card = bird(old, zn, true)
+        local s = onBack(L, win)
+        ZeD.AnimalsTab.goBack(win)
+        return s == nil and CARDS[1] == card, s
+    end)
+    -- (at BASE Back named the zone alone, so an animal of none read "Back to")
+    local as = zn and same or fault
+    as("PAGES ... the same bird from a list, " .. at .. ", the card up again since: Back says its usual place", function(old)
+        local AT, L, win, hen = bird(old, zn, true)
+        AT.goBack(win)
+        AT.showAnimal(win, hen)
+        local s = onBack(L, win)
+        AT.goBack(win)
+        return s == usual and #CARDS == 1 and AT.getState(win).view == (zn and "zone" or "overview"), s
+    end)
+    as("PAGES ... another animal opened after it, " .. at .. ": the usual place", function(old)
+        local AT, L, win = bird(old, zn, true)
+        AT.showAnimal(win, { pen = zn })
+        local s = onBack(L, win)
+        AT.goBack(win)
+        return s == usual and #CARDS == 0, s
+    end)
+end
+same("PAGES ... and the zone's own page, from that bird: the overview", function(old)
+    local AT, L, win = bird(old, "Coop", true)
+    AT.navigate(win, "zone", "Coop", nil)
+    return onBack(L, win) == "UI_ZeD_Animals_HelpBackOverview"
 end)
 
 -- AGE: the real AnimalsData.lua under the row and the page's head; the game's own words for an age (IsoAnimal.getAgeText,

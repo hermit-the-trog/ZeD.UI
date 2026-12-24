@@ -9,8 +9,12 @@
 --   LINES   Put in stands 6 units clear of the rows' lines; a row's line comes after its last words
 --   MEAL    the animal's card: a long bag's name stops before the Water button
 --   LID     the trailer's own rows beside its picture (QA's F11, Dec 24 2026), with the game's words for the trunk lid,
---           Food, Open and Close: the trunk lid's name and the Food and Egg rows' run over nothing; the state is whole;
---           Food and Eggs are whole where the row has the room, the bar makes way; English is as it was
+--           Food and Close, on the full card and the half one: the trunk lid's name and the Food and Egg rows' run over
+--           nothing; the state is whole; Food and Eggs are whole where the row has the room, the bar makes way; English
+--           is as it was
+--   ABOARD  the same page with animals in the trailer, every row of it: thirsty ones and watered ones, more than it
+--           holds, a dead one, none: nothing runs over anything; Space and Thirsty give their numbers whole where the row
+--           has the room, else what is before the bar ("2 of 2"), and pointing anywhere on the row says it all
 -- What it can't show: the letters of Chinese, Japanese, Korean and Thai, which the game's own fonts draw (counted here
 -- as a full square each), and the real drawing.
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/trailer_rows_sim.lua
@@ -58,6 +62,7 @@ local function measure(font, s)
     end
     return w
 end
+local MOLECULES = readFile("42/media/lua/client/ZeD/Molecules.lua"):gsub("\r\n", "\n")
 local SIZES = {
     { name = "small", sc = 1,    f1 = face("sec"),   f2 = face("body"),   f3 = face("stat"),   buttonH = 26 },
     { name = "large", sc = 1.15, f1 = face("secLg"), f2 = face("bodyLg"), f3 = face("statLg"), buttonH = 30 },
@@ -68,20 +73,26 @@ local LANGS = {}
 for l in ("AR CA CH CN CS DA DE EN ES ES_CL ES_MX FI FR HU ID IT JP KO NL NO PL PT PTBR RO RU TH TR UA"):gmatch("%S+") do
     local t = { id = l, text = {} }
     for k, v in readFile("42/media/lua/shared/Translate/" .. l .. "/UI.json"):gmatch('"(UI_ZeD_[%w_]+)": "(.-)",?\r?\n') do
-        if k:find("^UI_ZeD_Veh_") or k:find("^UI_ZeD_Animals_") or k == "UI_ZeD_Bar_Help" then t.text[k] = v end
+        if k:find("^UI_ZeD_Veh_") or k:find("^UI_ZeD_Animals_") or k == "UI_ZeD_Bar_Help" or k == "UI_ZeD_Open" then t.text[k] = v end
     end
     LANGS[#LANGS + 1] = t
 end
--- the game's own words for the trailer's rows (42.23): the trunk lid, Food, Open, Close, Thirsty
-for l, s in ("EN:Trunk lid|Food|Open|Close;DE:Kofferraumdeckel|Nahrungsmittel|Öffnen|Schließen;ES:Tapa del maletero|Comida|Abierto|Cerrar;"
-    .. "FR:Portière de coffre|Nourriture|Ouvrir|Fermer;IT:Cofano del bagagliaio|Cibo|Aperto|Chiudi;PTBR:Tampa do Porta-malas|Comida|Aberto|Fechar;"
-    .. "PL:Klapa bagażnika|Żywność|Otwarte|Zamknij;RU:Крышка багажника|Еда|Открыто|Закрыть;UA:Кришка багажника|Їжа|Відкрито|Закрити;"
-    .. "RO:Capotă Portbagaj|Mâncare|Deschide|Închide;TR:Bagaj Kapağı|Yiyecek|Açık|Kapat;JP:トランクフード|食料|開閉状態|閉じる;"
-    .. "KO:트렁크 문|음식|개폐 상태|닫기;TH:ฝาท้าย|อาหาร|เปิด|ปิด;"):gmatch("(%w+):(.-);") do
+-- the game's own words for the trailer's rows (42.23): the trunk lid, Food, Close, Thirsty, None (Open is ZeD's own word)
+for l, s in ("EN:Trunk Lid|Food|Close|Thirsty|None;AR:Puerta de baúl|Comida|Cerrar|Con sed|Ninguno;CA:Porta del maleter|Menjar|Tancar|Assedegat|Cap;"
+    .. "CH:後車蓋|食物|關閉|口渴|無;CN:后车盖|食物|关闭界面|口渴|无;CS:Víko kufru|Jídlo|Zavřít|Žíznivé|Žádný;DA:Bagsmæk|Mad|Luk|Tørstig|Ingen;"
+    .. "DE:Kofferraumdeckel|Nahrungsmittel|Schließen|Durstig|Keine;ES:Tapa del maletero|Comida|Cerrar|Sediento|Nada;"
+    .. "ES_CL:Tapa de la Maleta|Comida|Cerrar|Sediento|Ninguno;ES_MX:Puerta de cajuela|Comida|Cerrar|Con sed|Nada;"
+    .. "FI:Lavan kansi|Ruoka|Sulje|Janoinen|Ei mitään;FR:Portière de coffre|Nourriture|Fermer|A soif|Aucun;"
+    .. "HU:Csomagtartó Ajtó|Étel|Bezárás|Szomjas|Nincs;ID:Pintu Bagasi|Makanan|Close|Haus|Tidak ada;"
+    .. "IT:Cofano del bagagliaio|Cibo|Chiudi|Assetato|Nessuno;JP:トランクフード|食料|閉じる|喉が渇いている|なし;KO:트렁크 문|음식|닫기|목마름|없음;"
+    .. "NL:Kofferbak Klep|Voedsel|Sluit|Dorstig|Geen;NO:Bagasjeromlukk|Mat|Lukk|Tørst|Ingen;PL:Klapa bagażnika|Żywność|Zamknij|Spragnione|brak;"
+    .. "PT:Tampa de Bagageira|Comida|Fechar|Com muita sede|Nada;PTBR:Tampa do Porta-malas|Comida|Fechar|Com Sede|Nenhum;"
+    .. "RO:Capotă Portbagaj|Mâncare|Închide|Însetat|Niciuna;RU:Крышка багажника|Еда|Закрыть|испытывает жажду|Нет;"
+    .. "TH:ฝาท้าย|อาหาร|ปิด|กระหายน้ำ|ไม่มี;TR:Bagaj Kapağı|Yiyecek|Kapat|Susamış|Yok;UA:Кришка багажника|Їжа|Закрити|Спрага|Немає;"):gmatch("([%w_]+):(.-);") do
     for _, t in ipairs(LANGS) do
         if t.id == l then
-            local lid, food, open, close = s:match("^(.-)|(.-)|(.-)|(.-)$")
-            t.game = { IGUI_VehiclePartTrunkDoor = lid, IGUI_ItemCat_Food = food, IGUI_Open = open, UI_Close = close }
+            local lid, food, close, thirsty, none = s:match("^(.-)|(.-)|(.-)|(.-)|(.-)$")
+            t.game = { IGUI_VehiclePartTrunkDoor = lid, IGUI_ItemCat_Food = food, UI_Close = close, IGUI_Animal_Thirsty = thirsty, IGUI_None = none }
         end
     end
 end
@@ -110,8 +121,8 @@ getSpecificPlayer = function() return W.chr end
 local function T_of(z)
     local px = function(n) return math.floor(n * z.sc + 0.5) end
     local T = { px = px, line = px, buttonH = z.buttonH, fillBarH = 13, borderW = 1, stripH = 24,
-                fontF1 = z.f1, fontF2 = z.f2, fontF3 = z.f3, fontF1H = FACES[z.f1].h, fontF2H = FACES[z.f2].h, fontF3H = FACES[z.f3].h,
-                sp = { buttonPadX = px(14), scrollbarW = px(14) }, disabledAlpha = 0.4 }
+                hair = 1, fontF1 = z.f1, fontF2 = z.f2, fontF3 = z.f3, fontF1H = FACES[z.f1].h, fontF2H = FACES[z.f2].h, fontF3H = FACES[z.f3].h,
+                sp = { buttonPadX = px(14), scrollbarW = px(14), sm = px(10) }, disabledAlpha = 0.4 }
     return setmetatable(T, { __index = function() return col end })
 end
 local function put(kind, x, y, w, h, s) W.ink[#W.ink + 1] = { kind = kind, x = x, y = y, w = w, h = h, s = s } end
@@ -119,6 +130,7 @@ local function load(z, lang)
     W = { t = 1000, ink = {}, lines = {} }
     local T = T_of(z)
     local function trunc(s, font, maxW)
+        if maxW <= 0 then return "" end   -- (as Atoms.lua's own: no room, no words; less than the dots take, the dots)
         if measure(font, s) <= maxW then return s end
         while #s > 0 and measure(font, s .. "...") > maxW do s = s:gsub("[%z\1-\127\194-\244][\128-\191]*$", "") end
         return s .. "..."
@@ -141,23 +153,29 @@ local function load(z, lang)
         end,
         drawNeedsLine = function(_, x, y, w, s) put("text", x, y, w, T.fontF2H, s); return T.fontF2H end,
         drawCardBackBar = function(_, _, _, _, _, _, _, _, rects) rects.back = { x = 0, y = 0, w = 1, h = 1 }; return 24 end,
+        drawIconButton = function(_, x, y, sz) put("key", x, y, sz, sz, "key") end,
         drawCategoryRow = function() return 20 end, bandH = function() return 40 end,
     }, { __index = function() return function() return 0 end end })
     ZeD = {
         T = T, Atoms = A, Molecules = M, Disclose = { split = function(l) return l, {} end, needsLine = function() return "needs" end },
         TM = { MeasureStringX = function(_, f, s) return measure(f, s) end, getFontHeight = function(_, f) return FACES[f].h end },
-        textCase = function(s) return s end, Help = { set = function(_, s) W.help = s end }, uiSound = function() end,
+        textCase = function(s) return s end, colorBlend = function() return col end, Help = { set = function(_, s) W.help = s end }, uiSound = function() end,
         tr = function(k, ...)
             local s = lang.text[k] or (lang.game and lang.game[k]) or k
             for i = 1, select("#", ...) do s = s:gsub("%%" .. i, (tostring(select(i, ...)):gsub("%%", "%%%%"))) end
             return s
         end,
-        MechanicsTab = { _h = setmetatable({ now = function() return W.t end, stamp = function(s, id, _, y, _, h) s.byId = s.byId or {}; s.byId[id] = { y = y, h = h } end, focusFor = function() end }, { __index = function() return function() return 0 end end }) },
+        MechanicsTab = { _h = setmetatable({ now = function() return W.t end, stamp = function(s, id, _, y, _, h) s.byId = s.byId or {}; s.byId[id] = { y = y, h = h } end, focusFor = function() end,
+            vehicleName = function(v) return v.name end, overallCond = function() return 64 end }, { __index = function() return function() return 0 end end }) },
         AnimalsData = setmetatable({ getDisplayName = function(a) return a.name end, getAnimalType = function() return "cow" end,
             isFemale = function() return true end, getHealth = function() return 80 end, getStress = function() return 0 end,
             getHealthText = function() return "ok" end, getStressText = function() return "calm" end, getAgeText = function() return "2" end, getWeight = function() return 400 end, canSee = function() return true end },
             { __index = function() return function() return nil end end }),
     }
+    -- (the Overall row's own drawing, cut from Molecules.lua)
+    for _, n in ipairs({ "drawStatRow", "drawStatRowDot" }) do
+        assert(loadstring(MOLECULES:match("\n(function ZeD%.Molecules%." .. n .. "%(.-\nend)\n"), "@" .. n))()
+    end
     assert(loadstring(readFile("42/media/lua/client/ZeD/MechTrailer.lua"), "@MechTrailer.lua"))()
     getText = function(k) return lang.game and lang.game[k] or k == "IGUI_FeedingTroughUI_Water" and "Water" or k end
     W.panel = setmetatable({
@@ -259,64 +277,127 @@ for _, z in ipairs(SIZES) do
     end
 end
 
--- the trailer's own rows, in the pane beside the list (240 units) and in a wide one
+-- the trailer's own rows, as wide as each pane that holds them: the half card (220 units), the full card's right pane
+-- (480 less the list's 240 and the line between) and a wide one
 local function box(kg)
     local egg = { getFullType = function() return "Base.Corn" end, getType = function() return "Corn" end, getDisplayName = function() return "Corn" end }
     return { getItemContainer = function() return { getItems = function() return jlist({ egg, egg }) end, getCapacityWeight = function() return kg end } end,
              getContainerCapacity = function() return 50 end }
 end
+local function aboard(kind, size, thirst, dead)
+    return { name = kind, getAnimalID = function() return 1 end, isDead = function() return dead == true end, getAnimalTrailerSize = function() return size end,
+             getStats = function() return { get = function(_, k) return k == "thirst" and thirst or 0 end } end }
+end
+-- (thirst counts from 0.1, as the game offers water)
+local LOADS = {
+    { "two thirsty", { aboard("Bess", 200, 0.9), aboard("Woolly", 100, 0.1) }, 300, "UI_ZeD_Veh_SpaceLeft", 200, 2, 2 },
+    { "one of them thirsty, one dead", { aboard("Bess", 200, 0.09), aboard("Woolly", 100, 0.4), aboard("Dolly", 80, 1, true) }, 380, "UI_ZeD_Veh_SpaceLeft", 120, 1, 2 },
+    { "watered, more than it holds", { aboard("Bess", 350, 0.09), aboard("Bella", 350, 0) }, 700, "UI_ZeD_Veh_SpaceOver", 200, 0, 2 },
+    { "a dead one alone", { aboard("Bess", 200, 1, true) }, 200, "UI_ZeD_Veh_SpaceLeft", 300, 0, 0 },
+    { "nobody", {}, 0, "UI_ZeD_Veh_SpaceLeft", 500, 0, 0 },
+}
 for _, z in ipairs(SIZES) do
-    for _, pw in ipairs({ 240, 460 }) do
+    for _, pw in ipairs({ 220, 239, 460 }) do
         for _, lang in ipairs(LANGS) do
-            if lang.game then
-                for _, st in ipairs({ "open", "shut" }) do
-                    local TR, T = load(z, lang)
-                    local G, at = lang.game, z.name .. ", " .. pw .. ", " .. lang.id .. ", " .. st
-                    local parts = { TrailerAnimalFood = box(12.5), TrailerAnimalEggs = box(0.4),
-                        TrunkDoor = { getDoor = function() return { isOpen = function() return st == "open" end } end, getInventoryItem = function() return {} end } }
-                    local v = { getId = function() return 1 end, getPartById = function(_, id) return parts[id] end, getAnimalTrailerSize = function() return 400 end,
-                                getCurrentTotalAnimalSize = function() return 120 end, getVehicleTowing = function() end, getVehicleTowedBy = function() end }
-                    W.chr = { getPlayerNum = function() return 0 end }
-                    local x, sw = 10, T.px(pw) - T.sp.scrollbarW - 2 * T.px(10)
-                    local function draw() return pcall(TR.drawSummary, W.panel, {}, { trModels = {} }, x, 0, sw, v, W.chr, true) end
-                    local ok, e = draw()
-                    local rows, n = {}, 0   -- (the three rows with a button; the needs line is the row's own under them)
-                    for _, b in ipairs(W.ink) do
-                        if b.kind == "button" then
-                            n = n + 1; rows[n] = {}
-                            for _, k in ipairs(W.ink) do if k.y < b.y + b.h and b.y < k.y + k.h then rows[n][#rows[n] + 1] = k end end
-                        end
+            local TR, T = load(z, lang)
+            local G, x, sw = lang.game, 10, T.px(pw) - T.sp.scrollbarW - 2 * T.px(10)
+            local open, inside, used
+            local parts = { TrailerAnimalFood = box(12.5), TrailerAnimalEggs = box(0.4),
+                TrunkDoor = { getDoor = function() return { isOpen = function() return open end } end, getInventoryItem = function() return {} end } }
+            local v = { getId = function() return 1 end, getPartById = function(_, id) return parts[id] end, getAnimalTrailerSize = function() return 500 end,
+                        getAnimals = function() return jlist(inside) end, getCurrentTotalAnimalSize = function() return used end, getVehicleTowing = function() end,
+                        getVehicleTowedBy = function() return { name = "Chevalier D6 of the Fire Department" } end }
+            W.chr = { getPlayerNum = function() return 0 end }
+            -- the page drawn once more, the pointer at (mx, my) or nowhere; what it wrote, and what the help line says
+            local function draw(mx, my)
+                local s = { trModels = {} }
+                W.t, W.ink, W.help, W.mouse = W.t + 1000, {}, nil, mx and { x = mx, y = my } or nil
+                TR.prepare(s, v, W.chr)
+                local ok, e = pcall(TR.drawSummary, W.panel, {}, s, x, 0, sw, v, W.chr, true)
+                return ok, e
+            end
+            for _, st in ipairs({ "open", "shut" }) do
+                local at = z.name .. ", " .. pw .. ", " .. lang.id .. ", " .. st
+                open, inside, used = st == "open", LOADS[1][2], LOADS[1][3]
+                local ok, e = draw()
+                local rows, n = {}, 0   -- (the three rows with a button; the needs line is the row's own under them)
+                for _, b in ipairs(W.ink) do
+                    if b.kind == "button" then
+                        n = n + 1; rows[n] = {}
+                        for _, k in ipairs(W.ink) do if k.y < b.y + b.h and b.y < k.y + k.h then rows[n][#rows[n] + 1] = k end end
                     end
-                    local why = not ok and e or n ~= 3 and n .. " rows" or nil
-                    for i = 1, n do
-                        local a, d = apart(rows[i], x, sw)
-                        if not a then why = why or d end
+                end
+                local why = not ok and e or n ~= 3 and n .. " rows" or nil
+                for i = 1, n do
+                    local a, d = apart(rows[i], x, sw)
+                    if not a then why = why or d end
+                end
+                check("LID " .. at .. ": nothing over anything", why == nil, why)
+                local function has(i, s, kind) for _, k in ipairs(rows[i] or {}) do if (s and k.s == s) or (kind and k.kind == kind) then return k end end end
+                local word = lang.text[open and "UI_ZeD_Veh_StOpen" or "UI_ZeD_Animals_BadgeShut"]
+                check("LID " .. at .. ": the state and the button whole", has(1, word) and has(1, open and G.UI_Close or lang.text.UI_ZeD_Open), word)
+                -- the names: whole where the row's words leave the room, else begun and cut (no room at all: none)
+                local eggs = lang.text.UI_ZeD_Animals_Eggs
+                for i, nm in ipairs({ G.IGUI_VehiclePartTrunkDoor, G.IGUI_ItemCat_Food, eggs }) do
+                    local left = x + sw
+                    for _, k in ipairs(rows[i] or {}) do if k.x > x and k.kind ~= "bar" and k.s ~= "Corn | 2" then left = math.min(left, k.x) end end
+                    local first
+                    for _, k in ipairs(rows[i] or {}) do if k.x == x then first = k.s end end
+                    local fits = measure(z.f1, nm) <= left - T.px(6) - x
+                    check("LID " .. at .. ": " .. nm .. (fits and " whole" or " cut"),
+                        first ~= nil and (first == nm) == fits and (fits or first == "" or first:sub(-3) == "..."), first)
+                end
+                local lab
+                for _, k in ipairs(rows[1] or {}) do if k.x == x then lab = k end end
+                draw(lab and x + 1, lab and lab.y + 1)
+                local says = lab and lab.s ~= G.IGUI_VehiclePartTrunkDoor and G.IGUI_VehiclePartTrunkDoor .. " " .. word or nil
+                check("LID " .. at .. ": pointing at a cut name says it whole, a whole one nothing", W.help == says, W.help)
+                if pw == 460 or (lang.id == "EN" and pw == 239) then
+                    check("LID " .. at .. ": the bars stand", has(2, nil, "bar") and has(3, nil, "bar"))
+                end
+                if pw == 460 then check("LID " .. at .. ": what is inside", has(2, "Corn | 2") and has(3, "Corn | 2")) end
+            end
+            -- ABOARD: every row, the lid open for one load and shut for the next
+            for li, ld in ipairs(LOADS) do
+                local at = z.name .. ", " .. pw .. ", " .. lang.id .. ", " .. ld[1]
+                open, inside, used = li % 2 == 1, ld[2], ld[3]
+                local ok, e = draw()
+                local a, d = apart(W.ink, x, sw)
+                check("ABOARD " .. at .. ": nothing over anything, on any row", ok and a, ok and d or e)
+                if lang.id == "EN" then
+                    local whole = false
+                    for _, k in ipairs(W.ink) do if k.s == ZeD.tr("UI_ZeD_Veh_SpaceLeft", ld[3], 500, ld[5]) then whole = true end end
+                    if li < 3 then check("ABOARD " .. at .. ": what is left is said, on the half card too", whole) end
+                end
+                local alive = ld[7]
+                local vals = { { ZeD.tr("UI_ZeD_Veh_Space"), ZeD.tr(ld[4], ld[3], 500, ld[5]), ld[4] == "UI_ZeD_Veh_SpaceOver" } }
+                if alive > 0 then vals[2] = { G.IGUI_Animal_Thirsty, ld[6] > 0 and ZeD.tr("UI_ZeD_Veh_ThirstyCount", ld[6], alive) or G.IGUI_None, true } end
+                local ink = W.ink
+                for _, r in ipairs(vals) do
+                    local name, val, dot = r[1], r[2], r[3] and T.px(5) + T.px(7) or 0
+                    local short, num, lab = val:match("^(.-) | ") or val, nil, nil
+                    for _, k in ipairs(ink) do if k.kind == "text" and k.x > x and (k.s == val or k.s == short) then num = k end end
+                    for _, k in ipairs(ink) do if num and k.x == x and k.y < num.y + num.h and num.y < k.y + k.h then lab = k end end
+                    local room = measure(z.f1, name) + T.px(4) + dot + measure(z.f3, val) <= sw   -- (a word's space between them)
+                    check("ABOARD " .. at .. ": " .. name .. (room and ": all of it" or ": its number whole, the name begun"),
+                        num and lab and (not room and (num.s == short and (lab.s == name or lab.s == "" or lab.s:sub(-3) == "...")) or num.s == val and lab.s == name),
+                        lab and (lab.s .. " / " .. num.s) or "no row")
+                    -- the pointer at the row's start, in its middle and on the number's end
+                    local said, want = {}, not room and name .. " " .. val or nil
+                    for _, mx in ipairs(num and { x + 1, x + math.floor(sw / 2), x + sw - 1 } or {}) do
+                        draw(mx, num.y + 1)
+                        said[#said + 1] = W.help or "nothing"
                     end
-                    check("LID " .. at .. ": nothing over anything", why == nil, why)
-                    local function has(i, s, kind) for _, k in ipairs(rows[i] or {}) do if (s and k.s == s) or (kind and k.kind == kind) then return k end end end
-                    local word = lang.text[st == "open" and "UI_ZeD_Veh_StOpen" or "UI_ZeD_Animals_BadgeShut"]
-                    check("LID " .. at .. ": the state and the button whole", has(1, word) and has(1, st == "open" and G.UI_Close or G.IGUI_Open), word)
-                    -- the names: whole where the row's words leave the room, else begun and cut
-                    local eggs, bar = lang.text.UI_ZeD_Animals_Eggs, true
-                    for i, nm in ipairs({ G.IGUI_VehiclePartTrunkDoor, G.IGUI_ItemCat_Food, eggs }) do
-                        local left = x + sw
-                        for _, k in ipairs(rows[i] or {}) do if k.x > x and k.kind ~= "bar" and k.s ~= "Corn | 2" then left = math.min(left, k.x) end end
-                        local first
-                        for _, k in ipairs(rows[i] or {}) do if k.x == x then first = k.s end end
-                        local fits = measure(z.f1, nm) <= left - T.px(6) - x
-                        check("LID " .. at .. ": " .. nm .. (fits and " whole" or " cut"),
-                            first ~= nil and (first == nm) == fits and (fits or first:sub(-3) == "..."), first)
-                    end
-                    local lab
-                    for _, k in ipairs(rows[1] or {}) do if k.x == x then lab = k end end
-                    W.mouse = lab and { x = x + 1, y = lab.y + 1 }
-                    draw()
-                    local says = lab and lab.s ~= G.IGUI_VehiclePartTrunkDoor and G.IGUI_VehiclePartTrunkDoor .. " " .. word or nil
-                    check("LID " .. at .. ": pointing at a cut name says it whole, a whole one nothing", W.help == says, W.help)
-                    if lang.id == "EN" or pw == 460 then
-                        check("LID " .. at .. ": the bars stand", has(2, nil, "bar") and has(3, nil, "bar"))
-                    end
-                    if pw == 460 then check("LID " .. at .. ": what is inside", has(2, "Corn | 2") and has(3, "Corn | 2")) end
+                    local all = #said == 3
+                    -- (a value with no part to leave out, "None", stands whole: the cut name alone says it)
+                    if short == val then all = all and said[1] == (want or "nothing")
+                    else for _, t in ipairs(said) do all = all and t == (want or "nothing") end end
+                    check("ABOARD " .. at .. ": " .. name .. (room and ": nothing more to say" or ": the help line says it whole"), all, table.concat(said, "; "))
+                end
+                if alive == 0 then
+                    local none = true
+                    for _, k in ipairs(ink) do if k.s == G.IGUI_Animal_Thirsty then none = false end end
+                    check("ABOARD " .. at .. ": nobody to water, no row for it", none)
                 end
             end
         end
