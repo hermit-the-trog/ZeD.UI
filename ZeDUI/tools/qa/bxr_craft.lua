@@ -464,6 +464,7 @@ function S.placeBack(win, k, rec, CW)
         local cs = {}
         for f, v in pairs(rec) do cs[f] = v end
         CW.applyState(win, cs)
+        if k == "world" then win._anchorRightEdge = win:getX() + win:getWidth() end
         win._lastSetX = win:getX()
         if CW.syncRing then CW.syncRing(win) end
         -- (resetLayout dropped a window accent of its own and set the option to the default: both follow it back)

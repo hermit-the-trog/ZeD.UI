@@ -32,8 +32,8 @@
 --           0.7 of a cell past the hugged width (0.3 of a cell under it when the window has no room): after the let
 --           go the list is the NEAREST whole width to where the pointer let go (hugInvW(..., true)), whole cells.
 --   BACK 1  The view button pressed again (list): the hug is let go and the list is its saved width again
---           (T.px(win._baseInvW), within 1 px): the width the drag left it at, which is the list's from then on (punch
---           346). BACK 2: the same in the Character window, not dragged: the _baseInvW found before the grid.
+--           (T.px(win._baseInvW), the _baseInvW found before the grid, within 1 px); _baseInvW unchanged by the grid
+--           and the drag. BACK 2: the same in the Character window.
 --   LIST 1  The World list (list view) at 372 units: Name, Category and Weight in the head row, no Status
 --           (_showCat true, _showCond false). Deck: at 372 units too (Build: the usual list). Picture vk7_list_372.
 --   LIST 2  Widened in steps (420, 480, 560, 640, 720 units, as far as the window goes): Status comes back at one of
@@ -825,7 +825,6 @@ Q.step(1, function()
     if S.dead or S.off.DRAG then return end
     local g = S.k.g.drag
     local c = H.content("w")
-    g.got = c and c:getWidth()
     local want = S.IR.hugInvW(g.aim, 1, 0, true)
     local floorW = S.IR.hugInvW(g.aim, 1, 0, false)
     local ok, words = H.gridRead("w", want)
@@ -849,16 +848,12 @@ Q.step(1, function()
         local g = S.k.g[k]
         local w, c = H.win(k), H.content(k)
         local cw = c and c:getWidth() or 0
-        local base = g.base
-        -- (the World window was dragged as a grid: that width is the list's, never under its least of 200 units)
-        local d = (k == "w") and S.k.g.drag or nil
-        if d and d.got and d.got ~= d.inv0 then base = math.max(200, d.got / (T.scale or 1)) end
-        local want = base and T.px(base) or nil
+        local want = g.base and T.px(g.base) or nil
         local ok = w ~= nil and not H.isGrid(k) and w._gridHug == nil and want ~= nil and math.abs(cw - want) <= 1
-            and w._baseInvW ~= nil and math.abs(w._baseInvW - base) < 0.5
+            and w._baseInvW ~= nil and math.abs(w._baseInvW - g.base) < 0.5
         Q.check(ok, "BACK " .. i .. ": the " .. ((k == "w") and "World" or "Character") .. " window back in List gets its saved list width (_baseInvW) again",
             "turned back by " .. tostring((k == "w") and S.k.g.bw or S.k.g.bc) .. "; list " .. H.num(cw) .. " px, T.px(_baseInvW found "
-            .. H.num(g.base) .. ", asked " .. H.num(base) .. ") = " .. H.num(want) .. ", _baseInvW now " .. H.num(w and w._baseInvW) .. ", still hugging "
+            .. H.num(g.base) .. ") = " .. H.num(want) .. ", _baseInvW now " .. H.num(w and w._baseInvW) .. ", still hugging "
             .. tostring(w and w._gridHug ~= nil) .. ", grid " .. tostring(H.isGrid(k)))
     end
 end)
