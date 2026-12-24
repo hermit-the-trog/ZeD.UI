@@ -152,7 +152,12 @@ function ZeD_MMHost:setConfirm(mode)
     -- (B on a question goes back to the stop it was asked from)
     if mode and not self.confirm then self._backFocus = self.focusId end
     self.confirm = mode
-    if mode and self.account:isFocused() then self.account:unfocus() end
+    if mode then
+        -- (the pad keyboard up on the account goes first: its keys give the field the caret again. Dec 24 2026)
+        local KB = ZeD.Keyboard
+        if KB and KB.instance and KB.instance.textEntryBox == self.account then KB.hide() end
+        if self.account:isFocused() then self.account:unfocus() end
+    end
     MM.ctx.open = nil
     self.focusId = mode and (SAFE_ANSWER[mode] or "confirm:yes") or self._backFocus
     if not mode then self._backFocus = nil end
@@ -293,7 +298,8 @@ function ZeD_MMHost:prerender()
             if not self.account:isVisible() then self.account:setVisible(true) end
             self._hits[#self._hits + 1] = { id = "host:account", x = ax + vx, y = ay + self.account.y, w = boxW, h = T.px(24),
                 -- (not under a question: outside Steam this name is the player Delete player deletes, read as Yes is
-                -- pressed. QA's F10, its second read, Dec 24 2026)
+                -- pressed. QA's F10, its second read, Dec 24 2026. disabled: MM.entryUnder keeps the press from the field)
+                disabled = self.confirm and true or nil,
                 fn = function() if not self.confirm then self.account:focus() end end }
             -- the controller's stop on it: A opens the pad keyboard (punch list 252; last in the old grid, so the hand
             -- still lands on Settings)
