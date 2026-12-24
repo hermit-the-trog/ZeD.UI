@@ -115,11 +115,11 @@ function ZeD_MMMods:fileRunsFrom(d, f)
     return nil
 end
 
---- The file's state: "game" (the game ships the path too), "gone" (off, and an update took it
---- out of the mod), "off", "held" (an old copy in ZeD picks runs in its place), "other" (another mod's
---- copy does: fileRunsFrom), "on".
+--- The file's state: "held" (an old copy in ZeD picks runs in its place, a path the game ships too or not),
+--- "game" (the game ships the path too), "gone" (off, and an update took it out of the mod), "off", "other"
+--- (another mod's copy runs in its place: fileRunsFrom), "on".
 function ZeD_MMMods:fileState(d, f)
-    if F.isGameFile(f.path) then return "game" end
+    if F.isGameFile(f.path) then return self:fileRunsFrom(d, f) == P.HELPER and "held" or "game" end
     if P.inForce() and P.offOf(f.path) == d.modId then return f.gone and "gone" or "off" end
     local run = self:fileRunsFrom(d, f)
     if run then return run == P.HELPER and "held" or "other" end

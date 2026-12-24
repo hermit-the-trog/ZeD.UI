@@ -628,6 +628,7 @@ end
 section("mods-1's last part: what the card and the Files tab say of copies ZeD picks still holds (42.23)")
 do
     local X, Y, Z = "media/lua/client/x.lua", "media/lua/client/y.lua", "media/lua/client/own/z.lua"
+    local G = "media/lua/client/ISUI/ISInventoryPane.lua"   -- (the game has it too)
     local MODS, ON = { A = {}, B = {}, ZeD_Picks = {} }, { "A", "B", "ZeD_Picks" }
     local function T(k, ...) local p = { "UI_ZeD_Mods_" .. k } for _, v in ipairs({ ... }) do p[#p + 1] = v end return table.concat(p, "|") end
     -- the list of picks, and what each mod has on the disk (its text a file); the menu runs all three
@@ -638,7 +639,7 @@ do
             for path, text in pairs(files) do W.DISK[id][path] = type(text) == "table" and text or { text } end
         end
         -- (one copy of each path loaded: the last mod's)
-        for _, path in ipairs({ X, Y, Z }) do
+        for _, path in ipairs({ X, Y, Z, G }) do
             for i = #ON, 1, -1 do
                 if disk[ON[i]] and disk[ON[i]][path] then W.lua[#W.lua + 1] = "D:/Steam/" .. ON[i] .. "/common/" .. path; break end
             end
@@ -746,6 +747,13 @@ do
     both("Files, A's x.lua", MODS, ON, tab(BOTH, AZ, "A", X), is("other, CopyRuns|B|B"), is(OLDSAID))
     both("Files, B's x.lua", MODS, ON, tab(BOTH, AZ, "B", X), is("on, its own"), is(OLDSAID))
     both("Files, A's z.lua, switched off and on again before 42.23 (no other mod has it)", MODS, ON, tab(BOTH, AZ, "A", Z), is("not listed"), is(OLDSAID))
+    -- (a file the game has too, in one of its folders: gone from the tab before, then said to be the one that runs)
+    local GAMES = { A = { [G] = "a" }, B = { [G] = "b" }, ZeD_Picks = { [G] = "a, old" } }
+    for _, id in ipairs({ "A", "B" }) do
+        both("Files, " .. id .. "'s copy of a file the game has, an old one held", MODS, ON, tab({ "pick=" .. G .. "|A" }, GAMES, id, G), is("not listed"), is(OLDSAID))
+    end
+    both("and the held copy A's own text: a game file, as before", MODS, ON, tab({ "pick=" .. G .. "|A" }, { A = { [G] = "a" }, B = { [G] = "b" }, ZeD_Picks = { [G] = "a" } }, "A", G),
+        is("not listed"), is("game, until ZeD picks is off, its own"))
     same("ZeD picks turned off: A's x.lua goes by load order", MODS, ON, tab(BOTH, AZ, "A", X, true), "other, CopyRuns|B|B")
     same("nothing held: the note says nothing of ZeD picks' copies", MODS, ON, tab({}, { A = { [X] = "a" }, B = { [X] = "b" }, ZeD_Picks = {} }, "B", X), "on, its own")
     both("a file switched off, still off", MODS, ON, tab({ "off=" .. X .. "|B" }, { A = { [X] = "a" }, B = { [X] = "b" }, ZeD_Picks = { [X] = "-- off" } }, "B", X),
