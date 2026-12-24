@@ -837,6 +837,18 @@ function ZeD.InventoryRenderer.padFollow(w, el)
     ZeD.InventoryRenderer.padPick(w, el, true)
     return true
 end
+-- the columns close: the one list after them (c, its container) keeps its own picks. The panel can be on those of a
+-- list that goes with the columns, and the marks beside it went too. With none of its own nothing changes
+function ZeD.InventoryRenderer.keepPicks(cnt, c)
+    for _, cs in ipairs(cnt._colStates or {}) do
+        if c and cs.inventory == c.inventory then
+            for _ in pairs(cs.selectedItems) do
+                cnt._selectedItems, cnt._lastClickedItem = cs.selectedItems, cs.lastClickedItem
+                return
+            end
+        end
+    end
+end
 -- B on a row: with marks it clears them; without, nothing (false: no sound, and the prompt hides)
 function ZeD.InventoryRenderer.padCancel(w, el)
     if ZeD.InventoryRenderer.padMarkCount(w) == 0 then return false end

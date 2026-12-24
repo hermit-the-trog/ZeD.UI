@@ -11,6 +11,7 @@
 --            (FocusManager's own ensureEntry): the card the mouse opened and its pick stay till the focus is moved
 --   MARKS    held A marks in each list, a painted run, an open stack's heading; the row a Shift-click runs from is the list's own
 --   CLEAR    the window letting go of the picks (an object's card) lets go of the list the panel was on
+--   CLOSE    the left list closed again (the window's own toggle): its picks go with it, the list left keeps its own
 --   ONE      one column left, and the one list without columns
 -- The files as they were: PICKS_BASE, a folder with the older 42/media/lua in it; without it today's alone.
 -- What it can't show: where a D-pad press lands (FocusManager), the drawn rows, the foot's buttons themselves.
@@ -62,6 +63,8 @@ do
         and t.CW:find("if count == 0 then contentPanel._padMarks = nil end", 1, true) ~= nil)
     check("the World window's too", t.WW:find("if count == 1 and not content._padMarks then", 1, true) ~= nil
         and t.WW:find("if count == 0 then content._padMarks = nil end", 1, true) ~= nil)
+    check("A on a container's picture names the list it shows as the columns close",
+        select(2, t.CW:gsub("exitMultiContainer%(w, c, el%.containerIdx%)", "")) == 2 and select(2, t.WW:gsub("exitWorldMC%(w, c, el%.containerIdx%)", "")) == 2)
 end
 
 -- run(tree, window) in both windows: bad on the older files, good today. same: one value on both
@@ -116,9 +119,9 @@ local IR_COLS = { "local function makeColState(", "local function rebuildColStat
     "local function renderMultiColumnContent(", "local function getColumnAtX(", "function ZeD.InventoryRenderer.renderItemList(" }
 local WINDOWS = {
     char  = { src = "CW", mc = "_buildCharacterMCColumnFocusables = function(win, slot, old)", main = "_buildInvRowFocusables = function(win, old)",
-              menu = "local function _rmbMenuItems(" },
+              menu = "local function _rmbMenuItems(", exit = "local function exitMultiContainer(", toggle = "local function mcToggleContainer(" },
     world = { src = "WW", mc = "_buildWorldMCColumnFocusables = function(win, slot)", main = "_buildWorldInvRowFocusables = function(win)",
-              menu = "local function _worldRmbMenuItems(" },
+              menu = "local function _worldRmbMenuItems(", exit = "exitWorldMC = function(", toggle = "mcToggleWorldContainer = function(" },
 }
 
 local function list(t, side)
@@ -269,6 +272,19 @@ local function list(t, side)
         end
     end
     L.focus, L.a, L.holdA, L.paint, L.x, L.b = press("onFocus"), press("onActivate"), press("onHoldActivate"), press("onPaint"), press("onContextMenu"), press("onCancel")
+    -- the columns closed. The left list's picture Ctrl-clicked, or A held on it: the window's own toggle. show: A on the
+    -- picture of the list to show alone, what the strip's stop does (its call is checked at the top)
+    function L.close(show)
+        win._activeContainer, win._anchorRightEdge, win.setWidth, win.setX = 1, 0, noop, noop
+        ZeD.NearbyLoot = { on = no }
+        local exit, toggle = assert(loadstring("local TAB_STRIP_W, CONTAINER_STRIP_W, ACTION_TAB_STRIP_W, exitWorldMC, mcToggleWorldContainer, _syncRingZonesToActiveTab, _syncWorldRingZones = 0, 0, 0\n"
+            .. "local function getMcCapacity() return 2 end\nlocal function getR() return {} end\n"
+            .. fn(src, V.exit) .. fn(src, V.toggle) .. "return " .. V.exit:gsub("^local function ", ""):match("^%w+") .. ", " .. V.toggle:gsub("^local function ", ""):match("^%w+") .. "\n", "toggle"))()
+        if show then exit(win, content, show); win._activeContainer = show else toggle(win, content, 2) end
+        content._inventory = win._containers[win._activeContainer].inventory
+        content.drawn = {}
+        L.frame(8)
+    end
     -- the first touch: the window's rows made, its focus still to land (win._focusPendingEntry, as the windows open)
     function L.enter()
         local ring = { { zone = "main", focusable = true, elements = buildMain(win) } }
@@ -582,6 +598,40 @@ same("CLEAR: and a Shift-click after it is a plain one there", function(t, side)
     L.shift(r.coat)
     return L.look()
 end, "|coat|coat")
+
+-- ---------------------------------------------------------------------------
+print("-- CLOSE")
+-- ---------------------------------------------------------------------------
+same("CLOSE: two marked right by the controller, one left: the right two stay marked", function(t, side)
+    local L, l, r = list(t, side)
+    L.holdA(r.axe); L.holdA(r.belt); L.holdA(l.book)
+    L.close()
+    return L.look() .. " " .. ZeD.InventoryRenderer.padMarkCountOf(L.content)
+end, "|axe+belt| 2")
+fault("CLOSE: by the mouse, a card open on the left one: the right two stay, and the card", function(t, side)
+    local L, l, r = list(t, side)
+    L.ctrl(r.axe, r.belt); L.click(l.book)
+    L.close()
+    return L.look() .. " " .. ZeD.InventoryRenderer.padMarkCountOf(L.content)
+end, "||book 1", "|axe+belt|book 2")
+same("CLOSE: A on the right list's picture: its two marks stay", function(t, side)
+    local L, l, r = list(t, side)
+    L.holdA(r.axe); L.holdA(r.belt); L.holdA(l.book)
+    L.close(1)
+    return L.look()
+end, "|axe+belt|")
+fault("CLOSE: A on the left one's: its two stay", function(t, side)
+    local L, l, r = list(t, side)
+    L.holdA(l.book); L.holdA(l.cup); L.holdA(r.axe)
+    L.close(2)
+    return L.look()
+end, "||", "book+cup||")
+same("CLOSE: nothing picked right: the card on the left one's thing stays, as before", function(t, side)
+    local L, l = list(t, side)
+    L.click(l.book)
+    L.close()
+    return L.look()
+end, "||book")
 
 -- ---------------------------------------------------------------------------
 print("-- ONE")

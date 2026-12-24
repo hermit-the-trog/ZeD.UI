@@ -546,7 +546,7 @@ _buildWorldLootFocusables = function(win)
                 if w._activeTab == "loot"
                    and w._mcSelected and #w._mcSelected > 0
                    and exitWorldMC then
-                    exitWorldMC(w, c)
+                    exitWorldMC(w, c, el.containerIdx)
                 end
                 w._activeContainer = el.containerIdx
                 w._autoInv = nil   -- (his pick, by the pad)
@@ -624,7 +624,7 @@ _buildWorldLootFocusables = function(win)
                 if w._activeTab == "loot"
                    and w._mcSelected and #w._mcSelected > 0
                    and exitWorldMC then
-                    exitWorldMC(w, c)
+                    exitWorldMC(w, c, el.containerIdx)
                 end
                 w._activeContainer = el.containerIdx
                 w._autoInv = nil   -- (his pick, by the pad)
@@ -2492,11 +2492,12 @@ local function enterWorldMC(win, content)
 end
 
 -- Back to one list: the columns close, the list shows again, and the window
--- snaps to its base width (an open drawer keeps its own).
-exitWorldMC = function(win, content)
+-- snaps to its base width (an open drawer keeps its own). shown: the container listed after it (none: the selection).
+exitWorldMC = function(win, content, shown)
     local T = ZeD.T
     win._mcSelected = {}
     win._mainVisible = true
+    ZeD.InventoryRenderer.keepPicks(content, (win._containers or {})[shown or win._activeContainer])
     content._colStates = nil
     content._selectedContainers = nil
     if win._drawerMode ~= "tab" and win._drawerMode ~= "item" and win._drawerMode ~= "object" then

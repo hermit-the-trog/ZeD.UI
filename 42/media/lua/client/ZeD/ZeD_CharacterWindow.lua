@@ -701,12 +701,14 @@ local function enterMultiContainer(win, content)
     win._invDrawerOpen = true
 end
 
-local function exitMultiContainer(win, content)
+-- shown: the container listed after it (none: the main one)
+local function exitMultiContainer(win, content, shown)
     local T = ZeD.T
     win._mcSelected = {}
     win._mcColStates = {}
     win._mainVisible = true
     win._activeContainer = 1   -- (main shows, so main is the selection; a pad tap sets its own after)
+    ZeD.InventoryRenderer.keepPicks(content, (win._containers or {})[shown or 1])
     content._colStates = nil
     content._selectedContainers = nil
     if win._drawerMode ~= "tab" and win._drawerMode ~= "item" then
@@ -1622,7 +1624,7 @@ _buildLootFocusables = function(win)
                 if not c then return end
                 if w._activeTab == "loot"
                    and w._mcSelected and #w._mcSelected > 0 then
-                    exitMultiContainer(w, c)
+                    exitMultiContainer(w, c, el.containerIdx)
                 end
                 w._activeContainer = el.containerIdx
                 w._viewedContainer = el.containerIdx
@@ -1699,7 +1701,7 @@ _buildLootFocusables = function(win)
                     if not c then return end
                     if w._activeTab == "loot"
                        and w._mcSelected and #w._mcSelected > 0 then
-                        exitMultiContainer(w, c)
+                        exitMultiContainer(w, c, el.containerIdx)
                     end
                     w._activeContainer = el.containerIdx
                     w._viewedContainer = el.containerIdx
