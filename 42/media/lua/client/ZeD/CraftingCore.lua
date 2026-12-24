@@ -178,8 +178,11 @@ function CC.countContainers(playerObj, prefix)
     return prefix == "craft" and CX and CX.containers and CX.starts() and CX.containers(playerObj) or CC.craftContainers(playerObj)
 end
 
--- the floor's own container, which is wherever he stands
-local function onFloor(c) return c ~= nil and c.getType ~= nil and c:getType() == "floor" end
+-- what takes nothing back from across the room: the floor's own container, which is wherever he stands, and a car's seat
+-- (the game refuses a move into one that is not beside him, and empties the queue)
+local function onFloor(c)
+    return c ~= nil and c.getType ~= nil and (c:getType() == "floor" or c.isVehicleSeat ~= nil and c:isVehicleSeat())
+end
 
 --- Vanilla's craft window (ISWidgetHandCraftControl:startHandcraft) moves a recipe's inputs into
 --- the main inventory first when the recipe cannot be made from the floor, and queues the kept
@@ -191,8 +194,8 @@ local function onFloor(c) return c ~= nil and c.getType ~= nil and c:getType() =
 --- The second return is every item moved here, kept or not: when the walk to the bench or the
 --- table then fails, no craft is queued and all of them go back (QA cb sweep, Nov 25 2026, C9).
 --- away: he walks off before the craft, so what a recipe made from the floor takes comes along too; what he carries,
---- a worn bag's things too, goes with him and is used from where it is. A tool off the floor then stays on him: put
---- back, the game would lay it down at the bench.
+--- a worn bag's things too, goes with him and is used from where it is. A tool off the floor or a car's seat then stays
+--- on him (onFloor).
 --- More than he can hold together (with what is on its way for the batch's earlier crafts) stays where it lies, and the
 --- third return is true: the game's moves ended at the one that did not fit, and the craft with them. Beside it the
 --- craft is made all the same, from the bag he wears as well. (punch 356)
@@ -361,7 +364,9 @@ function CC.fetchBatch(playerObj, logic, qty, seen, all, back)
             n = item:getFluidContainer():getFreeCapacity() / script:getCreateToItemScript():getAmount()
         else
             local uses = script:isItemCount() and 1 or item:getCurrentUses()
-            return uses / script:getRelativeScale(item:getFullType()) / script:getIntAmount()
+            -- (as the game fills it: no item counts for more than its uses, and one it destroys for one craft at most)
+            n = math.min(uses / script:getRelativeScale(item:getFullType()), uses) / script:getIntAmount()
+            return script:isDestroy() and math.min(n, 1) or n
         end
         return script:isKeep() and n or math.min(n, 1)
     end
@@ -395,6 +400,15 @@ function CC.fetchBatch(playerObj, logic, qty, seen, all, back)
     end
     -- the inputs a craft uses up, each with what it has and what it could take
     local slots, given, inputs = {}, {}, logic:getRecipe():getInputs()
+    -- (his tool is not material as well: tongs are iron to a furnace)
+    for i = 0, inputs:size() - 1 do
+        local s = inputs:get(i)
+        if s:getResourceType() == ResourceType.Item and s:isKeep() and not (s:hasConsumeFromItem() or s:hasCreateToItem()) then
+            for _, it in ipairs(along) do
+                if not given[it] and s:canUseItem(it, playerObj) then given[it] = true; break end
+            end
+        end
+    end
     for i = 0, inputs:size() - 1 do
         local s = inputs:get(i)
         if s:getResourceType() == ResourceType.Item and (not s:isKeep() or s:hasConsumeFromItem() or s:hasCreateToItem()) then
@@ -406,6 +420,18 @@ function CC.fetchBatch(playerObj, logic, qty, seen, all, back)
                 end
             end
             for _, it in ipairs(rest) do if s:canUseItem(it, playerObj) then slot.can[#slot.can + 1] = it end end
+            if slot.kinds then   -- (a kind that comes to no whole craft stays where it lies)
+                local sum, can = {}, {}
+                for _, it in ipairs(slot.can) do
+                    local ft = it:getFullType()
+                    sum[ft] = (sum[ft] or slot.kinds[ft] or 0) + worth(s, it)
+                end
+                for _, it in ipairs(slot.can) do
+                    local ft = it:getFullType()
+                    if math.floor(sum[ft] + 0.00001) > math.floor((slot.kinds[ft] or 0) + 0.00001) then can[#can + 1] = it end
+                end
+                slot.can = can
+            end
             slots[#slots + 1] = slot
         end
     end
@@ -445,7 +471,7 @@ function CC.walkThere(playerObj, at, all)
     for i, it in ipairs(all) do from[i] = it:getContainer() end
     local x, y = playerObj:getX(), playerObj:getY()
     all.giveBack = function()
-        -- (what lay on the floor goes down again only where it lay)
+        -- (what lay on the floor or a seat goes back only from where he took it)
         local there = math.abs(playerObj:getX() - x) < 1.5 and math.abs(playerObj:getY() - y) < 1.5
         for i, it in ipairs(all) do
             if there or not onFloor(from[i]) then pcall(ISCraftingUI.ReturnItemToContainer, playerObj, it, from[i]) end
@@ -459,7 +485,11 @@ function CC.walkThere(playerObj, at, all)
     local q = ISTimedActionQueue.getTimedActionQueue(playerObj).queue
     local walk = q and q[#q]
     if walk and walk.Type == "ISWalkToTimedAction" then
-        local stop = walk.stop
+        local stop, valid = walk.stop, walk.isValid
+        walk.isValid = function(act)
+            if getGameSpeed() > 2 then setGameSpeed(2) end   -- (past 2 the game drops a walk, and the queue, without a word)
+            return valid(act)
+        end
         walk.stop = function(act)
             stop(act)
             if act.result == BehaviorResult.Failed then noWay() end   -- (else he turned away himself)
@@ -551,11 +581,12 @@ end
 --- The band's Cancel (its X, or the pad's A on it): stops the craft that runs now, the way the
 --- game stops an action (forceStop; the game's stop then clears what was queued behind it, as
 --- every cancel in the game does). While a walk or a move still runs before it, ZeD's waiting
---- crafts are taken out of the queue and the walk goes on. Returns true when it stopped one.
+--- crafts are taken out of the queue and what runs goes on; on the way to a bench across the room
+--- he stops, and what he fetched goes back. Returns true when it stopped one.
 function CC.cancelCraft(win, playerObj)
     local list = win and win._craftQueued
     if not list then return false end
-    local stopped = false
+    local stopped, giveBack = false, nil
     pcall(function()
         local q = ISTimedActionQueue.getTimedActionQueue(playerObj or win._playerObj)
         if not (q and q.queue) then return end
@@ -565,13 +596,15 @@ function CC.cancelCraft(win, playerObj)
             if at == 1 then
                 -- (an action not yet begun has no game action to stop: the queue is reset, as its stop would)
                 if not pcall(function() a:forceStop() end) then q:resetQueue() end
-                stopped = true
+                stopped, giveBack = true, nil
             elseif at ~= -1 then
+                giveBack = giveBack or a._zedGiveBack
                 q:removeFromQueue(a)
                 if a.forceCancel then pcall(function() a:forceCancel() end) end
                 stopped = true
             end
         end
+        if giveBack then ISTimedActionQueue.clear(playerObj or win._playerObj); giveBack() end
     end)
     win._craftQueued = nil
     win._craftQueuedRecipe = nil

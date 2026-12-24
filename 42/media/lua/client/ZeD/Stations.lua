@@ -466,7 +466,8 @@ function ST.unbind(player)
     ST.gen = ST.gen + 1
 end
 
---- Is a craft of his queued at it, the walk there still under way? The way round a wall may take him past its reach.
+--- Is a craft of his queued at it, the walk there still under way? The way round a wall may take him past its reach, or
+--- over another floor, and the World window may be shut to watch him go: he keeps the bench until the craft is made.
 local function craftWaits(player, st)
     local q = ISTimedActionQueue and ISTimedActionQueue.getTimedActionQueue(player)
     for _, a in ipairs(q and q.queue or {}) do if a.craftRecipe and a.isoObject == st.obj then return true end end
@@ -483,7 +484,7 @@ function ST.validate(player)
     local sq = call(obj, "getSquare")
     local idx = call(obj, "getObjectIndex")
     if not sq or (idx ~= nil and idx < 0) or player:getVehicle() or player:isDead()
-       or math.floor(player:getZ()) ~= sq:getZ() then
+       or math.floor(player:getZ()) ~= sq:getZ() and not craftWaits(player, st) then
         ST.unbind(player)
         return nil
     end
@@ -525,20 +526,20 @@ function ST.entryFor(player, obj, general)
     return e
 end
 
--- Release the lock whenever the World window is gone, and keep bindings valid
+-- Release the lock whenever the World window is gone (and no craft waits at it), and keep bindings valid
 -- while the player moves around with the Craft tab hidden.
 local _wdAt = nil   -- (ms of the last check: every 250 ms)
 local function watchdog()
     local now = getTimestampMs()
     if _wdAt and now - _wdAt < 250 then return end
     _wdAt = now
-    for pn, _ in pairs(_bind) do
+    for pn, st in pairs(_bind) do
         local p = getSpecificPlayer(pn)
         if not p then
             _bind[pn] = nil
             ST.gen = ST.gen + 1
         -- each player's bench lock goes with that player's own World window
-        elseif not (ZeD_WorldWindow and ZeD_WorldWindow.isOpen and ZeD_WorldWindow.isOpen(pn)) then
+        elseif not (ZeD_WorldWindow and ZeD_WorldWindow.isOpen and ZeD_WorldWindow.isOpen(pn)) and not craftWaits(p, st) then
             ST.unbind(p)
         else
             ST.validate(p)
