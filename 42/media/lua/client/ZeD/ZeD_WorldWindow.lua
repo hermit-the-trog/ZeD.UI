@@ -2492,6 +2492,15 @@ local function enterWorldMC(win, content)
     -- Only clear drawer mode when not showing a tab
     if win._drawerMode ~= "tab" then
         win._drawerMode = nil
+        -- (a card goes at once, its push from the screen's edge with it, as the Character window's: sliding shut it took
+        -- the new column's room, and on a big interface the column closed again. A pinned one, a trade's, stays)
+        if not win._drawerObject then
+            local w = win:getWidth() - math.floor(win._drawerEffW or 0)
+            win._drawerEffW, win._prevEffW = 0, 0
+            win.minimumWidth = math.min(w, win.minimumWidth or w)
+            win:setWidth(w)
+            settleCapPush(win)
+        end
     end
     win._drawerOpen = true
     content._selectedItems = {}

@@ -29,7 +29,8 @@
 --                  show and a pick too: a drag there is kept, and a drag that pushes the other column out as well
 --   CARD           an item's card open beside the columns: a tab pressed, a plain click on another container and the card
 --                  closed, or a column opened and closed again, leave the list as wide as it was dragged and the
---                  Character window's right edge in its place; a column opened over a card stays open
+--                  Character window's right edge in its place; a column opened over a card stays open,
+--                  as wide as it is with no card, near the screen's right edge too
 --   SHUT           the World window's columns closed at the screen's right edge, with no drawer open: moved from there, the next
 --                  tab's close and the next opening leave it where he put it
 --   ONE            one column (the main list or the floor hidden beside one pick) is the one list: a drag in and out beside a
@@ -734,6 +735,25 @@ for _, su in ipairs(SETUPS) do
         M[k].column(w, w._mainContent, first); frames(w, 5)
         card(w, false)
         check(name .. "two columns beside a card, one hidden, the card closed: as wide as the list", side(w) == s, s .. " now " .. side(w))
+    end
+end
+
+-- CARD: a column opened over a card, the World window at any place: what it gives with no card open
+for _, su in ipairs(SETUPS) do
+    setup(su)
+    for _, u in ipairs({ 200, 372 }) do
+        for tenth = 0, 10, 2 do
+            local got = {}
+            for i = 1, 2 do
+                local w = fresh("world", false); four(w)
+                dragTo(w, u)
+                w:setX(math.floor((SW - w:getWidth()) * (tenth == 10 and 9 or tenth) / 10)); frames(w, 2)
+                if i == 2 then card(w, true) end
+                W.column(w, w._mainContent, 2); frames(w)
+                got[i] = #w._mcSelected .. " picks, " .. w:getWidth() .. " wide at " .. w:getX()
+            end
+            check(su[1] .. " world list of " .. u .. ", CARD: a column opened over it, the window " .. (tenth == 10 and 9 or tenth) .. " tenths across: as with no card", got[1] == got[2], got[1] .. "; over a card " .. got[2])
+        end
     end
 end
 
