@@ -2544,10 +2544,7 @@ _switchWorldTabForNav = function(win, content, tabId)
         if ZeD.Halves and ZeD.Halves.foldedTab and ZeD.Halves.foldedTab(win) == tabId then ZeD.Halves.showAll(win); return true end
         -- A on the tab already open folds it, as a click on it does (the strip's same-tab branch) (QA K2 review)
         if tabId ~= "loot" and win._drawerOpen and win._drawerMode == "tab" then
-            if not win._invDrawerOpen then
-                win._invDrawerOpen = true
-                win._invDrawerTargetW = ZeD.T.px(win._baseInvW or 372)
-            end
+            if not win._invDrawerOpen then ZeD.Halves.showList(win, true) end
             if ZeD_WorldWindow._tabLeft then ZeD_WorldWindow._tabLeft(win) end   -- (QA K1 review: K1-9)
             win._activeTab  = "loot"
             win._drawerOpen = false
@@ -4540,21 +4537,12 @@ function ZeD_WorldWindow.toggle(playerNum)
                     local currentView = win._viewedContainer or win._activeContainer
                     if zid == currentView and win._invDrawerOpen then
                         -- Same container: close inventory (snap)
-                        win._invDrawerOpen = false
-                        local drawerW = math.floor(win._drawerEffW or 0)
-                        local snapW = T.px(CONTAINER_STRIP_W) + drawerW + T.px(ACTION_TAB_STRIP_W)
-                        win.minimumWidth = math.min(snapW, win.minimumWidth or snapW)
-                win:setWidth(snapW)
+                        ZeD.Halves.showList(win, false)
                     elseif not win._invDrawerOpen then
                         -- Inventory closed: open showing this container (snap)
                         win._viewedContainer = (zid ~= win._activeContainer) and zid or nil
                         win._viewedOver = (win._containers[win._activeContainer] or {}).inventory
-                        win._invDrawerOpen = true
-                        local drawerW = math.floor(win._drawerEffW or 0)
-                        local baseInv = T.px(win._baseInvW or 372)
-                        local snapW = T.px(CONTAINER_STRIP_W) + baseInv + drawerW + T.px(ACTION_TAB_STRIP_W)
-                        local maxW = win._maxWinW or math.floor(ZeD.screenOf(win) * 0.5)
-                        win:setWidth(math.min(snapW, maxW))
+                        ZeD.Halves.showList(win, true)
                     else
                         -- Different container: switch to it
                         win._viewedContainer = (zid ~= win._activeContainer) and zid or nil
@@ -5382,10 +5370,7 @@ function ZeD_WorldWindow.toggle(playerNum)
                 -- SAME TAB: toggle drawer open/closed
                 if win._drawerOpen and win._drawerMode == "tab" then
                     -- Closing tab: if inventory hidden, reopen it first
-                    if not win._invDrawerOpen then
-                        win._invDrawerOpen = true
-                        win._invDrawerTargetW = T.px(win._baseInvW or 372)
-                    end
+                    if not win._invDrawerOpen then ZeD.Halves.showList(win, true) end
                     if ZeD_WorldWindow._tabLeft then ZeD_WorldWindow._tabLeft(win) end   -- (QA K1 review: K1-9)
                     win._activeTab  = "loot"  -- back to inventory-only = loot view
                     win._drawerOpen = false
@@ -7050,10 +7035,7 @@ function ZeD_WorldWindow.selectContainer(inv, tries, pn)
                     content._selectedItems = {}
                     content._lastClickedItem = nil
                 end
-                if not win._invDrawerOpen then
-                    win._invDrawerOpen = true
-                    win._invDrawerTargetW = ZeD.T.px(win._baseInvW or 372)
-                end
+                if not win._invDrawerOpen then ZeD.Halves.showList(win, true) end
                 return true
             end
         end

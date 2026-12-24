@@ -1368,10 +1368,7 @@ local function _switchTabForNav(win, content, tabId)
         if ZeD.Halves and ZeD.Halves.foldedTab and ZeD.Halves.foldedTab(win) == tabId then ZeD.Halves.showAll(win); return true end
         -- A on the tab already open folds it, as a click on it does (the strip's same-tab branch) (QA K2-4)
         if tabId ~= "loot" and win._drawerOpen and win._drawerMode == "tab" then
-            if not win._invDrawerOpen then
-                win._invDrawerOpen = true
-                win._invDrawerTargetW = ZeD.T.px(win._baseInvW or 372)
-            end
+            if not win._invDrawerOpen then ZeD.Halves.showList(win, true) end
             win._activeTab  = "loot"
             win._drawerOpen = false
             win._drawerMode = nil
@@ -5331,10 +5328,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
                 -- Same tab clicked → toggle drawer open/closed
                 if win._drawerOpen and win._drawerMode == "tab" then
                     -- Closing tab drawer: if inventory is hidden, reopen it first
-                    if not win._invDrawerOpen then
-                        win._invDrawerOpen = true
-                        win._invDrawerTargetW = T.px(win._baseInvW or 372)
-                    end
+                    if not win._invDrawerOpen then ZeD.Halves.showList(win, true) end
                     win._activeTab  = "loot"  -- back to inventory-only = loot view
                     win._drawerOpen = false
                     win._drawerMode = nil
@@ -5836,7 +5830,8 @@ function ZeD_CharacterWindow.toggle(playerNum)
             -- (a window the player made narrower than the cap has nothing to give back; a folded drawer's window is
             -- narrower by the drawer, not by the player)
             -- (what a fold left owed for the drawer after it stays owed: _foldDebt, above)
-            if not folded and (win._drawerCapLost or 0) > 0 and win:getWidth() + (win._rolled and (win._rollW or 0) or 0) < maxW - 1 then
+            -- (nor has one with its drawer shut: a press on Loot shuts it at once, and the list has its own width)
+            if not folded and (win._drawerCapLost or 0) > 0 and (effectiveW == 0 or win:getWidth() + (win._rolled and (win._rollW or 0) or 0) < maxW - 1) then
                 win._drawerCapLost = math.min(win._drawerCapLost, win._foldDebt or 0)
             end
             win._lastSetX = win:getX()
@@ -6842,29 +6837,12 @@ function ZeD_CharacterWindow.toggle(playerNum)
                 -- Non-loot: toggle inventory drawer showing on-person
                 local currentView = win._viewedContainer or win._activeContainer
                 if currentView == win._activeContainer and win._invDrawerOpen then
-                    win._invDrawerOpen = false
-                    local drawerW = math.floor(win._drawerEffW or 0)
-                    local snapW = T.px(TAB_STRIP_W) + drawerW + T.px(CONTAINER_STRIP_W)
-                    win.minimumWidth = math.min(snapW, win.minimumWidth or snapW)
-                    win:setWidth(snapW)
-                    local snapX = win._anchorRightEdge - snapW
-                    win:setX(snapX)
-                    win._lastSetX = snapX
+                    ZeD.Halves.showList(win, false)
                 else
                     win._viewedContainer = nil  -- show main
                     win._activeContainer = 1
                     win._mainVisible = true
-                    win._invDrawerOpen = true
-                    local drawerW = math.floor(win._drawerEffW or 0)
-                    local baseInv = T.px(win._baseInvW or 372)
-                    local snapW = T.px(TAB_STRIP_W) + drawerW + baseInv + T.px(CONTAINER_STRIP_W)
-                    local maxW = win._maxWinW or math.floor(ZeD.screenOf(win) * 0.5)
-                    snapW = math.min(snapW, maxW)
-                    win.minimumWidth = math.min(snapW, win.minimumWidth or snapW)
-                    win:setWidth(snapW)
-                    local snapX = win._anchorRightEdge - snapW
-                    win:setX(snapX)
-                    win._lastSetX = snapX
+                    if not win._invDrawerOpen then ZeD.Halves.showList(win, true) end
                     content._inventory = win._containers[win._activeContainer].inventory
                     content._selectedItems = {}
                     content._lastClickedItem = nil
@@ -6962,28 +6940,11 @@ function ZeD_CharacterWindow.toggle(playerNum)
                         local currentView = win._viewedContainer or win._activeContainer
                         if idx == currentView and win._invDrawerOpen then
                             -- Same container: close inventory (snap)
-                            win._invDrawerOpen = false
-                            local drawerW = math.floor(win._drawerEffW or 0)
-                            local snapW = T.px(TAB_STRIP_W) + drawerW + T.px(CONTAINER_STRIP_W)
-                            win.minimumWidth = math.min(snapW, win.minimumWidth or snapW)
-                    win:setWidth(snapW)
-                            local snapX = win._anchorRightEdge - snapW
-                            win:setX(snapX)
-                            win._lastSetX = snapX
+                            ZeD.Halves.showList(win, false)
                         elseif not win._invDrawerOpen then
                             -- Inventory closed: open showing this container (snap)
                             win._viewedContainer = idx
-                            win._invDrawerOpen = true
-                            local drawerW = math.floor(win._drawerEffW or 0)
-                            local baseInv = T.px(win._baseInvW or 372)
-                            local snapW = T.px(TAB_STRIP_W) + drawerW + baseInv + T.px(CONTAINER_STRIP_W)
-                            local maxW = win._maxWinW or math.floor(ZeD.screenOf(win) * 0.5)
-                            snapW = math.min(snapW, maxW)
-                            win.minimumWidth = math.min(snapW, win.minimumWidth or snapW)
-                    win:setWidth(snapW)
-                            local snapX = win._anchorRightEdge - snapW
-                            win:setX(snapX)
-                            win._lastSetX = snapX
+                            ZeD.Halves.showList(win, true)
                         else
                             -- Different container: switch to it
                             win._viewedContainer = idx
