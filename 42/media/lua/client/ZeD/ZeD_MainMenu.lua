@@ -2208,6 +2208,7 @@ function MM.entryUnder(mx, my)
     if not e then return nil end
     local h = hitAt({ w }, mx, my)
     if h then   -- (a box of the field's own, one that focuses it, lets the press through)
+        if h.disabled then return nil end   -- (not while its window has it off: Host's account under a question, Dec 24 2026)
         local ex, ey = e:getAbsoluteX(), e:getAbsoluteY()
         if h.x < ex - 1 or h.y < ey - 1 or h.x + h.w > ex + e.width + 1 or h.y + h.h > ey + e.height + 1 then return nil end
     end
