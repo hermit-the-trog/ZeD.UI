@@ -5594,9 +5594,8 @@ function ZeD_WorldWindow.toggle(playerNum)
         local colsBefore = self._colStates
 
         local mcSel = win._mcSelected or {}
-        local colCount = #mcSel + (win._mainVisible and 1 or 0)
-
-        if #mcSel > 0 and colCount >= 2 then
+        -- (the one on show picked as a column too, by a Ctrl-click on it, is one list: it lost its heading and its foot)
+        if #mcSel > 0 and ZeD_WorldWindow._colCount(win) >= 2 then
             -- Multi-column MC: render side-by-side
             local colSel = {}
             for _, ci in ipairs(mcSel) do
@@ -5629,7 +5628,7 @@ function ZeD_WorldWindow.toggle(playerNum)
         else
             -- Single container: determine which to show
             local viewIdx
-            if #mcSel > 0 and not win._mainVisible then
+            if #mcSel > 0 then
                 viewIdx = mcSel[1]
                 -- (one column left: this list, and the pointer's and the drop's column state follows it)
                 self._selectedContainers, self._containers = { viewIdx }, win._containers
@@ -5667,7 +5666,7 @@ function ZeD_WorldWindow.toggle(playerNum)
                 -- (InventoryPicked.lua); nothing at rest, the heading counts. The one column
                 -- left of several keeps its picks in its column state, so that counts too.
                 win._statusLine = ZeD.InventoryPicked.line(self,
-                    (#mcSel > 0 and not win._mainVisible) and self._colStates or nil, cItems,
+                    #mcSel > 0 and self._colStates or nil, cItems,
                     "UI_ZeD_Inv_ItemsOne", "UI_ZeD_Inv_ItemsMany", win._playerObj)
             end
             self._ccEntry = cnt

@@ -7,6 +7,8 @@
 --           and going, at 20 to 144 redraws a second
 --   TOLD    what no press tells of shows in the next redraw: the picks the window lets go of for an object's card opened
 --           after a walk to it, a container out of reach, one back in reach, one locked; and the columns rest again after it
+--   ALONE   the crate on show picked as a column with none beside it (a Ctrl-click on its own button): one list, at rest
+--           and told of as one
 -- The code under test: DrawTape.lua and InventoryRenderer.lua's rows, columns, picks and rest (list_rows_sim.lua's own
 -- stand-ins for the game), the World window's mouse handlers, its rows' stops and its columns, FocusManager's first touch.
 -- What it can't show: the real rows' words and pictures; that is collections/look_tape.lua, in the game.
@@ -85,6 +87,7 @@ local function cutS(s, from, to) local a = assert(s:find(from, 1, true), from); 
 local function fnS(s, from) return cutS(s, from, "\nend\n") .. "\nend\n" end
 ZeD_CharacterWindow, ZeD_WorldWindow = {}, { getWindow = no }
 for _, h in ipairs({ "letGoOfDragged(", "notePress(", "undoPress(", "forgetPress(" }) do assert(loadstring(fnS(CW, "function ZeD_CharacterWindow." .. h)))() end
+assert(loadstring(fnS(WW, "function ZeD_WorldWindow._colCount(win)")))()
 assert(loadfile(CL .. "InventoryPicked.lua"))()
 local ensureEntry = assert(loadstring("local Focus, _fresh = {}, function() end\n"
     .. "local function _resolveZoneIdx(w, name) for i, z in ipairs(w._focusRing) do if z.zone == name then return i end end end\n"
@@ -113,7 +116,7 @@ local function window(real)
     function content:hitZoneAt(x, y)
         for _, z in ipairs(self._hitZones) do if x >= z.x and x < z.x + z.w and y >= z.y and y < z.y + z.h then return z end end
     end
-    local win = { _mainContent = content, _playerObj = PLAYER, _activeTab = "loot", _mainVisible = true, _mcSelected = {}, _activeContainer = 1, setWidth = no, getWidth = function() return 0 end }
+    local win = { _kind = "world", _mainContent = content, _playerObj = PLAYER, _activeTab = "loot", _mainVisible = true, _mcSelected = {}, _activeContainer = 1, setWidth = no, getWidth = function() return 0 end }
     content.parent = win
     W.win, W.content = win, content
     -- the containers in reach but for one (out), as _refreshContainers takes them: the picks and the one on show by the object
@@ -151,7 +154,7 @@ local function window(real)
     local function listNow(self)
         W.reals = W.reals + 1
         local mc, main = win._mcSelected, win._mainVisible
-        if #mc > 0 and #mc + (main and 1 or 0) >= 2 then
+        if #mc > 0 and ZeD_WorldWindow._colCount(win) >= 2 then
             local sel, there = {}, not main
             for _, ci in ipairs(mc) do sel[#sel + 1] = ci; there = there or ci == win._activeContainer end
             if not there then sel[#sel + 1] = win._activeContainer end
@@ -159,7 +162,7 @@ local function window(real)
             renderMC(self)
         else
             local v = win._activeContainer
-            if #mc > 0 and not main then
+            if #mc > 0 then
                 v = mc[1]
                 self._selectedContainers, self._containers = { v }, win._containers
                 syncCols(self)
@@ -278,6 +281,22 @@ pad("bag2", "onHoldActivate"); run(3); mouse(); rests("REST ... marked by the co
 pad(); run(3); mouse(); rests("REST ... after the controller's first touch")
 press(2, nil, function(W) W.column(2) end); rests("REST ... a column closed")
 press(2, nil, function(W) W.column(1) end); rests("REST ... the container on show picked as well")
+
+-- ---------------------------------------------------------------------------
+-- ALONE (A2, punch 353)
+-- ---------------------------------------------------------------------------
+start(); press(3, nil, function(W) W.column(1) end); rests("ALONE")
+click("crate3", nil, 3); away(); rests("ALONE ... one picked in it")
+do  -- (its foot is the one list's: Same type looks through what is across a little in each real draw, so none is played back)
+    each(function(W) W.content._cc = { kindJob = {} } end)
+    run(20)
+    local r0 = W1.reals
+    local ok = run(60)
+    check("ALONE ... Same type looking through what is across: drawn for real each time", ok and W1.reals - r0 == 60, W1.reals - r0 .. " of 60")
+    each(function(W) W.content._cc = nil end)
+end
+rests("ALONE ... and at rest after it")
+press(2, nil, function(W) W.column(2) end); rests("ALONE ... another beside it")
 
 -- ---------------------------------------------------------------------------
 -- TOLD

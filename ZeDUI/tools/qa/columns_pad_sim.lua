@@ -1,4 +1,4 @@
--- ZeDUI/tools/qa/columns_pad_sim.lua  (Dec 23 2026, Build, punch 353: A4, A4b): lists side by side in the Character
+-- ZeDUI/tools/qa/columns_pad_sim.lua  (Dec 23 2026, Build, punch 353: A2, A4, A4b): lists side by side in the Character
 -- and the World window, and what is left of them as they close. No game running: both windows' real container buttons,
 -- column toggles, ring sync, row stops, their per-frame refresh and the list's own step of a frame, the renderer's column
 -- dispatcher and one-column list, FocusManager.lua and SpatialNav.lua; the drawn rows alone are a stand-in, which notes
@@ -8,6 +8,8 @@
 --            closes in the same width
 --   ONE      one column left of two: in Grid view Down is the cell below and Right the one beside, in list view a scrolled
 --            list's stops are the rows on show
+--   HEADING  World window, the one crate on show Ctrl-clicked (or A held on it): the list keeps its name, weight, view
+--            button and Filter, its picks are counted, and the title is the crate's name; a second crate goes beside it
 -- Older code: columns_pad_sim.lua <another tree's folder>
 -- What it can't show: the real rows, their pictures and the buttons at the foot; where the marks are drawn.
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/columns_pad_sim.lua
@@ -453,6 +455,36 @@ for _, side in ipairs(SIDES) do
         check(tag .. "scrolled down, every stop where its thing is", w.wrong() == nil, w.wrong())
         w.holdA(own)
         check(tag .. "the window's own back beside it", w.shown() == a .. "+" .. own and w.wrong() == nil, w.wrong() or w.shown())
+    end
+end
+
+-- ---------------------------------------------------------------------------
+section("HEADING")
+-- ---------------------------------------------------------------------------
+for _, how in ipairs({ "ctrl", "holdA" }) do
+    for _, v in ipairs(VIEWS) do
+        local tag = "HEADING (" .. how .. ", " .. v[1] .. "): "
+        local w = open("world", { grid = v[2] })
+        w[how]("crateA")
+        local h = w.content.heads[1]
+        check(tag .. "the crate on show alone", w.shown() == "crateA", w.shown())
+        check(tag .. "its name and its weight over the list", h.info and h.info.name == "crateA" and h.info.stats == "14 / 10" and h.info.count ~= "", h.info and h.info.name or "no heading")
+        check(tag .. "the view button", w.content.seen["view:grid:crateA"] ~= nil)
+        check(tag .. "the title is the crate's name", w.win._titleBase == "crateA", w.win._titleBase)
+        check(tag .. "the foot's buttons are for it, as for one list", w.content._ccEntry == w.win._containers[1])
+        check(tag .. "the stops are where the rows are", w.wrong() == nil, w.wrong())
+        w.content._selectedItems[w.crateA.things[1]], w.content._selectedItems[w.crateA.things[2]] = true, true
+        w.frame(2)
+        check(tag .. "two picked are counted", tostring(w.win._statusLine):find("2", 1, true) ~= nil, w.win._statusLine)
+        w[how]("crateB")
+        check(tag .. "a second crate goes beside it", w.shown() == "crateA+crateB", w.shown())
+        check(tag .. "and the title counts two", w.win._titleBase == "UI_ZeD_World_ContainersMany:2", w.win._titleBase)
+        w[how]("crateB")
+        h = w.content.heads[1]
+        check(tag .. "that one let go, the crate with its heading again", w.shown() == "crateA" and h.info and h.info.name == "crateA", h.info and h.info.name or "no heading")
+        w[how]("crateA")
+        check(tag .. "let go too, the one list as it was", w.shown() == "crateA" and #w.win._mcSelected == 0 and w.content.heads[1].info.name == "crateA", w.shown())
+        check(tag .. "and its stops", w.wrong() == nil, w.wrong())
     end
 end
 

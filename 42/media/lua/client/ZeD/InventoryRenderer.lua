@@ -4980,6 +4980,8 @@ function ZeD.InventoryRenderer.rested(self, win, draw)
     local mc = win._mcSelected
     local n = mc and #mc or 0
     local cols = n > 0 and n + (win._mainVisible and 1 or 0) or 0
+    -- (the World window's own count: the one on show picked as a column too is one list)
+    if n > 0 and win._kind == "world" then cols = ZeD_WorldWindow._colCount(win) end
     local what, size, weight, pos, sel, over = nil, 0, 0, 0, 0, nil
     -- (what is on show is told in every redraw, at rest too: Immersive Searching's pick, Loot Tracker's second and a half)
     local CG = ZeD.ContainerGates
@@ -5004,7 +5006,7 @@ function ZeD.InventoryRenderer.rested(self, win, draw)
         what = self._colStates
     else
         local list = win._containers
-        local c = list and list[(n > 0 and not win._mainVisible) and mc[1] or win._viewedContainer or win._activeContainer]
+        local c = list and list[n > 0 and mc[1] or win._viewedContainer or win._activeContainer]
         local inv = c and c.inventory
         size, weight = sizeOf(inv)
         if CG then CG.seen(self, inv, self._playerObj) end
