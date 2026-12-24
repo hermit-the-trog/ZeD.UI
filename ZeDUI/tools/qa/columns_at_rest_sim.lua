@@ -138,6 +138,7 @@ local function window(real)
     assert(loadstring("local win, content, getColumnAtX, updateDrawer = ...\nlocal function countSelected(s) local n = 0; for _ in pairs(s) do n = n + 1 end; return n end\n"
         .. "local function handleDrop() end\nlocal function tryStripDrop() return false end\nlocal function tryFloorTransfer() return false end\nlocal "
         .. fnS(SRC, "function findIndex(flatItems, item)") .. cutS(WW, "    content.zedSelectAll = function(self)", "    content.onRightMouseDown = function"), "handlers"))(win, content, getColumnAtX, updateDrawer)
+    ZeD.Halves = { showList = function() end }   -- (the window's width as the columns close: window_width_keep_sim)
     local buildMC, buildMain, exit, toggle = assert(loadstring("local _buildWorldMCColumnFocusables, _buildWorldInvRowFocusables, exitWorldMC, mcToggleWorldContainer, _syncWorldRingZones\n"
         .. "local CONTAINER_STRIP_W, ACTION_TAB_STRIP_W = 0, 0\nlocal function getMcCapacity() return 2 end\nlocal function getR() return ZeD.InventoryRenderer end\n"
         .. "local function snapWorldColumns() end\nlocal function dropObjectCard() end\n"
