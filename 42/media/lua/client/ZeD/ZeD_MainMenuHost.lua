@@ -152,6 +152,7 @@ function ZeD_MMHost:setConfirm(mode)
     -- (B on a question goes back to the stop it was asked from)
     if mode and not self.confirm then self._backFocus = self.focusId end
     self.confirm = mode
+    if mode and self.account:isFocused() then self.account:unfocus() end
     MM.ctx.open = nil
     self.focusId = mode and (SAFE_ANSWER[mode] or "confirm:yes") or self._backFocus
     if not mode then self._backFocus = nil end
@@ -290,10 +291,13 @@ function ZeD_MMHost:prerender()
         else
             UI.styleEntry(self.account, vx, cy + math.floor((rowH - T.px(24)) / 2), boxW, T.px(24))
             if not self.account:isVisible() then self.account:setVisible(true) end
-            self._hits[#self._hits + 1] = { id = "host:account", x = ax + vx, y = ay + self.account.y, w = boxW, h = T.px(24), fn = function() self.account:focus() end }
+            self._hits[#self._hits + 1] = { id = "host:account", x = ax + vx, y = ay + self.account.y, w = boxW, h = T.px(24),
+                -- (not under a question: outside Steam this name is the player Delete player deletes, read as Yes is
+                -- pressed. QA's F10, its second read, Dec 24 2026)
+                fn = function() if not self.confirm then self.account:focus() end end }
             -- the controller's stop on it: A opens the pad keyboard (punch list 252; last in the old grid, so the hand
             -- still lands on Settings)
-            if UI.fieldStop then UI.fieldStop(self, self.account, "account", vx, self.account.y, boxW, T.px(24), 999) end
+            if UI.fieldStop and not self.confirm then UI.fieldStop(self, self.account, "account", vx, self.account.y, boxW, T.px(24), 999) end
         end
         cy = cy + rowH
         label(ZeD.tr("UI_ZeD_Host_LabelSettings"), cy)
