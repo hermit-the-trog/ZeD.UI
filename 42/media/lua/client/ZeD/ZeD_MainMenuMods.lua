@@ -1536,13 +1536,19 @@ function ZeD_MMMods:buildStrip(stripY, stripH, w)
         local zedOff = nil
         local zm = model() and model().mods and model().mods["ZeD_UI"]
         if not isUser and zm and zm.isActive then zedOff = ZeD.tr("UI_ZeD_Mods_NoModsZeD") end
-        UI.stripSpecs(self, stripY, w, row,
-            { { "back", getText("UI_btn_back"), function() self:leaveProfiles(); MM.clickSound() end } },
-            { { "new", ZeD.tr("UI_ZeD_Mods_BtnNew"), function() self:setConfirm("save") end },
+        local btns = { { "back", getText("UI_btn_back"), function() self:leaveProfiles(); MM.clickSound() end },
+              { "new", ZeD.tr("UI_ZeD_Mods_BtnNew"), function() self:setConfirm("save") end },
               { "update", ZeD.tr("UI_ZeD_Mods_BtnUpdate"), function() self:setConfirm("update") end, "default", not isUser or inUse },
               { "more", ZeD.tr("UI_ZeD_Saves_More"), function() self:openMore() end },
-              { "load", getText("UI_mainscreen_load"), function() self:loadProfile({ name = self.psel }) end, "primary", loadOff } },
-            zedOff, zedOff ~= nil)
+              { "load", getText("UI_mainscreen_load"), function() self:loadProfile({ name = self.psel }) end, "primary", loadOff } }
+        -- (Dec 24 2026, QA's look: Large text on a small screen cut the line; with no room for all of it here the pane says it)
+        self._zedNote = nil
+        if zedOff then
+            local names = {}
+            for i, b in ipairs(btns) do names[i] = b[2] end
+            if MM.textW(T.fontF2, zedOff) > MM.bandRoom(w, names) then self._zedNote, zedOff = zedOff, nil end
+        end
+        UI.stripSpecs(self, stripY, w, row, {}, btns, zedOff, zedOff ~= nil)
     elseif self.page == "picks" then
         self:pickStrip(stripY, w, row)
     elseif self.page ~= "list" then
@@ -2582,6 +2588,7 @@ function ZeD_MMMods:drawProfiles(x, y, w, h)
         cy = cy + MM.fontH(f2) + T.px(2)
     end
     cy = cy + T.px(10)
+    if self._zedNote and not selP.name then cy = self:paneNote(self._zedNote, ix, iw, cy) + T.px(4) end   -- (the band had no room for it)
     local dsz = T.px(7)
     -- (Dec 22 2026, c32-S4: a profile that turns 300 mods on wrapped and drew 300 names a frame; a line out of
     -- sight only takes its room, kept per text while the pane's width and words are the same)
