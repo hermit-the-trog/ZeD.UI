@@ -2428,6 +2428,22 @@ function ZeD_WorldWindow._evictedNow(win)
     return back, more
 end
 
+-- (every column pushed out, one list left: they wait too, for as long as the one on show stays the one it was and he picks
+-- none himself. The room is then what the window would have with n columns, once the card has slid shut: it is closed
+-- to the one list's width while it waits)
+function ZeD_WorldWindow._allOutHis(win, mcActive)
+    local all = win._mcEvicted and win._mcEvicted.all
+    if not all then return false end
+    local c = win._containers and win._containers[win._activeContainer]
+    return mcActive or not c or c.inventory ~= all.shown
+end
+function ZeD_WorldWindow._allOutRoom(win, n, shut)
+    if not shut or win._rolled or not win._invDrawerOpen or win._activeTab ~= "loot" or ZeD.NearbyLoot.on() then return 0 end
+    local T = ZeD.T
+    local w = mcComputeTargetWidthWorld(win, n)
+    return w - T.px(CONTAINER_STRIP_W) - T.px(ACTION_TAB_STRIP_W)
+end
+
 -- Compute inventory drawer target width based on current state.
 local function computeInvDrawerTargetWorld(win)
     local T = ZeD.T
@@ -4962,13 +4978,16 @@ function ZeD_WorldWindow.toggle(playerNum)
         -- taken again by the eviction below while the card's width was still there; QA OC7 second pass. Given up
         -- after a few seconds, or when the columns change in between.)
         local fits, back = false, nil
-        if win._mcEvicted and not win._drawerObject and mcActive and #(win._mcSelected) > 0 then
+        if ZeD_WorldWindow._allOutHis(win, mcActive) then win._mcEvicted, win._mcEvictedAt = nil, nil end
+        local all = win._mcEvicted and win._mcEvicted.all   -- (none left beside the card: punch 353, A6)
+        if win._mcEvicted and not win._drawerObject and (all or (mcActive and #(win._mcSelected) > 0)) then
             local R0 = getR()
             local more
             back, more = ZeD_WorldWindow._evictedNow(win)
             local n = ZeD_WorldWindow._colCount(win) + more
             local xw = T.px(R0.getXferW and R0.getXferW(n) or 34)
-            fits = (invW - (n - 1) * xw) / n >= T.px(R0.MIN_COL_W or 140)
+            local room = all and ZeD_WorldWindow._allOutRoom(win, n, effectiveW == 0 and drawerDelta == 0) or invW
+            fits = (room - (n - 1) * xw) / n >= T.px(R0.MIN_COL_W or 140)
             win._mcEvictedAt = win._mcEvictedAt or getTimestampMs()
             if not fits and getTimestampMs() - win._mcEvictedAt > 3000 then win._mcEvicted, win._mcEvictedAt = nil, nil end
         elseif win._mcEvicted and not win._drawerObject then
@@ -4977,6 +4996,7 @@ function ZeD_WorldWindow.toggle(playerNum)
         if win._mcEvicted and fits then
             win._mcEvicted, win._mcEvictedAt = nil, nil
             if #back > 0 then
+                if all then win._mainVisible, win._drawerOpen = all.main, true end
                 for i = #back, 1, -1 do table.insert(win._mcSelected, 1, back[i]) end
                 local colSel = {}
                 for _, ci in ipairs(win._mcSelected) do colSel[#colSel + 1] = ci end
@@ -4991,6 +5011,10 @@ function ZeD_WorldWindow.toggle(playerNum)
                 content._containers = win._containers
                 getR().rebuildColStates(content)
                 content._activeCol = #colSel
+                if all then
+                    snapWorldColumns(win)
+                    invW = math.max(win:getWidth() - stripW - effectiveW - T.px(ACTION_TAB_STRIP_W), 0)
+                end
                 win._invDrawerTargetW = computeInvDrawerTargetWorld(win)
                 if _syncWorldRingZones then _syncWorldRingZones(win, content) end
             end
@@ -5024,7 +5048,13 @@ function ZeD_WorldWindow.toggle(playerNum)
                 -- (the one column left the container on show, a pick too: the one list again. Beside an object card it
                 -- waits as it is, for the columns that come back)
                 if #win._mcSelected == 0 or (win._mainVisible and not win._drawerObject and ZeD_WorldWindow._colCount(win) == 1) then
+                    local out, main = win._drawerObject and win._mcEvicted, win._mainVisible
                     exitWorldMC(win, content)
+                    local c = win._containers and win._containers[win._activeContainer]
+                    if out and c then
+                        out.all = { shown = c.inventory, main = main }
+                        win._mcEvicted = out
+                    end
                 else
                     local R2 = getR()
                     local colSel = {}

@@ -713,7 +713,7 @@ end
 -- PUSHED OUT: an object's card beside three columns. A step reads the containers again, in another order (stepSim: the
 -- window's own remap of its picks); the places the card's columns were kept by were other crates' then
 do
-    local pushed = 0
+    local pushed, pushedAll = 0, 0
     for _, su in ipairs(SETUPS) do
         setup(su)
         local T, name = ZeD.T, su[1] .. " world, PUSHED OUT: "
@@ -753,7 +753,38 @@ do
         end
         local w = start()
         local was, on = picks(w), lists(w)
+        local wide0 = w:getWidth()
         object(w, true)
+        -- (353, A6: room for one list only. Every column goes, and every one comes back)
+        if #w._mcSelected == 0 then
+            pushedAll = pushedAll + 1
+            local one = w:getWidth()
+            object(w, false)
+            check(name .. "none left beside the card, all back as it closes", picks(w) == was and lists(w) == on and w:getWidth() == wide0,
+                was .. ", " .. wide0 .. " wide; now " .. picks(w) .. ", " .. w:getWidth())
+            frames(w)
+            check(name .. "... and they stay", picks(w) == was and lists(w) == on and w:getWidth() == wide0, picks(w) .. ", " .. w:getWidth())
+            object(w, true)
+            check(name .. "... the card again, the one list again", #w._mcSelected == 0 and w:getWidth() == one, picks(w) .. ", " .. w:getWidth())
+            object(w, false)
+            check(name .. "... and back again", picks(w) == was and w:getWidth() == wide0, picks(w) .. ", " .. w:getWidth())
+            w = start()
+            object(w, true); step(w, { "fridge", "shelf", "bag", "crate", "floor" }); object(w, false)
+            check(name .. "none left, a step in between: the same ones back", picks(w) == was and lists(w) == on, picks(w))
+            w = start()
+            object(w, true); step(w, { "fridge", "stove", "crate", "shelf", "floor" }); object(w, false)
+            check(name .. "none left, one out of reach: the other alone", picks(w) == "shelf, on show crate", picks(w))
+            w = start()
+            object(w, true); step(w, { "crate", "floor" }); object(w, false)
+            check(name .. "none left, both out of reach: the one list", picks(w) == ", on show crate", picks(w))
+            w = start()
+            object(w, true); W.alone(w, w._mainContent, 4); frames(w, 5); object(w, false)
+            check(name .. "none left, another shown by hand beside the card: that one stays alone", picks(w) == ", on show fridge", picks(w))
+            w = start()
+            object(w, true); object(w, false)
+            W.alone(w, w._mainContent, 1); frames(w, 5)
+            check(name .. "all back and closed by hand: closed", picks(w) == ", on show crate", picks(w))
+        end
         if #w._mcSelected == 1 then   -- (one of the two went: a screen with room for all three, or for one, has nothing to show here)
             pushed = pushed + 1
             object(w, false)
@@ -794,6 +825,7 @@ do
         end
     end
     check("PUSHED OUT: a screen where the card pushes one out", pushed > 0, pushed)
+    check("PUSHED OUT: a screen where the card pushes all out", pushedAll > 0, pushedAll)
 end
 
 -- ONE: one column, the first container hidden beside one pick
