@@ -3526,6 +3526,17 @@ function ZeD_WorldWindow._refreshContainers(win, content)
     local due = forced or nowMs >= (win._containerDueMs or 0)
     -- (a turn reads the list again too: the container he now faces shows, KISS #13)
     local plDir = win._playerObj and win._playerObj:getDir()
+    -- (whose turn it is, settled on the frame it begins and not at the next read, up to 200 ms on: a short move is over
+    -- by then while its turn still runs, and the list jumped off the container he was moving from; and a container he
+    -- picked in between counted as the one on show before, and was undone. QA's F19, its second read, Dec 24 2026)
+    if win._playerObj and plDir ~= win._lookDir then
+        if ISTimedActionQueue and ISTimedActionQueue.isPlayerDoingAction and ISTimedActionQueue.isPlayerDoingAction(win._playerObj) then
+            win._lookDir = plDir
+        elseif win._turnInv == nil then
+            local c = win._containers and win._containers[win._activeContainer]
+            win._turnInv = c and c.inventory or nil
+        end
+    end
     if not due and (plSq ~= win._containerSq or win._containersDirty or plDir ~= win._lookDir) then
         due = nowMs - (win._containerAtMs or 0) >= WREF.soonMs
     end
