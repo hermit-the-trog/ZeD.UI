@@ -1167,7 +1167,7 @@ function ZeD_LSWorkbench:prerender()
     for n, tab in ipairs({ "research", "production" }) do
         local name = getText(tab == "research" and "ContextMenu_Inventions_Research" or "ContextMenu_Inventions_Production")
         local off = not s.gates[tab]
-        local tabW = tw(T.fontF2, A.textCase and A.textCase(name) or name) + T.sp.tabPadX * 2
+        local tabW = math.floor(tw(T.fontF2, A.textCase and A.textCase(name) or name) + T.sp.tabPadX * 2)   -- (as drawTab makes it)
         local hot = mouse and mx >= x and mx < x + tabW and my >= L.tabY and my < L.tabY + L.tabH
         local onF = fk == ("id:tab" .. n)
         local tw2 = M.drawTab(self, x, L.tabY, name, s.tab == tab, hot and not off, off, { focus = onF and focusOpts(self) or nil })

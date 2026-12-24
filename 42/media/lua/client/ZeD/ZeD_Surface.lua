@@ -160,17 +160,19 @@ local function claimRect(panel, x, y, w, h)
     -- panel coordinates to window coordinates (the engine draws at the absolute place plus the scroll),
     -- kept to the part of the rect inside the panel itself
     local sx, sy, dx, dy = 0, 0, 0, 0
+    local ax, ay = panel:getAbsoluteX(), panel:getAbsoluteY()
     if panel ~= win then
         local jo = panel.javaObject
         -- (a scrolled panel draws its content shifted: the visible part is what counts)
         if jo then sx, sy = jo:getXScroll() or 0, jo:getYScroll() or 0 end
-        dx = panel:getAbsoluteX() - win:getAbsoluteX()
-        dy = panel:getAbsoluteY() - win:getAbsoluteY()
+        dx = ax - win:getAbsoluteX()
+        dy = ay - win:getAbsoluteY()
     end
     -- the dots the engine paints and no more: it cuts a rect's place and its size to whole dots each, so a tab 96.7 wide
     -- is 96. (Dec 23 2026, QA: the claim was rounded instead and often one dot longer than the paint; the body left that
-    -- dot out as well, and the game showed through as a dark line at a tab's right side)
-    local x0, y0 = math.floor(x + sx), math.floor(y + sy)
+    -- dot out as well, and the game showed through as a dark line at a tab's right side. The place is cut as it lies on
+    -- the screen, in the engine's own order: font heights added up come to 91.99999999999997, which is 92 down there)
+    local x0, y0 = math.floor(x + ax + sx) - ax, math.floor(y + ay + sy) - ay
     local px0, py0 = math.max(0, x0) + dx, math.max(0, y0) + dy
     local px1, py1 = math.min(panel:getWidth(), x0 + math.floor(w)) + dx, math.min(panel:getHeight(), y0 + math.floor(h)) + dy
     local c = S.clip()

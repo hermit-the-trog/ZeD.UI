@@ -67,6 +67,16 @@ do  -- the tab of QA's pictures: 96.7 dots wide
     check("ONE TAB no dot is painted twice", twice == 0, twice)
 end
 
+do  -- a place added up from font heights, a hair under a whole dot: low on the screen the engine's own sum is the whole dot
+    local win = window(200, 160)
+    win.x, win.y = 1500, 1000
+    local p = panel(win, 6, 4, 180, 150)
+    local y = 92 - 2 ^ -45
+    local holes, twice, at = frames(win, function() S.fill(p, y, y, 40, 22); S.fill(win, 9 - 2 ^ -49, 3, 40, 22) end)
+    check("A HAIR UNDER no dot is left bare", holes == 0, holes .. " bare, the first at " .. tostring(at))
+    check("A HAIR UNDER no dot is painted twice", twice == 0, twice)
+end
+
 do  -- anywhere: rects at fractions, in panels in panels, scrolled, under stencils, in panels as wide as a fraction
     math.randomseed(349)
     local function r(a, b) local v = a + math.random() * (b - a); return math.random(3) == 1 and floor(v) or v end
