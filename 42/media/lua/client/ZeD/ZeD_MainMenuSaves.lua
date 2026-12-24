@@ -426,7 +426,7 @@ end
 function ZeD_MMLoad:delete()
     local s = self:deleteTarget()   -- (never the save picked since: a fold or a Find can move the pick) (QA B6-1)
     if not s then return end
-    self._backFocus = nil                      -- (deleted: on to the next save's row)
+    self._backFocus = nil                      -- (deleted: on to the first save left)
     self:setConfirm(false)
     -- (42.23 RC3: the game deletes it a moment later, then reads its list again: ZeD_SaveAccess)
     ZeD.SaveAccess.delete(s.key, function()
