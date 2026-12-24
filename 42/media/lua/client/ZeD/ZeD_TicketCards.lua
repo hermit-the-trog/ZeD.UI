@@ -1621,10 +1621,12 @@ function TC.back(win, st)
     D.focusId(win, st, card.from)
 end
 
---- Whether a box of the card on show (or of the tab's list) has words in it.
+--- Whether a box of the card on show (or of the tab's list) has words in it. A Find box only narrows a list: what is
+--- typed there is no text to keep (a spawn refused spoke of one).
 function D.hasWords(win, st)
     for _, it in ipairs((st.card and ts(st).items or st.items) or {}) do
-        if it.key and D.fieldOf(win, it.key) and D.fieldText(win, it.key) ~= "" then return true end
+        local kind = it.t or it.k      -- (the Players list keeps its kinds in t)
+        if it.key and kind ~= "afind" and kind ~= "lfind" and D.fieldOf(win, it.key) and D.fieldText(win, it.key) ~= "" then return true end
     end
     return false
 end
