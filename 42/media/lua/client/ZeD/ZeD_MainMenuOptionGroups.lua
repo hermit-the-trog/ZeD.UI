@@ -544,30 +544,31 @@ local function buildSetup(realMods, byName)
     local zo = PZAPI and PZAPI.ModOptions and PZAPI.ModOptions:getOptions("ZeD_UI")
     local mods = realMods
     local zrow, zorder = {}, {}   -- option id -> its row's copy; the ids in Settings.lua's order
+    -- (a row by its control: every mod's settings are on this page, and it was read through once for each option of ZeD's)
+    local rowOf = {}
+    for _, r in ipairs(mods) do if r.control then rowOf[r.control] = r end end
     for _, opt in ipairs(zo and zo.data or {}) do
-        if opt.element then
-            for _, r in ipairs(mods) do
-                -- (a key option's element is the game's key entry, whose button is the row's control: Nearby loot key, 1.1)
-                if r.control == opt.element or (opt.type == "keybind" and type(opt.element) == "table" and opt.element.btn == r.control) then
-                    -- the name is drawn through ZeD.tr each frame (ZeD_MainMenuOptions), so the test language reaches it
-                    -- (See-through's four keep their made names, which say the theme or HUD, on the Mods page; the row
-                    -- of the windows' three takes its own below, and the HUD's copy here is plain See-through)
-                    r.labelKey = (not opt.zedPlainLabel) and opt.zedNameKey or nil
-                    -- its help: vanilla's options screen never gives a mod's drop-down the option's
-                    -- tooltip, so the band would read nothing; the key is beside the name's (UI_ZeD_Settings_<x>Tip)
-                    -- (or the one Settings.lua names: the list columns share List columns' help)
-                    r.zedTipKey = opt.zedTipKey or (opt.zedNameKey and (opt.zedNameKey .. "Tip"))
-                    r.zedOwn = true   -- (one of ZeD's own options: Find shows it on ZeD setup, G.findRows)
-                    local c = copyRow(r, nil)
-                    c.labelKey = opt.zedNameKey
-                    c.zedDefault = opt.zedDefault   -- (Settings.lua: the item it starts on)
-                    -- (the director, Nov 21 2026: Defaults keeps Style as it is, so a Lite player stays in Lite; the
-                    -- help still says "Default: Full")
-                    if opt.id == "lookStyle" then c.zedNoReset = true end
-                    zrow[opt.id] = c
-                    zorder[#zorder + 1] = opt.id
-                end
-            end
+        local r = opt.element and rowOf[opt.element]
+        -- (a key option's element is the game's key entry, whose button is the row's control: Nearby loot key, 1.1)
+        if not r and opt.type == "keybind" and type(opt.element) == "table" and opt.element.btn then r = rowOf[opt.element.btn] end
+        if r then
+            -- the name is drawn through ZeD.tr each frame (ZeD_MainMenuOptions), so the test language reaches it
+            -- (See-through's four keep their made names, which say the theme or HUD, on the Mods page; the row
+            -- of the windows' three takes its own below, and the HUD's copy here is plain See-through)
+            r.labelKey = (not opt.zedPlainLabel) and opt.zedNameKey or nil
+            -- its help: vanilla's options screen never gives a mod's drop-down the option's
+            -- tooltip, so the band would read nothing; the key is beside the name's (UI_ZeD_Settings_<x>Tip)
+            -- (or the one Settings.lua names: the list columns share List columns' help)
+            r.zedTipKey = opt.zedTipKey or (opt.zedNameKey and (opt.zedNameKey .. "Tip"))
+            r.zedOwn = true   -- (one of ZeD's own options: Find shows it on ZeD setup, G.findRows)
+            local c = copyRow(r, nil)
+            c.labelKey = opt.zedNameKey
+            c.zedDefault = opt.zedDefault   -- (Settings.lua: the item it starts on)
+            -- (the director, Nov 21 2026: Defaults keeps Style as it is, so a Lite player stays in Lite; the
+            -- help still says "Default: Full")
+            if opt.id == "lookStyle" then c.zedNoReset = true end
+            zrow[opt.id] = c
+            zorder[#zorder + 1] = opt.id
         end
     end
     local placed = {}

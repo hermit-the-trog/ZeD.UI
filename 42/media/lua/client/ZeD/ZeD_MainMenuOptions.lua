@@ -42,6 +42,7 @@ require "ZeD/ZeD_GameCall"
 require "ZeD/ZeD_MainMenu"
 require "ZeD/ZeD_MainMenuSaves"
 require "ZeD/ZeD_MainMenuOptionGroups"
+require "ZeD/ZeD_ModOrder"
 require "OptionScreens/MainOptions"
 
 local MM = ZeD.MainMenu
@@ -229,7 +230,10 @@ function MM.optionRows(page)
         end
     end
     if stepper then rows[#rows + 1] = stepper end
-    table.sort(rows, function(a, b) if math.abs(a.y - b.y) > 2 then return a.y < b.y end; return a.x < b.x end)
+    -- (the merge sort of ZeD_ModOrder: the rows come nearly in order, where the game's table.sort is slowest. With many
+    -- mods' settings on the Mods page Options took long to open. Dec 23 2026)
+    local sort = ZeD.ModOrder and ZeD.ModOrder.sort or table.sort
+    sort(rows, function(a, b) if math.abs(a.y - b.y) > 2 then return a.y < b.y end; return a.x < b.x end)
     -- the controller page's two special panels become one row
     local out, sawSpecial = {}, false
     for _, r in ipairs(rows) do
