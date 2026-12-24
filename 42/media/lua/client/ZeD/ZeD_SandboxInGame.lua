@@ -186,7 +186,7 @@ function ZeD_MMSandboxIG:changedRows()
     for _, p in ipairs(self:pages()) do
         if not p.virtual then
             for _, r in ipairs(self:rowsFor(p)) do
-                if r.name and self.diff[r.name] then
+                if r.name and (self.diff[r.name] or (self._kept and self._kept[r.name])) then
                     if last ~= p then out[#out + 1] = { kind = "header", text = p.title }; last = p end
                     out[#out + 1] = r
                 end
@@ -278,6 +278,10 @@ function ZeD_MMSandboxIG:refreshDiff(force)
     local t = MM.now()
     if not force and self._diffAt and t - self._diffAt < 400 then return end
     self._diffAt = t
+    -- (Dec 23 2026: on the Changed page a setting back at the save's own value keeps its row until the page is turned: the
+    -- row went from under a controller's hand, and the next press changed the setting below it)
+    local page, was = self:pages()[self.pageIdx], self.diff
+    if not (page and page.raw == "~changed") then self._kept, was = nil, nil end
     self.diff, self.nDiff = {}, 0
     for _, r in ipairs(self:allRows()) do
         local b = self.base[r.name]
@@ -288,6 +292,10 @@ function ZeD_MMSandboxIG:refreshDiff(force)
             r.under = ZeD.tr("UI_ZeD_Sbx_Was", self:valueText(r, b))
         else
             r.under = nil
+            if was and was[r.name] then
+                self._kept = self._kept or {}
+                self._kept[r.name] = true
+            end
         end
     end
 end
@@ -415,6 +423,7 @@ function ZeD_MMSandboxIG:applyNow()
     else
         self:load()
     end
+    self.diff, self._kept = {}, nil   -- (applied: the Changed page starts over)
     self:refreshDiff(true)
     self.confirm = false
     self.focusId, self._backFocus = "back", nil   -- (nothing left to apply: the mark waits on Close, not nowhere)
@@ -429,6 +438,7 @@ function ZeD_MMSandboxIG:undoAll()
     end
     self.confirm = false
     self.focusId, self._backFocus = "back", nil   -- (as after Apply)
+    self.diff, self._kept = {}, nil
     self:refreshDiff(true)
     MM.clickSound()
 end
@@ -446,7 +456,7 @@ end
 
 function ZeD_MMSandboxIG:showPage(raw)
     for i, p in ipairs(self:pages()) do
-        if p.raw == raw then self.pageIdx = i; self.scroll = 0; self.focusId = nil end
+        if p.raw == raw then self.pageIdx = i; self.scroll = 0; self.focusId, self._kept = nil, nil end
     end
     if self.find:getInternalText() ~= "" then self.find:setText("") end
 end
