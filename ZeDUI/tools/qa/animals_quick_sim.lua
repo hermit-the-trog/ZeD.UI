@@ -1567,6 +1567,20 @@ do
         and readFile(Z .. "AnimalsData.lua"):find("if AD.hasWool(animal) then", 1, true) ~= nil)
 end
 
+-- BREED (punch 353, A17): the page's line said "angus Cow, Female", "rhodeisland Hen"
+do
+    local keepT = rawget(_G, "getTextOrNull")
+    getTextOrNull = function(k) return ({ IGUI_Breed_angus = "Angus", IGUI_Breed_rhodeisland = "Rhode Island Red" })[k] end
+    local function of(b) return { getData = function() return { getBreed = function() return b and { getName = function() return b end } end } end } end
+    local L = REAL.getBreedLabel
+    check("BREED: in the game's words", L(of("angus")) == "Angus" and L(of("rhodeisland")) == "Rhode Island Red", L(of("angus")))
+    check("BREED: a breed with no words of its own keeps its name", L(of("ModBreed")) == "ModBreed", L(of("ModBreed")))
+    check("BREED: none is none", L(of(nil)) == "" and L(nil) == "")
+    check("BREED: the portraits still go by the game's own name", REAL.getBreedName(of("angus")) == "angus")
+    check("BREED: the page's line uses it", readFile(Z .. "AnimalsTab.lua"):find("local breed = ad.getBreedLabel(animal)", 1, true) ~= nil)
+    getTextOrNull = keepT
+end
+
 -- LEAD (Nov 13 2026, QA 169 on a farm: Shear and Feed "Stopped after 0 of 1", the wool and the hunger unchanged).
 -- The game's handlers queue lead actions before the act itself: the walk beside it, then the shears or the food to
 -- hand (ISEquipWeaponAction). The run waits through every one of them, longer than its start grace and its stall

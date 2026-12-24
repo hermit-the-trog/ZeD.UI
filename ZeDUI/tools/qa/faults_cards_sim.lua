@@ -319,7 +319,7 @@ each("ItemCard.lua", function(which, s)
     local text = between(s, "local function formatWeapon(item)", "local function getStatsForItem(item)")
     local LAB = e2.ZeD.ItemCard.FACT_LABELS or {}
     local none = {}
-    for w in text:gmatch('label="([^"]+)"') do if not LAB[w] and w ~= "Key ID" and w ~= "Max weight" then none[#none + 1] = w end end   -- (those two never show)
+    for w in text:gmatch('label="([^"]+)"') do if not LAB[w] then none[#none + 1] = w end end
     fault(which, "PREVIEW every label has its word", #none == 0, table.concat(none, ", "))
 end)
 do  -- every word of the preview is one the game or ZeD has
