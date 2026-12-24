@@ -121,7 +121,7 @@ function ZeD_MMMods:drawDetailTabs(d, x, w, cy, vy, vh)
             if gp and self.focusId == sid then focOpts.padX, focOpts.focus = padX, MM.focusOpts(); o = focOpts end
             tw = ZeD.Molecules.drawTab(self, tx, cy, text, self.dtab == t.id, hot, t.none and self.dtab ~= t.id, o)
         else
-            tw = MM.textW(T.fontF2, ZeD.textCase(text)) + padX * 2
+            tw = math.floor(MM.textW(T.fontF2, ZeD.textCase(text)) + padX * 2)   -- (as drawTab makes it)
         end
         local pick = function()
             if self.dtab ~= t.id then self.dtab = t.id; self.dscroll = 0; MM.clickSound() end

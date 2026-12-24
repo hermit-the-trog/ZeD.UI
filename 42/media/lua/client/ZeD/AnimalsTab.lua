@@ -1177,7 +1177,7 @@ local function drawSubmodeStrip(panel, win, x, y, w)
 
     for _, sm in ipairs(SUBMODES) do
         local smLabel = ZeD.tr(sm.label)
-        local tw = tm:MeasureStringX(T.fontF2, A.textCase(smLabel)) + T.sp.tabPadX * 2
+        local tw = math.floor(tm:MeasureStringX(T.fontF2, A.textCase(smLabel)) + T.sp.tabPadX * 2)   -- (as drawTab makes it)
         local isActive = (state.submode == sm.id)
         local hovered = A.mouseIn(panel, tabX, y, tw, tH)
         if hovered then help(panel, sm.help) end

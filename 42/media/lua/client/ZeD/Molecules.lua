@@ -629,10 +629,10 @@ function ZeD.Molecules.drawTab(panel, x, y, text, active, hovered, disabled, opt
     local font = opts.font or T.fontF2
     text = A.textCase(text)
 
-    -- Measure text to determine tab width
+    -- Measure text to determine tab width (whole dots: a measured width is a fraction, and the next tab starts where this ends)
     local tw = ZeD.TM:MeasureStringX(font, text)
     local padX = opts.padX or sp.tabPadX
-    local w = tw + padX * 2
+    local w = math.floor(tw + padX * 2)
 
     -- Background (a window surface: no stacking over the body)
     A.surfaceFill(panel, x, y, w, h, active and "surf2" or "surf1")

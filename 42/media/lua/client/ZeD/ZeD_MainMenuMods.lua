@@ -1783,7 +1783,7 @@ function ZeD_MMMods:drawList(x, y, w, h)
         -- (the open tab's place: the row slides just enough to show it whole)
         local ox, aL, aR = 0, 0, 0
         for _, t in ipairs(tabs) do
-            local tw = MM.textW(T.fontF2, t[2]) + padX * 2
+            local tw = math.floor(MM.textW(T.fontF2, t[2]) + padX * 2)   -- (as drawTab makes it)
             if self.filter == t[1] then aL, aR = ox, ox + tw end
             ox = ox + tw + gap
         end
