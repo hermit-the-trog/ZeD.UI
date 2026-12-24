@@ -103,7 +103,7 @@ local function openWorld()
     if type(fitU) == "number" then win._fitInvW, win._fitFromInvW = fitU, 372 end
     W.restore(win, player)
     win._activeTab = win._activeTab or "loot"
-    win._baseInvW = invW
+    win._baseInvW = win._baseInvW or invW
     return win
 end
 local function frameWorld(win)

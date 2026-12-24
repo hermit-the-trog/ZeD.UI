@@ -5826,6 +5826,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
         -- Compare current width to what _baseInvW would produce — if different, user dragged.
         -- (not while a drawer is folded: the width the cap holds back would be saved as a narrower inventory)
         -- (nor while a grid hugs its cells: _baseInvW stays the list's width, given back when the list returns)
+        -- (a drag let go in one of those is kept by ZeD.Halves.keepDrag, below)
         if drawerDelta == 0 and effectiveW == 0 and not mcActive and invW > 0 and not folded and not win._gridHug then
             local expectedW = T.px(TAB_STRIP_W) + T.px(win._baseInvW or 372) + T.px(CONTAINER_STRIP_W)
             if win:getWidth() ~= expectedW then
@@ -5834,6 +5835,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
                 win._baseInvW = invW / (T.scale or 1)
             end
         end
+        ZeD.Halves.keepDrag(win, invW, drawerDelta == 0)
 
         -- Dynamic min/max
         -- (never above the maximum, so a resize drag and the cap above agree)

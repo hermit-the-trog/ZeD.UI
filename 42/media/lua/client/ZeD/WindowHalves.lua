@@ -972,10 +972,11 @@ end
 -- the number of columns, side by side or one), the window's width is set so the side is whole cells and their
 -- margins (InventoryRenderer.hugInvW): at rest the widest whole width at or under what it has, so the grid shrinks;
 -- under a resize drag the nearest whole width, worked out again from the pointer each frame, so the drag snaps by
--- whole cells and is never fought. The tab half and the drawer are left as they are: only the window's width
+-- whole cells and is never fought, and the width let go is the list's from then on (H.keepDrag). The tab half and
+-- the drawer are left as they are: only the window's width
 -- changes, by the inventory side's difference. The edge kept is the one not dragged; at rest the window's own (the
 -- Character window's right edge, its anchor; the World window's left). Back to a list, the side gets its list width
--- again: one column, the window's saved inventory width (_baseInvW, never changed while hugging); side-by-side
+-- again: one column, the window's saved inventory width (_baseInvW, never changed by the hug itself); side-by-side
 -- columns, the width they had before hugging when their count is the same. Left alone while a drawer slides, while
 -- the cap holds back part of an opened drawer (_drawerCapLost: given back as it closes), rolled or hidden.
 -- ---------------------------------------------------------------------------
@@ -1032,6 +1033,28 @@ function H.gridHug(win, content, invW, still, maxW)
     if want > invW and win:getWidth() + (want - invW) > maxW then want = R.hugInvW(invW, n, xfer, false) end
     if want == invW then return invW end
     return hugResize(win, invW, want, maxW)
+end
+
+--- A drag of the window's width, once it is let go, is the list's width from then on (_baseInvW: what is saved, and
+--- what a tab's close and Loot go back to). The windows' own frame takes it from a list alone; a grid's hug and an open
+--- or folded drawer keep that frame from reading the side as his, so a window made narrow there came back at the old
+--- width (punch 346). Taken only when the side is not what that width gives here anyway: a foot dragged, a drag out and
+--- back or a window held at its widest changes nothing. Called every frame after the hug; invW: the side's width (px);
+--- still: no drawer sliding this frame.
+function H.keepDrag(win, invW, still)
+    if not win._dragFromW or win._resizing or not still then return end
+    local moved = win:getWidth() ~= win._dragFromW
+    win._dragFromW = nil
+    -- (columns side by side have widths of their own, and a hidden or rolled list has none to keep)
+    if not moved or invW <= 0 or win._invDrawerOpen == false or #(win._mcSelected or {}) > 0 then return end
+    win._fitInvW, win._fitFromInvW = nil, nil   -- (his width from here on, not a small screen's fit: it is saved as it is)
+    local T, g = ZeD.T, win._gridHug
+    local was = T.px(win._baseInvW or 372)
+    if g then was = ZeD.InventoryRenderer.hugInvW(was, 1, 0, false) end
+    if invW == was - (win._drawerCapLost or 0) then return end
+    win._baseInvW = math.max(200, invW / (T.scale or 1))   -- (design units; three cells are a little under a list's least)
+    win._drawerCapLost, win._foldDebt = 0, nil             -- (the cap owes nothing to a width he set)
+    if g then g.from = T.px(win._baseInvW) end
 end
 
 --- The least inventory side the window allows (px): its 200 units, or, while one grid column hugs, the narrowest
