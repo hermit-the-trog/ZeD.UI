@@ -439,7 +439,8 @@ local played = 0
 ZeD_MMNewGame = { items = function(self) return self._items end, isChallengesItem = function() return false end,
                   next = function(self) played = played + 1 end }
 local hostProblem = nil
-ZeD_MMHost = { problem = function() return hostProblem end }
+local hostShown = 0
+ZeD_MMHost = { problem = function() return hostProblem end, onShow = function() hostShown = hostShown + 1 end }
 local accepted, skipSeen = 0, nil
 ZeD_MMMods = {
     pendingNow = function() return "Load order changed", false end,
@@ -563,15 +564,34 @@ CURRENT = { "a" }
 -- Host
 CoopConnection = { servername = "srv" }
 local serverMods = "a;bad"
+local fileReads, refuse = 0, false
+-- (Dec 23 2026: the game players have, 42.23, where the mod's reason was never read and Start did nothing)
+local atLeast = ZeD.Compat.atLeast
+ZeD.Compat.atLeast = function() return true end
 ServerSettings = { new = function(name)
-    return { loadFiles = function() return true end, getServerOptions = function() return {
+    return { loadFiles = function()
+        fileReads = fileReads + 1
+        if refuse then error("ServerSettings.loadFiles is not available to mods") end
+        return true
+    end, getServerOptions = function() return {
         getOptionByName = function(_, n) return { getValue = function() return serverMods end } end } end }
 end }
-check("Host: the mod's reason as the problem", ZeD_MMHost:problem() == "bad requires good")
+check("Host: the mod's reason as the problem, on 42.23", ZeD_MMHost:problem() == "bad requires good", ZeD_MMHost:problem())
 serverMods = "a"
-check("Host: kept a moment", ZeD_MMHost:problem() == "bad requires good")
 now = now + 5000
-check("Host: read again, clean", ZeD_MMHost:problem() == nil)
+check("Host: the file is not read again while the screen stays", ZeD_MMHost:problem() == "bad requires good" and fileReads == 1, fileReads)
+ZeD_MMHost:onShow()
+check("Host: read again as the screen opens, clean", ZeD_MMHost:problem() == nil and hostShown == 1 and fileReads == 2, fileReads)
+serverMods = "a;bad"
+CoopConnection.servername = "srv2"
+check("Host: another server is read at once", ZeD_MMHost:problem() == "bad requires good" and fileReads == 3, fileReads)
+refuse = true
+ZeD_MMHost:onShow()
+check("Host: a game that refuses the file: no reason, no error", ZeD_MMHost:problem() == nil and ZeD.Compat.refuses("serverModsRead"))
+ZeD_MMHost:onShow(); ZeD_MMHost:problem()
+check("Host: ... and it is asked once only", fileReads == 4, fileReads)
+refuse = false; ZeD.Compat._refused = {}; ZeD.Compat.atLeast = atLeast
+ZeD_MMHost:onShow()
 hostProblem = "bad name"
 check("Host: ZeD's own problem first", ZeD_MMHost:problem() == "bad name")
 

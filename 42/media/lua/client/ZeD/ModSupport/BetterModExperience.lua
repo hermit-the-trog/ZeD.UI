@@ -304,25 +304,27 @@ end
 -- HOST
 -- ---------------------------------------------------------------------------
 
--- the hosted server's mod ids (its settings' Mods line), kept a few seconds per server name
-local _srv = { name = nil, at = -1e9, ids = nil }
+-- the hosted server's mod ids (its settings' Mods line), or nil. Read as the screen opens and as another server is
+-- chosen, as the screen's own note about ZeD does, not every few seconds: it is a file
+local _srv = { name = nil, ids = nil }
 function S.serverIds()
     local name = CoopConnection and CoopConnection.servername
     if not name then return nil end
-    local now = MM.now and MM.now() or 0
-    if _srv.name == name and now - _srv.at < 3000 then return _srv.ids end
+    if _srv.name == name then return _srv.ids end
     local ids = nil
-    -- (42.23 refuses ServerSettings.loadFiles to mods and has no read-only way to the Mods line: there the
-    -- hosted server's mods are not known, nil, as before a server is named)
-    if not ZeD.Compat.refuses("serverSettingsLoad") then pcall(function()
+    -- (42.23 up to RC3 refused a server's settings files to mods and the game as it came out does not: it is tried, and
+    -- a refusal remembered, as in ZeD_MainMenuHost's zedOnServer. Not read, the mod held Start back and nothing said why)
+    local ok, err = pcall(function()
+        if ZeD.Compat.refuses("serverModsRead") then return end
         local settings = ServerSettings.new(name)
         if settings:loadFiles() then
             local value = settings:getServerOptions():getOptionByName("Mods"):getValue()
             ids = {}
             for id in tostring(value or ""):gmatch("[^;]+") do ids[#ids + 1] = id end
         end
-    end) end
-    _srv.name, _srv.at, _srv.ids = name, now, ids
+    end)
+    if not ok then ids = nil; ZeD.Compat.noteRefused("serverModsRead", err) end
+    _srv.name, _srv.ids = name, ids
     return ids
 end
 
@@ -334,6 +336,13 @@ if ZeD_MMHost and ZeD_MMHost.problem then
         local errs = S.errors(self, S.serverIds())
         if errs then return S.plain(errs[1]) end
         return nil
+    end
+    local origShow = ZeD_MMHost.onShow
+    if origShow then
+        function ZeD_MMHost:onShow(...)
+            _srv.name = nil   -- (the server's mods may have been edited since)
+            return origShow(self, ...)
+        end
     end
 end
 
