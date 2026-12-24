@@ -17,9 +17,13 @@
 --   CLOSED   A on a container's button with lists side by side: the columns' stops go with them, so Right from a row
 --            leaves the list; the same for A held on the last column, One list turned on, a click on a crate in the world
 --            and the columns closed by Go to saved position
+--   FOOT     (QA's F5, Dec 24 2026) the one list's foot (Transfer all, Take all, the Worn and held line), its real buttons:
+--            side by side none of it is drawn, so none of it is a stop, a click or a wheel's; so too with the list rolled up
+--            or hidden beside a tab. Back to one list it is all there again. The Worn and held line, which a column does
+--            draw, stays a stop while it is on screen
 --   ANY      presses in no order, both windows, both views: the rule above after each
 -- Older code: columns_pad_sim.lua <another tree's folder>
--- What it can't show: the real rows, their pictures and the buttons at the foot; where the marks are drawn.
+-- What it can't show: the real rows, their pictures and the look of the buttons at the foot; where the marks are drawn.
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/columns_pad_sim.lua
 -- It prints FAIL lines and a last line "columns_pad_sim: N checks, M failed", and exits 1 if any failed.
 
@@ -110,16 +114,57 @@ R.padItemButtons = function(el) return el end
 -- (the window's width as its list shows again: WindowHalves, window_width_keep_sim's own)
 ZeD.Halves = { showList = function(win) win:setWidth(72 + win._baseInvW) end, foldedTab = noop }
 
+-- the foot's own file, whole, and what it asks of the game
+local MOVED, WORN, OTHER, MAIN, WIDE = 0, false, nil, nil, false
+getPlayerHotbar, instanceof = noop, function() return false end
+isGamePaused, isClient = function() return false end, function() return false end
+ItemType, ItemTag = {}, {}
+Translator = { getLanguage = function() return { name = function() return "EN" end } end }
+luautils = { walkToContainer = function() return true end }
+ISTimedActionQueue = { add = function() MOVED = MOVED + 1 end }
+ISInventoryTransferUtil = { newInventoryTransferAction = function() return {} end }
+ISInventoryPaneContextMenu = { onDropItems = function(t) MOVED = MOVED + #t end, onMoveItemsTo = function(t) MOVED = MOVED + #t end }
+PLAYER.getInventory = function() return MAIN end
+PLAYER.getWornItems = function() return { size = function() return 2 end } end
+PLAYER.getPrimaryHandItem, PLAYER.getSecondaryHandItem = noop, noop
+ZeD.T.buttonH, ZeD.T.disabledAlpha = 20, 0.5
+ZeD.TM = { getFontHeight = function() return 12 end, MeasureStringX = function(_, _, s) return #s * 6 end }
+ZeD.Focus = { mark = noop }
+ZeD.PxIcon = { has = function() return true end }
+ZeD.ItemRules = { filter = function(t) return t end }
+ZeD.ContainerGates.get, ZeD.ContainerGates.refuses = noop, noop
+ZeD.NearbyLoot.isProxy = noop
+ZeD.Atoms.mouseIn = function(p, x, y, w, h) local mx, my = p:getMouseX(), p:getMouseY(); return mx >= x and mx < x + w and my >= y and my < y + h end
+ZeD.Atoms.truncateText = function(s) return s end
+ZeD.Atoms.drawScrollArrow = noop
+local MOL = ZeD.Molecules
+MOL.bandH, MOL.buttonW = function() return 30 end, function(l) return WIDE and 330 or #l * 6 + 10 end
+MOL.drawBand, MOL.drawButton, MOL.drawIconButton = noop, noop, noop
+R.lootAllOf = function(_, _, inv) MOVED = MOVED + #inv.things end
+R.hardGen, R.carWindowShut, R.wornListed = function() return 0 end, noop, function() return not WORN end
+ZeD_WorldWindow.isOpen, ZeD_WorldWindow.getWindow = function() return OTHER ~= nil end, function() return OTHER end
+ZeD.Curtain = { padElement = function(w, px, py) return { x = w:getWidth() - px, y = 2 - py, w = 60, h = 16, id = "curtain:unroll", onActivate = noop } end }
+assert(loadfile(CL .. "ContainerControls.lua"))()
+local CT = ZeD.ContainerControls
+
 local IR, CW, WW = readFile("InventoryRenderer.lua"), readFile("ZeD_CharacterWindow.lua"), readFile("ZeD_WorldWindow.lua")
 assert(loadfile(CL .. "InventoryPicked.lua"))()
 
 -- a container: its things, one of them never two
+local no = function() return false end
 local function box(name, n)
     local inv = { name = name, things = {} }
     function inv:getCapacityWeight() return #self.things end
-    function inv:getItems() return { size = function() return #inv.things end } end
+    function inv:getItems() return { size = function() return #inv.things end, get = function(_, i) return inv.things[i + 1] end } end
+    function inv:getType() return name == "floor" and "floor" or "crate" end
+    function inv:isEmpty() return #self.things == 0 end
+    function inv:isEmptyOrUnwanted() return #self.things == 0 end
+    inv.getOutermostContainer, inv.getContainingItem, inv.getParent = noop, noop, noop
+    inv.hasRoomFor, inv.isItemAllowed = function() return true end, function() return true end
     for i = 1, n do
-        inv.things[i] = { name = name .. i, getContainer = function() return inv end, getUnequippedWeight = function() return 1 end }
+        inv.things[i] = { name = name .. i, getContainer = function() return inv end, getUnequippedWeight = function() return 1 end,
+            getFullType = function() return "Base.T" .. i end, getClothingItemExtra = noop, isFavorite = no, isEquipped = no, isUnwanted = no,
+            isItemType = no, hasTag = no }
     end
     return inv
 end
@@ -128,14 +173,30 @@ end
 local follow = assert(loadstring("local cuesOn, rowH = ...\nreturn function(self, scroll, totalContentH, visibleH, contentTop)\n"
     .. cut(IR, "    local itemRenderYMap = self._itemRenderYMap or {}\n", "    -- (Nov 15 2026, add-on hooks: the pad's place mode keeps") .. "end\n", "@follow"))(function() return PAD end, ROW)
 
+-- the foot's room and its drawing, as the list asks for them (the drawn buttons alone are nothing here)
+local footLayout, footDraw = assert(loadstring(fn(IR, "local function ccLayout(") .. fn(IR, "local function ccDraw(") .. "return ccLayout, ccDraw\n", "@foot"))()
+R.drawColumnFoot = function(self, GV, x, w)
+    local t = { view = "lootall", key = self._inventory.name, x = x + w - 60, y = H - 25, w = 50, h = 20, inv = self._inventory }
+    self.colFoot, self.seen["view:lootall:" .. t.key] = t, t
+end
+
 -- ONE LIST DRAWN: what renderItemList leaves behind, and what the player sees (self.seen: thing -> its place)
 local function renderItemList(self)
     local inv, x, w = self._inventory, self._renderXOffset or 0, self._renderW or self:getWidth()
     local top = (self._hdrYOffset or 0) > 0 and self._hdrYOffset + 20 or 20   -- (the heading, then the columns' names)
     local ys, xs, bottom = {}, {}, H
+    self.colFoot = nil
+    if self.foot then
+        footLayout(self, top, 0, w)
+        bottom = H - self._ccH
+        if self._ccH > 0 then footDraw(self, w, x) end
+        if not self._skipClearHitZones then self:clearHitZones() end
+        if self._ccH > 0 and not self._compactMode then CT.addZones(self) end
+        self._wornLine = not self.grid and CT.wornLineOn(self)
+    end
     local cols = self.grid and math.max(1, math.floor((w - BAR + GAP) / (CELL + GAP))) or 1
     local step = self.grid and CELL + GAP or ROW
-    local tall = math.ceil(#inv.things / cols) * step
+    local tall = math.ceil(#inv.things / cols) * step + (self.foot and self._wornLine and ROW or 0)
     self._gv = { on = self.grid, cell = CELL }
     follow(self, self._scroll, tall, bottom - top, top)
     local off = tall > bottom - top and math.floor(self._scroll.scrollPos * (tall - (bottom - top))) or 0
@@ -148,6 +209,13 @@ local function renderItemList(self)
             self.seen[it] = { x = xs[it] or x, y = ys[it], w = self.grid and CELL or w - BAR, h = h, col = inv, r = r, c = (i - 1) % cols }
         end
     end
+    if self.foot then
+        if self._wornLine then CT.drawWornLine(self, x, top + tall - ROW - off, w - BAR, ROW, top, bottom) end
+        -- (what is drawn of it now, by the presses it answers to)
+        for _, h2 in ipairs(self._cc and self._cc.hits or {}) do
+            if not self._compactMode or h2.key == "wornline" then self.seen["cc:" .. h2.key] = { x = h2.x, y = h2.y, w = h2.w, h = h2.h } end
+        end
+    end
     self._flatItems, self._invRowItems, self._stacks, self._openHeads = inv.things, inv.things, {}, {}
     self._itemRenderYMap, self._itemRenderXMap, self._gridCell = ys, xs, self.grid and CELL or nil
     self._rowView = self._rowView or {}
@@ -157,6 +225,7 @@ local function renderItemList(self)
         self._viewToggleRects[1] = { view = "grid", key = inv.name, x = x + w - 40, y = 2, w = 16, h = 16, inv = inv }
         self.seen["view:grid:" .. inv.name] = self._viewToggleRects[1]
     end
+    if self.colFoot then self._viewToggleRects[#self._viewToggleRects + 1] = self.colFoot end
     self.heads[#self.heads + 1] = { inv = inv, info = (self._hdrYOffset or 0) > 0 and self._containerInfo or nil }
 end
 
@@ -197,6 +266,9 @@ local charCode = STUBS
     .. fn(CW, "_clearGpFocusState = function(w)")
     .. "local win, content, r = ...\nlocal W = {}\n"
     .. "function W.list(self)\nlocal mcSel = win._mcSelected or {}\n" .. cut(CW, "        local colCount = #mcSel + (win._mainVisible and 1 or 0)\n\n        if #mcSel > 0 and colCount >= 2 then", "        if ZeD.ContainerControls then\n            local okF") .. "end\n"
+    .. "function W.foot(self)\n" .. cut(CW, "        if ZeD.ContainerControls then\n            local okF", "        -- the controller's stops (a function of its own") .. "end\n"
+    .. "function W.side(invW)\n" .. cut(CW, "        if invW <= 0 and content._focusRefresh then", "        -- Container strip stays right of inventory") .. "end\n"
+    .. "function W.rolled()\nlocal Focus, containerStrip = ZeD.Input.Focus, win._containerStrip\n" .. cut(CW, "            Focus.setRingZoneElements(win, \"charMainInv\", {})\n            Focus.setZoneFocusable(win, \"charMainInv\", false)\n            win._invStopsStale", "        end,\n") .. "end\n"
     .. "function W.stops(self, waits)\nlocal Focus = ZeD.Input.Focus\n_refreshCharStripFocus(win, Focus)\nZeD_CharacterWindow._mainInvStops(win, self, Focus, waits)\n_refreshCharMCZones(win, Focus, waits)\nend\n"
     .. "W.sync, W.toggle, W.alone, W.exit, W.close = _syncRingZonesToActiveTab, mcToggleContainer, ZeD_CharacterWindow._showAlone, exitMultiContainer, ZeD_CharacterWindow.closeColumns\nreturn W\n"
 
@@ -218,6 +290,9 @@ local worldCode = STUBS .. "local function dropObjectCard() end\nlocal function 
     .. "function W.before(self)\n" .. cut(WW, "        _holdWorldView(win)\n        -- (One list: columns close when it is turned on", "        if #(win._mcSelected or {}) == 0 and self._colStates then")
     .. cut(WW, "        if #(win._mcSelected or {}) == 0 and self._colStates then\n            exitWorldMC(win, self)", "\n        end\n") .. "\n        end\nend\n"
     .. "function W.list(self)\n" .. cut(WW, "        local colsBefore = self._colStates\n", "        if ZeD.ContainerControls then\n            local okF") .. "end\n"
+    .. "function W.foot(self)\n" .. cut(WW, "        if ZeD.ContainerControls then\n            local okF", "        -- the controller's stops (a function of its own") .. "end\n"
+    .. "function W.side(invW)\n" .. cut(WW, "        if invW <= 0 and content._focusRefresh then", "        containerStrip:setVisible(not win._rolled)") .. "end\n"
+    .. "function W.rolled()\nlocal Focus, containerStrip = ZeD.Input.Focus, win._containerStrip\n" .. cut(WW, "            Focus.setRingZoneElements(win, \"worldMainInv\", {})\n            Focus.setZoneFocusable(win, \"worldMainInv\", false)\n            local el = ZeD.Curtain", "        end,\n") .. "end\n"
     .. cut(WW, "    content._listStopsRefresh = function(self, Focus, waits)\n", "    content._focusRefresh = function(self)")
     .. "function W.stops(self, waits) content._listStopsRefresh(self, ZeD.Input.Focus, waits) end\n"
     .. "W.sync, W.toggle, W.alone, W.exit, W.close = _syncWorldRingZones, mcToggleWorldContainer, ZeD_WorldWindow._showAlone, exitWorldMC, ZeD_WorldWindow.closeColumns\nreturn W\n"
@@ -254,7 +329,16 @@ local function open(side, opts)
     function content:getHeight() return H end
     function content:getX() return 36 end
     function content:getY() return 26 end
-    function content:clearHitZones() end
+    content.foot, content._ccWin, content.zones = opts.foot, win, {}
+    if opts.foot then content._ccSide = side end
+    MAIN = char and S.main or box("mine", 4)
+    OTHER = char and opts.foot and { _mainContent = { _ccEntry = {}, _inventory = box("across", 5) }, _containers = {} } or nil
+    function content:clearHitZones() self.zones = {} end
+    function content:addHitZone(id, x, y, w, h) self.zones[#self.zones + 1] = { id = id, x = x, y = y, w = w, h = h } end
+    function content:getMouseX() return self.mx or -1 end
+    function content:getMouseY() return self.my or -1 end
+    function content:isMouseOver() return self.mx ~= nil end
+    content.drawRect, content.drawRectBorder, content.drawText, content.setStencilRect, content.clearStencilRect = noop, noop, noop, noop, noop
     function content:isVisible() return true end
     local function strip(x)
         return { getX = function() return x() end, getY = function() return 26 end, isVisible = function() return true end,
@@ -288,12 +372,32 @@ local function open(side, opts)
             content.seen, content.heads = {}, {}
             if W.before then W.before(content) end
             W.list(content)
+            if opts.foot then W.foot(content) end
             W.stops(content, waits)
             if not char then content.w = win.width - 72 end
             soonTick()
         end
     end
     local function zone(name) for _, q in ipairs(win._focusRing) do if q.zone == name then return q end end end
+    -- the foot's stops, by their button: nil when it has none
+    function S.footStops()
+        local q, t = zone(side .. "Ctl"), {}
+        for i, e in ipairs(q and q.focusable and q.elements or {}) do t[i] = e.ccKey end
+        return #t > 0 and table.concat(t, " ") or nil
+    end
+    function S.footZones()   -- (what a click can land on)
+        local n = 0
+        for _, q in ipairs(content.zones) do if tostring(q.id):sub(1, 3) == "cc:" then n = n + 1 end end
+        return n
+    end
+    -- the D-pad down n times, then A on what it is on: what that was
+    function S.downA(n)
+        for _ = 1, n do win._navLast = nil; Focus.dispatchJoypadDir(win, "down"); S.frame() end
+        local e, q = Focus.getFocusedElement(win), Focus.getFocusedZone(win)
+        MOVED = 0
+        if e and e.onActivate and not e.item then e.onActivate(win, e) end
+        return e and (e.item and e.item.name or tostring(q.zone .. " " .. tostring(e.id))) or "nothing"
+    end
     -- the focus put on a thing's row, or on a container's button
     function S.on(it)
         for zi, q in ipairs(win._focusRing) do
@@ -348,7 +452,7 @@ local function open(side, opts)
         for _, q in ipairs(win._focusRing) do
             if q.focusable then
                 for _, e in ipairs(q.elements) do
-                    local key = e.item or (e.isViewToggle and e.id)
+                    local key = e.item or (e.isViewToggle and e.id) or (e.ccKey and "cc:" .. e.ccKey)
                     if key then
                         local at = content.seen[key]
                         local name = e.item and e.item.name or key
@@ -634,14 +738,101 @@ for _, side in ipairs(SIDES) do
 end
 
 -- ---------------------------------------------------------------------------
+section("FOOT")
+-- ---------------------------------------------------------------------------
+for _, side in ipairs(SIDES) do
+    local own, a, b = NAMES[side][1], NAMES[side][2], NAMES[side][3]
+    local all = side == "char" and "xfer" or "take"   -- (Transfer all, Take all)
+    for _, v in ipairs(VIEWS) do
+        local tag = "FOOT (" .. side .. ", " .. v[1] .. "): "
+        local w = open(side, { grid = v[2], foot = true })
+        local n = #w[own].things
+        local stops = w.footStops()
+        check(tag .. "SIM: one list: its buttons are stops and clicks, where they are drawn", stops and stops:find(all, 1, true) and w.footZones() > 0 and w.wrong() == nil, w.wrong() or stops)
+        w.on(w[own].things[n])
+        local on = w.downA(1)
+        check(tag .. "SIM: Down past the last row is " .. all .. ", and A on it moves them all", on:find(all .. "$") and MOVED == n, on .. ", " .. MOVED .. " moved")
+        -- a second list beside it: the foot is gone
+        w.holdA(a)
+        check(tag .. "two lists: no stop on a button that is not drawn", w.footStops() == nil, w.footStops())
+        check(tag .. "two lists: every stop where its thing is", w.shown() == a .. "+" .. own and w.wrong() == nil, w.wrong() or w.shown())
+        check(tag .. "two lists: no click on one", w.footZones() == 0, w.footZones())
+        for _, name in ipairs({ a, own }) do
+            local t = w[name].things
+            w.on(t[#t])
+            on = w.downA(1)
+            if side == "char" then
+                check(tag .. "Down past " .. name .. "'s last row stays on it, and A moves nothing", on == t[#t].name and MOVED == 0, on .. ", " .. MOVED .. " moved")
+            else
+                check(tag .. "Down past " .. name .. "'s last row is that list's own Take all, and A takes from it", on:find("view:lootall:" .. name, 1, true) ~= nil and MOVED == #t, on .. ", " .. MOVED .. " moved")
+            end
+        end
+        -- three, and back to two in a window that keeps its width
+        w.holdA(b)
+        check(tag .. "three lists: the same", w.footStops() == nil and w.wrong() == nil, w.wrong())
+        w.holdA(b); w.holdA(a)
+        -- one again
+        check(tag .. "one list again: its buttons as they were", w.shown() == own and w.footStops() == stops and w.footZones() > 0 and w.wrong() == nil, w.wrong() or w.footStops())
+        w.on(w[own].things[n])
+        on = w.downA(1)
+        check(tag .. "and A on " .. all .. " moves them all again", on:find(all .. "$") and MOVED == n, on .. ", " .. MOVED .. " moved")
+        -- the pad on the foot as a Ctrl-click puts a list beside it: to a row in sight
+        w.ctrl(a)
+        local z = Focus.getFocusedZone(w.win)
+        check(tag .. "the pad on it as a click puts a list beside it: it goes to a list", z and (z.zone:find("MainInv$") or z.zone:find("MC%d+$")) and Focus.getFocusedElement(w.win) ~= nil, z and z.zone)
+        -- the list rolled up beside a tab (WindowCurtain.lua), and hidden beside one: the foot is not on screen either
+        for _, how in ipairs({ "rolled up", "hidden" }) do
+            w = open(side, { grid = v[2], foot = true })
+            w.win._activeTab, w.win._rolled = "health", how == "rolled up" or nil
+            for _ = 1, 3 do
+                if w.win._rolled then w.W.rolled() end
+                w.W.side(0)
+            end
+            check(tag .. "the list " .. how .. " beside a tab: no stop on its buttons", w.footStops() == nil, w.footStops())
+            w.win._activeTab, w.win._rolled = "loot", nil
+            w.frame(3)
+            check(tag .. "down again: they are back", w.footStops() == stops, w.footStops())
+        end
+        -- more buttons than fit: the foot scrolls sideways under the wheel, and only while it is there
+        WIDE = true
+        w = open(side, { grid = v[2], foot = true })
+        w.content.mx, w.content.my = 100, H - 15
+        check(tag .. "SIM: buttons wider than the list: the wheel over them is theirs", CT.wheel(w.content, 1) == true)
+        w.holdA(a)
+        check(tag .. "two lists: the wheel there is the list's", CT.wheel(w.content, 1) == false)
+        WIDE = false
+    end
+end
+-- the Worn and held line stands in a column too
+do
+    WORN = true
+    local w = open("char", { foot = true, sizes = { 6, 3, 4, 5 } })
+    check("FOOT: SIM: the Worn and held line under the one list", w.footStops():find("wornline", 1, true) ~= nil and w.wrong() == nil, w.wrong() or w.footStops())
+    w.holdA("bagA")
+    check("FOOT: beside a bag it is the foot's only stop, where it is drawn", w.footStops() == "wornline" and w.wrong() == nil, w.wrong() or w.footStops())
+    check("FOOT: and a click on it finds it", w.footZones() == 1, w.footZones())
+    local tab = nil
+    ZeD_CharacterWindow.openTab = function(_, id) tab = id end
+    for _, q in ipairs(w.win._focusRing) do if q.zone == "charCtl" then q.elements[1].onActivate(w.win, q.elements[1]) end end
+    check("FOOT: A on it opens the Equipment tab", tab == "equip", tab)
+    w.holdA("bagB"); w.holdA("main")
+    check("FOOT: his own list let go, two bags left: no stop on a line that is not there", w.shown() == "bagA+bagB" and w.footStops() == nil, w.footStops())
+    check("FOOT: and no list's stops but those", w.wrong() == nil, w.wrong())
+    w.holdA("bagA"); w.holdA("bagB")
+    w.tapA("main")
+    check("FOOT: his own list alone again: the line and the buttons", w.shown() == "main" and w.footStops():find("xfer", 1, true) and w.footStops():find("wornline", 1, true) and w.wrong() == nil, w.wrong() or w.footStops())
+    WORN = false
+end
+
+-- ---------------------------------------------------------------------------
 section("ANY")
 -- ---------------------------------------------------------------------------
-do
+for _, foot in ipairs({ false, true }) do
     local SEED = 20261223
     local function rnd(n) SEED = (SEED * 16807) % 2147483647; return SEED % n + 1 end
     for _, side in ipairs(SIDES) do
         for _, v in ipairs(VIEWS) do
-            local w = open(side, { grid = v[2], sizes = { 22, 9, 40, 0 } })
+            local w = open(side, { grid = v[2], sizes = { 22, 9, 40, 0 }, foot = foot })
             local bad, trail = nil, {}
             for i = 1, 400 do
                 local what, name = rnd(7), NAMES[side][rnd(4)]
@@ -666,7 +857,7 @@ do
                 if e then bad = "step " .. i .. ", " .. table.concat(trail, ", ", math.max(1, #trail - 3)) .. ": " .. e; break end
             end
             PAD = true
-            check("ANY (" .. side .. ", " .. v[1] .. "): 400 presses, every stop where its thing is after each", bad == nil, bad)
+            check("ANY (" .. side .. ", " .. v[1] .. (foot and ", with the foot" or "") .. "): 400 presses, every stop where its thing is after each", bad == nil, bad)
         end
     end
 end

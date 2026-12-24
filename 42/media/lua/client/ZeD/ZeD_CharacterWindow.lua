@@ -5959,6 +5959,8 @@ function ZeD_CharacterWindow.toggle(playerNum)
         -- drawer runs the refresh instead (without it, at 1280x720 and UI scale 2.0 every tab
         -- but Equip had no stops)
         if invW <= 0 and content._focusRefresh then content._focusRefresh(content) end
+        -- (its foot's buttons are not on screen either: no stops. QA's F5, Dec 24 2026)
+        if invW <= 0 and content._cc then ZeD.ContainerControls.putAway(content, win) end
 
         -- Container strip stays right of inventory
         containerStrip:setX(T.px(TAB_STRIP_W) + effectiveW + invW)
