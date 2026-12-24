@@ -1,0 +1,423 @@
+-- ZeDUI/tools/qa/columns_pad_sim.lua  (Dec 23 2026, Build, punch 353: A4b): lists side by side in the Character
+-- and the World window, and what is left of them as they close. No game running: both windows' real container buttons,
+-- column toggles, ring sync, row stops, their per-frame refresh and the list's own step of a frame, the renderer's column
+-- dispatcher and one-column list, FocusManager.lua and SpatialNav.lua; the drawn rows alone are a stand-in, which notes
+-- where each thing was drawn. One rule holds after every step: a stop that carries a thing stands where that thing is on
+-- screen, and everything on screen has a stop.
+--   BESIDE   two and three lists: Right and Left go to the list on that side, list view and Grid view, and still do once one
+--            closes in the same width
+-- Older code: columns_pad_sim.lua <another tree's folder>
+-- What it can't show: the real rows, their pictures and the buttons at the foot; where the marks are drawn.
+-- Run from the repo root:  lua51 ZeDUI/tools/qa/columns_pad_sim.lua
+-- It prints FAIL lines and a last line "columns_pad_sim: N checks, M failed", and exits 1 if any failed.
+
+local ROOT = string.gsub(arg and arg[0] or "", "ZeDUI[/\\]tools[/\\]qa[/\\]columns_pad_sim%.lua$", "")
+local TREE = arg and arg[1] or ROOT
+if TREE ~= "" and not TREE:find("[/\\]$") then TREE = TREE .. "/" end
+local CL = TREE .. "42/media/lua/client/ZeD/"
+
+local checks, failed, said = 0, 0, {}
+local function check(name, ok, detail)
+    checks = checks + 1
+    if ok then return end
+    failed = failed + 1
+    if not said[name] then said[name] = true; print("FAIL " .. name .. (detail ~= nil and (" (" .. tostring(detail) .. ")") or "")) end
+end
+local function section(s) print("-- " .. s) end
+local function noop() end
+local function readFile(rel)
+    local f = assert(io.open(CL .. rel, "rb"), rel)
+    local s = f:read("*a")
+    f:close()
+    return (s:gsub("\r\n", "\n"))
+end
+local function cut(src, from, to)
+    local a = src:find(from, 1, true)
+    local b = a and src:find(to, a + #from, true)
+    if not b then error("not found: " .. from .. " .. " .. to) end
+    return src:sub(a, b - 1)
+end
+local function fn(src, from) return cut(src, from, "\nend\n") .. "\nend\n" end
+
+-- ---------------------------------------------------------------------------
+-- THE GAME
+-- ---------------------------------------------------------------------------
+local NOW, PAD, CTRL = 1766400000000, true, false
+getTimestampMs = function() return NOW end
+local TICKS = {}
+Events = setmetatable({}, { __index = function(t, k)
+    local e = { Add = function(f) if k == "OnTick" then TICKS[#TICKS + 1] = f end end, Remove = noop }
+    rawset(t, k, e)
+    return e
+end })
+LuaEventManager = { AddEvent = noop }
+triggerEvent, require = noop, noop
+getSoundManager = function() return { playUISound = noop } end
+isDebugEnabled = function() return false end
+isCtrlKeyDown = function() return CTRL end
+getMouseX, getMouseY = function() return -1 end, function() return -1 end
+getCore = function() return { getScreenWidth = function() return 1920 end, getScreenHeight = function() return 1080 end } end
+getText = function(k) return k end
+local PLAYER = { getPlayerNum = function() return 0 end }
+getSpecificPlayer = function() return PLAYER end
+getJoypadData = noop
+getMaxActivePlayers = function() return 4 end
+JoypadState = { players = {}, joypads = {}, controllers = {} }
+local realPrint = print
+print = function(s, ...) if type(s) == "string" and s:sub(1, 5) == "[ZeD." then return end realPrint(s, ...) end
+ZeD = { Input = { Detector = { getMode = function() return PAD and "gamepad" or "kbm" end } } }
+assert(loadfile(CL .. "Input/SpatialNav.lua"))()
+assert(loadfile(CL .. "Input/FocusManager.lua"))()
+local Focus = ZeD.Input.Focus
+local soonTick = TICKS[1]   -- (FocusManager's first: the landings that wait for their stops)
+
+local ROW, HEAD, CELL, GAP, BAR, H = 20, 40, 40, 4, 14, 320   -- (row 1 and row 2 over the rows, a grid cell, the scroll bar)
+local ONELIST = false
+ZeD.T = setmetatable({ px = function(n) return n end, scale = 1, stripH = 20, sortBarH = 20, rowH = ROW, sp = { catHdrH = 24 } },
+    { __index = function() return {} end })
+ZeD.tr = function(k, a) return a ~= nil and (k .. ":" .. tostring(a)) or k end
+ZeD.playerNumOf = function() return 0 end
+ZeD.uiSound = noop
+ZeD.screenOf = function() return 1920, 1080, 0 end
+ZeD.screenLeftOf = function() return 0 end
+ZeD.logOnce = function(w, e) error(w .. ": " .. tostring(e)) end
+ZeD.Atoms = { loadText = function(a, b) return tostring(a) .. " / " .. tostring(b) end }
+ZeD.ContainerGates = { status = noop }
+ZeD.Molecules = { ScrollbarState = { new = function() return { scrollPos = 0, setScrollPos = function(s, v) s.scrollPos = v end } end } }
+ZeD.GridLayout = { active = noop, padButtons = noop }
+ZeD.NearbyLoot = { on = function() return ONELIST end, tick = noop }
+ZeD.InvFilter = { active = noop }
+ZeD.ContainerControls = {}
+ZeD.PageButtons = { keepOrder = noop }
+ZeD.InventoryRenderer = {}
+ZeD_CharacterWindow, ZeD_WorldWindow = {}, { getWindow = noop }
+local R = ZeD.InventoryRenderer
+R.capacityOf = function() return 10 end
+R.shownCount = function(_, inv) return #inv.things end
+R.padItemButtons = function(el) return el end
+-- (the window's width as its list shows again: WindowHalves, window_width_keep_sim's own)
+ZeD.Halves = { showList = function(win) win:setWidth(72 + win._baseInvW) end, foldedTab = noop }
+
+local IR, CW, WW = readFile("InventoryRenderer.lua"), readFile("ZeD_CharacterWindow.lua"), readFile("ZeD_WorldWindow.lua")
+assert(loadfile(CL .. "InventoryPicked.lua"))()
+
+-- a container: its things, one of them never two
+local function box(name, n)
+    local inv = { name = name, things = {} }
+    function inv:getCapacityWeight() return #self.things end
+    function inv:getItems() return { size = function() return #inv.things end } end
+    for i = 1, n do
+        inv.things[i] = { name = name .. i, getContainer = function() return inv end, getUnequippedWeight = function() return 1 end }
+    end
+    return inv
+end
+
+-- ONE LIST DRAWN: what renderItemList leaves behind, and what the player sees (self.seen: thing -> its place)
+local function renderItemList(self)
+    local inv, x, w = self._inventory, self._renderXOffset or 0, self._renderW or self:getWidth()
+    local top = (self._hdrYOffset or 0) > 0 and self._hdrYOffset + 20 or 20   -- (the heading, then the columns' names)
+    local ys, xs, bottom = {}, {}, H
+    local cols = self.grid and math.max(1, math.floor((w - BAR + GAP) / (CELL + GAP))) or 1
+    local step = self.grid and CELL + GAP or ROW
+    local tall = math.ceil(#inv.things / cols) * step
+    local off = tall > bottom - top and math.floor(self._scroll.scrollPos * (tall - (bottom - top))) or 0
+    for i, it in ipairs(inv.things) do
+        local r = math.floor((i - 1) / cols)
+        ys[it] = top + r * step - off
+        if self.grid then xs[it] = x + ((i - 1) % cols) * step end
+        local h = self.grid and CELL or ROW
+        if ys[it] + h > top and ys[it] < bottom then
+            self.seen[it] = { x = xs[it] or x, y = ys[it], w = self.grid and CELL or w - BAR, h = h, col = inv, r = r, c = (i - 1) % cols }
+        end
+    end
+    self._flatItems, self._invRowItems, self._stacks, self._openHeads = inv.things, inv.things, {}, {}
+    self._itemRenderYMap, self._itemRenderXMap, self._gridCell = ys, xs, self.grid and CELL or nil
+    self._rowView = self._rowView or {}
+    self._rowView.top, self._rowView.bottom = top, bottom
+    self._viewToggleRects = {}
+    if (self._hdrYOffset or 0) > 0 then
+        self._viewToggleRects[1] = { view = "grid", key = inv.name, x = x + w - 40, y = 2, w = 16, h = 16, inv = inv }
+        self.seen["view:grid:" .. inv.name] = self._viewToggleRects[1]
+    end
+    self.heads[#self.heads + 1] = { inv = inv, info = (self._hdrYOffset or 0) > 0 and self._containerInfo or nil }
+end
+
+local parts = {}
+for _, p in ipairs({ "local function makeColState(", "local function rebuildColStates(", "local function syncColStates(",
+    "local function renderMultiColumnContent(", "function ZeD.InventoryRenderer.renderItemList(" }) do parts[#parts + 1] = fn(IR, p) end
+if IR:find("local function keepPlaces(", 1, true) then table.insert(parts, 1, fn(IR, "local function keepPlaces(")) end   -- (none on older code)
+local drawColumns = assert(loadstring("local renderItemList = ...\nlocal cuesOn = function() return true end\n\n"
+    .. "local function filterFrame() end\nlocal function filterEnd() end\nlocal function renderXferStrip() end\nlocal function renderContainerBar() end\n"
+    .. "local function getXferW() return 34 end\nlocal MIN_COL_W, CONTAINER_BAR_H = 100, 20\n" .. table.concat(parts)
+    .. cut(IR, "local function padSel(w, el)", "-- (KISS #30) Is this row's thing in the player's own bags")
+    .. cut(IR, "function ZeD.InventoryRenderer.headElements(", "-- (Nov 16 2026, punch list 256) A category's heading as a controller stop"):gsub("onFocus = headFocus[^\n]*\n", "\n")
+    .. cut(IR, "local function filterOf(w)", "-- is this item the controller's focused")
+    .. (IR:find("function ZeD.InventoryRenderer.mainSpan(", 1, true) and fn(IR, "function ZeD.InventoryRenderer.mainSpan(") or "")
+    .. "ZeD.InventoryRenderer.rebuildColStates, ZeD.InventoryRenderer.syncColStates = rebuildColStates, syncColStates\nreturn renderMultiColumnContent\n", "@renderer"))(renderItemList)
+R.renderMultiColumnContent = function(self)
+    self.multi = true
+    drawColumns(self)
+    self.multi = nil
+end
+R.catElements = function() return {} end
+R.MIN_COL_W, R.COMFORT_COL_W, R.getXferW = 140, 220, function() return 34 end
+
+-- ---------------------------------------------------------------------------
+-- THE TWO WINDOWS
+-- ---------------------------------------------------------------------------
+local STUBS = "local TAB_STRIP_W, CONTAINER_STRIP_W, ACTION_TAB_STRIP_W, CONTAINER_BTN_SZ = 36, 36, 36, 36\n"
+    .. "local function getR() return ZeD.InventoryRenderer end\nlocal function round(v) return v end\n"
+local charCode = STUBS
+    .. cut(CW, "local function getMcCapacity(win)", "local function getColumnAtX(")
+    .. cut(CW, "local function enterMultiContainer(win, content)", "-- The wheel over the bag column")
+    .. cut(CW, "-- Forward-declarations for helpers _syncRingZonesToActiveTab references.", "-- Switch active tab from a gamepad-nav context.")
+    .. "local function _switchTabForNav() end\nlocal function _shutTabLists() end\n_buildPanelFocusables = function() return {} end\n"
+    .. cut(CW, "local function _focusFirstRowSoon(w, inv)", "-- The strip's landing (FocusManager zone.landOn)")
+    .. cut(CW, "_buildInvRowFocusables = function(win, old)", "-- Item card action strip focusables."):gsub("^_buildInvRowFocusables", "local _buildInvRowFocusables\n%0")
+    .. cut(CW, "ZeD_CharacterWindow.WAITING = ", "-- The item card's stops, once a frame")
+    .. fn(CW, "_clearGpFocusState = function(w)")
+    .. "local win, content, r = ...\nlocal W = {}\n"
+    .. "function W.list(self)\nlocal mcSel = win._mcSelected or {}\n" .. cut(CW, "        local colCount = #mcSel + (win._mainVisible and 1 or 0)\n\n        if #mcSel > 0 and colCount >= 2 then", "        if ZeD.ContainerControls then\n            local okF") .. "end\n"
+    .. "function W.stops(self, waits)\nlocal Focus = ZeD.Input.Focus\n_refreshCharStripFocus(win, Focus)\nZeD_CharacterWindow._mainInvStops(win, self, Focus, waits)\n_refreshCharMCZones(win, Focus, waits)\nend\n"
+    .. "W.sync, W.toggle, W.alone, W.exit, W.close = _syncRingZonesToActiveTab, mcToggleContainer, ZeD_CharacterWindow._showAlone, exitMultiContainer, ZeD_CharacterWindow.closeColumns\nreturn W\n"
+
+local worldCode = STUBS .. "local function dropObjectCard() end\nlocal function settleCapPush() end\nlocal function getWorldActiveScroll() end\n"
+    .. "local _buildWorldInvRowFocusables, _buildWorldPanelFocusables, _buildWorldLootFocusables, _buildWorldMCColumnFocusables, _clearGpFocusState, _syncWorldRingZones, exitWorldMC, mcToggleWorldContainer\n"
+    .. "ZeD_WorldWindow._extTabs = {}\n"
+    .. fn(WW, "local function _worldStripListOrder(win, force)")
+    .. cut(WW, "_buildWorldLootFocusables = function(win)", "-- The item card closes once its item has left the containers")
+    .. cut(WW, "_buildWorldMCColumnFocusables = function(win, slot)", "-- Build inventory-row focusables for the World Window's active container.")
+    .. "_buildWorldPanelFocusables = function() return {} end\n"
+    .. fn(WW, "_buildWorldInvRowFocusables = function(win)")
+    .. cut(WW, "local function getMcCapacity(win)", "local function getColumnAtX(")
+    .. cut(WW, "local function enterWorldMC(win, content)", "-- Fill the `_switchWorldTabForNav` slot forward-declared above.")
+    .. cut(WW, "local function snapWorldColumns(win)", "-- ============================================================================\n-- PERSISTENCE")
+    .. fn(WW, "local function _holdWorldView(win)") .. fn(WW, "function ZeD_WorldWindow._rowGeoChanged(win, c)")
+    .. "local function _closeCardIfItemGone() end\nlocal _worldWins = {}\n"
+    .. fn(WW, "function ZeD_WorldWindow.selectContainer(")
+    .. "local win, content, r = ...\n_worldWins[0] = win\nlocal W = {}\n"
+    .. "function W.before(self)\n" .. cut(WW, "        _holdWorldView(win)\n        -- (One list: columns close when it is turned on", "        if #(win._mcSelected or {}) == 0 and self._colStates then")
+    .. cut(WW, "        if #(win._mcSelected or {}) == 0 and self._colStates then\n            exitWorldMC(win, self)", "\n        end\n") .. "\n        end\nend\n"
+    .. "function W.list(self)\n" .. cut(WW, "        local colsBefore = self._colStates\n", "        if ZeD.ContainerControls then\n            local okF") .. "end\n"
+    .. cut(WW, "    content._listStopsRefresh = function(self, Focus, waits)\n", "    content._focusRefresh = function(self)")
+    .. "function W.stops(self, waits) content._listStopsRefresh(self, ZeD.Input.Focus, waits) end\n"
+    .. "W.sync, W.toggle, W.alone, W.exit, W.close = _syncWorldRingZones, mcToggleWorldContainer, ZeD_WorldWindow._showAlone, exitWorldMC, ZeD_WorldWindow.closeColumns\nreturn W\n"
+
+-- opts: grid, n (things in each container), names (how many containers besides the window's own)
+local function open(side, opts)
+    opts = opts or {}
+    local char = side == "char"
+    local S = { side = side }
+    local win = { _activeTab = "loot", _mainVisible = true, _mcSelected = {}, _playerObj = PLAYER, playerNum = 0, _baseInvW = 372,
+        _anchorRightEdge = 900, minimumWidth = 0, x = char and 456 or 960, width = 444, _drawerEffW = 0, _invDrawerOpen = true,
+        _kind = side, _activeContainer = 1, _zedLabel = side }
+    function win:getWidth() return self.width end
+    function win:setWidth(v) self.width = v end
+    function win:getX() return self.x end
+    function win:setX(v) self.x = v end
+    function win:getY() return 100 end
+    function win:getBodyY() return 26 end
+    function win:isVisible() return true end
+    -- the Character window's own inventory first; the World window's Floor last
+    local sizes = opts.sizes or { 14, 9, 11, 7 }
+    local names = char and { "main", "bagA", "bagB", "bagC" } or { "crateA", "crateB", "crateC", "floor" }
+    win._containers = {}
+    for i, nm in ipairs(names) do
+        S[nm] = box(nm, sizes[i])
+        win._containers[i] = { inventory = S[nm], name = nm, isMain = char and i == 1 or nil, isFloor = (not char and i == 4) or nil }
+        S[nm].at = i
+    end
+    if opts.floorAlone then win._activeContainer = 4 end
+    local content = { _playerObj = PLAYER, _inventory = win._containers[win._activeContainer].inventory, _selectedItems = {}, _sortCol = "name", _sortAsc = true,
+        _collapsedGroups = {}, _expandedStacks = {}, grid = opts.grid, w = 372, seen = {}, heads = {} }
+    content._scroll = ZeD.Molecules.ScrollbarState:new()
+    function content:getWidth() return self.w end
+    function content:getHeight() return H end
+    function content:getX() return 36 end
+    function content:getY() return 26 end
+    function content:clearHitZones() end
+    function content:isVisible() return true end
+    local function strip(x)
+        return { getX = function() return x() end, getY = function() return 26 end, isVisible = function() return true end,
+                 getWidth = function() return 36 end, getHeight = function() return H end }
+    end
+    win._mainContent, win._contentPanel = content, content
+    win._containerStrip = strip(function() return char and win.width - 36 or 0 end)
+    win._tabStripPanel, win._actionTabStrip = strip(function() return 0 end), strip(function() return win.width - 36 end)
+    win._stripLay = { listY = 40, scroll = 0, listH = 400, entries = char and { 2, 3, 4 } or { 1, 2, 3 } }
+    local tabs = { { id = "tab:loot", x = 0, y = 0, w = 36, h = 400 } }
+    local z = char and { "charTabBar", "charTabContent", "charMainInv", "charItemCard", "charContainerStrip" }
+        or { "worldContainerStrip", "worldMainInv", "worldItemCard", "worldTabContent", "worldTabBar" }
+    win._focusRing = {}
+    for i, name in ipairs(z) do
+        local t = name:sub(-6) == "TabBar"
+        win._focusRing[i] = { zone = name, focusable = t, elements = t and tabs or {}, focusedElementIdx = 1 }
+    end
+    win._focusIdx = char and 3 or 2
+    win._focusEntryZone = char and "charMainInv" or "worldMainInv"
+    local chunk = assert(loadstring(char and charCode or worldCode, "@" .. side))
+    local W = chunk(win, content, R)
+    S.win, S.content, S.W = win, content, W
+    -- (what the controller reads between frames: the stops that waited for the mouse)
+    win._focusFresh = function() if win._invStopsStale or win._sideStopsStale then W.stops(content, false) end end
+
+    function S.frame(n)
+        for _ = 1, n or 1 do
+            NOW = NOW + 16
+            local waits = Focus.stopsMayWait(win)
+            if char then content.w = win.width - 72 end   -- (its drawer sets the list's width before the list draws, the World's after)
+            content.seen, content.heads = {}, {}
+            if W.before then W.before(content) end
+            W.list(content)
+            W.stops(content, waits)
+            if not char then content.w = win.width - 72 end
+            soonTick()
+        end
+    end
+    local function zone(name) for _, q in ipairs(win._focusRing) do if q.zone == name then return q end end end
+    -- the focus put on a thing's row, or on a container's button
+    function S.on(it)
+        for zi, q in ipairs(win._focusRing) do
+            if q.focusable then
+                for ei, e in ipairs(q.elements) do
+                    if e.item == it then
+                        win._focusIdx, q.focusedElementIdx, win._navLast = zi, ei, nil
+                        if e.onFocus then e.onFocus(win, e) end
+                        S.frame()
+                        return true
+                    end
+                end
+            end
+        end
+        return false
+    end
+    function S.button(name)
+        local q = zone(char and "charContainerStrip" or "worldContainerStrip")
+        for ei, e in ipairs(q.elements) do
+            if e.containerIdx == S[name].at then
+                for zi, x in ipairs(win._focusRing) do if x == q then win._focusIdx = zi end end
+                q.focusedElementIdx, win._navLast = ei, nil
+                return e
+            end
+        end
+        error("no button " .. name)
+    end
+    function S.tapA(name) local e = S.button(name); e.onActivate(win, e); S.frame(4) end
+    function S.holdA(name) local e = S.button(name); e.onHoldActivate(win, e); S.frame(4) end
+    function S.click(name) W.alone(win, content, S[name].at); S.frame(4) end
+    function S.ctrl(name) W.toggle(win, content, S[name].at); S.frame(4) end
+    -- where a press goes: the thing's name, the button's, or what the stop is
+    local function word(z2, el, id)
+        if not z2 then return "nothing" end
+        if el and el.item then return el.item.name end
+        if el and el.containerIdx and z2:find("Strip") then return "button " .. win._containers[el.containerIdx].name end
+        return z2 == "window" and z2 or tostring(id)
+    end
+    function S.look(dir)
+        win._navLast = nil
+        local p = Focus.previewMove(win, dir)
+        return p.err and "threw" or word(p.zone, p.el, p.id)
+    end
+    function S.shown()   -- the lists on screen, left to right
+        local t = {}
+        for i, h in ipairs(content.heads) do t[i] = h.inv.name end
+        return table.concat(t, "+")
+    end
+    -- the rule: every thing's stop where the thing is, every thing in sight with a stop. nil when it holds
+    function S.wrong()
+        local has = {}
+        for _, q in ipairs(win._focusRing) do
+            if q.focusable then
+                for _, e in ipairs(q.elements) do
+                    local key = e.item or (e.isViewToggle and e.id)
+                    if key then
+                        local at = content.seen[key]
+                        local name = e.item and e.item.name or key
+                        if at then
+                            has[key] = true
+                            local inX = e.x >= at.x - 0.5 and e.x + e.w <= at.x + at.w + BAR + 0.5
+                            if not inX or math.abs(e.y - at.y) > 0.5 then
+                                return string.format("%s: %s's stop at %d,%d, the thing at %d,%d", q.zone, name, e.x, e.y, at.x, at.y)
+                            end
+                        else
+                            local on = false
+                            for _, h in ipairs(content.heads) do if e.item and h.inv == e.item:getContainer() then on = true end end
+                            if not on then return q.zone .. ": " .. name .. " is not on screen" end
+                            if not e.offscreen then return q.zone .. ": " .. name .. " is out of sight and its stop does not say so" end
+                        end
+                    end
+                end
+            end
+        end
+        for key in pairs(content.seen) do
+            if not has[key] then return (type(key) == "table" and key.name or key) .. " has no stop" end
+        end
+        return nil
+    end
+    Focus.claimFocus(win)
+    Focus.padUsed(0)
+    W.sync(win, content)
+    S.frame(3)
+    return S
+end
+local SIDES = { "char", "world" }
+local VIEWS = { { "list", false }, { "grid", true } }
+-- the window's own list and two others, by window
+local NAMES = { char = { "main", "bagA", "bagB", "bagC" }, world = { "crateA", "crateB", "crateC", "floor" } }
+
+do
+    local w = open("char")
+    check("SIM: the Character window's list opens and the rule holds", w.shown() == "main" and w.wrong() == nil, w.wrong())
+    w = open("world")
+    check("SIM: the World window's too", w.shown() == "crateA" and w.wrong() == nil, w.wrong())
+    check("SIM: a row's Down is the row below", w.on(w.crateA.things[2]) and w.look("down") == "crateA3", w.look("down"))
+end
+
+-- ---------------------------------------------------------------------------
+section("BESIDE")
+-- ---------------------------------------------------------------------------
+for _, side in ipairs(SIDES) do
+    local own, a, b = NAMES[side][1], NAMES[side][2], NAMES[side][3]
+    for _, v in ipairs(VIEWS) do
+        local tag = "BESIDE (" .. side .. ", " .. v[1] .. "): "
+        local w = open(side, { grid = v[2] })
+        w.holdA(a)
+        check(tag .. "two: every stop where its thing is", w.wrong() == nil, w.wrong())
+        -- (a row, or the last cell of a grid's row; back from the first)
+        local function edge(name, last)
+            local best
+            for _, it in ipairs(w[name].things) do
+                local s = w.content.seen[it]
+                if s and s.r == 1 and (not best or (last and s.c > w.content.seen[best].c)) then best = it end
+            end
+            return best
+        end
+        w.on(edge(a, true))
+        local to = w.look("right")
+        check(tag .. "two: Right from the left list goes to the right one", to:find("^" .. own) ~= nil, to)
+        w.on(edge(own, false))
+        to = w.look("left")
+        check(tag .. "two: Left from the right list goes to the left one", to:find("^" .. a) ~= nil, to)
+        w.on(edge(own, true))
+        to = w.look("right")
+        check(tag .. "two: Right from the right list leaves the lists", to:find(side == "char" and "^button" or "^tab") ~= nil, to)
+        w.holdA(b)
+        check(tag .. "three: every stop where its thing is", w.shown() == a .. "+" .. b .. "+" .. own and w.wrong() == nil, w.wrong() or w.shown())
+        w.on(edge(b, true))
+        to = w.look("right")
+        check(tag .. "three: Right from the middle one goes to the last", to:find("^" .. own) ~= nil, to)
+        w.on(edge(own, false))
+        to = w.look("left")
+        check(tag .. "three: Left from the last goes to the middle one", to:find("^" .. b) ~= nil, to)
+        -- (no room to widen, a small screen: three lists turned to two in the same width)
+        w = open(side, { grid = v[2] })
+        w.holdA(a); w.holdA(b)
+        local wide = w.win.width
+        w.win.setWidth = noop
+        w.holdA(a)
+        check(tag .. "three to two in the same width: every stop where its thing is", w.win.width == wide and w.shown() == b .. "+" .. own and w.wrong() == nil, w.wrong() or w.shown())
+    end
+end
+
+print(string.format("columns_pad_sim: %d checks, %d failed", checks, failed))
+if failed > 0 then os.exit(1) end

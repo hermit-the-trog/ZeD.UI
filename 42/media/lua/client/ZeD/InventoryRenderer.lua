@@ -1357,6 +1357,16 @@ function ZeD.InventoryRenderer.filterGen(content)
     return S and S.lgen or 0
 end
 
+--- Where a window's own list stands in its panel, for its stops: x and width. Beside others it is the last column; its rows'
+--- stops stood at the panel's left edge, over the first one, so Left and Right went past the list they were pressed for.
+--- (a grid's cells carry their own x)
+function ZeD.InventoryRenderer.mainSpan(content)
+    local states = content and content._colStates
+    local cs = states and #states > 1 and states[#states] or nil
+    if cs and (cs.renderW or 0) > 0 then return cs.renderX, cs.renderW end
+    return 0, ZeD.T.px(200)
+end
+
 --- A column's stops built again (a Loot column's charMC / worldMC zone): the index in els of the stop the zone's
 --- focus is on when that is a view or Filter stop, else idx. Those stops carry no item for the rows' own match to
 --- find, and a press on the Filter bar builds the stops again: without this the focus fell back to a row.

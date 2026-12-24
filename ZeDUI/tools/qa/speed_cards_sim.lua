@@ -233,16 +233,16 @@ do
     check("WORLD reach: and kept again", builds == 0, builds)
 
     -- the main list's place
-    local genv = { ZeD_WorldWindow = {}, ZeD = { InventoryRenderer = { filterGen = function(c) return c.fg end } } }
+    local genv = { ZeD_WorldWindow = {}, ZeD = { InventoryRenderer = { filterGen = function(c) return c.fg end, mainSpan = function(c) return c.sx end } } }
     load("geo", fn(s, "function ZeD_WorldWindow._rowGeoChanged(win, c)"), genv)()
     local changed = genv.ZeD_WorldWindow._rowGeoChanged
     local function oldKey(self)
         return tostring(self._scroll and self._scroll.scrollPos) .. ":" .. tostring(self._gridCell) .. ":" .. tostring(self._gridLayoutGen)
             .. ":" .. tostring(self._renderW or self:getWidth()) .. ":" .. #(self._viewToggleRects or {}) .. ":" .. self.fg
-            .. ":" .. tostring(self._rowView and self._rowView.bottom)
+            .. ":" .. tostring(self._rowView and self._rowView.bottom) .. ":" .. self.sx
     end
     math.randomseed(43)
-    local c = { fg = 0, w = 300, getWidth = function(self) return self.w end }
+    local c = { fg = 0, w = 300, sx = 0, getWidth = function(self) return self.w end }
     local win, last, same = {}, nil, 0
     for _ = 1, 3000 do
         local r = math.random(1, 16)
@@ -253,7 +253,8 @@ do
         elseif r == 5 then c.w = math.random(300, 302)
         elseif r == 6 then if math.random() < 0.3 then c._viewToggleRects = nil else c._viewToggleRects = { 1, 2 } end
         elseif r == 7 then c.fg = math.random(0, 3)
-        elseif r == 8 then if math.random() < 0.3 then c._rowView = nil else c._rowView = { bottom = math.random(1, 3) } end end
+        elseif r == 8 then if math.random() < 0.3 then c._rowView = nil else c._rowView = { bottom = math.random(1, 3) } end
+        elseif r == 9 then c.sx = math.random(0, 2) * 150 end   -- (another list beside it)
         local k = oldKey(c)
         if changed(win, c) == (k ~= last) then same = same + 1 end
         last = k
