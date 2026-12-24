@@ -36,6 +36,7 @@
 --   ONE            one column (the main list or the floor hidden beside one pick) is the one list: a drag in and out beside a
 --                  card, or out as far as it goes, is kept, and what two columns were owed beside a card is not added to it
 --   WIDEST         the left edge dragged out past the widest the window goes: the right one stays
+--   CORNER         a window narrower and lower than usual in the screen's bottom right corner is opened there again
 --   ANY            two thousand steps in no order (drags, tabs, views, openings): the list is always as wide as the last
 --                  drag left it
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/window_width_keep_sim.lua
@@ -104,7 +105,7 @@ function ISPanel:getWidth() return self.width end
 function ISPanel:getHeight() return self.height end
 -- (as ISUIElement's: a top-level panel is kept on the screen, against the width it has)
 function ISPanel:setX(v) self.x = math.max(0, math.min(v, SW - self.width)) end
-function ISPanel:setY(v) self.y = v end
+function ISPanel:setY(v) self.y = math.max(0, math.min(v, SH - self.height)) end
 function ISPanel:setWidth(v)
     if v ~= self.width then self.dirty = true end
     self.width = v
@@ -113,6 +114,7 @@ end
 function ISPanel:setHeight(v)
     if v ~= self.height then self.dirty = true end
     self.height = v
+    self.y = math.max(0, math.min(self.y, SH - v))
 end
 function ISPanel:setMaxDrawHeight() end
 function ISPanel:clearMaxDrawHeight() end
@@ -772,6 +774,22 @@ for _, su in ipairs(SETUPS) do
             check(su[1] .. " " .. k .. (open and ", a tab open" or "") .. ", WIDEST: the left edge dragged out, the right one in its place",
                 w:getX() + w:getWidth() == right and w:getWidth() == w._maxWinW, right .. " now " .. w:getX() + w:getWidth() .. ", " .. w:getWidth() .. " wide")
         end
+    end
+end
+
+-- CORNER: narrow and low, against the screen's right edge and foot
+for _, su in ipairs(SETUPS) do
+    setup(su)
+    for _, k in ipairs({ "char", "world" }) do
+        local w = fresh(k, false)
+        dragTo(w, 200)
+        drag(w, 0, "s")   -- (a drag leaves the size a whole number of its own)
+        w:setHeight(ZeD.T.px(300))
+        w:setX(SW - w:getWidth()); w:setY(SH - w:getHeight()); frames(w, 2)
+        local x, y = w:getX(), w:getY()
+        w = reopen(w)
+        check(su[1] .. " " .. k .. ", CORNER: opened again where it was", math.abs(w:getX() - x) <= 1 and math.abs(w:getY() - y) <= 1,
+            x .. ", " .. y .. " now " .. w:getX() .. ", " .. w:getY())
     end
 end
 

@@ -2913,13 +2913,15 @@ local function applyWorldState(win, ws)
     end
     -- (narrowed before the clamp above: the saved width is still the one it came from) (QA B9-2)
     if preTo then win._fitFromInvW, win._fitInvW = preFrom, preTo end
-    win:setX(x)
-    win:setY(y)
     -- (a new window's least width is the library's, 360 units, until its first frame: one he made narrower came back
     -- that wide, and was saved so. QA's hunt, win-1, Dec 22 2026)
     win.minimumWidth = math.min(win.minimumWidth or w, w)
     win:setWidth(w)
     win:setHeight(h)
+    -- (the size first: the game keeps a window on the screen at the size it has, so a narrow or low one kept at the
+    -- screen's right edge or foot opened where the usual size fits)
+    win:setX(x)
+    win:setY(y)
 
     -- Sync inventory drawer to restored width (no stale animation state)
     local restoredInvW = wU - CONTAINER_STRIP_W - ACTION_TAB_STRIP_W   -- design units
