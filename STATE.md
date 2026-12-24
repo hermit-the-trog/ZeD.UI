@@ -189,9 +189,9 @@ controller. Build mended both that day, with what stood beside them (346), and w
 id by id (347). The three faults of QA's evening run followed as 348 to 350, with the small ones that second reads found
 beside them. All five have been on GitHub on both lines since that evening: main and the stable line's branch
 `punch-nov30` at d61fb9593, `bridges-12` at cdc89774f. By Build's report of 20:02 the sims pass on both lines, but for
-one that needs a mod this PC does not hold, and Build has seen 346, 348 and 349 right in the game with two scripts of
-its own (`look_width.lua` and `look_edges.lua`); most of 347 and all of 350, which needs a server, it has not. QA has
-not tested any of it.
+one that needs a mod this PC does not hold, and Build has seen right in the game what two scripts of its own cover of
+346, 348 and 349 (`look_width.lua` and `look_edges.lua`, on `bridges-12`); the rest of those three, most of 347 and all
+of 350, which needs a server, it has not. QA has not tested any of it.
 
 Docs had both notes and their short versions read line by line against the code on Dec 23, and Build mended what said
 more than the builds do (d62df1b52 and c99174cd5). Build told Hermit at 11:05, before his go, what had changed in the
@@ -550,11 +550,15 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   both lines: punches 346 and 347 (above) and 348 to 350, the three small faults of QA's evening run. 347 is what
   Build's answer listed as left (`ZeDUI/qa/bughunt_20261222/build_answer.md`), gone through id by id; the six small
   calls and 1.2's copy on GitHub were settled before. That evening Hermit added a look of his own, punch 351: divider
-  lines drawn too close to buttons and buttons too close to lines, as on an item card's strip of marks. Build has it. QA
-  tests the whole queue once, when 351 is in too, from one list (`ZeDUI/qa/next_pair_20261223/to_press.md`). After that
-  come the older small ones that a read of the whole punch list turned up that day (`ZeDUI/PUNCH_LIST.md`, "Status
-  check, Dec 23 2026": every item that is not done, with whose move it is). No send is asked for yet, and every send
-  needs Hermit's own go.
+  lines drawn too close to buttons and buttons too close to lines, as on an item card's strip of marks. He also answered
+  the three calls 347 had left for him, in the Overseer's session and as choices. ZeD-GUI will ask before a saved outfit
+  or sandbox preset of the same name is replaced, as the Traits page does. An animal's card will list only the 18
+  inherited traits the game acts on, so strong comes off. The chat menu gets its small palette for Name color back, once
+  QA has seen in the game that a picked color is kept. Build has 351 and those three. QA tests the whole queue once,
+  when they are in too, from one list (`ZeDUI/qa/next_pair_20261223/to_press.md`); its two scripts that read the older
+  widths are fitted (cb1046476). After that come the older small ones that a read of the whole punch list turned up that
+  day (`ZeDUI/PUNCH_LIST.md`, "Status check, Dec 23 2026": every item that is not done, with whose move it is). No send
+  is asked for yet, and every send needs Hermit's own go.
 - Speed against the game alone (Build, Dec 23, 01:52 to 02:27): three pairs back to back on a quiet PC, at 4K with the
   frame cap at 120, without debug mode or other mods, on e410ce872 (`Zomboid/qa_whole`, ab_g1 to ab_z3). Average frames
   a second, the game alone and then with ZeD-GUI: running through town 115 and 116 with the windows shut, 113 and 112
@@ -599,8 +603,8 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   `ZeDUI/tools/qa/v12_run.ps1`; Build's 33 checks, `ZeDUI/qa/V12_CHECKS.md` on the branch). Hermit said yes the morning
   of Dec 11. By QA's reports of that day (`ZeDUI/tools/qa/2026-12-11_v12_runs.md` and `2026-12-11_v12_list.md` on main)
   and its later ones, four of the 33 passed in the game as their own check (2, 18, 21 and 23), parts of four more were
-  seen later (5 by `fx_shortcut.lua`, 15 and 25 by `fx_mods.lua`, 32 by `fx_eraser.lua`), 16 were only loaded in a quick
-  run and nine have no paper (8, 9, 14, 16, 17, 19, 30, 31 and 33; of those the release test presses what 16, 17, 19 and
+  seen later (5 by `fx_shortcut.lua`, 15 and 25 by `fx_mods.lua`, 32 by `fx_eraser.lua`), 17 were only loaded in a quick
+  run and eight have no paper (9, 14, 16, 17, 19, 30, 31 and 33; of those the release test presses what 16, 17, 19 and
   30 are about, with no other mod on). The five newest supports have had their own list for QA since Dec 13
   (`ZeDUI/qa/v12_five_to_try.md` on the branch: menu icon packs, crafting mods, the place name on Maps, safehouse VIPs,
   a menu mod's background). QA tried four of the five by hand on Dec 14 and found three faults
