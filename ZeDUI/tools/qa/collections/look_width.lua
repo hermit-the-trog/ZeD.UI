@@ -14,7 +14,7 @@ local function cnt(k) return win(k)._mainContent end
 local function side(k) return cnt(k):getWidth() end
 local function units(px) return math.floor(px / (ZeD.T.scale or 1) + 0.5) end
 local function near(a, b) return math.abs(a - b) <= 1 end
-local function grid(k, on) IR.setGridKey(IR.containerKey(cnt(k)._inventory), on, p) end
+local function grid(k, on) IR.setGridKey(IR.containerKey(cnt(k)._inventory, p), on, p) end
 -- the pointer and the button stood in for
 local real = { down = isMouseButtonDown, x = getMouseX, y = getMouseY, ctrl = isCtrlKeyDown, shift = isShiftKeyDown }
 local function hold(x, y, down)
