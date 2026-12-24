@@ -265,13 +265,13 @@ function P.report(win, st, t, m)
     t.busy = true
     local r = C.ask("GRIEF", false, tr("UI_ZeD_Mail_ReportText", m.from, P.subj(m)), function(a)
         t.busy = nil
-        if a.ok == false then D.flash(t, C.errText(a.err, a.left)); return end
+        if a.ok == false then D.flash(t, C.errText(a.err, a.left, true)); return end
         m.reported = a.id or ""
         D.flash(t, tr("UI_ZeD_Mail_Reported", a.id or ""))
     end, P.reportOf(m))
     if r ~= "sent" then
         t.busy = nil
-        D.flash(t, C.errText(r == "wait" and "fail" or "text"))
+        D.flash(t, C.errText(r == "wait" and "fail" or "text", nil, true))
     end
 end
 

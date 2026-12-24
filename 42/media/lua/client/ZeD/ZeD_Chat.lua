@@ -351,7 +351,7 @@ function C.actions(ln)
             run = function()
                 if not Ad then return end
                 Ad.teleport(who, function(a)
-                    if a.ok == false then C.note(ZeD.AdminCards and ZeD.AdminCards._F.errOf(a) or tostring(a.err))
+                    if a.ok == false then C.note(ZeD.AdminCards and ZeD.AdminCards._F.errOf(a, true) or tostring(a.err))
                     else C.note(tr("UI_ZeD_Adm_Teleported", who)) end
                 end)
             end }
