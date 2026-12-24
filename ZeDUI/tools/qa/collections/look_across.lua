@@ -5,6 +5,8 @@
 --   the spinning wheel: its recipes need that very bench, and Craft is live from across the room
 --   the chopping block: its recipes want any surface; past 3 tiles the game's own answer is no, and Craft was gray (a
 --   press on it started the craft all the same)
+-- It times the work too, in every build alike: the Craft tab's asking of the game (each scan's pass, the slowest frame
+-- of it), the press on Craft, the start of each craft.
 -- Pictures look_across_<name>.png.
 --   py -3 whole_run.py 0 --look look_across --nodebug --wait 15 --gamecam [--ref <commit>]
 local function say(s) print("ZEDQA lok " .. tostring(s)) end
@@ -50,6 +52,22 @@ local function press(kind)      -- a click where the button stands
     if not ok then say("press: " .. tostring(e)) end
     return ok
 end
+-- what is timed: a function of CraftingCore's, by the game's own clock
+local T = {}
+local function timed(name)
+    local CC = ZeD.CraftingCore
+    local f, t = CC[name], { n = 0, sum = 0, max = 0 }
+    T[name] = t
+    CC[name] = function(...)
+        local from = getTimestampMs()
+        local a, b, c = f(...)
+        local ms = getTimestampMs() - from
+        t.n, t.sum, t.max = t.n + 1, t.sum + ms, math.max(t.max, ms)
+        return a, b, c
+    end
+end
+local function told(name, what) local t = T[name]; say("TIME " .. what .. ": " .. t.n .. " calls, " .. t.sum .. " ms together, the longest " .. t.max .. " ms"); t.n, t.sum, t.max = 0, 0, 0 end
+step(100, function() timed("logicScan"); timed("checkedCraftStart") end)
 -- the way there: a straight line of free squares, the two benches at its end
 step(300, function()
     S.x, S.y, S.z = math.floor(p:getX()), math.floor(p:getY()), math.floor(p:getZ())
@@ -98,7 +116,11 @@ local function case(name, which, recipe, out, each, qty, put)
         S.base, S.from, S.walked, S.quiet = around(out), math.floor(p:getX()) .. "," .. math.floor(p:getY()), false, 0
     end)
     shot(file .. "_before")
-    step(300, function() check(press("action_build"), name .. ": Craft pressed") end)
+    step(300, function()
+        local from = getTimestampMs()
+        check(press("action_build"), name .. ": Craft pressed")
+        say("TIME " .. name .. ": the press took " .. getTimestampMs() - from .. " ms")
+    end)
     step(3000, function() end)
     step(500, function()      -- until he has stood idle for four seconds
         if math.floor(p:getX()) .. "," .. math.floor(p:getY()) ~= S.from then S.walked = true end
@@ -116,6 +138,19 @@ case("wheel, from the crate", "wheel", "SpinYarnFromWool", "Base.Yarn", 1, 1, fu
 case("wheel, on him", "wheel", "SpinYarnFromWool", "Base.Yarn", 1, 1, function() wool(inv, 1) end)
 case("wheel, two from the crate", "wheel", "SpinYarnFromWool", "Base.Yarn", 1, 2, function() wool(S.box, 2) end)
 case("block, from the crate", "block", "ChopLog", "Base.Firewood", 6, 1, function() S.box:AddItem("Base.Log"); S.box:AddItem("Base.Axe") end)
+-- the tab opened anew on the bench across the room and with none, the game asked about every recipe again each time
+for _, far in ipairs({ true, false }) do
+    step(300, function()
+        ISTimedActionQueue.clear(p); ZeD.Stations.unbind(p); clear()
+        p:setX(S.x + 0.5); p:setY(S.y + 0.5); p:setLastX(S.x + 0.5); p:setLastY(S.y + 0.5)
+        for _ = 1, 20 do S.box:AddItem("Base.Log") end
+    end)
+    step(1500, function() if far then ISEntityUI.OpenWindow(p, S.wheel) else ZeD.Stations.unbind(p) end end)
+    step(3000, function() T.logicScan.n, T.logicScan.sum, T.logicScan.max = 0, 0, 0 end)
+    for _ = 1, 10 do step(1200, function() local w = RT.ww(); w._craftLogic, w._craftLogicAt = nil, nil end) end
+    step(1500, function() told("logicScan", "the Craft tab asking the game, " .. (far and "a bench across the room" or "no bench") .. ", ten times anew") end)
+end
+step(100, function() told("checkedCraftStart", "the start of a craft") end)
 step(500, function() say("VERDICT " .. (fails == 0 and "PASS" or "FAIL")) end)
 local tick
 tick = function()
