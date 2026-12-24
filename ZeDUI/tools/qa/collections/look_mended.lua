@@ -72,7 +72,7 @@ for _, size in ipairs({ "small", "large" }) do
     step(1500, function() ZeD.AnimalsTab.showAnimal(RT.ww(), S.cow) end)
     step(900, function() check(ZeD.AnimalsData.getBreedLabel(S.cow) == getText("IGUI_Breed_angus"), "the cow's breed in the game's words", ZeD.AnimalsData.getBreedLabel(S.cow)) end)
     shot(size .. "_breed")
-    step(300, function() ZeD.Settings.lite = function() return true end; ZeD.Settings.devicesSimple = function() return true end; ZeD_WorldWindow.openTab(0, "radio") end)
+    step(300, function() ZeD.Settings.lite = function() return true end; ZeD.Settings.devicesSimple = function() return true end; ZeD_CharacterWindow.openTab(0, "radio") end)
     step(1500, function() end)
     shot(size .. "_lite_radio")
     step(300, function() ISTimedActionQueue.add(ISOvenUITimedAction:new(p, S.stove, nil)) end)

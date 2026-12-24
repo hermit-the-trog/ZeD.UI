@@ -72,7 +72,7 @@ for _, sz in ipairs({ "small", "large" }) do
     see("generator_simple", function() open("generator", S.gen) end)
     see("washer_simple", function() open("laundry", S.washer) end)
     see("stove_simple", function() shut(); ISTimedActionQueue.add(ISOvenUITimedAction:new(p, S.stove, nil)) end, 3000)
-    see("radio_simple", function() ZeD_WorldWindow.openTab(0, "radio") end)
+    see("radio_simple", function() ZeD_CharacterWindow.openTab(0, "radio") end)
     step(100, function() ZeD.Settings.devicesSimple = S.simple end)
     see("fishing", function() S.vis = S.vis or ZeD.FishingLog.visible; ZeD.FishingLog.visible = function() return true end; ZeD_WorldWindow.openTab(0, "fishing") end)
     step(100, function() ZeD.FishingLog.visible = S.vis end)
