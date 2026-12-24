@@ -184,6 +184,29 @@ do  -- punch 348: Sandbox options on a controller: the question has its mark, an
     MS:onGainJoypadFocus({ switchingFocusFrom = {} }); check("PAD back from anything else: the mark starts over", P.focusId == nil and M.deskAt == nil, P.focusId)
 end
 
+do  -- punch 348: on the Changed page a setting back at the save's value keeps its row until the page is turned
+    local s, quiet = src("ZeD_SandboxInGame.lua"), function() end
+    local W = { confirm = false, pageIdx = 2, scroll = 0, base = { a = "3", b = "1", c = "x" }, find = { getInternalText = function() return "" end } }
+    local at, rows = 0, { { name = "a", v = "4" }, { name = "b", v = "4" }, { name = "c", v = "x" } }
+    local parts = {}
+    for i, head in ipairs({ "allRows()", "changedRows()", "refreshDiff(force)", "undoAll()", "showPage(raw)" }) do parts[i] = fn(s, "function ZeD_MMSandboxIG:" .. head) end
+    run(table.concat(parts), { ZeD_MMSandboxIG = W, MM = { now = function() at = at + 1000; return at end, clickSound = quiet }, ZeD = { tr = function(k) return k end } })
+    local pages = { { raw = "Zombie", title = "Zombie" }, { raw = "~changed", virtual = "changed" } }
+    W.pages, W.rowsFor, W.endCell = function() return pages end, function() return rows end, quiet
+    W.rowValue, W.setRowValue, W.valueText = function(_, r) return r.v end, function(_, r, v) r.v = v end, function(_, _, v) return v end
+    local function names() local t = {}; for _, r in ipairs(W:changedRows()) do t[#t + 1] = r.name or r.kind end; return table.concat(t, " ") end
+    W:refreshDiff(true); check("CHANGED the two that differ", names() == "header a b", names())
+    rows[1].v = "3"; W:refreshDiff(true)
+    check("CHANGED one put back by hand keeps its place", names() == "header a b" and W.nDiff == 1 and rows[1].under == nil, names())
+    W:refreshDiff(true); check("CHANGED ... the next look too", names() == "header a b", names())
+    rows[1].v = "2"; W:refreshDiff(true); check("CHANGED gone past the save's value: a change again", W.nDiff == 2 and rows[1].under ~= nil, W.nDiff)
+    rows[1].v = "3"; W:refreshDiff(true); W.pageIdx = 1; W:refreshDiff(); W.pageIdx = 2; W:refreshDiff()
+    check("CHANGED turned away and back: only what differs", names() == "header b", names())
+    rows[2].v = "1"; W:refreshDiff(true); check("CHANGED the last one put back stays too, and nothing is changed", names() == "header b" and W.nDiff == 0, names())
+    W:showPage("~changed"); check("CHANGED asked about: only what differs", names() == "note", names())
+    rows[1].v, rows[2].v = "5", "5"; W:refreshDiff(true); W:undoAll(); check("CHANGED undone: the page is empty", names() == "note" and W.nDiff == 0, names())
+end
+
 do  -- punch 344: what a trigger, or A held with an extension's tool, works at shows; the stick alone did
     local m = src("MapsTab.lua")
     local used, zoomed, axis, armed, down = 0, 0, {}, false, false
