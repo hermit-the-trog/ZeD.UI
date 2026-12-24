@@ -3385,6 +3385,17 @@ function ZeD_WorldWindow.chosenByWindow(inv)
     return false
 end
 
+-- Work of his is done (the action bar's hook on the game's actions). Work over within a tick, a nail moved, a door, a
+-- stove's switch, is never seen running by _refreshContainers, and the turn it made passed for his own: the list left the
+-- container he took the nail from for the first one on that square. So that turn is taken as seen here. Not while the
+-- window is out of sight (its reads are overdue): it shows the container he faces when it comes back. (QA's F19, Dec 24 2026)
+function ZeD_WorldWindow._workDone(chr)
+    for pn = 0, 3 do
+        local w = ZeD_WorldWindow.getWindow(pn)
+        if w and w._playerObj == chr and getTimestampMs() < (w._containerDueMs or 0) + WREF.ms then w._lookDir = chr:getDir() end
+    end
+end
+
 function ZeD_WorldWindow._pickShown(win, playerObj, faceOnly)
     local list = win._containers or {}
     -- (Nearby loot as One list: the window's own pick is the round box, everything in reach; NearbyLoot.lua)
@@ -3532,11 +3543,12 @@ function ZeD_WorldWindow._refreshContainers(win, content)
     if win._playerObj and plDir ~= win._lookDir then
         if ISTimedActionQueue and ISTimedActionQueue.isPlayerDoingAction and ISTimedActionQueue.isPlayerDoingAction(win._playerObj) then
             win._lookDir = plDir
-        elseif win._turnInv == nil then
+        elseif plDir ~= win._frameDir then   -- (each turn anew: one after a pick of his is a new one, though the last is not over)
             local c = win._containers and win._containers[win._activeContainer]
             win._turnInv = c and c.inventory or nil
         end
     end
+    win._frameDir = plDir
     if not due and (plSq ~= win._containerSq or win._containersDirty or plDir ~= win._lookDir) then
         due = nowMs - (win._containerAtMs or 0) >= WREF.soonMs
     end
