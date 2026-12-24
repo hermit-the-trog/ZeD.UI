@@ -2780,7 +2780,14 @@ local function _buildEquipmentFocusables(win)
                 x = cax + bb.x - dax, y = cay + bb.y - day, w = bb.w, h = bb.h,
                 id = "equipcard:back", slotType = "__card_back",
                 onFocus = function(w, el) w._gpFocusedEquipSlot = el.slotType; eqCard._gpFocusedBtnId = nil end,
+                isStrip = true,
                 onActivate = back, onCancel = back,
+                -- (in the row of the header's verbs: with the card read on, Up goes back up the card as from them. It
+                -- went onto a hole's key scrolled out of sight over the head: punch 353)
+                onDpadDir = function(w, el, dir)
+                    if dir == "up" and (eqCard._scrollPixels or 0) > 0 then return pad(w, el, dir) end
+                    return false
+                end,
             }
         end
         for _, z in ipairs(win._equipLayerZones or {}) do
