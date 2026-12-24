@@ -2068,7 +2068,7 @@
     "UI_ZeD_Mods_VerbChangePicks": "Választások módosítása...",
     "UI_ZeD_Mods_VerbUndoPicks": "Választások visszavonása",
     "UI_ZeD_Mods_SayPicksUndone": "Választások visszavonva. Újratöltés után ismét a betöltési sorrend dönt.",
-    "UI_ZeD_Mods_SayPicksOff": "A ZeD picks ki van kapcsolva ebben a listában, ezért minden kiválasztott vagy kikapcsolt fájl újra a betöltési sorrendet követi. Újratöltés a helyére teszi.",
+    "UI_ZeD_Mods_SayPicksOff": "A ZeD picks ki van kapcsolva ebben a listában, ezért minden kiválasztott vagy kikapcsolt fájl újra a betöltési sorrendet követi. Újratöltéssel lép életbe.",
     "UI_ZeD_Mods_HeldWhy": "A ZeD picks utolsónak töltődik be, és még egy régi másolatot tart ebből: %1, ezért a játék a régi másolatot futtatja. Ha a ZeD picks ki van kapcsolva ebben a listában, ismét a betöltési sorrend dönt.",
     "UI_ZeD_Mods_EmptyWhy": "Kikapcsolva a(z) %1 Fájlok lapján: %2. A játék helyette a ZeD picks üres másolatát futtatja.",
     "UI_ZeD_Mods_PicksAsIs": "A ZeD picks úgy futtatja a nála lévő másolatokat, ahogy vannak, bármilyen régiek, amíg ebben a listában ki nem kapcsolják.",
