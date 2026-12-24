@@ -87,7 +87,7 @@ assert(loadstring(vsrc, "@ModSelectorModel.lua"))()
 
 local said = {}
 ZeD = {
-    MainMenu = { U = {}, ui = {}, clickSound = noop, hoverSound = noop, now = function() return 0 end },
+    MainMenu = { U = {}, ui = {}, clickSound = noop, hoverSound = noop, now = function() return 0 end, gamepad = function() return false end },
     ModScan = { modName = function(id) return id end, dirtyCounts = noop, updatedLoaded = function() return {} end },
     ModOrder = O_STUB,
     ModPicks = { HELPER = "ZeD_Picks", reset = noop, sync = function() return 0 end },

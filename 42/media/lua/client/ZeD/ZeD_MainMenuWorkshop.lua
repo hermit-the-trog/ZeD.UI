@@ -637,10 +637,10 @@ function ZeD_MMWorkshop:formEntry(e, id, x, y, w, h, row)
         UI.styleEntry(e, x, y, w, eh)
         if self.focusId == id and MM.gamepad() then ZeD.Focus.mark(self, x, y, w, eh, MM.focusOpts()) end
     end
-    -- (the controller lands on the field as on a button: A types in it)
+    -- (the controller lands on the field as on a button: A opens the pad keyboard on it; punch 353, B7)
     -- (a row and column like every stop: focusRows sorts by them, and one missing made A throw)
     self._specs[#self._specs + 1] = { id = id, listRow = true, x = x, y = y, w = w, h = eh, clipTop = fv.y, clipBot = fv.y + fv.h, row = row or 450, col = 1,
-                                      fn = function() e:focus() end }
+                                      fn = function() UI.typeIn(e) end }
     return eh
 end
 

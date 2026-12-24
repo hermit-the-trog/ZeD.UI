@@ -102,6 +102,7 @@ function ZeD_MMDescEdit:typed()
     if not b then return end
     if not self._typedSnap then self:snapshot(); self._typedSnap = true end   -- one undo step per block edited
     b.text = self.edit:getText()
+    self._grown = true
 end
 
 function ZeD_MMDescEdit:select(i)
@@ -179,7 +180,7 @@ function ZeD_MMDescEdit:wrapAtCursor(open, close)
     self._loading = false
     local b = self.blocks[self.sel or 0]
     if b then b.text = e:getText() end
-    e:focus()
+    UI.typeIn(e)
     pcall(function() e:setCursorPos(pos + #open) end)
     MM.clickSound()
 end
@@ -389,12 +390,14 @@ function ZeD_MMDescEdit:drawCanvas(x, y, w, h)
         hs[i] = hh
         total = total + hh + T.px(CARD_GAP)
     end
-    if self._scrollToSel and self.sel then
+    -- (_grown: the words typed may reach past the canvas' foot. A field not in full view is hidden, and the pad keyboard
+    -- goes with it: the card's foot is kept in view; punch 353, B7)
+    if (self._scrollToSel or self._grown) and self.sel then
         local top = T.px(8)
         for i = 1, self.sel - 1 do top = top + hs[i] + T.px(CARD_GAP) end
-        if top < self.cscroll then self.cscroll = top - T.px(8)
+        if self._scrollToSel and top < self.cscroll then self.cscroll = top - T.px(8)
         elseif top + hs[self.sel] > self.cscroll + h then self.cscroll = top + hs[self.sel] - h + T.px(8) end
-        self._scrollToSel = false
+        self._scrollToSel, self._grown = false, false
     end
     self.cscroll = math.max(0, math.min(self.cscroll, math.max(0, total - h)))
     self:setStencilRect(x + T.px(1), y + T.px(1), w - T.px(2), h - T.px(2))
@@ -451,7 +454,7 @@ function ZeD_MMDescEdit:drawCanvas(x, y, w, h)
         -- puts the keys in its field, so typing goes straight into the block that was picked
         local cid = "card:" .. i
         self._specs[#self._specs + 1] = { id = cid, listRow = true, x = cx, y = cy, w = cw, h = T.px(HEAD_H) + pad, clipTop = self._cv.y, clipBot = self._cv.y + self._cv.h,
-                                          fn = function() self:select(i); self.edit:focus() end, chosen = isSel, row = 1001 + i * 2, col = 1 }
+                                          fn = function() self:select(i); self._scrollToSel = true; UI.typeIn(self.edit) end, chosen = isSel, row = 1001 + i * 2, col = 1 }
         local vy0, vy1 = math.max(cy, y), math.min(cy + hh, y + h)
         if vy1 > vy0 and not (isSel and editShown) then
             self._hits[#self._hits + 1] = { id = "wsd:card:" .. i, x = ax + cx, y = ay + vy0, w = cw, h = vy1 - vy0, fn = function() self:select(i); self.focusId = cid; self.edit:focus() end }

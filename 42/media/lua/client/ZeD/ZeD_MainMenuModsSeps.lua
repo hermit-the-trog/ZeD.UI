@@ -1163,7 +1163,10 @@ function ZeD_MMMods:sepConfirmStrip(stripY, stripH, w, row)
     local firstBtn = w
     for _, b in ipairs(self._specs) do if b.row == row and b.x then firstBtn = math.min(firstBtn, b.x) end end
     local fh = T.px(24)
-    UI.styleEntry(self.field, fx, stripY + math.floor((stripH - fh) / 2), math.max(T.px(80), firstBtn - T.px(12) - fx), fh)
+    local fy, fw = stripY + math.floor((stripH - fh) / 2), math.max(T.px(80), firstBtn - T.px(12) - fx)
+    UI.styleEntry(self.field, fx, fy, fw, fh)
+    -- the name's controller stop, left of the buttons: A opens the pad keyboard (punch 353, B7)
+    UI.fieldStop(self, self.field, "field:band", fx, fy, fw, fh, row, 0)
     if #text > NAME_MAX then self.field:setText(string.sub(text, 1, NAME_MAX)) end
 end
 
