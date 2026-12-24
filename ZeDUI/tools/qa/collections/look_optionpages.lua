@@ -8,7 +8,7 @@ local steps, i, at, fails = {}, 1, getTimestampMs(), 0
 local size0 = ZeD.currentSize
 local function step(ms, fn) steps[#steps + 1] = { ms, fn } end
 local function check(ok, name, d) if not ok then fails = fails + 1 end; say((ok and "PASS " or "FAIL ") .. name .. (d ~= nil and (" (" .. tostring(d) .. ")") or "")) end
-local function vwin(view) for _, rv in ipairs(MM.views) do if rv.view == view then return MM.root[rv.field] end end end
+local function vwin() return MM.root.optsWin end
 local function shot(name) step(300, function() getCore():TakeFullScreenshot("look_optionpages_" .. name .. ".png") end); step(2500, function() end) end
 for _, size in ipairs({ "small", "large" }) do
     step(300, function() MM.showView("main"); ZeD.applyTheme(ZeD.currentBase, ZeD.currentAccent, size) end)
