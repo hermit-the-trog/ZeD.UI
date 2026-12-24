@@ -309,6 +309,7 @@ function ZeD_MMJoin:connectPublic(server)
             if rr.key == self.sel then self.focusId = "row:" .. i end
         end
         if not self.focusId then self.sel = "s:" .. keyOf(fav.server) end
+        self._showPick = true
         MM.clickSound()
         return
     end
@@ -397,21 +398,38 @@ function ZeD_MMJoin:forgetServer(server)
     local m = mp()
     self:setConfirm(false)
     if not m or not server then return end
-    local fav = m:getServerFeatured(server)
-    deleteServerToAccountList(fav and fav.server or server)
-    m:refreshList()
-    self.sel, self.focusId = nil, nil
+    self.focusId = nil
     self._showPick = true
+    if self.tab == "public" then   -- (its row is still there, and still the pick)
+        local fav = m:getServerFeatured(server)
+        deleteServerToAccountList(fav and fav.server or server)
+        m:refreshList()
+        return
+    end
+    -- (on Saved the row has the server itself. Asked for by its address, the game gave the first one there, and of two
+    -- on one address the other was removed, with its accounts. Then the pick goes to the server now in its place, else
+    -- the last one: never back to the top of a long list. Dec 24 2026)
+    local at = 1
+    for i, r in ipairs(self:savedRows()) do
+        if r.kind == "server" and r.server:getID() == server:getID() then at = i end
+    end
+    deleteServerToAccountList(server)
+    m:refreshList()
+    self.sel = nil
+    local rows = self:savedRows()
+    for i = math.min(at, #rows), 1, -1 do
+        if rows[i].kind == "server" then self.sel = rows[i].key; break end
+    end
 end
 
-function ZeD_MMJoin:deleteAccount(account)
+function ZeD_MMJoin:deleteAccount(account, server)
     local m = mp()
     self:setConfirm(false)
     if not m or not account then return end
     deleteAccountToAccountList(account)
     m:refreshList()
-    self.sel, self.focusId = nil, nil
-    self._showPick = true
+    self.focusId = nil
+    self:pickSaved("server", server, nil, "s:" .. keyOf(server))   -- (on to its server's row: A there connects nothing)
 end
 
 -- The answer the controller lands on when a question opens: removing a server
@@ -819,8 +837,9 @@ function ZeD_MMJoin:drawList(x, y, w, h)
     local rw = w - T.px(2) - (over and sbW or 0)
     -- (a pick the window made itself, a server just saved or the one after Forget: its row comes into sight, and the
     -- controller's hand starts on it. Out of sight the hand went past the list, to Streamer mode, and the next A turned
-    -- that on. QA's F7, its second read, Dec 24 2026)
-    if self._showPick then
+    -- that on. QA's F7, its second read, Dec 24 2026. The same for the last pick as Join opens again: whenever the hand
+    -- is on nothing yet, or waits for the rows, UI.landHand)
+    if self._showPick or (MM.gamepad() and (self.focusId == nil or self.focusId == self._handWaits)) then
         self._showPick = nil
         local py = 0
         for _, r in ipairs(rows) do
@@ -1153,9 +1172,10 @@ function ZeD_MMJoin:buildStrip(stripY, stripH, w)
             ZeD.tr("UI_ZeD_Join_AskRemoveServer", s(sv and sv:getName())))
     elseif self.confirm == "delAccount" then
         local acc = self._cRow and self._cRow.account   -- (LJ33)
+        local sv = self._cRow and self._cRow.server
         UI.stripSpecs(self, stripY, w, row, {}, {
             { "confirm:no", getText("UI_btn_cancel"), function() self:setConfirm(false) end },
-            { "confirm:yes", getText("UI_btn_delete"), function() self:deleteAccount(acc) end, "danger" } },
+            { "confirm:yes", getText("UI_btn_delete"), function() self:deleteAccount(acc, sv) end, "danger" } },
             ZeD.tr("UI_ZeD_Join_AskDeleteAccount", s(acc and acc:getUserName())))
     elseif self.page == "server" then
         UI.stripSpecs(self, stripY, w, row,
