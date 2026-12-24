@@ -2070,6 +2070,7 @@
     "UI_ZeD_Mods_SayPicksUndone": "Wybór cofnięty. Przeładuj, by kolejność wczytywania znów rządziła.",
     "UI_ZeD_Mods_SayPicksOff": "ZeD picks jest wyłączony na tej liście, więc każdy wybrany lub wyłączony plik znów trzyma się kolejności wczytywania. Przeładuj, by to wprowadzić.",
     "UI_ZeD_Mods_HeldWhy": "ZeD picks wczytuje się jako ostatni i wciąż trzyma starą kopię pliku %1, więc gra uruchamia starą kopię. Wyłącz ZeD picks na tej liście, a kolejność wczytywania znów będzie rządzić.",
+    "UI_ZeD_Mods_EmptyWhy": "Wyłączone na zakładce Pliki moda %1: %2. Gra uruchamia zamiast tego pustą kopię z ZeD picks.",
     "UI_ZeD_Mods_PicksAsIs": "ZeD picks uruchamia trzymane kopie takie, jakie są, choćby stare, dopóki nie zostanie wyłączony na tej liście.",
     "UI_ZeD_Mods_SayPicksKept": "Wybór zachowany (pliki: %1). Przeładuj, by zaczął działać.",
     "UI_ZeD_Mods_TitlePicks": "Wybierz pliki",

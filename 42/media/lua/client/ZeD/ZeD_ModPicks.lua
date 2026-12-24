@@ -110,6 +110,13 @@ function P.picks() if not picks then load() end; return picks end
 -- ----------------------------------------------------------------------------
 --- The mod a path is switched off for, or nil.
 function P.offOf(path) if not picks then load() end; return offs[path] end
+--- The same for the list on screen, and only for a path whose copy in the helper is then the empty one (P.sync: never one
+--- the game has too).
+function P.emptyFor(path)
+    local id = P.offOf(path)
+    if not id or not P.inForce() or (ZeD.ModFiles and ZeD.ModFiles.isGameFile and ZeD.ModFiles.isGameFile(path)) then return nil end
+    return id
+end
 --- path -> mod id, every file switched off.
 function P.offs() if not picks then load() end; return offs end
 --- path -> true, every copy the helper holds.

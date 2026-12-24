@@ -2070,6 +2070,7 @@
     "UI_ZeD_Mods_SayPicksUndone": "Keuzes ongedaan gemaakt. Herlaad om de laadvolgorde weer te laten beslissen.",
     "UI_ZeD_Mods_SayPicksOff": "ZeD picks staat uit in deze lijst, dus elk gekozen of uitgezet bestand volgt weer de laadvolgorde. Herlaad om het door te voeren.",
     "UI_ZeD_Mods_HeldWhy": "ZeD picks laadt als laatste en houdt nog een oude kopie van %1 vast, dus het spel draait de oude kopie. Zet ZeD picks uit in deze lijst en de laadvolgorde beslist weer.",
+    "UI_ZeD_Mods_EmptyWhy": "Uitgezet op het tabblad Bestanden van %1: %2. Het spel draait in plaats daarvan de lege kopie in ZeD picks.",
     "UI_ZeD_Mods_PicksAsIs": "ZeD picks draait de kopieën die het vasthoudt zoals ze zijn, hoe oud ook, tot het in deze lijst wordt uitgezet.",
     "UI_ZeD_Mods_SayPicksKept": "Keuzes bewaard (%1 bestanden). Herlaad om ze te activeren.",
     "UI_ZeD_Mods_TitlePicks": "Bestanden kiezen",

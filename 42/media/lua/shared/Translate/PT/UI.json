@@ -2070,6 +2070,7 @@
     "UI_ZeD_Mods_SayPicksUndone": "Escolhas desfeitas. Recarrega para a ordem de carga voltar a decidir.",
     "UI_ZeD_Mods_SayPicksOff": "O ZeD picks está desligado nesta lista, por isso cada ficheiro escolhido ou desligado volta a seguir a ordem de carga. Recarrega para aplicar.",
     "UI_ZeD_Mods_HeldWhy": "O ZeD picks carrega por último e ainda guarda uma cópia antiga de %1, por isso é a cópia antiga que o jogo executa. Desliga o ZeD picks nesta lista e a ordem de carga volta a decidir.",
+    "UI_ZeD_Mods_EmptyWhy": "Desligado no separador Ficheiros de %1: %2. Em vez dele, o jogo executa a cópia vazia do ZeD picks.",
     "UI_ZeD_Mods_PicksAsIs": "O ZeD picks executa as cópias que guarda tal como estão, por mais antigas que sejam, até ser desligado nesta lista.",
     "UI_ZeD_Mods_SayPicksKept": "Escolhas mantidas (%1 ficheiros). Recarrega para as pôr a funcionar.",
     "UI_ZeD_Mods_TitlePicks": "Escolher ficheiros",

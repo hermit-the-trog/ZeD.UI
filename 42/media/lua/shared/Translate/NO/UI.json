@@ -2070,6 +2070,7 @@
     "UI_ZeD_Mods_SayPicksUndone": "Valg angret. Last på nytt for at rekkefølgen skal bestemme igjen.",
     "UI_ZeD_Mods_SayPicksOff": "ZeD picks er slått av i denne listen, så hver fil som er valgt eller slått av, følger rekkefølgen igjen. Last på nytt for å sette det på plass.",
     "UI_ZeD_Mods_HeldWhy": "ZeD picks lastes sist og holder fortsatt en gammel kopi av %1, så det er den gamle kopien spillet kjører. Slå av ZeD picks i denne listen, så bestemmer rekkefølgen igjen.",
+    "UI_ZeD_Mods_EmptyWhy": "Slått av i fanen Filer for %1: %2. Spillet kjører i stedet den tomme kopien i ZeD picks.",
     "UI_ZeD_Mods_PicksAsIs": "ZeD picks kjører kopiene det holder som de er, uansett hvor gamle, til det slås av i denne listen.",
     "UI_ZeD_Mods_SayPicksKept": "Valg beholdt (%1 filer). Last på nytt for å ta dem i bruk.",
     "UI_ZeD_Mods_TitlePicks": "Velg filer",

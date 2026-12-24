@@ -2070,6 +2070,7 @@
     "UI_ZeD_Mods_SayPicksUndone": "선택을 취소했습니다. 다시 불러오면 로드 순서가 다시 적용됩니다.",
     "UI_ZeD_Mods_SayPicksOff": "이 목록에서 ZeD picks가 꺼져 있어, 고르거나 끈 파일은 모두 다시 로드 순서를 따릅니다. 다시 불러오면 적용됩니다.",
     "UI_ZeD_Mods_HeldWhy": "ZeD picks는 마지막에 로드되며 아직 %1의 오래된 사본을 보관하고 있어, 게임은 그 오래된 사본을 실행합니다. 이 목록에서 ZeD picks를 끄면 로드 순서가 다시 적용됩니다.",
+    "UI_ZeD_Mods_EmptyWhy": "%1의 파일 탭에서 꺼짐: %2. 게임은 대신 ZeD picks의 빈 사본을 실행합니다.",
     "UI_ZeD_Mods_PicksAsIs": "ZeD picks는 이 목록에서 꺼질 때까지 보관 중인 사본을 오래된 것이라도 그대로 실행합니다.",
     "UI_ZeD_Mods_SayPicksKept": "선택을 유지했습니다 (파일 %1개). 다시 불러오면 적용됩니다.",
     "UI_ZeD_Mods_TitlePicks": "파일 선택",

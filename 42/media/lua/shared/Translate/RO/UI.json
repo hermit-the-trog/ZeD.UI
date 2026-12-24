@@ -2070,6 +2070,7 @@
     "UI_ZeD_Mods_SayPicksUndone": "Alegeri anulate. Reîncarcă pentru ca ordinea de încărcare să decidă din nou.",
     "UI_ZeD_Mods_SayPicksOff": "ZeD picks este oprit în această listă, deci fiecare fișier ales sau oprit urmează din nou ordinea de încărcare. Reîncarcă pentru a aplica.",
     "UI_ZeD_Mods_HeldWhy": "ZeD picks se încarcă ultimul și încă ține o copie veche a fișierului %1, deci jocul rulează copia veche. Oprește ZeD picks în această listă și ordinea de încărcare decide din nou.",
+    "UI_ZeD_Mods_EmptyWhy": "Oprit în fila Fișiere a lui %1: %2. Jocul rulează în schimb copia goală din ZeD picks.",
     "UI_ZeD_Mods_PicksAsIs": "ZeD picks rulează copiile pe care le ține așa cum sunt, oricât de vechi, până când este oprit în această listă.",
     "UI_ZeD_Mods_SayPicksKept": "Alegeri păstrate (fișiere: %1). Reîncarcă pentru a le aplica.",
     "UI_ZeD_Mods_TitlePicks": "Alege fișiere",

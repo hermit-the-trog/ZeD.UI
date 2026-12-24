@@ -2070,6 +2070,7 @@
     "UI_ZeD_Mods_SayPicksUndone": "Výběr zrušen. Znovu načti, ať zase rozhoduje pořadí načítání.",
     "UI_ZeD_Mods_SayPicksOff": "ZeD picks je v tomto seznamu vypnutý, takže každý vybraný nebo vypnutý soubor se zase řídí pořadím načítání. Znovu načti, ať to platí.",
     "UI_ZeD_Mods_HeldWhy": "ZeD picks se načítá poslední a pořád drží starou kopii souboru %1, takže hra spouští starou kopii. Vypni ZeD picks v tomto seznamu a zase rozhoduje pořadí načítání.",
+    "UI_ZeD_Mods_EmptyWhy": "Vypnuto na kartě Soubory módu %1: %2. Hra místo toho spouští prázdnou kopii v ZeD picks.",
     "UI_ZeD_Mods_PicksAsIs": "ZeD picks spouští kopie, které drží, tak jak jsou, ať jsou jakkoli staré, dokud ho v tomto seznamu nevypneš.",
     "UI_ZeD_Mods_SayPicksKept": "Výběr ponechán (souborů: %1). Znovu načti, ať začne platit.",
     "UI_ZeD_Mods_TitlePicks": "Vybrat soubory",

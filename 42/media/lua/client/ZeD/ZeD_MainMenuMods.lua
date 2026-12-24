@@ -2376,15 +2376,20 @@ function ZeD_MMMods:drawConflicts(d, ix, iw, cy, vy, vh)
             if needs then why = why .. " " .. ZeD.tr("UI_ZeD_Mods_WhyNeeds", win, lose)
             elseif fixed then why = why .. " " .. ZeD.tr("UI_ZeD_Mods_WhyFixed", lose) end
             -- (42.23: old copies ZeD picks still holds run over both mods', whatever the order; QA's mods-1)
-            local old = self.heldOldOf and self:heldOldOf(e, fixed and e.loser or e.winner) or {}
-            local allOld = #old == #e.things
-            if #old > 0 then why = (allOld and "" or why .. " ") .. self:heldWhy(old) end
+            local first = fixed and e.loser or e.winner
+            local old = self.heldOldOf and self:heldOldOf(e, first) or {}
+            if #old > 0 then why = (#old == #e.things and "" or why .. " ") .. self:heldWhy(old) end
+            -- (or the first mod's copy is switched off on its Files tab, on any version of the game: the empty one there runs)
+            local empty = self.emptyOf and self:emptyOf(e, first) or {}
+            if #empty > 0 then why = (#empty == #e.things and "" or why .. " ") .. self:emptyWhy(first, empty) end
+            local held = #old + #empty
+            local stays = held > 0 and not ZeD.ModPicks.canWrite()   -- (42.23: until ZeD picks is off in this list)
             cy = self:paneText(why, tx, cy, tw, f2, txt) + T.px(6)
             local verbs = {}
-            if e.kind == "file" and mine and not needs and not fixed and not allOld and d.isActive then
+            if e.kind == "file" and mine and not needs and not fixed and not (stays and held == #e.things) and d.isActive then
                 verbs[#verbs + 1] = { "cf:after:" .. i, ZeD.tr("UI_ZeD_Mods_VerbLoadAfter", shortName(lose)), function() self:loadAfter(e.loser, e.winner) end }
             end
-            if #old > 0 then verbs[#verbs + 1] = { "cf:unpick:" .. i, ZeD.tr("UI_ZeD_Mods_VerbUndoPicks"), function() self:undoPicks(e) end } end
+            if stays then verbs[#verbs + 1] = { "cf:unpick:" .. i, ZeD.tr("UI_ZeD_Mods_VerbUndoPicks"), function() self:undoPicks(e) end } end
             if self.canPick and self:canPick(e) then
                 verbs[#verbs + 1] = { "cf:pick:" .. i, ZeD.tr("UI_ZeD_Mods_VerbPickFiles"), function() self:enterPicks(e) end, "primary" }
             end
@@ -2394,13 +2399,13 @@ function ZeD_MMMods:drawConflicts(d, ix, iw, cy, vy, vh)
                 verbs[#verbs + 1] = { "cf:copy:" .. i, ZeD.tr("UI_ZeD_Mods_VerbCopyDetails"), function()
                     local F = ZeD.ModFiles
                     local lines = { title, why }
-                    for _, id in ipairs({ e.winner, e.loser, #old > 0 and ZeD.ModPicks.HELPER or nil }) do
+                    for _, id in ipairs({ e.winner, e.loser, held > 0 and ZeD.ModPicks.HELPER or nil }) do
                         lines[#lines + 1] = ZeD.tr("UI_ZeD_Mods_CopyMod", MS.modName(id), tostring(id))
                         local w = F and F.modWhere and F.modWhere(id) or ""
                         if w ~= "" then lines[#lines + 1] = ZeD.tr("UI_ZeD_Mods_CopyWhere", w) end
                     end
                     for _, th in ipairs(e.things) do lines[#lines + 1] = ZeD.tr("UI_ZeD_Mods_CopyFile", MS.thingText(th)) end
-                    local runs = allOld and ZeD.ModPicks.HELPER or e.winner
+                    local runs = held == #e.things and ZeD.ModPicks.HELPER or e.winner
                     lines[#lines + 1] = ZeD.tr("UI_ZeD_Mods_CopyRuns", MS.modName(runs), tostring(runs))
                     self:copyText(table.concat(lines, "\n"))
                 end }

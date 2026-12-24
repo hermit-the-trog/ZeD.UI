@@ -547,7 +547,8 @@ check("TAKEOVER: the box on it leaves ModU's switch alone", P.offOf(SH) == "ModU
 P.setOff("ModT", { SH }, true, TU)
 check("TAKEOVER: the list never hands a path off for a mod whose copy runs to a shadowed one", P.offOf(SH) == "ModU", P.offOf(SH))
 for _ = 1, 200 do MS.step(); if MS.res.done then break end end
-check("TAKEOVER: the scan is done, and ModT's Shared3 never runs", MS.res.done and W:fileState(MODS.ModT, tf[SH]) == "other", W:fileState(MODS.ModT, tf[SH]))
+-- (Dec 23 2026: "held", not "other": ModU's copy, switched off, does not run either, but ZeD picks' empty one)
+check("TAKEOVER: the scan is done, and ModT's Shared3 never runs", MS.res.done and W:fileState(MODS.ModT, tf[SH]) == "held", W:fileState(MODS.ModT, tf[SH]))
 -- Turn off with the 1 on ModT's XLib card: XLib only (ModT's Shared3 never runs)
 local with = W.offWith and W:offWith(MODS.ModT, tf[XL], xlUsed) or { XL, SH }
 check("TAKEOVER: Turn off with takes no file another mod's copy stands in for", #with == 1 and with[1] == XL, table.concat(with, ","))

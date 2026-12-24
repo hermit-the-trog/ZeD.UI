@@ -2070,6 +2070,7 @@
     "UI_ZeD_Mods_SayPicksUndone": "Choix annulés. Rechargez pour redonner la main à l'ordre de chargement.",
     "UI_ZeD_Mods_SayPicksOff": "ZeD picks est désactivé dans cette liste, donc chaque fichier choisi ou désactivé suit de nouveau l'ordre de chargement. Rechargez pour l'appliquer.",
     "UI_ZeD_Mods_HeldWhy": "ZeD picks se charge en dernier et garde encore une ancienne copie de %1, donc c'est l'ancienne copie que le jeu exécute. Désactivez ZeD picks dans cette liste et l'ordre de chargement reprend la main.",
+    "UI_ZeD_Mods_EmptyWhy": "Désactivé dans l'onglet Fichiers de %1 : %2. Le jeu exécute à la place la copie vide de ZeD picks.",
     "UI_ZeD_Mods_PicksAsIs": "ZeD picks exécute ses copies telles quelles, même anciennes, jusqu'à ce qu'il soit désactivé dans cette liste.",
     "UI_ZeD_Mods_SayPicksKept": "Choix gardés (%1 fichiers). Rechargez pour qu'ils prennent effet.",
     "UI_ZeD_Mods_TitlePicks": "Choisir des fichiers",

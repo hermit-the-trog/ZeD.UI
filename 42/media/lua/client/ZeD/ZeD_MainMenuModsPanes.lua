@@ -609,23 +609,39 @@ function ZeD_MMMods:canPick(e)
     return a and b and a.isActive and b.isActive and MS.isLoaded(e.loser) and MS.isLoaded(e.winner) and true or false
 end
 
+-- the mod whose copy of this path should run: the picked one while it is on, else winner, whose copy load order picks
+local function runOf(path, winner)
+    local m, pick = model(), P.pickOf(path)
+    local pd = pick and m and m.mods[pick]
+    return pd and pd.isActive and pick or winner
+end
+
 --- The files of a conflict whose old copy ZeD picks still runs (42.23, P.heldOld). winner: whose copy load order picks.
 function ZeD_MMMods:heldOldOf(e, winner)
     local out = {}
     if e.kind ~= "file" or P.canWrite() or not P.inForce() then return out end
-    local m = model()
     for _, path in ipairs(e.things) do
-        local pick = P.pickOf(path)
-        local pd = pick and m and m.mods[pick]
-        if P.heldOld(path, pd and pd.isActive and pick or winner) then out[#out + 1] = path end
+        if P.heldOld(path, runOf(path, winner)) then out[#out + 1] = path end
     end
     return out
 end
 
---- What to say of them: that the old copies run, and what ends it.
-function ZeD_MMMods:heldWhy(paths)
-    return ZeD.tr("UI_ZeD_Mods_HeldWhy", #paths > 1 and ZeD.tr("UI_ZeD_Mods_AndMore", paths[1], #paths - 1) or paths[1])
+--- The files of a conflict that the mod whose copy should run has switched off on its Files tab (any version of the game):
+--- neither mod's copy runs, but the empty one in ZeD picks.
+function ZeD_MMMods:emptyOf(e, winner)
+    local out, any = {}, false
+    for _ in pairs(P.offs()) do any = true; break end
+    if e.kind ~= "file" or not any then return out end
+    for _, path in ipairs(e.things) do
+        if P.emptyFor(path) == runOf(path, winner) then out[#out + 1] = path end
+    end
+    return out
 end
+
+local function andMore(paths) return #paths > 1 and ZeD.tr("UI_ZeD_Mods_AndMore", paths[1], #paths - 1) or paths[1] end
+--- What to say of them: that the old copies run, and what ends it; and of the switched-off ones, whose id is given.
+function ZeD_MMMods:heldWhy(paths) return ZeD.tr("UI_ZeD_Mods_HeldWhy", andMore(paths)) end
+function ZeD_MMMods:emptyWhy(id, paths) return ZeD.tr("UI_ZeD_Mods_EmptyWhy", MS.modName(id), andMore(paths)) end
 
 --- The card for a conflict settled by picks (or the same-text note); returns the y under it, or nil.
 function ZeD_MMMods:drawConflictExtra(e, i, d, ix, iw, cy, vy, vh)
@@ -634,7 +650,7 @@ function ZeD_MMMods:drawConflictExtra(e, i, d, ix, iw, cy, vy, vh)
     local dsz = T.px(7)
     local tx, tw = ix + dsz + T.px(7), iw - dsz - T.px(7)
     local other = (e.loser == d.modId) and e.winner or e.loser
-    if e.sameAll and #self:heldOldOf(e, e.winner) == 0 then
+    if e.sameAll and #self:heldOldOf(e, e.winner) + #self:emptyOf(e, e.winner) == 0 then
         ZeD.Atoms.drawStatusDot(self, ix, cy + math.floor((MM.fontH(f2) - dsz) / 2), T.textDim, dsz)
         local title = (#e.things == 1) and ZeD.tr("UI_ZeD_Mods_SameTextOne", MS.modName(other)) or ZeD.tr("UI_ZeD_Mods_SameTextMany", #e.things, MS.modName(other))
         cy = self:paneText(title, tx, cy, tw, f2, T.textHead)

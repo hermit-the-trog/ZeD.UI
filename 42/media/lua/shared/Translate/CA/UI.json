@@ -2070,6 +2070,7 @@
     "UI_ZeD_Mods_SayPicksUndone": "Eleccions desfetes. Recarrega perquè l'ordre de càrrega torni a manar.",
     "UI_ZeD_Mods_SayPicksOff": "ZeD picks està desactivat en aquesta llista, així que cada fitxer triat o desactivat torna a seguir l'ordre de càrrega. Recarrega per aplicar-ho.",
     "UI_ZeD_Mods_HeldWhy": "ZeD picks es carrega l'últim i encara guarda una còpia antiga de %1, així que el joc executa la còpia antiga. Desactiva ZeD picks en aquesta llista i l'ordre de càrrega tornarà a manar.",
+    "UI_ZeD_Mods_EmptyWhy": "Desactivat a la pestanya Fitxers de %1: %2. El joc executa en lloc seu la còpia buida de ZeD picks.",
     "UI_ZeD_Mods_PicksAsIs": "ZeD picks executa les seves còpies tal com estan, per antigues que siguin, fins que es desactivi en aquesta llista.",
     "UI_ZeD_Mods_SayPicksKept": "Eleccions conservades (%1 fitxers). Recarrega per aplicar-les.",
     "UI_ZeD_Mods_TitlePicks": "Triar fitxers",
