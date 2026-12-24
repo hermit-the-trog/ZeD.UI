@@ -618,6 +618,7 @@
     "UI_ZeD_Craft_Compatible": "Passend",
     "UI_ZeD_Craft_EmptyNone": "Keine Rezepte anzuzeigen.",
     "UI_ZeD_Craft_EmptyReady": "Mit dem, was in Reichweite ist, lässt sich nichts herstellen. Anzeige: Bekannt listet jedes Rezept, das du kennst.",
+    "UI_ZeD_Craft_NoWay": "Dorthin führt kein Weg.",
     "UI_ZeD_Craft_FilterAlts": "Alternativen filtern...",
     "UI_ZeD_Craft_FindNamed": "Finde %1",
     "UI_ZeD_Craft_FindRecipe": "Rezeptmagazin oder Bauplan finden",

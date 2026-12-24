@@ -618,6 +618,7 @@
     "UI_ZeD_Craft_Compatible": "Kompatibilis",
     "UI_ZeD_Craft_EmptyNone": "Nincs megjeleníthető recept.",
     "UI_ZeD_Craft_EmptyReady": "Az elérhető dolgokból most semmi sem készíthető el. A Mutat: Ismert minden ismert receptedet felsorolja.",
+    "UI_ZeD_Craft_NoWay": "Oda nem lehet eljutni.",
     "UI_ZeD_Craft_FilterAlts": "Alternatívák szűrése...",
     "UI_ZeD_Craft_FindNamed": "Keresd: %1",
     "UI_ZeD_Craft_FindRecipe": "Keress hozzá receptmagazint vagy tervrajzot",

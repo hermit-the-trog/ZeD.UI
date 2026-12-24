@@ -618,6 +618,7 @@
     "UI_ZeD_Craft_Compatible": "Сумісні",
     "UI_ZeD_Craft_EmptyNone": "Немає рецептів для показу.",
     "UI_ZeD_Craft_EmptyReady": "З того, що під рукою, нічого не зробити. «Показ: Відомі» перелічує всі рецепти, які ви знаєте.",
+    "UI_ZeD_Craft_NoWay": "Туди не дістатися.",
     "UI_ZeD_Craft_FilterAlts": "Фільтр варіантів...",
     "UI_ZeD_Craft_FindNamed": "Знайти: %1",
     "UI_ZeD_Craft_FindRecipe": "Знайдіть журнал із рецептом або схему",

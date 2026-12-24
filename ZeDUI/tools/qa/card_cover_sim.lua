@@ -234,7 +234,7 @@ local CC = {
     buildContainers = function() return {} end,
     -- (beast W25: the tab gathers the game's list and moves floor inputs in; nothing to move here)
     craftContainers = function() return {} end,
-    moveCraftInputs = function() return {} end,
+    moveCraftInputs = function() return {}, {} end,
     returnCraftInputs = function() end,
     incrementCraftCount = function() counted = counted + 1 end,
     -- (QA cb sweep, Nov 25 2026: a craft counts when it starts (C19), here when the queue takes it;
@@ -245,6 +245,11 @@ local CC = {
     gameInputCounts = function() return nil end,
     applyGameCounts = function() end,
 }
+-- (punch 356: the moves and the walk are the core's own; these benches are named by no square, so the game's walk is asked)
+do
+    local src = readFile("42/media/lua/client/ZeD/CraftingCore.lua")
+    assert(loadstring("local CC = ...\n" .. (cut(src, "function CC.isFar(", "\nend\n") or "") .. (cut(src, "function CC.fetchAndWalk(", "\nend\n") or "")))(CC)
+end
 local gatherDetail
 local lastAction
 -- opts (the BENCH section): HandcraftLogic, Stations, ISEntityUI, boundBench, recipes (by name)
@@ -414,6 +419,7 @@ do
         local function press(win, e, qty)
             queued, counted, walks, lastAction = 0, 0, {}, nil
             local st = { selected = e.name, qty = qty or 1 }
+            ISEntityUI = Entity   -- (the core's piece reads the game's own)
             CT2.startCraft(win, st)
             return st
         end

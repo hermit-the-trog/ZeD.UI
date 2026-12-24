@@ -618,6 +618,7 @@
     "UI_ZeD_Craft_Compatible": "兼容",
     "UI_ZeD_Craft_EmptyNone": "没有可列出的配方。",
     "UI_ZeD_Craft_EmptyReady": "手边的物品还不够制作任何配方。把“显示”设为“已掌握”，可列出你会的所有配方。",
+    "UI_ZeD_Craft_NoWay": "没有路可以过去。",
     "UI_ZeD_Craft_FilterAlts": "筛选替代品...",
     "UI_ZeD_Craft_FindNamed": "寻找%1",
     "UI_ZeD_Craft_FindRecipe": "查找配方杂志或图纸",

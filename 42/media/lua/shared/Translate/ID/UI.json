@@ -618,6 +618,7 @@
     "UI_ZeD_Craft_Compatible": "Cocok",
     "UI_ZeD_Craft_EmptyNone": "Tidak ada resep untuk ditampilkan.",
     "UI_ZeD_Craft_EmptyReady": "Tidak ada yang bisa dibuat dengan barang yang terjangkau. Tampil: Diketahui mendaftar semua resep yang Anda ketahui.",
+    "UI_ZeD_Craft_NoWay": "Tidak ada jalan ke sana.",
     "UI_ZeD_Craft_FilterAlts": "Saring alternatif...",
     "UI_ZeD_Craft_FindNamed": "Temukan %1",
     "UI_ZeD_Craft_FindRecipe": "Cari majalah resep atau skema",

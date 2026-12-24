@@ -1,0 +1,426 @@
+-- ZeDUI/tools/qa/craft_walk_sim.lua  (Dec 24 2026, punch 356): a craft made after a walk to its bench. ZeD's own start
+-- of a craft (CraftingTab.startCraft, CraftingCore.startPickedCraft) and of a coffee (Appliances.makeEspresso), cut from
+-- the real files, no game running. The game is a stand-in with the rules read in its Java and Lua (42.23):
+--   * a craft makes nothing when, at its end, one of its containers is more than 2.5 tiles from him
+--     (BaseCraftingLogic.isContainersAccessible); its check at the start does not ask that
+--   * the check wants him less than 3 tiles from the bench; ISEntityUI.WalkToEntity walks past 3 on a side only, and
+--     luautils.walkAdj empties the queue unless told to keep it
+--   * a move that does not fit ends the queue
+-- Run from the repo root:  lua51 ZeDUI/tools/qa/craft_walk_sim.lua
+-- It prints FAIL lines and a last line "craft_walk_sim: N checks, M failed", and exits 1 if any failed.
+
+local ROOT = string.gsub(arg and arg[0] or "", "ZeDUI[/\\]tools[/\\]qa[/\\]craft_walk_sim%.lua$", "")
+local checks, failed = 0, 0
+local function is(got, want, name)
+    checks = checks + 1
+    if got ~= want then failed = failed + 1; print("FAIL " .. name .. " (" .. tostring(got) .. ")") end
+end
+local function read(f)
+    local h = assert(io.open(ROOT .. "42/media/lua/client/ZeD/" .. f, "rb"))
+    local s = h:read("*a"); h:close()
+    return (s:gsub("\r\n", "\n"))
+end
+-- a function of a file, its opening line to its first "end" at the margin ("" when the file has none)
+local function cut(src, open)
+    local a = src:find(open, 1, true)
+    return a and src:sub(a, select(2, src:find("\nend\n", a, true))) or ""
+end
+
+-- ---------------------------------------------------------------------------
+-- the world: he stands at X, Y; the crates and the benches on their squares
+-- ---------------------------------------------------------------------------
+local LIST = { size = function(l) return #l end, get = function(l, i) return l[i + 1] end, add = function(l, v) l[#l + 1] = v end,
+    contains = function(l, v) for _, x in ipairs(l) do if x == v then return true end end return false end,
+    drop = function(l, v) for i, x in ipairs(l) do if x == v then table.remove(l, i); return end end end }
+LIST.__index = LIST
+local function list(...) return setmetatable({ ... }, LIST) end
+ArrayList = { new = function() return list() end }
+ResourceType = { Item = "item", Fluid = "fluid" }
+CharacterTrait = {}
+ZeD = { tr = function(k) return k end, CraftingTab = {} }
+getText = function(k) return k end
+getTimestampMs = function() return 0 end
+instanceof = function() return true end
+
+local X, Y, DARK, NOWAY, ROOM, SAID, QUEUE, INV
+local function square(x, y) return { x = x, y = y, getX = function() return x end, getY = function() return y end, haveElectricity = function() return true end } end
+local function away(sq) return math.sqrt((sq.x + 0.5 - X) ^ 2 + (sq.y + 0.5 - Y) ^ 2) end
+local function box(x, y) return { items = list(), at = x and square(x, y or 0), isInCharacterInventory = function(c) return c == INV end,
+    hasRoomFor = function(_, _, w) return w <= ROOM end } end
+local function object(x, y, script) return { sq = square(x, y), script = script, getSquare = function(o) return o.sq end,
+    getSprite = function() return { getName = function() return "appliances_cooking_01_61" end } end, getContainerCount = function() return 0 end } end
+local ME = { getInventory = function() return INV end, getPlayerNum = function() return 0 end, getX = function() return X end, getY = function() return Y end,
+    tooDarkToRead = function() return DARK end, hasTrait = function() return false end, isWearingAwkwardGloves = function() return false end,
+    isTimedActionInstant = function() return false end }
+local function thing(ty, c, o)
+    local i = o or {}
+    i.ty, i.c, i.uses, i.weight = ty, c, i.uses or 1, i.weight or 1
+    i.getContainer = function() return i.c end
+    i.getUnequippedWeight = function() return i.weight end
+    i.getCurrentUses = function() return i.uses end
+    i.getFullType = function() return ty end
+    c.items:add(i)
+    return i
+end
+local function count(c, ty) local n = 0; for _, i in ipairs(c.items) do if i.ty == ty then n = n + 1 end end return n end
+
+-- a recipe: inputs { type, amount, keep, uses }; at: "bench" (a station's), "surface" or nil (by hand)
+local function recipe(at, floor, ...)
+    local ins = list()
+    for _, d in ipairs({ ... }) do
+        ins:add({ ty = d[1], n = d[2] or 1, keep = d.keep, getResourceType = function() return "item" end, isKeep = function(s) return s.keep or false end,
+            isItemCount = function() return not d.uses end, getIntAmount = function(s) return s.n end, getRelativeScale = function() return 1 end,
+            hasConsumeFromItem = function() return false end, hasCreateToItem = function() return false end,
+            canUseItem = function(s, i) return i.ty == s.ty end })
+    end
+    return { at = at, floor = floor or false, getInputs = function() return ins end, isCanBeDoneFromFloor = function(r) return r.floor end,
+        canBeDoneInDark = function() return false end, getName = function() return "Make" end, getTimedActionScript = function() end,
+        isCanWalk = function() return false end, getTime = function() return 1 end }
+end
+
+-- the game's crafting logic
+local LOGIC = {}
+LOGIC.__index = LOGIC
+HandcraftLogic = { new = function(_, bench, obj) return setmetatable({ bench = bench, obj = obj }, LOGIC) end }
+function LOGIC:setContainers(cs) self.cs = cs end
+function LOGIC:setRecipe(r) self.r = r end
+function LOGIC:getRecipe() return self.r end
+function LOGIC:isUsingRecipeAtHandBenefit() return false end
+function LOGIC:isCharacterInRangeOfWorkbench() return self.obj ~= nil and away(self.obj.sq) < 3 end
+function LOGIC:isContainersAccessible(cs) for _, c in ipairs(cs) do if c.at and away(c.at) > 2.5 then return false end end return true end
+-- what one craft takes from the containers: the items and how many uses of each; nil when it lacks something
+function LOGIC:fill()
+    local out, took = list(), {}
+    for _, s in ipairs(self.r:getInputs()) do
+        local need = s.n
+        for _, c in ipairs(self.cs) do
+            for _, i in ipairs(c.items) do
+                if need > 0 and i.ty == s.ty and not took[i] then
+                    took[i] = s.keep and 0 or math.min(need, s:isItemCount() and 1 or i.uses)
+                    need = need - (s:isItemCount() and 1 or i.uses)
+                    out:add(i)
+                end
+            end
+        end
+        if need > 0 then return nil end
+    end
+    return out, took
+end
+function LOGIC:canPerformCurrentRecipe()
+    if DARK then self.data = nil; return false end
+    self.data = self:fill()
+    if self.r.at and not self:isCharacterInRangeOfWorkbench() then return false end
+    if self.r.at == "bench" and not (self.obj and self.obj.script and self.bench) then return false end
+    return self.data ~= nil
+end
+function LOGIC:areAllInputItemsSatisfied() return self.data ~= nil end
+function LOGIC:pool()
+    local l = list()
+    for _, c in ipairs(self.cs) do for _, i in ipairs(c.items) do for _, s in ipairs(self.r:getInputs()) do
+        if i.ty == s.ty and not l:contains(i) then l:add(i) end
+    end end end
+    return l
+end
+function LOGIC:getMulticraftConsumedItems() return self:pool() end
+function LOGIC:getPossibleCraftCount()
+    local most = 100
+    for _, s in ipairs(self.r:getInputs()) do
+        local n = 0
+        for _, i in ipairs(self:pool()) do if i.ty == s.ty then n = n + (s:isItemCount() and 1 or i.uses) end end
+        most = math.min(most, s.keep and (n >= s.n and 100 or 0) or math.floor(n / s.n))
+    end
+    return most
+end
+function LOGIC:getRecipeData()
+    local items = self.data or list()
+    local back = list()
+    for _, i in ipairs(items) do for _, s in ipairs(self.r:getInputs()) do if s.keep and s.ty == i.ty then back:add(i) end end end
+    return { getAllInputItems = function() local c = list(); for _, i in ipairs(items) do c:add(i) end return c end, getAllPutBackInputItems = function() return back end }
+end
+function LOGIC:performCurrentRecipe()
+    if not self:isContainersAccessible(self.cs) then return false end
+    local _, took = self:fill()
+    if not took then return false end
+    for i, n in pairs(took) do
+        i.uses = i.uses - n
+        if i.uses <= 0 then i.c.items:drop(i); i.c = nil end
+    end
+    return true
+end
+
+-- his queue, the game's walks and moves
+local ONTHEWAY   -- (runs as a craft's time passes)
+local function wipe() for i = #QUEUE, 1, -1 do QUEUE[i] = nil end end
+ISTimedActionQueue = { add = function(a) QUEUE[#QUEUE + 1] = a end, clear = wipe,
+    getTimedActionQueue = function() return { queue = QUEUE, indexOf = function(_, a) for i, v in ipairs(QUEUE) do if v == a then return i end end return -1 end } end }
+luautils = { walkAdj = function(_, sq, keep)
+    if not keep then wipe() end
+    if math.abs(sq.x + 0.5 - X) <= 1.6 and math.abs(sq.y + 0.5 - Y) <= 1.6 then return true end
+    if NOWAY then return false end
+    QUEUE[#QUEUE + 1] = { walk = sq }
+    return true
+end }
+ISEntityUI = { WalkToEntity = function(p, o)
+    local sq = o:getSquare()
+    if X < sq.x - 3 or X > sq.x + 3 or Y < sq.y - 3 or Y > sq.y + 3 then return luautils.walkAdj(p, sq, false) end
+    return true
+end }
+ISInventoryPaneContextMenu = { transferIfNeeded = function(_, i) if i.c ~= INV then QUEUE[#QUEUE + 1] = { move = i, to = INV } end end }
+ISCraftingUI = { ReturnItemsToOriginalContainer = function(_, l) for _, i in ipairs(l) do if i.c ~= INV then QUEUE[#QUEUE + 1] = { move = i, to = i.c, back = true } end end end }
+HaloTextHelper = { addBadText = function(_, s) SAID[#SAID + 1] = s end }
+ISBaseTimedAction = { new = function(class) return setmetatable({ craftStarted = false }, { __index = class }) end }
+ISHandcraftAction = { Type = "ISHandcraftAction", perform = function() end, isValid = function() return true end,
+    forceStop = function(a) a.stopped = true end,
+    start = function(a)
+        a.logic = HandcraftLogic.new(ME, a.craftBench, a.isoObject)
+        a.logic:setContainers(a.containers); a.logic:setRecipe(a.craftRecipe)
+        if a.manualInputs and not a.logic:canPerformCurrentRecipe() then a:forceStop(); return end
+        a.craftStarted = true
+    end }
+
+-- ---------------------------------------------------------------------------
+-- ZeD's code
+-- ---------------------------------------------------------------------------
+local CCS, CC = read("CraftingCore.lua"), { incrementCraftCount = function() end, craftBusy = function() return false end, trackCraftActions = function() end,
+    craftSurface = function(_, e, b) return not b and e.table or nil end }
+ZeD.CraftingCore = CC
+local src = "local CC = ...\nlocal function hasAny(t) for _ in pairs(t) do return true end return false end\n"
+for _, f in ipairs({ "moveCraftInputs", "returnCraftInputs", "isFar", "fetchBatch", "fetchAndWalk", "countOnDone", "sayRefused", "refusedWords", "outOfReach", "leaveFar",
+        "checkedCraftStart", "prepCraftAction", "startPickedCraft" }) do src = src .. cut(CCS, "function CC." .. f .. "(") end
+CC.guardRefuses = function() return false end
+CC.startedByMod = function() return false end
+assert(loadstring(src, "=core"))(CC)
+local CTS, BOOK = read("CraftingTab.lua"), {}
+assert(loadstring("local CC, _recipeByName = ...\nlocal craftSurface = CC.craftSurface\n" .. cut(CTS, "function ZeD.CraftingTab.startCheck(") .. cut(CTS, "local function startByMod(")
+    .. cut(CTS, "function ZeD.CraftingTab.startCraft("), "=tab"))(CC, BOOK)
+local BENCH
+ZeD.Stations = { validate = function() return BENCH end, recipeSet = function() return { Make = true } end }
+
+local function world(r, bench, o)
+    o = o or {}
+    X, Y, DARK, NOWAY, ROOM, SAID, QUEUE, INV, ONTHEWAY = 0.5, 0.5, false, false, 50, {}, {}, box(), nil
+    BENCH = bench and not o.table and { kind = "bench", obj = bench, comp = {} } or nil
+    BOOK.Make = { name = "Make", recipe = r, allowBatch = true, stationInfo = r.at == "bench", needSurface = r.at == "surface", table = o.table and bench }
+end
+-- the queue run to its end: "made, run for nothing, fetched, put back"
+local LISTS
+local function run()
+    local made, wasted, got, back = 0, 0, 0, 0
+    LISTS = {}
+    while #QUEUE > 0 do
+        local q = QUEUE[1]
+        if q.walk then X, Y = q.walk.x - 0.5, q.walk.y + 0.5
+        elseif q.move then
+            if not q.back and not INV:hasRoomFor(ME, (function() local w = q.move.weight; for _, i in ipairs(INV.items) do w = w + i.weight end return w end)()) then wipe(); break end
+            if q.move.c then
+                if q.back then back = back + 1 else got = got + 1 end
+                q.move.c.items:drop(q.move); q.move.c = q.to; q.to.items:add(q.move)
+            end
+        elseif q.start then
+            q:start()
+            if q.stopped then wipe(); break end
+            LISTS[#LISTS + 1] = q.containers   -- (what a server is given: the game sends the craft after its start)
+            if ONTHEWAY then ONTHEWAY() end
+            if q.logic:performCurrentRecipe() then made = made + 1 else wasted = wasted + 1 end
+        end
+        table.remove(QUEUE, 1)
+    end
+    return made .. ", " .. wasted .. ", " .. got .. ", " .. back
+end
+local CRATES
+local function press(qty, ...)
+    CRATES = { ... }
+    CC.craftContainers = function() return list(INV, unpack(CRATES)) end
+    ZeD.CraftingTab.startCraft({ _playerObj = ME }, { selected = "Make", qty = qty or 1 })
+end
+local function craft(...) press(...); return run() end
+local function said() return table.concat(SAID, "|") end
+
+local SHELF = recipe("bench", false, { "Plank" }, { "Hammer", keep = true })
+local FURNACE = object(6, 0, true)
+
+print("-- a bench across the room")
+world(SHELF, FURNACE)
+local crate = box(1, 0)
+local hammer = thing("Hammer", crate); thing("Plank", crate)
+is(craft(1, crate), "1, 0, 2, 1", "all of it in the crate beside him: it comes along, the shelf is made, the hammer goes back")
+is(hammer.c, crate, "  ... into its crate")
+is(said(), "", "  ... and nothing to say")
+world(SHELF, FURNACE)
+crate = box(1, 0); thing("Hammer", INV); thing("Plank", INV); thing("Nails", crate)
+is(craft(1, crate), "1, 0, 0, 0", "all of it on him, a crate only stands there: made")
+is(LISTS[1] and #LISTS[1], 1, "  ... and the server is not given the crate either")
+world(SHELF, FURNACE)
+crate = box(1, 0); thing("Hammer", crate); for _ = 1, 5 do thing("Plank", crate) end
+is(craft(3, crate), "3, 0, 4, 1", "three at once: three made, three of the five planks and the hammer fetched")
+is(count(crate, "Plank"), 2, "  ... the other two stay")
+world(SHELF, FURNACE)
+crate = box(1, 0); thing("Hammer", INV); thing("Plank", INV); for _ = 1, 5 do thing("Plank", crate) end
+is(craft(3, crate), "3, 0, 2, 0", "one plank on him: two fetched")
+local JAR = recipe("bench", false, { "Glue", 2, uses = true }, { "Jar" }, { "Jar", 2 })
+world(JAR, FURNACE)
+crate = box(1, 0); thing("Glue", crate, { uses = 5 }); thing("Glue", crate, { uses = 5 }); thing("Glue", crate, { uses = 5 }); for _ = 1, 12 do thing("Jar", crate) end
+is(craft(3, crate), "3, 0, 11, 0", "glue by its uses (two tubes for three), and two slots of one kind: each jar for one")
+world(SHELF, FURNACE)
+local mine = {}
+QUEUE[1] = mine
+crate = box(1, 0); thing("Hammer", INV); thing("Plank", INV)
+press(1, crate)
+is(QUEUE[1] ~= mine, true, "what he was doing is given up for the walk, as with the game's own walk")
+
+print("-- a bench within reach, as before")
+world(SHELF, object(2, 0, true))
+QUEUE[1] = mine
+crate = box(1, 0); thing("Hammer", crate); for _ = 1, 3 do thing("Plank", crate) end
+press(3, crate)
+is(QUEUE[1] == mine, true, "no walk: what he was doing goes on")
+table.remove(QUEUE, 1)
+is(run(), "3, 0, 2, 1", "  ... one craft's things fetched, the others' used from the crate")
+-- (3 on neither side, and past 3 tiles across: the game's walk stays where he is, and its check refuses the craft)
+world(SHELF, object(3, 3, true)); X, Y = 0.7, 0.7
+crate = box(1, 0); thing("Hammer", INV); thing("Plank", INV)
+is(craft(1, crate), "1, 0, 0, 0", "a bench just past 3 tiles, cornerwise: he steps up to it and it is made")
+
+print("-- made from the floor, at a table")
+local FROMFLOOR = recipe("surface", true, { "Plank" }, { "Hammer", keep = true })
+world(FROMFLOOR, FURNACE)
+crate = box(1, 0); thing("Hammer", crate); thing("Plank", crate)
+is(craft(1, crate), "1, 0, 2, 1", "past a walk its things come along too")
+world(FROMFLOOR, object(2, 0, true))
+crate = box(1, 0); thing("Hammer", crate); thing("Plank", crate)
+is(craft(1, crate), "1, 0, 0, 0", "beside it they are used where they lie, as before")
+
+print("-- no way there, too heavy, too dark")
+world(SHELF, FURNACE); NOWAY = true
+crate = box(1, 0); hammer = thing("Hammer", crate); local plank = thing("Plank", crate)
+is(craft(1, crate), "0, 0, 2, 2", "no way there: nothing made, all of it goes back")
+is(hammer.c == crate and plank.c == crate, true, "  ... into the crate")
+is(said(), "UI_ZeD_Craft_NoWay", "  ... and he says so")
+world(SHELF, FURNACE); ROOM = 10
+crate = box(1, 0); thing("Hammer", INV); thing("Plank", crate, { weight = 20 })
+is(craft(1, crate), "0, 0, 0, 0", "more than he can hold, and the bench across the room: not started")
+is(said(), "IGUI_ToHeavy", "  ... and he says why")
+world(SHELF, object(2, 0, true)); ROOM = 10
+crate = box(1, 0); thing("Hammer", INV); thing("Plank", crate, { weight = 20 })
+is(craft(1, crate), "1, 0, 0, 0", "beside the bench it is made from where it lies")
+world(SHELF, FURNACE); ROOM = 10
+crate = box(1, 0); hammer = thing("Hammer", crate); for _ = 1, 5 do thing("Plank", crate, { weight = 3 }) end
+is(craft(5, crate), "3, 0, 4, 1", "five heavy ones: as many as he can carry there")
+is(hammer.c == crate and said(), "IGUI_ToHeavy", "  ... the hammer goes back, and he says why no more")
+world(SHELF, FURNACE)
+crate = box(1, 0); thing("Hammer", INV); plank = thing("Plank", INV)
+press(1, crate); INV.items:drop(plank)
+is(run() .. " " .. said(), "0, 0, 0, 0 IGUI_CraftingWindow_Error_Inputs", "a plank gone on the way: not started, and said")
+world(SHELF, FURNACE)
+crate = box(1, 0); thing("Hammer", INV); thing("Plank", INV)
+press(1, crate); DARK = true
+is(run() .. " " .. said(), "0, 0, 0, 0 IGUI_CraftingWindow_Error_TooDark", "the light goes out on the way: not started, and said")
+
+print("-- ingredients chosen on the card")
+-- (the choice itself is cb_calls_craft_sim's: here each craft holds the plank it was given)
+local function picked(qty, ...)
+    CRATES = { ... }
+    CC.craftContainers = function() return list(INV, unpack(CRATES)) end
+    CC.pickedCraftAction = function(_, _, entry, bench, containers, used, surface)
+        local l, a = HandcraftLogic.new(ME, bench and bench.comp, bench and bench.obj or surface), ISBaseTimedAction.new(ISHandcraftAction, ME)
+        l:setContainers(containers); l:setRecipe(entry.recipe)
+        l.fill = function(s)
+            local out, had = list(), nil
+            for _, c in ipairs(s.cs) do for _, i in ipairs(c.items) do
+                if i.ty == "Hammer" then out:add(i) elseif i.ty == "Plank" and not used[i] and not had then had = i; out:add(i) end
+            end end
+            return had and out or nil
+        end
+        l:canPerformCurrentRecipe()
+        if not l.data then return nil end
+        for _, i in ipairs(l.data) do if i.ty == "Plank" then used[i] = true end end
+        a.character, a.craftBench, a.isoObject, a.containers, a.craftRecipe = ME, bench and bench.comp, bench and bench.obj or surface, containers, entry.recipe
+        a.manualInputs, a.items, a.stopOnWalk = {}, l.data, not entry.recipe.walk
+        return a, l
+    end
+    local e = BOOK.Make
+    CC.startPickedCraft({ _playerObj = ME }, { selected = "Make", _selEntry = e, picks = { Make = { "Plank" } }, qty = qty })
+end
+world(SHELF, FURNACE)
+crate = box(1, 0); thing("Hammer", crate); for _ = 1, 3 do thing("Plank", crate) end
+picked(2, crate)
+is(run() .. " " .. said(), "2, 0, 3, 1 ", "two of chosen planks, the bench across the room: both made")
+world(SHELF, FURNACE); ROOM = 10
+crate = box(1, 0); thing("Hammer", crate); for _ = 1, 3 do thing("Plank", crate, { weight = 11 }) end
+picked(2, crate)
+is(run() .. " " .. said(), "0, 0, 0, 0 IGUI_ToHeavy", "a chosen one he cannot carry there: not started, and he says why")
+world(SHELF, FURNACE)
+crate = box(1, 0); thing("Hammer", INV); plank = thing("Plank", INV)
+picked(1, crate); INV.items:drop(plank)
+is(run() .. " " .. said(), "0, 0, 0, 0 IGUI_CraftingWindow_Error_Inputs", "the chosen one gone: the game's refusal is said")
+local SHEET = recipe(nil, false, { "Plank" }); SHEET.walk = true
+world(SHEET)
+crate = box(1, 0); thing("Plank", crate)
+picked(1, crate); ONTHEWAY = function() X = 6.5 end
+is(run(), "1, 0, 1, 0", "one he may walk away from while it runs: the crate he leaves does not undo it")
+
+if CTS:find("local function startByMod(", 1, true) then   -- (1.2)
+print("-- a mod's own start (ZeD_CraftExtras)")
+world(SHELF, FURNACE)
+crate = box(1, 0); thing("Hammer", crate); for _ = 1, 3 do thing("Plank", crate) end
+CC.countContainers = function() return CC.craftContainers() end
+ZeD.CraftExtras = { starts = function() return true end, containers = function() end, most = function(_, m) return m + 1 end,
+    start = function(p, logic, n)   -- (as the game's own start walks for a table's recipe)
+        ISEntityUI.WalkToEntity(p, logic.obj)
+        local t = {}
+        for i = 1, n do
+            t[i] = ISBaseTimedAction.new(ISHandcraftAction, p)
+            t[i].character, t[i].craftBench, t[i].isoObject, t[i].containers, t[i].craftRecipe = p, logic.bench, logic.obj, logic.cs, logic.r
+        end
+        return t
+    end }
+is(craft(4, crate) .. " " .. said(), "3, 0, 4, 0 IGUI_CraftingWindow_Error_Inputs", "past the game's count it is the mod's: its things come along, and one that lacks its own is not run")
+ZeD.CraftExtras = nil
+end
+
+-- ---------------------------------------------------------------------------
+print("-- the espresso machine")
+-- ---------------------------------------------------------------------------
+ZeD.Settings = { appliancesOn = function() return true end }
+Events = setmetatable({}, { __index = function() return { Add = function() end } end })
+local COFFEE = recipe("bench", false, { "Coffee", 5, uses = true }, { "Mug" })
+getScriptManager = function() return { getCraftRecipe = function(_, n) return n == "MakeCoffeeMug" and COFFEE or nil end } end
+require = function() end
+assert(loadfile(ROOT .. "42/media/lua/client/ZeD/Appliances.lua"))()
+local function coffee(machine, ...)
+    CRATES = { ... }
+    CC.craftContainers = function() return list(INV, unpack(CRATES)) end
+    local ok = ZeD.Appliances.makeEspresso(ME, machine)
+    return tostring(ok) .. " " .. run() .. " " .. said()
+end
+local beside, across = object(1, 0), object(6, 0)
+world(COFFEE)
+thing("Coffee", INV, { uses = 10 }); thing("Mug", INV)
+is(ZeD.Appliances.recipeFor(ME, beside, list(INV)) == COFFEE, true, "beside the machine with all of it: Make espresso is offered")
+is(coffee(beside), "true 1, 0, 0, 0 ", "  ... and made")
+world(COFFEE)
+crate = box(1, 0); thing("Coffee", crate, { uses = 10 }); thing("Mug", crate)
+is(coffee(across, crate), "true 1, 0, 2, 0 ", "from a crate, the machine across the room: made")
+world(COFFEE)
+crate = box(1, 0); thing("Coffee", INV, { uses = 10 }); thing("Mug", INV)
+is(coffee(across, crate), "true 1, 0, 0, 0 ", "all of it on him, a crate only stands there: made")
+world(COFFEE); NOWAY = true
+crate = box(1, 0); thing("Coffee", crate, { uses = 10 }); thing("Mug", crate)
+is(coffee(across, crate), "false 0, 0, 2, 2 UI_ZeD_Craft_NoWay", "no way there: all of it goes back, and he says so")
+world(COFFEE)
+thing("Coffee", INV, { uses = 3 }); thing("Mug", INV)
+is(coffee(beside), "false 0, 0, 0, 0 UI_ZeD_Espresso_NeedThings", "too little coffee: refused")
+world(COFFEE)
+thing("Coffee", INV, { uses = 10 }); local mug = thing("Mug", INV)
+CRATES, CC.craftContainers = {}, function() return list(INV) end
+ZeD.Appliances.makeEspresso(ME, across); INV.items:drop(mug)
+is(run() .. " " .. said(), "0, 0, 0, 0 IGUI_CraftingWindow_Error_Inputs", "the mug gone on the way: not started, and said")
+
+world(COFFEE)
+thing("Coffee", INV, { uses = 10 }); thing("Mug", INV)
+CC.craftContainers = function() return list(INV) end
+ZeD.Appliances.makeEspresso(ME, across); DARK = true
+is(run() .. " " .. said(), "0, 0, 0, 0 IGUI_CraftingWindow_Error_TooDark", "the light goes out on the way: not started, and said")
+
+print(string.format("craft_walk_sim: %d checks, %d failed", checks, failed))
+if failed > 0 then os.exit(1) end

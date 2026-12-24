@@ -113,8 +113,8 @@ end
 
 --- The coffee maker's recipe the player can make at this machine now, the mug first; nil when the water, the
 --- coffee or a mug is missing. containers: the game's craft list, floor and open containers too (CC.craftContainers). The
---- craft's own check, as ZeD's Crafting tab asks it (CraftingTab.startCheck): from across the room the
---- check's reach to the machine fails, so there it goes by what the recipe takes; the walk comes first.
+--- game's own check is asked for the inputs it fills in, not for its answer: it wants a bench whose script has the
+--- recipe, this machine has none, and beside it every coffee was refused. It goes by what the recipe takes. (punch 356)
 --- Also returns the logic that said yes (its inputs filled), for the input moves (QA W25).
 function A.recipeFor(playerObj, machine, containers)
     local sm = getScriptManager()
@@ -126,9 +126,8 @@ function A.recipeFor(playerObj, machine, containers)
                 l = HandcraftLogic.new(playerObj, nil, machine)
                 l:setContainers(containers)
                 l:setRecipe(recipe)
-                if l:canPerformCurrentRecipe() then return true end
-                if not l:isCharacterInRangeOfWorkbench() then return l:getPossibleCraftCount(true) > 0 end
-                return false
+                l:canPerformCurrentRecipe()
+                return l:getPossibleCraftCount(true) > 0
             end)
             if ok and can then return recipe, l end
         end
@@ -160,9 +159,13 @@ function A.makeEspresso(playerObj, machine)
     local recipe, logic = A.recipeFor(playerObj, machine, containers)
     if not recipe then badNote(playerObj, "UI_ZeD_Espresso_NeedThings"); return false end
     -- inputs off the floor or out of a crate move into the inventory first and the kept ones (the mug)
-    -- go back after, as the Craft tab's start does (CC.moveCraftInputs) (QA W25)
-    local back = logic and CC.moveCraftInputs(playerObj, logic) or {}
-    if not luautils.walkAdj(playerObj, sq, true) then return false end
+    -- go back after, as the Craft tab's start does (CC.moveCraftInputs) (QA W25); all of them when there is no way there
+    local back, moved = CC.moveCraftInputs(playerObj, logic)
+    if not luautils.walkAdj(playerObj, sq, true) then
+        CC.returnCraftInputs(playerObj, moved)
+        badNote(playerObj, "UI_ZeD_Craft_NoWay")
+        return false
+    end
     -- Built as ZeD's Crafting tab builds its crafts (CraftingTab.startCraft): ISHandcraftAction:new hands its
     -- manualInputs to convertToPZNetTable, which fails on nil and false, and start() wants them falsy so it finds
     -- the inputs from the recipe. The machine is the action's object, so the player faces it.
@@ -183,6 +186,9 @@ function A.makeEspresso(playerObj, machine)
         action.maxTime      = recipe:getTime(playerObj) * 5   -- (ISHandcraftAction:getDuration's time: 40 for a mug)
         if playerObj:isTimedActionInstant() then action.maxTime = 1 end
         action.isValid      = stillPowered
+        -- (asked again as it starts, and the crates he walked away from left out: one of them and the game makes nothing)
+        action._zedNoBench  = true
+        action.start        = CC.checkedCraftStart
         ISTimedActionQueue.add(action)
     end)
     CC.returnCraftInputs(playerObj, back)   -- (queued after the craft: QA W25)

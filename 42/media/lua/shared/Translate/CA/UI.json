@@ -618,6 +618,7 @@
     "UI_ZeD_Craft_Compatible": "Compatibles",
     "UI_ZeD_Craft_EmptyNone": "No hi ha receptes per mostrar.",
     "UI_ZeD_Craft_EmptyReady": "No hi ha res a punt per fer amb el que tens a l'abast. Mostra: Apreses llista totes les receptes que saps.",
+    "UI_ZeD_Craft_NoWay": "No hi ha manera d'arribar-hi.",
     "UI_ZeD_Craft_FilterAlts": "Filtra alternatives...",
     "UI_ZeD_Craft_FindNamed": "Troba %1",
     "UI_ZeD_Craft_FindRecipe": "Cerca la revista de receptes o l'esquema",

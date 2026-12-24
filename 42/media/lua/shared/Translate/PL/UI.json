@@ -618,6 +618,7 @@
     "UI_ZeD_Craft_Compatible": "Zgodne",
     "UI_ZeD_Craft_EmptyNone": "Brak przepisów do wyświetlenia.",
     "UI_ZeD_Craft_EmptyReady": "Z tego, co jest w zasięgu, nic nie da się zrobić. Pokaż: Znane wyświetla każdy znany ci przepis.",
+    "UI_ZeD_Craft_NoWay": "Nie da się tam dojść.",
     "UI_ZeD_Craft_FilterAlts": "Filtruj zamienniki...",
     "UI_ZeD_Craft_FindNamed": "Znajdź %1",
     "UI_ZeD_Craft_FindRecipe": "Znajdź czasopismo z przepisem lub schemat",

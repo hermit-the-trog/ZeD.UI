@@ -137,7 +137,13 @@ do
         add = function(a) q.queue[#q.queue + 1] = a end,
         clear = function() for i = #q.queue, 1, -1 do q.queue[i] = nil end end,   -- (the game's: the same table, wiped)
     }
-    local function act(Type, o) o = o or {}; o.Type = Type; o.perform = function(self) self.done = true end; ISTimedActionQueue.add(o); return o end
+    local BEGUN, STOPPED, SAID, GIVEN
+    local function act(Type, o)
+        o = o or {}; o.Type = Type; o.perform = function(self) self.done = true end
+        if Type == "ISBuildAction" then o.start = function() BEGUN = BEGUN + 1 end; o.forceStop = function() STOPPED = STOPPED + 1 end end
+        ISTimedActionQueue.add(o); return o
+    end
+    HaloTextHelper = { addBadText = function(_, s) SAID = s end }
     -- the game's walks (luautils.lua, ISBuildIsoEntity.lua): the one to a wall or stairs clears the queue unless told to keep it
     local WALKED, NOWAY
     luautils = {
@@ -182,20 +188,26 @@ do
     local ROOM, WEIGHS, WHERE = 50, 1, nil
     local INV, CRATE, PACK = { isInCharacterInventory = function() return true end, hasRoomFor = function(_, _, w) return w <= ROOM end },
         { isInCharacterInventory = function() return false end }, { isInCharacterInventory = function() return true end }
+    -- (FAR: a crate past the game's reach from where he builds; CAN: what is left covers the build; NEAR: no such crate)
+    local FAR, CAN, NEAR = { isInCharacterInventory = function() return false end }, true, true
     local function item(n) return { n = n, getContainer = function() return WHERE or CRATE end, getUnequippedWeight = function() return WEIGHS end } end
     local ITEMS, KEEP
     BuildLogic = { new = function()
-        return setmetatable({ canPerformCurrentRecipe = function() return true end, getWallCoveringParams = noop,
+        return setmetatable({ canPerformCurrentRecipe = function(l) return l.asked ~= true or CAN end, getWallCoveringParams = noop,
+            setContainers = function(l, c) GIVEN = c end,
+            isContainersAccessible = function(l, c) l.asked = true; return c:get(0) ~= FAR end,
             getAllBuildableRecipes = function() return list({}) end,
             getSelectedBuildObject = function() return { getScript = function() return { getName = function() return NAME end } end } end,
             getRecipeData = function() return { getAllInputItems = function() return list(ITEMS) end, getAllPutBackInputItems = function() return list(KEEP) end } end,
         }, { __index = function() return noop end })
     end }
-    local chr = { getPlayerNum = function() return 0 end, isBuildCheat = function() return false end, getInventory = function() return INV end,
+    local chr = { tooDarkToRead = noop, getPlayerNum = function() return 0 end, isBuildCheat = function() return false end, getInventory = function() return INV end,
                   getCurrentSquare = noop }
     local function start(root, name, o)
         o = o or {}
         NAME, DRAG, q.queue, WALKED, NOWAY = name, nil, {}, nil, o.noway
+        BEGUN, STOPPED, SAID = 0, 0, nil
+        ArrayList = { new = function() return list({}) end }
         ITEMS = { item("plank"), item("nail"), item("nail"), item("saw") }
         KEEP = { ITEMS[4] }
         ISBuildMenu.cheat = o.cheat or false
@@ -204,9 +216,13 @@ do
         local up = cut(src, "local _active = {}", "\nfunction ZeD.BuildingTab.buildInProgress(pn)")
         up = string.gsub(up, "\nfunction ZeD%.BuildingTab%.buildInProgress%(pn%)\n$", "\n")
         local CC = {}
-        loadstring("local CC = ...\n" .. cut(read(root .. LUA .. "CraftingCore.lua"), "function CC.countOnDone(", "\nend\n"))(CC)
+        local core, pieces = read(root .. LUA .. "CraftingCore.lua"), "local CC = ...\n"
+        for _, n in ipairs({ "countOnDone", "sayRefused", "refusedWords", "outOfReach", "leaveFar" }) do
+            if string.find(core, "function CC." .. n .. "(", 1, true) then pieces = pieces .. cut(core, "function CC." .. n .. "(", "\nend\n") end
+        end
+        assert(loadstring(pieces))(CC)
         local counted, back = 0, nil
-        CC.craftContainers = function() return {} end
+        CC.craftContainers = function() return list(NEAR and { INV, CRATE } or { INV, CRATE, FAR }) end
         CC.incrementCraftCount = function() counted = counted + 1 end
         CC.returnCraftInputs = function(_, l) back = #l end
         local r = setmetatable({}, { __index = function() return noop end })
@@ -225,6 +241,7 @@ do
             s[i] = a.Type
             if a.Type == "ISInventoryTransferAction" then s.moves = s.moves + 1 end
         end
+        for _, a in ipairs(q.queue) do if a.Type == "ISBuildAction" and a.start then a:start() end end   -- (he is there)
         for _, a in ipairs(q.queue) do if a.Type == "ISBuildAction" then a:perform() end end
         s.text, s.counted, s.back, s.walked, s.last = table.concat(s, " "), counted, back, WALKED, s[#s]
         return s
@@ -253,6 +270,18 @@ do
     local worn = start(ROOT, "WoodWall", { wall = true })
     check("a wall from the bag he wears: used from the bag", worn.moves == 0 and worn.last == "ISBuildAction" and (worn.back or 0) == 0, worn.text .. " " .. tostring(worn.back))
     WHERE = nil
+    -- (punch 356: the containers as he starts to build, without the ones the game would refuse the whole build for)
+    NEAR = false
+    start(ROOT, "WoodWall", { wall = true })
+    check("a crate left out of reach on the way: the build does not count on it", GIVEN and GIVEN:size() == 2 and BEGUN == 1 and STOPPED == 0,
+        GIVEN and GIVEN:size() .. " " .. BEGUN .. " " .. STOPPED)
+    WEIGHS, CAN = 13, false
+    start(ROOT, "WoodStairs", { north = true })
+    check("a pile too heavy to pick up, too far from the stairs: not started, and he says so", BEGUN == 0 and STOPPED == 1 and SAID == "IGUI_CraftingWindow_Error_Inputs",
+        BEGUN .. " " .. STOPPED .. " " .. tostring(SAID))
+    start(ROOT, "WoodStairs", { north = true, cheat = true })
+    check("  ... with the game's build cheat it is started", BEGUN == 1 and STOPPED == 0)
+    WEIGHS, CAN, NEAR = 1, true, true
     local asWas = is(M4 .. "ISPathFindAction ISBuildAction 1 1 squares 10,20,0")
     both("a cross (no wall): as before", function(r) local s = start(r, "Cross"); return table.concat({ s.text, s.counted, s.back, s.walked }, " ") end, asWas, asWas)
     both("a cross while something else runs: that goes on, as before", function(r) return start(r, "Cross", { busy = 1 })[1] end, is("ISReadABook"), is("ISReadABook"))

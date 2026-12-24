@@ -596,6 +596,22 @@ function ZeD.BuildingTab.startBuild(win, state)
             else sq = getCell():getGridSquare(wx, wy + 2, wz) end
             return luautils.walkAdj(playerObj, sq, true, taken)
         end
+        -- (punch 356) The containers read again as the build starts, those out of reach left out: with one left in, the
+        -- game makes nothing at its end. They are read as he walks too, but another build picked meanwhile takes that
+        -- over; and a pile too heavy to pick up may be too far from here: then he says so, and no time goes into it.
+        local function startHere(act, start)
+            local here = { containers = CC.craftContainers(playerObj), character = playerObj }
+            pcall(CC.leaveFar, here, logic)
+            local can = true
+            pcall(function()
+                logic:setContainers(here.containers)
+                if a.picks then applyPicks(logic, entry, a.picks, here.containers) end
+                can = logic:canPerformCurrentRecipe() or playerObj:isBuildCheat() or ISBuildMenu.cheat
+            end)
+            if can then return start(act) end
+            CC.sayRefused(playerObj, CC.refusedWords(playerObj, recipe))
+            act:forceStop()
+        end
         buildEntity.tryBuild = function(self, bx, by, bz)
             if (self.isWallLike or isStairs(self)) and not (ISBuildMenu and ISBuildMenu.cheat) then
                 ISTimedActionQueue.clear(playerObj)
@@ -637,6 +653,8 @@ function ZeD.BuildingTab.startBuild(win, state)
                     if after[i].Type == "ISBuildAction" and not old[after[i]] then
                         built = true
                         CC.countOnDone(after[i], playerObj, recipeName, "ZeD_BuildCounts")
+                        local start = after[i].start
+                        after[i].start = function(act) return startHere(act, start) end
                     end
                 end
             end

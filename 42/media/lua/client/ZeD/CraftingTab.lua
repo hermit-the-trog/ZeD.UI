@@ -485,7 +485,8 @@ end
 
 -- A craft ZeD's own start refuses, where a mod starts the game's crafts its own way (ZeD_CraftExtras: ingredients from
 -- a pallet, a batch that reuses its crucible): its check, the moves and the walk as below, then the mod's actions.
--- True when they are queued.
+-- True when they are queued. (The mod is asked first: to an any-surface recipe's table its start walks, as the game's
+-- does, and that empties the queue.)
 local function startByMod(win, state, playerObj, bench, surface, entry, qty)
     local CX = ZeD.CraftExtras
     if not (CX and CX.starts and CX.starts()) then return false end
@@ -493,13 +494,16 @@ local function startByMod(win, state, playerObj, bench, surface, entry, qty)
         qty > 1, surface)
     if not (ok and logic) or CX.most(logic, most) < qty then return false end
     if CC.guardRefuses and CC.guardRefuses(playerObj, logic) then return true end   -- (a mod refused it and said why: nothing queued)
-    local back, moved = CC.moveCraftInputs(playerObj, logic)
-    -- (to an any-surface recipe's table the mod's start walks, as the game's does)
-    local list = nil
-    if not bench or ISEntityUI.WalkToEntity(playerObj, bench.obj) then list = CX.start(playerObj, logic, qty) end
-    if not list then CC.returnCraftInputs(playerObj, moved); return false end
+    local list = CX.start(playerObj, logic, qty)
+    if not list then return false end
+    -- (more than the first craft's is not fetched where a mod counts what is no item yet, a pallet's)
+    local back = CC.fetchAndWalk(playerObj, { logic }, bench and bench.obj or surface, not CX.containers(playerObj) and qty or 1)
+    if not back then return false end
     for _, action in ipairs(list) do
-        if action.craftRecipe then CC.countOnDone(action, playerObj, state.selected, "ZeD_CraftCounts") end
+        if action.craftRecipe then
+            CC.countOnDone(action, playerObj, state.selected, "ZeD_CraftCounts")
+            if action.start == ISHandcraftAction.start then action.start = CC.checkedCraftStart end   -- (the game's own, made by a mod)
+        end
         ISTimedActionQueue.add(action)
     end
     CC.returnCraftInputs(playerObj, back)
@@ -562,9 +566,6 @@ function ZeD.CraftingTab.startCraft(win, state)
         return
     end
 
-    -- inputs off the floor or out of a crate move into the inventory first when the recipe cannot
-    -- be made from the floor, as vanilla's craft window does before its walk (startHandcraft); the
-    -- kept ones are queued back after the crafts (beast W25)
     -- a mod's refusal (CC.addStartGuard: Legend Craft Evolved keeps an upgraded weapon): nothing moved or queued
     if checkLogic and CC.guardRefuses and CC.guardRefuses(playerObj, checkLogic) then return end
 
@@ -576,18 +577,16 @@ function ZeD.CraftingTab.startCraft(win, state)
         return
     end
 
-    local back, moved = {}, {}
-    if checkLogic then back, moved = CC.moveCraftInputs(playerObj, checkLogic) end
-
-    -- walk to the bench, or to an any-surface recipe's table (as vanilla's HandcraftStart does).
-    -- No way there: no craft is queued, and every input moved above goes back where it was, as the
-    -- game's window sends its kept inputs back when its walk fails (QA cb sweep, Nov 25 2026, C9:
-    -- the moves stood, no craft, the plank and the screwdriver left in the inventory)
+    -- inputs off the floor or out of a crate move into the inventory first when the recipe cannot
+    -- be made from the floor, as vanilla's craft window does (startHandcraft); the kept ones are
+    -- queued back after the crafts (beast W25). Then the walk to the bench, or to an any-surface
+    -- recipe's table (as vanilla's HandcraftStart does). No way there: no craft is queued, and every
+    -- input moved goes back where it was, as the game's window sends its kept inputs back when its
+    -- walk fails (QA cb sweep, Nov 25 2026, C9: the moves stood, no craft, the plank and the
+    -- screwdriver left in the inventory)
     local at = bench and bench.obj or surface
-    if at and ISEntityUI and ISEntityUI.WalkToEntity and not ISEntityUI.WalkToEntity(playerObj, at) then
-        CC.returnCraftInputs(playerObj, moved)
-        return
-    end
+    local back, most = CC.fetchAndWalk(playerObj, { checkLogic }, at, qty)
+    if not back then return end
 
     -- Build actions directly — ISHandcraftAction:new calls
     -- convertToPZNetTable(manualInputs) which crashes on nil AND false.
@@ -596,7 +595,7 @@ function ZeD.CraftingTab.startCraft(win, state)
     -- and set fields manually, skipping convertToPZNetTable entirely.
     local queued = {}
     pcall(function()
-        for i = 1, qty do
+        for i = 1, most do
             local action = ISBaseTimedAction.new(ISHandcraftAction, playerObj)
             action.stopOnAim    = false
             action.character    = playerObj

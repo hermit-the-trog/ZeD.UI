@@ -618,6 +618,7 @@
     "UI_ZeD_Craft_Compatible": "Compatibil",
     "UI_ZeD_Craft_EmptyNone": "Nicio rețetă de afișat.",
     "UI_ZeD_Craft_EmptyReady": "Nimic nu poate fi făcut cu ce este la îndemână. Arată: Cunoscute listează toate rețetele pe care le știi.",
+    "UI_ZeD_Craft_NoWay": "Nu se poate ajunge acolo.",
     "UI_ZeD_Craft_FilterAlts": "Filtrează alternativele...",
     "UI_ZeD_Craft_FindNamed": "Găsește %1",
     "UI_ZeD_Craft_FindRecipe": "Găsește revista cu rețeta sau schema",

@@ -618,6 +618,7 @@
     "UI_ZeD_Craft_Compatible": "Compatible",
     "UI_ZeD_Craft_EmptyNone": "No recipes to list.",
     "UI_ZeD_Craft_EmptyReady": "Nothing is ready to make with what is in reach. Show: Known lists every recipe you know.",
+    "UI_ZeD_Craft_NoWay": "There is no way to get there.",
     "UI_ZeD_Craft_FilterAlts": "Filter alternatives...",
     "UI_ZeD_Craft_FindNamed": "Find %1",
     "UI_ZeD_Craft_FindRecipe": "Find recipe magazine or schematic",
