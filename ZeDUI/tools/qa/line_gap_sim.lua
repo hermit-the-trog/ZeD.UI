@@ -35,6 +35,25 @@ end
 local strip = cut(MOL, "function ZeD.Molecules.drawCardFlagStrip(") or ""
 check("the item card's marks strip asks ctlRowH (the director's example)", strip:find("local h = A.ctlRowH(chipH)", 1, true) ~= nil)
 check("the alternatives strip asks ctlRowH", (cut(MOL, "function ZeD.Molecules.drawAltBackStrip(") or ""):find("A.ctlRowH(keySz)", 1, true) ~= nil)
+-- (what the second reading found, Dec 23 2026)
+do
+    local n = 0
+    for k in (cut(MOL, "function ZeD.Molecules.drawAltBackStrip(") or ""):gmatch("x %+ T%.px%((%d+)%)") do if k == "7" then n = n + 1 end end
+    check("its Back key stands 6 clear of the pane's line, drawn and pressed", n == 2, n)
+    -- the frame gives every window the shared least size on each draw, so a window's own goes after it
+    local con = cut(read("ZeD_DebugConsole.lua"), "function W:prerender()") or ""
+    local fr, mn = con:find("ZeD_Window.prerender(self)", 1, true), con:find("self.minimumWidth, self.minimumHeight = px(U.MIN_W), px(U.MIN_H)", 1, true)
+    check("the Lua console's least size is set after the frame's", fr and mn and mn > fr)
+    -- the tabs' Find field: one x, the text box's own, as in every other Find field
+    local tf = read("TabFind.lua")
+    local rn = cut(tf, "function ZeD_TabFindField:render()") or ""
+    check("the tabs' Find field draws no x of its own", rn:find("_clearR = r", 1, true) ~= nil and rn:find("drawText(", 1, true) == nil and rn:find("drawRect", 1, true) == nil)
+    check("and leaves the text box's x on", tf:find("setClearButton", 1, true) == nil)
+    -- the item card in the shortest window: a care band with no room is left out
+    local ic = read("ItemCardOrganism.lua")
+    local a1, b1 = ic:find("if self:getHeight() - self._headH < M.bandH() then maintVerbs = {} end", 1, true), ic:find("local verbStripResvH = (#maintVerbs > 0) and M.bandH() or 0", 1, true)
+    check("the item card's care band never covers its marks or Cancel", a1 and b1 and a1 < b1)
+end
 check("the band's buttons stand in the middle of it", (cut(MOL, "function ZeD.Molecules.drawBand(") or ""):find("local by = y + math.floor((H - bh) / 2)", 1, true) ~= nil)
 
 -- 3. no file counts its own room round a push button: the sums the item found, anywhere in the mod's drawing code

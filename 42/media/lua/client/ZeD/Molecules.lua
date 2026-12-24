@@ -3494,7 +3494,7 @@ function ZeD.Molecules.drawAltBackStrip(panel, x, y, w, slotName, ownedCount, to
     -- Left: the back key, then where it goes back to ("Recipes"): one stop, the mark under both
     local backLabel = ZeD.tr("EC_Recipes")
     local keyY = y + math.floor((h - keySz) / 2)
-    local backX = x + T.px(4) + keySz + T.px(4)
+    local backX = x + T.px(7) + keySz + T.px(4)   -- (the key 6u clear of the pane's line at its left: punch 351)
     local backW = tm:MeasureStringX(font, backLabel)
     local zoneW = backX + backW + T.px(4) - x
     local onBack = markPart(panel, x, y, zoneW, h, partFocus(opts, "back"))
@@ -3502,7 +3502,7 @@ function ZeD.Molecules.drawAltBackStrip(panel, x, y, w, slotName, ownedCount, to
     _altBack.hint = backLabel
     _altBack.tint = onBack and T.textOnFocus or nil
     _altBack.win = opts.win
-    ZeD.Molecules.drawBackButton(panel, x + T.px(4), keyY, keySz, _altBack)
+    ZeD.Molecules.drawBackButton(panel, x + T.px(7), keyY, keySz, _altBack)
     local backTC = onBack and T.textOnFocus or T.text
     panel:drawText(backLabel, backX, textY, backTC.r, backTC.g, backTC.b, backTC.a or 1, font)
     zones[#zones + 1] = { id = "back", x = x, y = y, w = zoneW, h = h, type = "back" }

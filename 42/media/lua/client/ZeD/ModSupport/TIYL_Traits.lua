@@ -260,6 +260,7 @@ function ZeD_TIYLTraits:setConfirm(mode)
 end
 
 function ZeD_TIYLTraits:back()
+    if self.confirm == "replace" then self:renameBuild(); return end   -- (one step back, as its Cancel)
     if self.confirm then self:setConfirm(false); return end
     Z.traitsBack()
 end
@@ -453,7 +454,7 @@ function ZeD_TIYLTraits:drawBand(p)
         UI.styleEntry(self.field, fx, by + math.floor((MM.bandH() - fh) / 2), math.max(T.px(80), first - T.px(12) - fx), fh)
         UI.fieldStop(self, self.field, "field:band", fx, by, math.max(T.px(80), first - T.px(12) - fx), MM.bandH(), 1000, 0)
     elseif self.confirm == "replace" then
-        self:drawFoot({ Z.btn("confirm:no", getText("UI_btn_cancel"), function() self:setConfirm("save"); self.field:setText(tostring(self._replace or "")) end),
+        self:drawFoot({ Z.btn("confirm:no", getText("UI_btn_cancel"), function() self:renameBuild() end),
                         Z.btn("confirm:yes", ZeD.tr("UI_ZeD_Traits_Replace"), function() self:saveBuild(true) end, "danger") },
                       ZeD.tr("UI_ZeD_Traits_AskReplace", tostring(self._replace or "")), false)
     elseif self.confirm == "delete" then
@@ -500,7 +501,15 @@ function ZeD_TIYLTraits:getFooterPrompts()
              { glyph = "Y", label = getText("UI_TIYL_Trait_FiledAssessments") }, { glyph = "B", label = ZeD.btnCase(getText("UI_btn_back")) } }
 end
 
+-- back from the question of a name already used to the name, still typed
+function ZeD_TIYLTraits:renameBuild()
+    local name = tostring(self._replace or "")
+    self:setConfirm("save")
+    self.field:setText(name)
+end
+
 function ZeD_TIYLTraits:keyEscape()
+    if self.confirm == "replace" then self:renameBuild(); return true end
     if self.confirm then self:setConfirm(false); return true end
     self:back()
     return true

@@ -91,6 +91,18 @@ do
     w:setConfirm("save"); fieldText = "Fresh"
     w:saveBuild()
     check("NG51: a new name saves at once", #writes == 2 and writes[2] == "Fresh" and w.confirm == false)
+    -- B and Escape on the question: back to the name, still typed (punch 352)
+    MM.ctx.open = nil
+    assert(loadstring(cut(trs, "(function ZeD_MMTraits:renameBuild.-\nend%s)", "TR renameBuild") .. cut(trs, "(function ZeD_MMTraits:joyB%(%).-\nend%s)", "TR joyB")
+        .. cut(trs, "(function ZeD_MMTraits:keyEscape.-\nend%s)", "TR keyEscape"), "@back"))()
+    for _, key in ipairs({ "joyB", "keyEscape" }) do
+        w:setConfirm("save"); fieldText = "Mine"; w:saveBuild(); fieldText = ""
+        w[key](w)
+        check(key .. " on the question goes back to the name", w.confirm == "save" and fieldText == "Mine" and #writes == 2, tostring(w.confirm) .. " " .. fieldText)
+        w[key](w)
+        check(key .. " on the name shuts the band", w.confirm == false)
+    end
+    check("a controller reaches the build's name", trs:find('UI.fieldStop(self, self.field, "field:band"', 1, true) ~= nil)
     -- the band has the question and its words
     check("NG51: the band draws the replace question", trs:find('self.confirm == "replace"', 1, true) ~= nil and trs:find("UI_ZeD_Traits_AskReplace", 1, true) ~= nil)
 end

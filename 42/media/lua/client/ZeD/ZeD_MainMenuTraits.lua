@@ -938,6 +938,14 @@ function ZeD_MMTraits:drawRow(r, x, y, w, h, onFocus)
     end
 end
 
+-- back from the question of a name already used to the name, still typed
+function ZeD_MMTraits:renameBuild()
+    local name = tostring(self._replaceName or "")
+    self:setConfirm("save")
+    self.field:setText(name)
+    if ZeD.selectDefault then ZeD.selectDefault(self.field) end
+end
+
 function ZeD_MMTraits:buildStrip(stripY, stripH, w, pts)
     local T = ZeD.T
     local row = 1000
@@ -951,16 +959,15 @@ function ZeD_MMTraits:buildStrip(stripY, stripH, w, pts)
         local firstBtn = w
         for _, b in ipairs(self._specs) do if b.row == row then firstBtn = math.min(firstBtn, b.x) end end
         local fh = T.px(24)
-        UI.styleEntry(self.field, fx, stripY + math.floor((stripH - fh) / 2), math.max(T.px(80), firstBtn - T.px(12) - fx), fh)
+        local fy, fw = stripY + math.floor((stripH - fh) / 2), math.max(T.px(80), firstBtn - T.px(12) - fx)
+        UI.styleEntry(self.field, fx, fy, fw, fh)
+        -- the name's controller stop, left of the buttons: A opens the pad keyboard (punch 352)
+        if UI.fieldStop then UI.fieldStop(self, self.field, "field:band", fx, fy, fw, fh, row, 0) end
     elseif self.confirm == "replace" then
         -- NG51 (Nov 27 2026): Cancel goes back to the name with it still typed
         local name = tostring(self._replaceName or "")
         UI.stripSpecs(self, stripY, w, row, {}, {
-            { "confirm:no", getText("UI_btn_cancel"), function()
-                self:setConfirm("save")
-                self.field:setText(name)
-                if ZeD.selectDefault then ZeD.selectDefault(self.field) end
-            end },
+            { "confirm:no", getText("UI_btn_cancel"), function() self:renameBuild() end },
             { "confirm:yes", ZeD.tr("UI_ZeD_Traits_Replace"), function() self:saveBuild(true) end, "danger" } },
             ZeD.tr("UI_ZeD_Traits_AskReplace", name))
     elseif self.confirm == "delete" then
@@ -1070,6 +1077,7 @@ function ZeD_MMTraits:joyA()
 end
 
 function ZeD_MMTraits:joyB()
+    if self.confirm == "replace" then self:renameBuild(); return end   -- (one step back, as its Cancel)
     if self.confirm then self:setConfirm(false); return end
     self:back()
 end
@@ -1104,6 +1112,7 @@ function ZeD_MMTraits:getFooterPrompts()
 end
 
 function ZeD_MMTraits:keyEscape()
+    if self.confirm == "replace" then self:renameBuild(); return true end
     if self.confirm then self:setConfirm(false); return true end
     self:back()
     return true

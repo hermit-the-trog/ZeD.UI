@@ -626,12 +626,24 @@ end
 
 -- the player's own preset of that name, as the list spells it, or nil. A preset is a file, and Windows takes "mine" and
 -- "Mine" for one file. A built-in of the name has no file to lose.
+-- (the same letters first: where the PC does tell them apart, both can be on the list)
 local function ownPreset(s, name)
+    for _, p in ipairs(s.presets or {}) do
+        if p.userDefined and tostring(p.name) == name then return name end
+    end
     local low = string.lower(name)
     for _, p in ipairs(s.presets or {}) do
         if p.userDefined and string.lower(tostring(p.name)) == low then return tostring(p.name) end
     end
     return nil
+end
+
+-- back from the question of a name already used to the name, still typed
+function ZeD_MMSandbox:renamePreset()
+    local name = tostring(self._typedName or "")
+    self:setConfirm("save")
+    self.field:setText(name)
+    if ZeD.selectDefault then ZeD.selectDefault(self.field) end
 end
 
 -- vanilla's onSavePreset (its name rules, the preset file, the list reloaded and the new one chosen)
@@ -761,14 +773,8 @@ function ZeD_MMSandbox:buildStrip(stripY, stripH, w)
             { "confirm:yes", getText("UI_btn_delete"), function() self:deletePreset() end, "danger" } },
             ZeD.tr("UI_ZeD_Sandbox_AskDelete", tostring(p and p.name or "")))
     elseif self.confirm == "replace" then
-        -- (Cancel goes back to the name with it still typed)
-        local name = tostring(self._typedName or "")
         UI.stripSpecs(self, stripY, w, row, {}, {
-            { "confirm:no", getText("UI_btn_cancel"), function()
-                self:setConfirm("save")
-                self.field:setText(name)
-                if ZeD.selectDefault then ZeD.selectDefault(self.field) end
-            end },
+            { "confirm:no", getText("UI_btn_cancel"), function() self:renamePreset() end },
             { "confirm:yes", ZeD.tr("UI_ZeD_Traits_Replace"), function() self:savePreset(true) end, "danger" } },
             ZeD.tr("UI_ZeD_Sandbox_AskReplace", tostring(self._replaceName or "")))
     elseif self.confirm == "save" then
@@ -840,6 +846,7 @@ end
 -- CONTROLLER + KEYS ------------------------------------------------------------------------
 function ZeD_MMSandbox:joyB()
     if self._cellRow then self:endCell(); return end
+    if self.confirm == "replace" then self:renamePreset(); return end   -- (one step back, as its Cancel)
     if self.confirm then self:setConfirm(false); return end
     self:back()
 end
@@ -864,6 +871,7 @@ end
 
 function ZeD_MMSandbox:keyEscape()
     if self._cellRow then self:endCell(); return true end
+    if self.confirm == "replace" then self:renamePreset(); return true end
     if self.confirm then self:setConfirm(false); return true end
     if self.find:isFocused() then self.find:unfocus(); return true end
     self:back()

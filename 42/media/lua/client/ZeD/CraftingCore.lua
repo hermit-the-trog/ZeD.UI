@@ -43,7 +43,7 @@ CC.PANE_W_SOLO     = 480
 CC.PANE_W_SPLIT    = 240
 CC.ROW_H           = 24
 CC.HEADER_H        = (ZeD.Spacing and ZeD.Spacing.tabHeaderH) or 37  -- design units, kept for add-ons; the header draws at ZeD.T.stripH (row 1)
-CC.STRIP_H          = 20    -- design units, kept for add-ons; the alternatives strip draws at ZeD.T.sortBarH (row 2)
+CC.STRIP_H          = 20    -- design units, kept for add-ons; the alternatives strip is as tall as M.drawAltBackStrip says
 CC.ANIM_DURATION   = 0.28  -- pane split animation in seconds
 
 -- Throttle intervals (ms)
@@ -2683,8 +2683,8 @@ local function drawBandActions(panel, x, y, w, state, config, rd, pfx, fid, mx, 
         -- (short of room the - n + become one amount box, "< 3 >": its halves,
         -- the wheel and the pad's Left / Right step it. The box is as narrow as
         -- its digits, Craft / Build as narrow as its word, the band's spaces 4u
-        -- and its margins 6u — so Sort and Show keep whole words)
-        gap, edge = T.px(4), T.px(6)
+        -- and its margins 7u, 6 clear of the pane's line — so Sort and Show keep whole words)
+        gap, edge = T.px(4), T.px(7)
         stepW = M.qtySpinW(qty)
         maxW = ZeD.TM:MeasureStringX(T.fontF3, ZeD.btnCase(maxLabel)) + T.px(4) * 2   -- Max closes up as Craft does
         b.w = ZeD.TM:MeasureStringX(T.fontF3, ZeD.btnCase(b.label)) + T.px(4) * 2
@@ -2807,7 +2807,7 @@ function CC.renderBand(panel, x, y, w, state, config, rd)
     -- short of room the spaces close up first, and the boxes keep "Sort: Craftable" at tight
     -- pads, the longest words at most
     if narrow then
-        edge, gap = T.px(6), T.px(4)
+        edge, gap = T.px(7), T.px(4)
         sortW, showW = sortC, showC
         sortMin, showMin = M.popupMenuW(sortName, true), M.popupMenuW(showName, true)
     end
@@ -4821,7 +4821,7 @@ function CC.render(panel, win, x, y, w, h, state, config, data)
             local backH = ZeD.Atoms.ctlRowH(T.buttonH)   -- (clear of the lines over and under it: punch 351)
             local label = ZeD.tr("UI_ZeD_CtxMenu_Back")
             local bw = M.buttonW(label)
-            local bx, by = x + T.px(6), curY + math.floor((backH - T.buttonH) / 2)
+            local bx, by = x + T.px(7), curY + math.floor((backH - T.buttonH) / 2)   -- (6u clear of the pane's line)
             M.drawButton(panel, bx, by, bw, T.buttonH, label, "default", false, nil,
                 { hover = ZeD.Atoms.mouseIn(panel, bx, by, bw, T.buttonH) })
             state.zones[#state.zones + 1] = { type = "cardBack", x = bx, y = by, w = bw, h = T.buttonH }
