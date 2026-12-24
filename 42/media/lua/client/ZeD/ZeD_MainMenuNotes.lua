@@ -802,6 +802,7 @@ function ZeD_MMNotepad:delete()
     local d = self.doc
     if not (d and d.id) then return end
     N.delete(d.id)
+    self._backFocus = nil                      -- (deleted: on to the new page)
     self:setConfirm(false)
     self:newPage()
 end
@@ -819,6 +820,8 @@ function ZeD_MMNotepad:back() self:close() end
 -- the question or the field in the band; false closes it
 function ZeD_MMNotepad:setConfirm(mode)
     if self.confirm == mode then return end
+    -- (Dec 24 2026, QA's note: B or Cancel goes back to the stop the question was asked from, as in the other windows)
+    if mode and not self.confirm then self._backFocus = self.focusId end
     self.confirm = mode
     MM.clickSound()
     if mode ~= "rename" then
@@ -830,7 +833,8 @@ function ZeD_MMNotepad:setConfirm(mode)
         self.focusId = "confirm:no"            -- (a question that loses work lands on Cancel)
     else
         self.pending = nil
-        self.focusId = "doc"
+        self.focusId = self._backFocus or "doc"
+        self._backFocus = nil
     end
 end
 

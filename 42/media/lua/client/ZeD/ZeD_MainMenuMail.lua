@@ -301,19 +301,22 @@ end
 function ZeD_MMMail:delete()
     local b, m = self:box(), self.sel
     if b and m then MS.remove(b, self.folder, m) end
-    self.sel = nil
+    self.sel, self._backFocus = nil, nil
     self:setConfirm(false)
 end
 
 function ZeD_MMMail:setConfirm(mode)
     if self.confirm == mode then return end
+    -- (Dec 24 2026, QA's note: B or Cancel goes back to the stop the question was asked from, as in the other windows)
+    if mode and not self.confirm then self._backFocus = self.focusId end
     self.confirm = mode
     MM.clickSound()
     if mode then
         for _, e in ipairs({ self.toEntry, self.subjEntry, self.textEntry }) do if e:isFocused() then e:unfocus() end end
         self.focusId = "confirm:no"            -- a question that loses work lands on Cancel
     else
-        self.focusId = self.compose and "f:text" or "new"
+        self.focusId = self._backFocus or (self.compose and "f:text") or "new"
+        self._backFocus = nil
     end
 end
 

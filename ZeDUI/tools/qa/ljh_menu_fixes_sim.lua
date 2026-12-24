@@ -118,6 +118,54 @@ check("LJ25: Rename's field takes a click", SV:find('id = "load:rename"', 1, tru
 check("LJ10: Playing as is a controller stop", SV:find('{ id = "players", noDraw = true', 1, true) ~= nil)
 check("LJ16: Version is the game's key", SV:find('trBare("UI_servers_version")', 1, true) ~= nil and SV:find('ZeD.tr("Version")', 1, true) == nil)
 
+-- (Dec 24 2026, QA's note) Load game's questions: B or Cancel goes back to the stop that asked --------------------
+do
+    for _, n in ipairs({ "setConfirm", "askDelete", "deleteTarget", "delete", "startRename", "renameTarget", "rename" }) do fn(SV, "ZeD_MMLoad", n) end
+    local later
+    local keepSA, keepScreen = ZeD.SaveAccess, MainScreen
+    MainScreen, getFileSeparator = { latestSaveWorld = nil }, function() return "/" end
+    ZeD.SaveAccess = { rename = function(_, _, _, done) later = done end, delete = function(_, done) later = done end, afterRead = function(done) done() end }
+    local function open(at)
+        local w = setmetatable({ sel = "Survivor/a", focusId = at, confirm = false, saves = { { key = "Survivor/a", mode = "Survivor", saveName = "a" }, { key = "Survivor/b", mode = "Survivor", saveName = "b" } },
+            find = { isFocused = function() return false end }, renameEntry = { text = "", setText = function(e, t) e.text = t end, getText = function(e) return e.text end, setVisible = function() end, focus = function() end,
+            isFocused = function() return false end } }, { __index = ZeD_MMLoad })
+        function w:selected() for _, sv in ipairs(self.saves) do if sv.key == self.sel then return sv end end return nil end
+        function w:renameValid() return true end
+        function w:readSaves() self.saves[1] = { key = "Survivor/new", mode = "Survivor", saveName = "new" } end
+        function w:filter() if not self:selected() then self.sel = self.saves[1].key end end
+        function w:afterDelete() self.sel = "Survivor/b"; self.focusId = "save:" .. self.sel end
+        return w
+    end
+    pad = true
+    for _, at in ipairs({ "delete", "save:Survivor/a" }) do
+        local w = open(at)
+        w:askDelete()
+        check("Load, Delete asked from " .. at .. ": the hand on Cancel", w.confirm == "delete" and w.focusId == "confirm:no", w.focusId)
+        w:setConfirm(false)
+        check("Load, Delete put away: back on " .. at, w.focusId == at and w._backFocus == nil, w.focusId)
+    end
+    local w = open("more")
+    w:startRename()
+    check("Load, Rename from More: the hand on the name", w.focusId == "field:rename", w.focusId)
+    w:setConfirm(false)
+    check("Load, Rename put away: back on More", w.focusId == "more", w.focusId)
+    w = open("delete")
+    w:askDelete(); w:delete()
+    check("Load, deleted: on to a row, as before", w.focusId == "save:Survivor/a", w.focusId)
+    later()
+    check("Load, deleted: the next save's row", w.focusId == "save:Survivor/b", w.focusId)
+    -- Y on a save's row opens More: renamed, the row the hand is on is the save's new one
+    w = open("save:Survivor/a")
+    w:startRename()
+    w.renameEntry:setText("new"); w:rename(); later(true)
+    check("Load, renamed from its row: the hand on the row under its new name", w.sel == "Survivor/new" and w.focusId == "save:Survivor/new", w.focusId)
+    w = open(nil)
+    w:askDelete(); w:setConfirm(false)
+    check("Load, asked with the mouse: the picked row, as before", w.focusId == "save:Survivor/a", w.focusId)
+    pad = false
+    ZeD.SaveAccess, MainScreen = keepSA, keepScreen
+end
+
 -- JOIN ------------------------------------------------------------------------------------------------------
 s = function(v) if v == nil then return "" end; return tostring(v) end
 keyOf = function(server) return server and (s(server:getIp()) .. ":" .. s(server:getPort())) or "" end

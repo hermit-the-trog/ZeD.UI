@@ -426,6 +426,7 @@ end
 function ZeD_MMLoad:delete()
     local s = self:deleteTarget()   -- (never the save picked since: a fold or a Find can move the pick) (QA B6-1)
     if not s then return end
+    self._backFocus = nil                      -- (deleted: on to the next save's row)
     self:setConfirm(false)
     -- (42.23 RC3: the game deletes it a moment later, then reads its list again: ZeD_SaveAccess)
     ZeD.SaveAccess.delete(s.key, function()
@@ -504,6 +505,8 @@ function ZeD_MMLoad:rename()
             end
             self:readSaves()
             self:filter()
+            -- (a renamed save has a new row: the hand on its old one goes with it)
+            if self.focusId == "save:" .. s.key then self.focusId = self.sel and ("save:" .. self.sel) or nil end
         end)
     end)
 end
@@ -617,6 +620,8 @@ end
 -- the question or the rename field in the band; false closes it
 function ZeD_MMLoad:setConfirm(mode)
     if self.confirm == mode then return end
+    -- (Dec 24 2026, QA's note: B or Cancel goes back to the stop the question was asked from, as in the other windows)
+    if mode and not self.confirm then self._backFocus = self.focusId end
     self.confirm = mode
     MM.clickSound()
     -- a question open: Find lets go, so typing cannot re-filter the list under it (QA B6-1)
@@ -629,7 +634,10 @@ function ZeD_MMLoad:setConfirm(mode)
     elseif mode == "rename" then
         -- (LJ24, Nov 27 2026: with a controller the hand lands on the field, where A opens the pad keyboard)
         self.focusId = MM.gamepad() and "field:rename" or "confirm:no"
-    else self.focusId = self.sel and ("save:" .. self.sel) or "back" end
+    else
+        self.focusId = self._backFocus or (self.sel and ("save:" .. self.sel)) or "back"
+        self._backFocus = nil
+    end
 end
 
 -- LAYOUT + DRAWING ---------------------------------------------------------------

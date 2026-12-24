@@ -109,11 +109,14 @@ function ZeD_MMDocs:delete()
     if self.sel then N.delete(self.sel) end
     local r = self:rows()[1]
     self.sel = r and r.id or nil
+    self._backFocus = nil                      -- (deleted: on to the next note's row)
     self:setConfirm(false)
 end
 
 function ZeD_MMDocs:setConfirm(mode)
     if self.confirm == mode then return end
+    -- (Dec 24 2026, QA's note: B or Cancel goes back to the stop the question was asked from, as in the other windows)
+    if mode and not self.confirm then self._backFocus = self.focusId end
     self.confirm = mode
     if mode ~= "rename" then
         self.renameEntry:setVisible(false)
@@ -122,7 +125,8 @@ function ZeD_MMDocs:setConfirm(mode)
     if mode then
         self.focusId = "confirm:no"            -- (a question that loses work lands on Cancel)
     else
-        self.focusId = self.sel and ("row:" .. self.sel) or "close"
+        self.focusId = self._backFocus or (self.sel and ("row:" .. self.sel)) or "close"
+        self._backFocus = nil
     end
 end
 
