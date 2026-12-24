@@ -14,6 +14,9 @@
 --            window; an option that gave the pad to something new keeps it there; the origin is used once
 --   WALK     (228d) the list-style menu closes once the player walks more than 2 tiles off or changes floor, and a pad
 --            player's list left with no pad focus takes it back
+--   INSTALL  (punch 353, B6) Install furniture from an item's menu: the pad goes from the window's row to the furniture
+--            cursor (the real FurnitureTab.lua beside the real FocusManager.lua), the windows staying up; the tab's own
+--            cursor leaves it in the tab
 -- Run from the repo root: lua51 ZeDUI/tools/qa/pad_audit_228_sim.lua
 -- It prints FAIL lines and a last line "pad_audit_228_sim: N checks, M failed", and exits 1 if any failed.
 
@@ -202,6 +205,79 @@ DRAG = { Type = "ISMoveableCursor" }
 check("ESCAPE: player 1's furniture cursor is the Furniture tab's", Focus.gameCursor(0) == nil)
 check("ESCAPE: another player's furniture cursor is the game's (228o)", Focus.gameCursor(1) == DRAG)
 DRAG = nil
+
+-- INSTALL (punch 353, B6)
+do
+    local oldTick, oldCell, onTick = rawget(Events, "OnTick"), getCell, nil
+    Events.OnTick = { Add = function(fn) onTick = fn end }
+    getCell = function() return { getDrag = function() return DRAG end, setDrag = function(_, d) DRAG = d end } end
+    ISUIElement = { derive = function() return {} end }
+    ISMoveableCursor = { mode = { [0] = "place" }, _zedFurnitureHooked = true, _zedFurnitureHold = true }
+    function ISMoveableCursor:new()
+        return { Type = "ISMoveableCursor", player = 0, setMoveableMode = noop, exitCursor = function() DRAG = nil end }
+    end
+    ZeD.ObjectCards = ZeD.ObjectCards or { call = noop }
+    local okT, errT = pcall(dofile, Z .. "FurnitureTab.lua")
+    check("INSTALL: FurnitureTab.lua loads and watches", okT and onTick ~= nil, errT)
+    local FT = ZeD.FurnitureTab
+    FT.chip = {}   -- (no chip to draw here)
+    local showing, opens, claims = false, 0, false
+    ZeD_WorldWindow = {
+        isOpen = function() return true end,
+        isTabShowing = function(id) return showing and id == "furniture" end,
+        openTab = function(_, id)
+            opens = opens + 1
+            showing = id == "furniture"
+            FT.state.active = showing      -- (its first draw)
+            if claims then Focus.claimFocus(ZeD_WorldWindow.win) end
+        end }
+    local function frame() onTick(); tick() end
+    -- the pad on an item's row, the menu's option run and the menu closed: the pad is back on the row
+    JD.focus = nil
+    win.windowShaded = false
+    Focus.claimFocus(win)
+    frame()
+    check("INSTALL: with no cursor the window keeps the pad", JD.focus == win and opens == 0)
+    now = now + 5000
+    DRAG = ISMoveableCursor:new()
+    frame()
+    check("INSTALL: Install furniture from a menu: the pad goes to the cursor", JD.focus == nil and Focus.getFocusedWindow(0) == nil)
+    check("INSTALL: ... the tab opens and the windows stay up", opens == 1 and win.windowShaded == false, opens)
+    -- the window takes the pad again while the same cursor is up: it keeps it
+    Focus.claimFocus(win)
+    frame(); frame()
+    check("INSTALL: once for each cursor: a window that takes the pad after keeps it", JD.focus == win)
+    -- another one from a menu, the tab showing already
+    DRAG = ISMoveableCursor:new()
+    frame()
+    check("INSTALL: again with the tab already open: the pad goes to the new cursor", JD.focus == nil)
+    -- with the mouse in use the windows keep what they had
+    Focus.claimFocus(win)
+    ZeD.Input.Detector.getMode = function() return "mouse" end
+    DRAG = ISMoveableCursor:new()
+    frame()
+    check("INSTALL: from the mouse's menu nothing is handed over", Focus.getFocusedWindow(0) == win)
+    ZeD.Input.Detector.getMode = function() return "gamepad" end
+    -- the World window opened for it, and took the pad as it opened
+    showing, DRAG, FT.state.active, FT.state.openingMs, claims = false, nil, false, 0, true
+    ZeD_WorldWindow.win = win
+    frame()
+    DRAG = ISMoveableCursor:new()
+    frame()
+    check("INSTALL: a World window that opens for the tab does not keep the pad", JD.focus == nil)
+    -- the tab's own cursor
+    DRAG, claims = nil, false
+    frame()
+    Focus.claimFocus(win)
+    FT.startCursor(0, "pickup")
+    showing, FT.state.active = true, true
+    frame()
+    check("INSTALL: the tab's own cursor leaves the pad in the tab", JD.focus == win and DRAG ~= nil)
+    DRAG, showing, FT.state.active = nil, false, false
+    frame()
+    ZeD_WorldWindow, ISMoveableCursor, getCell = nil, nil, oldCell
+    Events.OnTick = oldTick
+end
 
 -- ORIGIN (228c)
 Focus.claimFocus(win)

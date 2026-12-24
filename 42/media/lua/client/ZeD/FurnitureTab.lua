@@ -175,6 +175,7 @@ function FT.startCursor(pn, mode)
     if not cur then
         cur = ISMoveableCursor:new(player)
         getCell():setDrag(cur, pn)
+        FT.known = cur   -- (the tab's own: the controller stays in the tab, watch below)
     end
     cur:setMoveableMode(mode or FT.state.mode or "pickup")
     return cur
@@ -300,6 +301,14 @@ local function leaveTab(pn)
     if ZeD_WorldWindow and ZeD_WorldWindow.openTab then ZeD_WorldWindow.openTab(pn, "loot") end
 end
 
+-- The controller goes to a cursor the tab did not start (Install furniture from an item's menu), as B in the tab hands
+-- it over: A then places. It stayed on the item's row, and A worked the row (punch 353).
+local function padToCursor()
+    local In = ZeD.Input
+    if not (In and In.Focus and In.Focus.releaseFocus and In.Detector and In.Detector.getMode) then return end
+    if In.Detector.getMode(0) == "gamepad" then In.Focus.releaseFocus(0) end   -- (the mouse in use: nothing to hand over)
+end
+
 -- Per tick: end the cursor when the tab goes, show the tab when a cursor
 -- appears another way.
 local function watch()
@@ -311,7 +320,12 @@ local function watch()
     local cur = cursorOf(pn)
     local showing = ZeD_WorldWindow.isOpen(pn) and ZeD_WorldWindow.isTabShowing("furniture", pn)
     local S = FT.state
-    if showing then return end
+    local given = cur ~= nil and cur ~= FT.known   -- (new, and not the tab's own)
+    FT.known = cur
+    if showing then
+        if given then padToCursor() end
+        return
+    end
     if S.active then
         S.active = false
         S.hadCursor = false
@@ -325,6 +339,7 @@ local function watch()
             S.mode = ISMoveableCursor.mode[pn] or S.mode
             pcall(ZeD_WorldWindow.openTab, pn, "furniture")
         end
+        if given then padToCursor() end   -- (after the tab: a World window that opens for it takes the pad)
     end
 end
 
