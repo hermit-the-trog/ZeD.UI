@@ -2084,7 +2084,7 @@
     "UI_ZeD_Mods_VerbChangePicks": "Seçimleri değiştir...",
     "UI_ZeD_Mods_VerbUndoPicks": "Seçimleri geri al",
     "UI_ZeD_Mods_SayPicksUndone": "Seçimler geri alındı. Yükleme sırası yeniden devreye girsin diye yeniden yükleyin.",
-    "UI_ZeD_Mods_SayPicksOff": "ZeD picks bu listede kapalı, bu yüzden seçilmiş veya kapatılmış her dosya artık yükleme sırasına uyar. Yerine koymak için yeniden yükleyin.",
+    "UI_ZeD_Mods_SayPicksOff": "ZeD picks bu listede kapalı, bu yüzden seçilmiş veya kapatılmış her dosya artık yükleme sırasına uyar. Devreye girmesi için yeniden yükleyin.",
     "UI_ZeD_Mods_HeldWhy": "ZeD picks en son yüklenir ve hâlâ %1 dosyasının eski bir kopyasını tutar, bu yüzden oyunun çalıştırdığı bu eski kopyadır. Bu listede ZeD picks modunu kapatın; yükleme sırası tekrar geçerli olur.",
     "UI_ZeD_Mods_EmptyWhy": "%1 modunun Dosyalar sekmesinde kapatıldı: %2. Oyun onun yerine ZeD picks içindeki boş kopyayı çalıştırır.",
     "UI_ZeD_Mods_PicksAsIs": "ZeD picks tuttuğu kopyaları, ne kadar eski olurlarsa olsunlar, bu listede kapatılana kadar oldukları gibi çalıştırır.",
