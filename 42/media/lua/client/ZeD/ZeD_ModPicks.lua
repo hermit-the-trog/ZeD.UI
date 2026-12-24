@@ -55,6 +55,7 @@ local FILE = "ZeD_picks.txt"
 local RELOAD_WHY = "ZeDPicksRefreshed"
 local STUB = "-- ZeD picks: no mod that is on ships this file, so this copy does nothing."
 local OFF_STUB = "-- ZeD picks: this file is switched off in the Mods screen (Files tab). The mod's own copy is untouched."
+local EMPTY = "-- ZeD picks: "   -- (how both begin: a copy of one such line does nothing)
 
 local function safe(fn, ...) local ok, r = pcall(fn, ...); if ok then return r end return nil end
 
@@ -83,6 +84,14 @@ local function load()
     local gone = {}
     for p in pairs(held) do if not P.lines(P.HELPER, p) then gone[#gone + 1] = p end end
     for _, p in ipairs(gone) do picks[p], held[p], offs[p] = nil, nil, nil end
+    -- (nor can a copy with a mod's text in it be made empty: another mod's ran there, say, when the copies were last
+    -- written. That file is not off: the old copy runs, P.heldOld. The screens said the empty one did; A9)
+    local over = {}
+    for p in pairs(offs) do
+        local l = P.lines(P.HELPER, p)
+        if #l ~= 1 or l[1]:sub(1, #EMPTY) ~= EMPTY then over[#over + 1] = p end
+    end
+    for _, p in ipairs(over) do offs[p] = nil end
 end
 local function save()
     local w = safe(function() return ZeD.Compat.fileWriter(FILE) end)
