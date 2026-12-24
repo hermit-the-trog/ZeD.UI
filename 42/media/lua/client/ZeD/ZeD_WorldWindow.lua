@@ -3540,7 +3540,8 @@ function ZeD_WorldWindow._refreshContainers(win, content)
             win._lookDir = faceDir
             local busy = win._playerObj and ((ISTimedActionQueue and ISTimedActionQueue.isPlayerDoingAction
                 and ISTimedActionQueue.isPlayerDoingAction(win._playerObj)) or win._playerObj:shouldBeTurning())
-            if #(win._mcSelected or {}) == 0 and not busy then
+            -- (lists an object's card pushed out are open ones too: they come back as it closes. punch 353, C7)
+            if #(win._mcSelected or {}) == 0 and not (win._mcEvicted and win._mcEvicted.all) and not busy then
                 local pick = nil
                 if turned and not ZeD.NearbyLoot.on() then pick = ZeD_WorldWindow._pickShown(win, win._playerObj, true) end
                 if not pick and oldActive and oldActive.isFloor and oldContainers and #oldContainers == 1
@@ -4935,8 +4936,9 @@ function ZeD_WorldWindow.toggle(playerNum)
             local xw = T.px(R0.getXferW and R0.getXferW(n) or 34)
             local room = all and ZeD_WorldWindow._allOutRoom(win, n, effectiveW == 0 and drawerDelta == 0) or invW
             fits = (room - (n - 1) * xw) / n >= T.px(R0.MIN_COL_W or 140)
-            win._mcEvictedAt = win._mcEvictedAt or getTimestampMs()
-            if not fits and getTimestampMs() - win._mcEvictedAt > 3000 then win._mcEvicted, win._mcEvictedAt = nil, nil end
+            -- (an item's card in the object's card's place: the wait starts once it is gone too. C7)
+            win._mcEvictedAt = not win._drawerItem and (win._mcEvictedAt or getTimestampMs()) or nil
+            if not fits and win._mcEvictedAt and getTimestampMs() - win._mcEvictedAt > 3000 then win._mcEvicted, win._mcEvictedAt = nil, nil end
         elseif win._mcEvicted and not win._drawerObject then
             win._mcEvicted, win._mcEvictedAt = nil, nil
         end
