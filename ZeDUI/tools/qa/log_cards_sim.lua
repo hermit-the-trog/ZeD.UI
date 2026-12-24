@@ -1024,6 +1024,15 @@ press("tk:lnote:493")
 S.routes[Tk.MOD]("t_ack", { ok = false, err = "full", rid = sent("l_tonote").rid })
 draw()
 check("a refused note says why and stays", st.card.kind == "log" and st.tk.flashText ~= nil and st.tk.busy == nil)
+do  -- with a word in the log's Find: that is no text to keep (punch 353, A15)
+    TC._D.setField(win, "lfind", "Chevalier")
+    clear()
+    press("tk:lnote:493")
+    S.routes[Tk.MOD]("t_ack", { ok = false, err = "wait", left = 2, rid = sent("l_tonote").rid })
+    draw()
+    check("... and speaks of no text, with a word in Find", TC._D.fieldText(win, "lfind") == "Chevalier" and st.tk.flashText == tr("UI_ZeD_Ex_Err_wait", 2), st.tk.flashText)
+    TC._D.setField(win, "lfind", "")
+end
 -- Clear
 SENT = {}
 later()
