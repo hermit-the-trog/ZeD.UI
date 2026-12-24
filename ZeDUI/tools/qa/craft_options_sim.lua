@@ -239,7 +239,7 @@ local card = cut("function CC.renderCraftCard(", "--- Scrolls the recipe card ju
 ok(card:find("CO.height(state, config, playerObj, w)", 1, true) and card:find("+ optsH +", 1, true) and card:find("CO.draw(panel, x, curY, contentW, state, mx, my)", 1, true), "the card asks, measures and draws")
 local TAB = slurp(Z .. "CraftingTab.lua")
 local at = TAB:find("CC.startedByMod(win, playerObj, checkLogic, qty", 1, true)
-ok(at and TAB:find("then back, moved = CC.moveCraftInputs", at, true), "the Craft tab asks the mods before it moves anything")
+ok(at and TAB:find("local back, most = CC.fetchAndWalk(", at, true), "the Craft tab asks the mods before it moves anything")
 
 print = realPrint
 print(string.format("craft_options_sim: %d checks, %d failed", checks, failed_))

@@ -625,6 +625,7 @@
     "UI_ZeD_Craft_Compatible": "Compatible",
     "UI_ZeD_Craft_EmptyNone": "No hay recetas para mostrar.",
     "UI_ZeD_Craft_EmptyReady": "No hay nada listo para hacer con lo que tenés a mano. Mostrar: Conocidas muestra todas las recetas que conocés.",
+    "UI_ZeD_Craft_NoWay": "No hay forma de llegar.",
     "UI_ZeD_Craft_FilterAlts": "Filtrar alternativas...",
     "UI_ZeD_Craft_FindNamed": "Buscar %1",
     "UI_ZeD_Craft_FindRecipe": "Buscá la revista de la receta o un esquema",

@@ -625,6 +625,7 @@
     "UI_ZeD_Craft_Compatible": "Kompatible",
     "UI_ZeD_Craft_EmptyNone": "Ingen oppskrifter å vise.",
     "UI_ZeD_Craft_EmptyReady": "Ingenting kan lages med det som er innen rekkevidde. Vis: Kjent viser alle oppskriftene du kan.",
+    "UI_ZeD_Craft_NoWay": "Det finnes ingen vei dit.",
     "UI_ZeD_Craft_FilterAlts": "Filtrer alternativer...",
     "UI_ZeD_Craft_FindNamed": "Finn %1",
     "UI_ZeD_Craft_FindRecipe": "Finn oppskriftsmagasin eller skjema",

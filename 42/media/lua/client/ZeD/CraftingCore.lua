@@ -188,10 +188,13 @@ end
 --- shares); they are skipped and the ones moved here are added. (beast W25)
 --- The second return is every item moved here, kept or not: when the walk to the bench or the
 --- table then fails, no craft is queued and all of them go back (QA cb sweep, Nov 25 2026, C9).
-function CC.moveCraftInputs(playerObj, logic, seen)
-    local back, all = {}, {}
+--- away: he walks off before the craft, so what a recipe made from the floor takes comes along too.
+--- More than he can hold together stays where it lies, and the third return is true: the game's moves ended at the one
+--- that did not fit, and the craft with them. Beside it the craft is made all the same. (punch 356)
+function CC.moveCraftInputs(playerObj, logic, seen, away)
+    local back, all, heavy = {}, {}, false
     pcall(function()
-        if logic:getRecipe():isCanBeDoneFromFloor() then return end
+        if logic:getRecipe():isCanBeDoneFromFloor() and not away then return end
         local data = logic:getRecipeData()
         if not data then return end
         local items = data:getAllInputItems()
@@ -205,17 +208,27 @@ function CC.moveCraftInputs(playerObj, logic, seen)
             end
         end
         local inv = playerObj:getInventory()
+        local move = {}
         for i = 0, items:size() - 1 do
             local item = items:get(i)
-            if item and item:getContainer() ~= inv and not (seen and seen[item]) then
-                if seen then seen[item] = true end
-                ISInventoryPaneContextMenu.transferIfNeeded(playerObj, item)
-                all[#all + 1] = item
-                if itemsToReturn:contains(item) then back[#back + 1] = item end
+            if item and item:getContainer() ~= inv and not (seen and seen[item]) then move[#move + 1] = item end
+        end
+        pcall(function()
+            local weight = 0
+            for _, item in ipairs(move) do
+                if not item:getContainer():isInCharacterInventory(playerObj) then weight = weight + item:getUnequippedWeight() end
             end
+            heavy = weight > 0 and not inv:hasRoomFor(playerObj, weight)
+        end)
+        if heavy then return end
+        for _, item in ipairs(move) do
+            if seen then seen[item] = true end
+            ISInventoryPaneContextMenu.transferIfNeeded(playerObj, item)
+            all[#all + 1] = item
+            if itemsToReturn:contains(item) then back[#back + 1] = item end
         end
     end)
-    return back, all
+    return back, all, heavy
 end
 
 --- (1.2, Dec 12 2026) A mod's refusal of a craft, asked before the Craft tab queues it: a mod that guards the
@@ -295,6 +308,133 @@ end
 function CC.returnCraftInputs(playerObj, back)
     if not (back and #back > 0) then return end
     pcall(ISCraftingUI.ReturnItemsToOriginalContainer, playerObj, back)
+end
+
+-- ----------------------------------------------------------------------------
+-- The way to the bench (punch 356, Dec 24 2026). A craft of the game's makes nothing when, at its end, any container it
+-- was given is more than 2.5 tiles from the player (HandcraftLogic.performCurrentRecipe), and the game's walk to a bench
+-- (ISEntityUI.WalkToEntity) empties his queue, the moves queued just before it too. The game's window is gray from 3
+-- tiles on; ZeD's Craft walks there, so a crate beside him at the press was enough for a craft that ran its whole time
+-- and made nothing. Here the queue is emptied before the moves and the walk keeps them, all the crafts take comes along,
+-- and each craft leaves out what is too far as it starts (CC.checkedCraftStart).
+-- ----------------------------------------------------------------------------
+
+--- Does he walk to it first? Past the game's walk distance (3 on a side), or past the 3 tiles its craft wants.
+function CC.isFar(playerObj, at)
+    local ok, far = pcall(function()
+        local sq = at:getSquare()
+        local dx, dy = playerObj:getX() - sq:getX(), playerObj:getY() - sq:getY()
+        return math.abs(dx) > 3 or math.abs(dy) > 3 or (dx - 0.5) * (dx - 0.5) + (dy - 0.5) * (dy - 0.5) >= 9
+    end)
+    return ok and far or false
+end
+
+--- What a batch made after a walk takes past its first craft (whose inputs are moved already: seen). The game's window
+--- finds it in the crate beside him as each craft starts; from the bench it is out of reach. Counted as the game counts
+--- a batch (CraftRecipeData.getInputCraftCount), craft by craft, what he carries first. all: the items moved here are
+--- added to it. Returns how many crafts he can carry it for.
+function CC.fetchBatch(playerObj, logic, qty, seen, all)
+    logic:getPossibleCraftCount(true)   -- (makes the game's list of what a batch can use)
+    local inv, weight = playerObj:getInventory(), 0
+    for _, it in ipairs(all) do weight = weight + it:getUnequippedWeight() end
+    -- the crafts' worth of an input that one item is
+    local function worth(script, item)
+        local n
+        if script:hasConsumeFromItem() then
+            n = item:getFluidContainer():getAmount() / script:getConsumeFromItemScript():getAmount()
+        elseif script:hasCreateToItem() then
+            n = item:getFluidContainer():getFreeCapacity() / script:getCreateToItemScript():getAmount()
+        else
+            local uses = script:isItemCount() and 1 or item:getCurrentUses()
+            return uses / script:getRelativeScale(item:getFullType()) / script:getIntAmount()
+        end
+        return script:isKeep() and n or math.min(n, 1)
+    end
+    -- every item once: those that come along, then the rest
+    local along, rest, known = {}, {}, {}
+    for _, list in ipairs({ logic:getRecipeData():getAllInputItems(), logic:getMulticraftConsumedItems() }) do
+        for i = 0, list:size() - 1 do
+            local it = list:get(i)
+            local c = it and not known[it] and it:getContainer()
+            if c then
+                known[it] = true
+                local to = (seen[it] or c:isInCharacterInventory(playerObj)) and along or rest
+                to[#to + 1] = it
+            end
+        end
+    end
+    -- the inputs a craft uses up, each with what it has and what it could take
+    local slots, given, inputs = {}, {}, logic:getRecipe():getInputs()
+    for i = 0, inputs:size() - 1 do
+        local s = inputs:get(i)
+        if s:getResourceType() == ResourceType.Item and (not s:isKeep() or s:hasConsumeFromItem() or s:hasCreateToItem()) then
+            local slot = { script = s, have = 0, can = {}, at = 1 }
+            for _, it in ipairs(along) do
+                if slot.have < qty and not given[it] and s:canUseItem(it, playerObj) then
+                    given[it] = true
+                    slot.have = slot.have + worth(s, it)
+                end
+            end
+            for _, it in ipairs(rest) do if s:canUseItem(it, playerObj) then slot.can[#slot.can + 1] = it end end
+            slots[#slots + 1] = slot
+        end
+    end
+    for n = 2, qty do
+        local more = {}
+        for _, slot in ipairs(slots) do
+            while slot.have + 0.00001 < n do
+                local it = slot.can[slot.at]
+                slot.at = slot.at + 1
+                if not it then
+                    slot.have = qty   -- (no more of it: the craft that lacks it is refused as it starts)
+                elseif not given[it] then
+                    given[it] = true
+                    weight = weight + it:getUnequippedWeight()
+                    slot.have = slot.have + worth(slot.script, it)
+                    more[#more + 1] = it
+                end
+            end
+        end
+        if #more > 0 and not inv:hasRoomFor(playerObj, weight) then return n - 1 end
+        for _, it in ipairs(more) do
+            ISInventoryPaneContextMenu.transferIfNeeded(playerObj, it)
+            seen[it] = true
+            all[#all + 1] = it
+        end
+    end
+    return qty
+end
+
+--- What the crafts take comes into his inventory (CC.moveCraftInputs), then he walks to the bench or the table (at; nil:
+--- made where he stands). logics: one for each craft, or one for a batch of qty. Returns the kept items, to go back after
+--- the crafts (CC.returnCraftInputs), and how many crafts to queue: past a walk it may be fewer than asked, as many as he
+--- can carry it for, and he says so. nil: no way there, or not even one: he says so, and what was moved goes back (C9).
+function CC.fetchAndWalk(playerObj, logics, at, qty)
+    local far = at and CC.isFar(playerObj, at)
+    if far then ISTimedActionQueue.clear(playerObj) end
+    local back, all, seen, n = {}, {}, {}, math.max(qty or 1, #logics)
+    for i, logic in ipairs(logics) do
+        local b, a, heavy = CC.moveCraftInputs(playerObj, logic, seen, far)
+        if heavy and far then n = i - 1; break end
+        for _, it in ipairs(b) do back[#back + 1] = it end
+        for _, it in ipairs(a) do all[#all + 1] = it end
+    end
+    if far and #logics == 1 and n > 1 then
+        local ok, most = pcall(CC.fetchBatch, playerObj, logics[1], n, seen, all)
+        if ok then n = most else print("[ZeD] CraftingCore: fetching a batch: " .. tostring(most)) end
+    end
+    if n < math.max(qty or 1, #logics) then CC.sayRefused(playerObj, getText("IGUI_ToHeavy")) end
+    if n < 1 then return nil end
+    local there = true
+    if far then
+        there = luautils.walkAdj(playerObj, at:getSquare(), true)
+    elseif at and ISEntityUI and ISEntityUI.WalkToEntity then
+        there = ISEntityUI.WalkToEntity(playerObj, at)
+    end
+    if there then return back, n end
+    CC.sayRefused(playerObj, ZeD.tr("UI_ZeD_Craft_NoWay"))
+    CC.returnCraftInputs(playerObj, all)
+    return nil
 end
 
 -- ----------------------------------------------------------------------------
@@ -406,33 +546,73 @@ function CC.countOnDone(action, player, name, key)
     end
 end
 
---- The start of a craft ZeD built itself (no chosen inputs). The game's own start asks
---- canPerformCurrentRecipe only for chosen inputs (ISHandcraftAction:start), so a craft whose
---- inputs were used up by the one before it ran its whole time and made nothing. Asked here the
---- way the game's start asks it, and stopped the same way (forceStop) when it fails. (C1)
-function CC.checkedCraftStart(self)
-    if not self.force and not self.manualInputs then
-        local ok = true
-        pcall(function()
-            local l = HandcraftLogic.new(self.character, self.craftBench, self.isoObject)
-            l:setContainers(self.containers)
-            l:setRecipe(self.craftRecipe)
-            ok = l:canPerformCurrentRecipe() and true or false
-        end)
-        if not ok then
-            self:forceStop()
-            return
-        end
+--- Why no craft is made, over his head as the game's own refusals are.
+function CC.sayRefused(playerObj, words)
+    if HaloTextHelper and HaloTextHelper.addBadText then pcall(HaloTextHelper.addBadText, playerObj, words) end
+end
+
+--- The reason in the game's words: what it takes is missing, or it is too dark for it.
+function CC.refusedWords(playerObj, recipe)
+    if not recipe:canBeDoneInDark() and playerObj:tooDarkToRead() then return getText("IGUI_CraftingWindow_Error_TooDark") end
+    return getText("IGUI_CraftingWindow_Error_Inputs")
+end
+
+--- Would the game's craft make nothing for having this container, from where he stands?
+function CC.outOfReach(logic, container)
+    local one = ArrayList.new()
+    one:add(container)
+    return logic:isContainersAccessible(one) == false
+end
+
+--- Leaves those containers out of a craft, as it starts: at the press they may all have been in reach, and he walked.
+--- (A server is told of the craft after its start, so it gets the same list.) One he may walk away from while it runs
+--- (ripping a chosen sheet) keeps only what he carries when its inputs are all on him: no crate left behind undoes it.
+function CC.leaveFar(action, logic)
+    local list, chr = action.containers, action.character
+    if not list then return end
+    local onHim = action.stopOnWalk == false and action.items ~= nil
+    for i = 0, (onHim and action.items:size() or 0) - 1 do
+        local c = action.items:get(i) and action.items:get(i):getContainer()
+        if not (c and c:isInCharacterInventory(chr)) then onHim = false end
     end
-    return ISHandcraftAction.start(self)
+    local near = ArrayList.new()
+    for i = 0, list:size() - 1 do
+        local c = list:get(i)
+        if not CC.outOfReach(logic, c) and (not onHim or c:isInCharacterInventory(chr)) then near:add(c) end
+    end
+    if near:size() < list:size() then action.containers = near end
+end
+
+--- The start of a craft ZeD queued. The game's own start asks canPerformCurrentRecipe only for chosen
+--- inputs (ISHandcraftAction:start), so a craft whose inputs were used up by the one before it ran its
+--- whole time and made nothing. Asked here the way the game's start asks it, and stopped the same way
+--- (forceStop) when it fails (C1), with the reason said (punch 356).
+function CC.checkedCraftStart(self)
+    local ok = true
+    pcall(function()
+        local l = HandcraftLogic.new(self.character, self.craftBench, self.isoObject)
+        pcall(CC.leaveFar, self, l)
+        if self.force or self.manualInputs then return end
+        l:setContainers(self.containers)
+        l:setRecipe(self.craftRecipe)
+        ok = l:canPerformCurrentRecipe() and true or false
+        if self._zedNoBench then   -- (made at a machine the game has no bench for: Appliances.lua, A.recipeFor)
+            ok = l:getPossibleCraftCount(true) > 0 and (self.craftRecipe:canBeDoneInDark() or not self.character:tooDarkToRead())
+        end
+    end)
+    if ok then ISHandcraftAction.start(self) else self:forceStop() end
+    -- (chosen inputs: the game's start asked, and refused)
+    if not ok or (self.manualInputs and self.craftStarted == false) then
+        CC.sayRefused(self.character, CC.refusedWords(self.character, self.craftRecipe))
+    end
 end
 
 --- Readies a craft action ZeD queues: its use count goes up when it is done (countKey: the tab's
---- key), and one built without chosen inputs asks the start check at its start.
+--- key), and its start is the one above.
 function CC.prepCraftAction(action, playerObj, recipeName, countKey)
     if not action then return end
     CC.countOnDone(action, playerObj, recipeName, countKey)
-    if not action.manualInputs then action.start = CC.checkedCraftStart end
+    action.start = CC.checkedCraftStart
 end
 
 --- An any-surface recipe in Hand mode: the table or counter it is made on, found as vanilla's
@@ -3805,26 +3985,13 @@ function CC.startPickedCraft(win, state)
     end
 
     -- inputs off the floor or out of a crate move into the inventory first, as vanilla's craft
-    -- window moves them (before its walk); the kept ones go back after the crafts (beast W25)
-    local back, moved, all = {}, {}, {}
-    for i = 1, #logics do
-        if logics[i] then
-            local b, a = CC.moveCraftInputs(playerObj, logics[i], moved)
-            for _, it in ipairs(b) do back[#back + 1] = it end
-            for _, it in ipairs(a) do all[#all + 1] = it end
-        end
-    end
-
-    -- walk to the bench, or to the any-surface recipe's table (beast W23). No way there: nothing is
-    -- queued and every input moved above goes back (QA cb sweep, Nov 25 2026, C9)
-    local at = bench and bench.obj or surface
-    if at and ISEntityUI and ISEntityUI.WalkToEntity and not ISEntityUI.WalkToEntity(playerObj, at) then
-        CC.returnCraftInputs(playerObj, all)
-        return true
-    end
+    -- window moves them; the kept ones go back after the crafts (beast W25). Then the walk to the bench,
+    -- or to the any-surface recipe's table (beast W23). No way there: nothing is queued (C9)
+    local back, most = CC.fetchAndWalk(playerObj, logics, bench and bench.obj or surface)
+    if not back then return true end
     local queued = {}
     pcall(function()
-        for i = 1, #actions do
+        for i = 1, most do
             -- (counted when each craft starts, not at the press: C19)
             CC.prepCraftAction(actions[i], playerObj, name, state._countKey or "ZeD_CraftCounts")
             ISTimedActionQueue.add(actions[i])

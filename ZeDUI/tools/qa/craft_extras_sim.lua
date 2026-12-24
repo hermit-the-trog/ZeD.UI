@@ -235,7 +235,10 @@ local function tab(mk)
     local C = { craftContainers = function() return REAL end, moveCraftInputs = function() return { "kept" }, { "kept", "used" } end,
         returnCraftInputs = function(_, l) BACK = #l end, countOnDone = function() COUNTED = COUNTED + 1 end,
         trackCraftActions = function(w, l, n) TRACKED = #l .. " " .. n end }
-    assert(loadstring("local CC = ...\n" .. COUNT))(C)
+    assert(loadstring("local CC = ...\n" .. COUNT .. between(coreSrc, "function CC.isFar(", "--- What a batch made after a walk")
+        .. between(coreSrc, "function CC.fetchAndWalk(", "-- ------") .. between(coreSrc, "function CC.sayRefused(", "--- The reason in the game's words")))(C)
+    ZeD.tr = function(k) return k end
+    ISHandcraftAction = { start = function() end }
     ISTimedActionQueue = { add = function(a) QUEUE[#QUEUE + 1] = a.kind end }
     ZeD.CraftingTab = { startCheck = mk }
     return C, assert(loadstring("local CC = ...\n" .. TAB .. "\nreturn startByMod"))(C)

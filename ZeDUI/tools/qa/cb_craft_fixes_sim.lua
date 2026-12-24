@@ -98,9 +98,10 @@ do
         HandcraftLogic = { new = function() return {
             setContainers = function() end, setRecipe = function() end,
             canPerformCurrentRecipe = function() return can end } end }
+        HaloTextHelper = nil
         ISHandcraftAction = { start = function(self) started = started + 1; if self.onStartFunc then self.onStartFunc(self.onStartTarget, self) end end }
         local function mk(manual)
-            local a = { manualInputs = manual }
+            local a = { manualInputs = manual, craftRecipe = { canBeDoneInDark = function() return true end } }
             a.forceStop = function() stopped = stopped + 1 end
             a.perform = function(self) self.done = true end
             a.setOnStart = function(self, f, t) self.onStartFunc = f; self.onStartTarget = t end
@@ -127,7 +128,9 @@ do
         check("each craft that is done counts one", b.done and c.done and p.counts.ZeD_CraftCounts and p.counts.ZeD_CraftCounts.Rip == 2)
         local m = mk({ [1] = {} })
         CC.prepCraftAction(m, p, "Rip", "ZeD_CraftCounts")
-        check("a chosen-inputs craft keeps the game's own start", m.start == nil)
+        can, started, stopped = false, 0, 0
+        m:start()
+        check("a chosen-inputs craft: the game's own start asks for them, not ZeD's", started == 1 and stopped == 0, started .. "/" .. stopped)
     end
     check("wire: the band grays Craft while busy", has(CCS, "and not rd.busy"))
     check("wire: the tab sets rd.busy", has(CTS, "rd.busy = CC.craftBusy(win, playerObj)"))
@@ -168,6 +171,7 @@ do
     check("startCraft cut and loads", chunk ~= nil, err)
     if chunk then
         local returned, added = nil, 0
+        ZeD.tr = function(k) return k end
         local CCx = {
             craftBusy = function() return false end,
             craftContainers = function() return {} end,
@@ -175,6 +179,8 @@ do
             returnCraftInputs = function(_, list) returned = list end,
             prepCraftAction = function() end, trackCraftActions = function() end,
         }
+        load((cutFn(CCS, "function CC.isFar(") or "") .. (cutFn(CCS, "function CC.fetchAndWalk(") or "") .. (cutFn(CCS, "function CC.sayRefused(") or ""),
+            "local CC = ...\n", "CraftingCore.lua (the walk)")(CCx)
         ZeD.Stations = nil
         ZeD.CraftingTab.startCheck = function() return true, 1, {} end
         ISEntityUI = { WalkToEntity = function() return false end }

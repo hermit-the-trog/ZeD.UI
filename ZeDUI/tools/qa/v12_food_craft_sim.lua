@@ -153,10 +153,10 @@ if gfn then
     check("GUARD: one per id", #CC.startGuards == 2)
 end
 local sbm = cut(CT, "local function startByMod(", "\nend\n") or ""
-local a1, b1 = string.find(sbm, "CC.guardRefuses(playerObj, logic)", 1, true), string.find(sbm, "CC.moveCraftInputs", 1, true)
+local a1, b1 = string.find(sbm, "CC.guardRefuses(playerObj, logic)", 1, true), string.find(sbm, "CC.fetchAndWalk", 1, true)
 check("GUARD: the mod's start asks before it moves", a1 ~= nil and b1 ~= nil and a1 < b1)
 local sc = cut(CT, "function ZeD.CraftingTab.startCraft(win, state)", "local queued = {}") or ""
-local a2, b2 = string.find(sc, "CC.guardRefuses(playerObj, checkLogic)", 1, true), string.find(sc, "back, moved = CC.moveCraftInputs", 1, true)
+local a2, b2 = string.find(sc, "CC.guardRefuses(playerObj, checkLogic)", 1, true), string.find(sc, "back, most = CC.fetchAndWalk", 1, true)
 check("GUARD: ZeD's start asks before it moves", a2 ~= nil and b2 ~= nil and a2 < b2)
 
 -- ---------------------------------------------------------------------------

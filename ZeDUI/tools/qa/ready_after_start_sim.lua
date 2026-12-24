@@ -146,6 +146,7 @@ CC = {
     countContainers = function() return CC.craftContainers() end,
     findHandSurface = function() return nil end, craftSurface = function() return nil end,
     moveCraftInputs = function() return {}, {} end, returnCraftInputs = noop, prepCraftAction = noop,
+    fetchAndWalk = function() return {} end,
     incrementCraftCount = noop, getCraftCount = function() return 0 end,
     gatherDetail = function(_, _, win, prefix) win["_" .. prefix .. "Containers"] = win["_" .. prefix .. "Containers"] or CC.craftContainers(); return win["_" .. prefix .. "Containers"] end,
     gameInputCounts = function() return nil end, applyGameCounts = noop,

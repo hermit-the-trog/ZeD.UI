@@ -625,6 +625,7 @@
     "UI_ZeD_Craft_Compatible": "Yhteensopiva",
     "UI_ZeD_Craft_EmptyNone": "Ei näytettäviä reseptejä.",
     "UI_ZeD_Craft_EmptyReady": "Ulottuvilla olevista tavaroista ei voi tehdä mitään. Näytä: Tunnetut listaa kaikki osaamasi reseptit.",
+    "UI_ZeD_Craft_NoWay": "Sinne ei pääse.",
     "UI_ZeD_Craft_FilterAlts": "Suodata vaihtoehtoja...",
     "UI_ZeD_Craft_FindNamed": "Etsi: %1",
     "UI_ZeD_Craft_FindRecipe": "Etsi reseptilehti tai piirustus",
