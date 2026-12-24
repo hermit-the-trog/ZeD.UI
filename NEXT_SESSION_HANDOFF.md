@@ -15,8 +15,10 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   `CHECK_release_1_2_5_20261223.md`, both on main; the rest is in STATE.md.
 - **Nothing is left to do for this pair.** Build posted the short version of each change note as a comment under its
   page on Dec 23, at 16:07 and 16:08 (`comment_1.1.9.txt`, and `comment_unstable_1.2.5.txt` on bridges-12). 1.1.9 has
-  punches 335 to 345 and 1.2.5 has 337 to 345. Two small faults from before went out with both (punch 346). STATE.md,
-  "Stable 1.1.9 and Unstable 1.2.5, Dec 23", says what QA has pressed and what nobody has tried.
+  punches 335 to 345 and 1.2.5 has 337 to 345. Two small faults from before went out with both (punch 346). On the
+  evening of Dec 23 QA pressed what had not been pressed by the send (db29b7c61): all right but for three small faults
+  from before, which Build mended the same evening for the next pair (punches 348 to 350). STATE.md, "Stable 1.1.9 and
+  Unstable 1.2.5, Dec 23", has the whole of it, and what is still untried.
 - **Stable 1.1.4** (Dec 14 11:04, on Hermit's own go; tag `v1.1.4` on 4fe7cf873, note
   `ZeDUI/workshop/changenote_1.1.4.txt`): bug fixes only, punches 316 to 320.
 - **Stable 1.1.3** (Dec 11 19:57, on Hermit's own go; tag `v1.1.3` on b905ac026, note
@@ -73,32 +75,41 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 
 ## What comes next
 
-- The next pair, a 1.1.x for stable and a 1.2.x for Unstable, has no plan yet. Punch 346 and what Build's answer lists
-  as left (`ZeDUI/qa/bughunt_20261222/build_answer.md`) wait for it.
+- The next pair, a 1.1.x for stable and a 1.2.x for Unstable, is being built (Hermit, Dec 23: "continue with any
+  punchlist items"). Punches 346 to 350 are built and on GitHub on both lines (main and `punch-nov30` at d61fb9593,
+  `bridges-12` at cdc89774f): 346, 347 (what Build's answer listed as left) and 348 to 350 (the three small faults of
+  QA's evening run). That evening Hermit added punch 351, a look for divider lines drawn too close to buttons; Build has
+  it. QA tests the queue once, when 351 is in, from `ZeDUI/qa/next_pair_20261223/to_press.md`. The older small ones from
+  the read of the whole list come after. No send is asked for yet.
+- The punch list has a status check of Dec 23 at its top (`ZeDUI/PUNCH_LIST.md`): all 346 items were read against the
+  code of both lines and QA's papers, and every one that is not done stands there with whose move it is. It also names
+  what the papers owe that has no number, as rows marked S; 18 of them are owed before 1.2 goes to stable and have a
+  table of their own. The Overseer keeps it.
 - 1.2, "ZeD-GUI 1.2: Built for the biggest collections!" (Hermit, Dec 10): support every mod in the top Build 42
   collections, each whole collection on at once (Hermit, Dec 13). The code is on `bridges-12` (worktree
   `Zomboid/wt/v12`, on GitHub since Dec 22). The ten biggest collections have all run whole in the game, but for the
   mods that can't be on (Dec 17; the lists are in `ZeDUI/qa/whole/whole.md` there, the runs in `RESULTS.md` beside it).
   It has been on Unstable since Dec 17. Before it goes to stable: room on the stable page for its row of collections,
   the "every mod on at once" line of `changenote_1.2.txt` (STATE.md has why) and the add-on guide's new section
-  (`addon_guide_audit_20261210.md`, B4). QA's list "Before 1.2 goes stable" (`ZeDUI/qa/CHECK_bughunt_20261222.md`) is
-  done, all of it in 1.2.4, the 62 new English lines in all 27 languages with it (09ad8aea8). Casualties Undead 0.4.0,
-  which 1.2 needs, went up Dec 11.
+  (`addon_guide_audit_20261210.md`, B4). These three are S66 to S68 in the punch list's table "Before 1.2 goes to
+  stable"; its other rows are owed as well and none is done. QA's own list of Dec 22, "Before 1.2 goes stable"
+  (`ZeDUI/qa/CHECK_bughunt_20261222.md`), is done, all of it in 1.2.4, the 62 new English lines in all 27 languages with
+  it (09ad8aea8). Casualties Undead 0.4.0, which 1.2 needs, went up Dec 11.
 - QA's bug hunt of Dec 22 (`ZeDUI/qa/CHECK_bughunt_20261222.md`) ended in the first hours of Dec 23: Build's fixes are
   in on both lines, N14 to N18 with them. QA has read them up to 2998b1540 and 67ad9a8d3 and has pressed them in the
   running game (`pressed_in_the_game.md`): nothing found held 1.1.8 or 1.2.4 back. Mended in 1.1.9 and 1.2.5: six small
   faults more, five of them the controller's (punch 338), Escape and a controller's Start in a running game, which left
   Options and Sandbox options without asking (punches 339, 342 and 344), a mod's changed key in Options (punch 340) and
-  the six of QA's last part (punch 341; `after_both_went_out.md` in the same folder). What is left is small and listed
-  in Build's answer (`ZeDUI/qa/bughunt_20261222/build_answer.md`). Hermit said yes to QA's six small calls on Dec 23,
-  and the five changes among them are in both builds too (punch 343). With 1.1.9 stable also has the mends that 1.2.4
-  had already (punches 335 and 336): 18 more small faults, 12 in the words and the controller's Up in Skills and
-  Equipment.
+  the six of QA's last part (punch 341; `after_both_went_out.md` in the same folder). What was left was small and listed
+  in Build's answer (`ZeDUI/qa/bughunt_20261222/build_answer.md`); Build went through it on Dec 23 (punch 347). Hermit
+  said yes to QA's six small calls on Dec 23, and the five changes among them are in both builds too (punch 343). With
+  1.1.9 stable also has the mends that 1.2.4 had already (punches 335 and 336): 18 more small faults, 12 in the words
+  and the controller's Up in Skills and Equipment.
 - The new Workshop covers, "Double Window" (Hermit, Dec 22), are on Steam: light windows on stable since 1.1.8 and in
   the small copy on the Dishes page, the same with UNSTABLE in white on a red strip on Unstable since 1.2.4. The send
   tools on both lines carry them. The game's Mods screen has the light one since 1.1.9 and 1.2.5 (Hermit, Dec 22); QA
-  saw ZeD-GUI's right on ZeD's own Mods screen; the game's own screen and the copy for Picks are still to be seen.
-  STATE.md, "Next", says where the files are.
+  saw the covers of ZeD-GUI and of Picks there and on ZeD's own Mods screen; both are right (Dec 23). STATE.md, "Next",
+  says where the files are.
 - The joke lines in the Chinese About page stay as they are (Hermit, Dec 11).
 - Unstable is public (Hermit, Dec 17: "Keep it public"). Every send tool sends it as Public since Dec 22 (5b52ccc68).
 - Workshop page fixes (Dec 10) are live and checked: four page texts, both collections (Supported Mods 52 items,
@@ -115,20 +126,24 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   `release_1_0.py verify` keeps matching. The stable page is close to the 7,940-byte limit the tools allow.
 - Waiting on The Indie Stone: Hermit posted the 42.23 question (`ZeDUI/workshop/tis_question_42_23_saves.txt`) on the
   Project Zomboid Discord. Their answer bears on punch list 275 and on how ZeD's Load screen works on 42.23.
-- After-1.0 work in the project memory: ZeD's own map drawing; ModSupport for Map Legend UI, Authentic Z and Bandits
-  NPC; right-click rows from other mods with no icon; the game's poster on the desk; a trailer and moving gallery pages
-  (Hermit, Dec 4).
-- The open calls in `ZeDUI/RELEASE_1.0_READINESS.md` part 4 (the version watermark, growing seasons, the FPS overlay,
-  the multiplayer leftovers, the trims, split screen) have no answer in the repo.
+- After-1.0 work in the project memory: ZeD's own map drawing (not built; it waits for Hermit's word) and right-click
+  rows from other mods with no icon. Done since: the game's poster on the desk (in 1.0); the video and the 32 moving
+  gallery pictures (on the page since Dec 11; the pages of the gallery book itself do not move, Hermit, Dec 5: "Not the
+  ones in the book yet."). Map Legend UI needs nothing, since the map's key is built in. Authentic Z and Bandits NPC are
+  covered on the 1.2 line by its carry-over, as read from code; QA has not seen either in the game.
+- Of the open calls in `ZeDUI/RELEASE_1.0_READINESS.md` part 4, the first four (the game's version mark, growing
+  seasons, the game's frame rate overlay and the multiplayer leftovers) and the seventh (which of its eight checks to
+  run) have no answer in the repo. The fifth, the trims, is partly done and the sixth, split screen, went to the split
+  view add-on; STATE.md, "The work queue", has the rest.
 - How 1.0 went up is in RELEASE_1_0_MAP.md, now only in the history (`ZeDUI/tools/release/` at tag `v1.1.7`);
   DEVELOPING.md, "How a build goes to the Workshop", has the steps for both items.
 
 ## The sessions
 
 - **Build ZeD-GUI** owns the code and these docs' facts. **QA ZeD-GUI** tests, shoots the gallery and owns the in-game
-  scripts. **Design** draws and writes the handoffs in `ZeDUI/HANDOFF_design_*.md`. **Docs** (from Nov 30) keeps the front
-  door current: README, DEVELOPING, STATE, this file, the punch list's and readiness file's status and the paths in
-  `docs/`. Tell Docs when a release step, a tool or a path changes.
+  scripts. **Design** draws and writes the handoffs in `ZeDUI/HANDOFF_design_*.md`. **The Overseer** (the Docs session
+  of Nov 30, Overseer since Dec 23) keeps the front door current: README, DEVELOPING, STATE, this file, the punch list's
+  and readiness file's status and the paths in `docs/`. Tell the Overseer when a release step, a tool or a path changes.
 - New add-ons have their own sessions (Dec 6): Quick Loot in `Zomboid/mods/ZeD-QuickLoot` (0.2.2 on the Workshop since
   Dec 7) and Casualties Undead in `Zomboid/mods/ZeD-Casualties` (0.4.0 on the Workshop since Dec 11). The ZeD parts
   Quick Loot calls are listed in `docs/ADDON_API.md` to keep stable.
@@ -147,7 +162,7 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   before he sees a card (Build, Dec 23).
 - Start the game once with the RDO mod still off (QA asked on Dec 23): the live version then sets that mod's ten
   settings right, which had run together in his settings file.
-- Answer the open calls in `ZeDUI/RELEASE_1.0_READINESS.md` part 4.
+- Answer open calls 1 to 4 and 7 in `ZeDUI/RELEASE_1.0_READINESS.md` part 4.
 
 Decided: `SUCCESSORS` stays empty for 1.0 (Hermit, Nov 30). Under LICENSE section 5, an abandoned project with no one
 named passes to everyone under the GPL.

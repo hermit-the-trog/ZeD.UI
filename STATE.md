@@ -1,8 +1,9 @@
 # ZeD-GUI: STATE
 
 One page. What is true right now. Rewritten at every closeout, never appended to. Last rewritten Nov 30 2026 and brought
-up to date Dec 23 2026 by the docs session, from the repo (git log, tags, `42/mod.info`, the Workshop texts, the QA
-reports) and the project memory. Lines marked [check] could not be confirmed from those sources.
+up to date Dec 23 2026 by the docs session, which Hermit made the Overseer that day (`NEXT_SESSION_HANDOFF.md`, "How to
+work"), from the repo (git log, tags, `42/mod.info`, the Workshop texts, the QA reports) and the project memory. Lines
+marked [check] could not be confirmed from those sources.
 
 History lives in the change notes (`ZeDUI/workshop/tester_changenote_<version>.txt`), `ZeDUI/PUNCH_LIST.md`,
 `ZeDUI/tools/qa/FEATURE_MAP.md`, the audits in `ZeDUI/qa/audits/`, `docs/handoffs/` and `docs/archive/PROJECT_STATE.md`
@@ -89,10 +90,11 @@ already use mod_storage and nothing is refused. They were moved with punch 314, 
   Casualties Undead's add-on, Casualties Undead and Dishes) and Tested with ZeD-GUI (3850914061, 820 mods that load with no errors in the Nov 28
   top-1,000 sweep). Their lists are in `ZeDUI/workshop/collection/` (untracked) and their covers in
   `ZeDUI/workshop/thumbnail/collections/`.
-**Last code change on main:** Dec 23 2026 at 10:47, punch 345 (0480681b4), which is in 1.1.9. 1.2's code is on the
-branch `bridges-12` (worktree `Zomboid/wt/v12`), not on main yet; its last change is punch 345 too (9ca53c2e4), in
-1.2.5. No code waits for a send on either line. The branch and its tags are on GitHub since Dec 22, 19:30 (Hermit: "Yes,
-you can put both on GitHub.").
+**Last code change on main:** Dec 23 2026 at 19:54, punch 348 (6e2c044d4), for the next pair; the last change that is
+live is punch 345 (0480681b4), in 1.1.9. 1.2's code is on the branch `bridges-12` (worktree `Zomboid/wt/v12`), not on
+main yet; its last change is of the same minute (b940d03b9), and the last that is live there is punch 345 too
+(9ca53c2e4), in 1.2.5. Code for the next pair waits on both lines: punches 346 to 350 (next section). The branch and its
+tags are on GitHub since Dec 22, 19:30 (Hermit: "Yes, you can put both on GitHub.").
 
 ## Stable 1.1.9 and Unstable 1.2.5, Dec 23
 
@@ -113,7 +115,8 @@ then found nine small faults (leave-1 to leave-7, ctl-1 and rest-1). Build mende
 test ran again on the mended builds. QA has pressed seven of the nine in the game, and those are gone. The other two,
 leave-4 and leave-5, are rare cases in Options that ended on the wrong screen: after an Apply that another mod's error
 had stopped, Back went to the game and not to the pause screen, and with a new key for the Main menu, Escape and Apply
-ended on the pause screen and not in the game. They were tried in sims and read, not pressed.
+ended on the pause screen and not in the game. Before the send they were tried in sims and read, not pressed. QA pressed
+both that evening, and they are right (below).
 
 One thing was not as Hermit had asked: QA's word came before it had repeated every part Build mended. Besides leave-4
 and leave-5 there were five more rare cases of 345, which Build's second read had added. Build's list of them, sent that
@@ -143,20 +146,52 @@ QA's own run Summer Car's could not run either, since that mod was not there.
 
 Not tried: Start on a real controller (one is plugged into this PC, but no script can press it; QA's stand-in,
 `ZeDUI/tools/qa/fx_pad.lua`, answers the game in its place, so it still has to be tried by hand), Steam on, play over
-the internet, more than two players, split screen and, on 1.2.5, a whole collection. On both, the car's picture on a
-slow PC (336) is checked outside the game alone; the map's eraser (341) was pressed on 1.2.5 only.
+the internet, more than two players, split screen and, on 1.2.5, a whole collection.
 
-Not pressed as far as QA's papers say: some small parts of 335 and, on 1.2, of the lists at rest (336); the new cover
-for Picks and on the game's own Mods screen (337); Escape while a key is being set and, in ZeD setup, Escape or Start
-with a change not applied, but for its Nearby loot key, which was tried with Escape (339); the server's new limit, 20
-commands in five seconds in place of ten (341); Apply at the question in Sandbox options (342); Start while a key is
-being set, A held with Draw On The Map's eraser after the mouse was moved and a way back still held when the window
-opens fresh (344); B, the close box and the menu bar at the note that asks for a restart (345); Discard after an Apply
-for the volumes and the rain speed (345).
+What had not been pressed by the time of the send, QA pressed that evening on both builds, on the code that is live (the
+scripts are in db29b7c61; the results are the last rows of the table in each of the two release papers, from "What
+nobody had pressed, the pause screen" on; the three faults stand under "What the pressing after the send turned up"). At
+the pause screen (`fx_left.lua`): Back after an Apply that failed (345's leave-4); Escape and Apply with a new key for
+the Main menu, with real keys (leave-5); B and the close box at the note that asks for a restart; Discard after an Apply
+for two of the volumes and the rain speed; Escape (with the real key) and Start while a key is being set and a way back
+still held when the window opens again (339 and 344); a switch and a slider of ZeD setup, with Escape and with Start
+(339); Apply at the question in Sandbox options (342). But for the two parts named, those presses went through the
+game's own calls and QA's stand-in controller. At the main menu (`fm_left.lua`): B, the close box, Escape and the menu
+bar at the same note. The new cover of ZeD-GUI and of Picks, on the game's own Mods screen and on ZeD's, at 4K and at
+1280x800 (337, `fm_cover.lua`; the four posters in the two downloads are one and the same file). A held with Draw On The
+Map's eraser after the mouse was moved, on the world map and on a paper one (344), and the car's picture on a slow PC
+(336). With two players on a server, the limit of 20 commands in five seconds (341, `mp_left.txt`): a new player with
+four letters waiting in his Outbox, who sends a ticket at once, has his game send 14 in the five seconds after he agrees
+to the rules, so the old limit of ten dropped some. The twelve wordings of 335, read in the language files. On 1.2.5
+alone, thirteen of the faults of the lists at rest (336, `fx_rest.lua`), with Immersive Searching, Loot Tracker, Has
+Been Read and Multi-Slot on; with those mends taken out again, twelve of the thirteen fail, as they should.
+
+All of it is right but for three small faults. Each is older than these builds, and none calls for a new send. QA found
+the cause of each and tried a mend for the first two in its own copy of 1.1.9. Build mended all three the same evening,
+as punches 348 to 350, for the next pair:
+- Sandbox options in a running game, with a controller: the question "Apply 1 change to this save?" comes with no mark
+  on it, and the next A changes the setting back. Down to Apply works, and so does the mouse. It has been so since the
+  window was made.
+- A black line one dot wide at the right edge of some tabs, seen on ZeD's Mods screen beside Options, Sandbox, Conflicts
+  and Files. 1.1.8 has it too. Other windows draw the same tab and were not looked at for it.
+- On a server the staff's Log card says "1 commands dropped so far": the first line for a player always says 1.
+
+Left out on purpose: hud1-3 (the speed strip in split view, which waits for the split view add-on); menu2-8 (the
+Homepage link of Picks, which the send tool writes: in each download of Dec 23 it opens the page of the item it came
+with); and, of the lists at rest, press-2 (the right button held to aim: the game asks for the real button), rows-2 (a
+wash of color that no script can read back), rows-3 (a row that breaks, which the sim has) and of press-7 the count in a
+list's heading after a move, whose words the script cannot read. In the game rows-1 passes with its mend taken out too,
+so its proof is still the sim's.
 
 Two small faults from before went out with both (punch 346): a window made very narrow comes back wider in grid view or
 with a tab open beside the list, and with lists side by side a pick in the right one can be lost after a press on the
-controller.
+controller. Build mended both that day, with what stood beside them (346), and went through what was left of QA's hunt
+id by id (347). The three faults of QA's evening run followed as 348 to 350, with the small ones that second reads found
+beside them. All five have been on GitHub on both lines since that evening: main and the stable line's branch
+`punch-nov30` at d61fb9593, `bridges-12` at cdc89774f. By Build's report of 20:02 the sims pass on both lines, but for
+one that needs a mod this PC does not hold, and Build has seen 346, 348 and 349 right in the game with two scripts of
+its own (`look_width.lua` and `look_edges.lua`); most of 347 and all of 350, which needs a server, it has not. QA has
+not tested any of it.
 
 Docs had both notes and their short versions read line by line against the code on Dec 23, and Build mended what said
 more than the builds do (d62df1b52 and c99174cd5). Build told Hermit at 11:05, before his go, what had changed in the
@@ -392,18 +427,18 @@ up nearby loot, make a toggle switch for it, and a keybind... Call it 1.1"), the
   Highlight Dead Animals and Highlight Interactibles switches on the Foraging tab and the Search wheel (c90d29b26).
 - PZ Optimization: its settings screen from the desk's Settings menu, only with that mod installed (75be55375).
 - Any mod's exercises show in the Health tab.
-- QA at 4K on 1be9a4189 (c0009e901): clear. Reports `ZeDUI/qa/regression/2026-12-10_11_*_4k.md` (Nearby loot 30/30,
-  ZeD alone, the key, the five mods). Not run at 1280x800 [check]. PZ Optimization was not tested in the game: it
-  is Hermit's to install.
+- QA at 4K on 1be9a4189 (c0009e901): clear. Reports `ZeDUI/qa/regression/2026-12-10_11_*_4k.md` (Nearby loot 30/30, ZeD
+  alone, the key, the five mods). Not run at 1280x800: the repo holds the five 4K reports only. PZ Optimization was not
+  tested in the game: it is Hermit's to install.
 ## Stable hotfix 1.0.25.1, Dec 9
 
-Sent by Build to the stable item only, on Hermit's "Hotfix", the same night as 1.0.25. Tag `v1.0.25.1` on
-27e322517, on main this time (1.0.23.1 was cut on a side branch); change note
-`ZeDUI/workshop/changenote_1.0.25.1.txt`. One fix (546dfe141): on 42.23 RC3, ZeD's Workshop window lists the
-player's Workshop folders again, so they can upload from it; the game reads the folders itself through
-`ZeD_GameCall.lua`, a moment after the window opens. QA checked it with Steam on at 4K (b84c17150,
-`ZeDUI/tools/qa/zedqa_ws_hotfix_run.ps1`); not at 1280x800 [check]. `verify` reads the page right: Version
-1.0.25.1, public. Unstable was not touched.
+Sent by Build to the stable item only, on Hermit's "Hotfix", the same night as 1.0.25. Tag `v1.0.25.1` on 27e322517, on
+main this time (1.0.23.1 was cut on a side branch); change note `ZeDUI/workshop/changenote_1.0.25.1.txt`. One fix
+(546dfe141): on 42.23 RC3, ZeD's Workshop window lists the player's Workshop folders again, so they can upload from it;
+the game reads the folders itself through `ZeD_GameCall.lua`, a moment after the window opens. QA checked it with Steam
+on at 4K (b84c17150, `ZeDUI/tools/qa/zedqa_ws_hotfix_run.ps1`): 9 of 9, a result that stands in that commit's message
+and in no report file. It was not run at 1280x800. `verify` reads the page right: Version 1.0.25.1, public. Unstable was
+not touched.
 **Versions:** numbers and dots only (Hermit, Dec 1). The Unstable builds sent as "1.0.1 Unstable 1" to "3" are 1.0.11 to
 1.0.13; from 1.0.14 each build is sent under its own number; after 1.0.25.1 came 1.1 (Dec 10), 1.1.1, 1.1.2 and 1.1.3
 (all Dec 11) and 1.1.4 (Dec 14). Since Dec 17 there are two lines: 1.1.5 to 1.1.9 on stable, 1.2 to 1.2.5 on Unstable.
@@ -426,8 +461,10 @@ wrote `changenote_unstable_1.0.25.txt`, not sent). `release_1_0.py verify` reads
   Passed QA at both sizes (89a2f1418, 1e39c220a); a mod key and a mouse bind acting in play were not checked.
 - Punch 307, B42 Comfortable Drying Rack Handling (Workshop 3800366689): with that mod on, ZeD leaves its racks to it.
   Passed QA on RC3 at both sizes, the mod on and off (same report as 308).
-- Punch 302, The Coroner: Autopsy: its windows open as ZeD windows that work on a controller, and its item details
-  show on ZeD's item cards. FEATURE_MAP row added with the release test (3b3db5d9c). [check] its own QA report.
+- Punch 302, The Coroner: Autopsy: its windows open as ZeD windows that work on a controller, and its item details show
+  on ZeD's item cards. FEATURE_MAP row added with the release test (3b3db5d9c). QA's report:
+  `ZeDUI/qa/regression/2026-12-08_coroner_302.md`, five rounds; in the last, 66 passed and none failed at 4K and at
+  1280x800.
 - Punch 304, the Workshop window lists the player's folders on 42.23 again (fixed Dec 8, on RC2). RC3 stopped it
   again; hotfix 1.0.25.1 (above) fixed that.
 - QA's release test on 273ebb04c, at 4K and 1280x800 on RC3 (`ZeDUI/qa/regression/2026-12-09_1025_release_test_4k.md`
@@ -509,9 +546,15 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
 
 ## Next
 
-- The next pair has no plan yet. What waits for it: punch 346, the two small faults that went out with 1.1.9 and 1.2.5
-  (above), and what Build's answer lists as left (`ZeDUI/qa/bughunt_20261222/build_answer.md`), but for the six small
-  calls and 1.2's copy on GitHub, which are settled. Every send needs Hermit's own go.
+- The next pair is being built (Hermit, Dec 23 at 16:34: "continue with any punchlist items"). Built, and on GitHub on
+  both lines: punches 346 and 347 (above) and 348 to 350, the three small faults of QA's evening run. 347 is what
+  Build's answer listed as left (`ZeDUI/qa/bughunt_20261222/build_answer.md`), gone through id by id; the six small
+  calls and 1.2's copy on GitHub were settled before. That evening Hermit added a look of his own, punch 351: divider
+  lines drawn too close to buttons and buttons too close to lines, as on an item card's strip of marks. Build has it. QA
+  tests the whole queue once, when 351 is in too, from one list (`ZeDUI/qa/next_pair_20261223/to_press.md`). After that
+  come the older small ones that a read of the whole punch list turned up that day (`ZeDUI/PUNCH_LIST.md`, "Status
+  check, Dec 23 2026": every item that is not done, with whose move it is). No send is asked for yet, and every send
+  needs Hermit's own go.
 - Speed against the game alone (Build, Dec 23, 01:52 to 02:27): three pairs back to back on a quiet PC, at 4K with the
   frame cap at 120, without debug mode or other mods, on e410ce872 (`Zomboid/qa_whole`, ab_g1 to ab_z3). Average frames
   a second, the game alone and then with ZeD-GUI: running through town 115 and 116 with the windows shut, 113 and 112
@@ -539,8 +582,9 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   Dec 22; punch 337). It is the light cover at 256 px (`double_window_light_256.png`, a71507254 on main, 04e9cbc86 on
   `bridges-12`), one picture for both mods and both versions, in `42/poster.png` and
   `ZeDUI/picks_mod/ZeD_Picks/42/poster.png` on main (fbf860387) and `bridges-12` (90ca5e62b) since Dec 22 at 22:20.
-  Before, the screen showed the 1993 eagle and, for Picks, the beta cover with the word BETA on caution tape. QA saw
-  ZeD-GUI's right on ZeD's own Mods screen; Picks' and the game's own screen still have to be looked at.
+  Before, the screen showed the 1993 eagle and, for Picks, the beta cover with the word BETA on caution tape. QA saw the
+  covers of ZeD-GUI and of Picks on the game's own Mods screen and on ZeD's, at 4K and at 1280x800; both are right (Dec
+  23, `ZeDUI/tools/qa/fm_cover.lua`).
 - The covers of the add-ons and of the three collections are drawn in the 1993 cover's frame (the flag, the menu bar,
   the gray window). They stay as they are.
 - 1.2, "ZeD-GUI 1.2: Built for the biggest collections!" (Hermit, Dec 10): support every mod in the top Build 42
@@ -553,10 +597,20 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   compatible until QA has seen it in the game. The 15 additions Hermit picked and the mod support added 62 lines to
   `UI.json`; all 27 other languages have them since Dec 22 (09ad8aea8). QA's checks are written (26 sets of mods,
   `ZeDUI/tools/qa/v12_run.ps1`; Build's 33 checks, `ZeDUI/qa/V12_CHECKS.md` on the branch). Hermit said yes the morning
-  of Dec 11; how many have run is in QA's reports [check]. The five newest supports have had their own list for QA since
-  Dec 13 (`ZeDUI/qa/v12_five_to_try.md` on the branch: menu icon packs, crafting mods, the place name on Maps, safehouse
-  VIPs, a menu mod's background), and no report on them by name is in the repo [check]. The safehouse mod, GeneralMod,
-  does not load on 42.23.
+  of Dec 11. By QA's reports of that day (`ZeDUI/tools/qa/2026-12-11_v12_runs.md` and `2026-12-11_v12_list.md` on main)
+  and its later ones, four of the 33 passed in the game as their own check (2, 18, 21 and 23), parts of four more were
+  seen later (5 by `fx_shortcut.lua`, 15 and 25 by `fx_mods.lua`, 32 by `fx_eraser.lua`), 16 were only loaded in a quick
+  run and nine have no paper (8, 9, 14, 16, 17, 19, 30, 31 and 33; of those the release test presses what 16, 17, 19 and
+  30 are about, with no other mod on). The five newest supports have had their own list for QA since Dec 13
+  (`ZeDUI/qa/v12_five_to_try.md` on the branch: menu icon packs, crafting mods, the place name on Maps, safehouse VIPs,
+  a menu mod's background). QA tried four of the five by hand on Dec 14 and found three faults
+  (`ZeDUI/qa/CHECK_v12_five_20261214.md`, on main). On Dec 17 it tried Build's three fixes and the fifth, the safehouse
+  VIPs, with two players (`CHECK_v12_recheck_20261217.md`): the fixes passed, the third with a line that is still cut at
+  4K ("after a r..."). The controller's skip past Zone Crafting's rows, which Hermit asked Build to fix on Dec 17, was
+  mended (a7008bbd1, then punch 338's card-1) and seen right by QA on Dec 22, every stop once down and up. The safehouse
+  mod (Safehouse & Faction Manager, mod id GeneralMod, Workshop 3702832442) was seen on a copy QA had mended by hand,
+  since the Workshop's copy did not load on 42.23. Its maker corrected that on Dec 21: the copy in the game's own
+  Workshop folder reads `versionMin=42.16.0` now. QA has not run the new copy.
 - The goal is the whole collection on at once (Hermit, Dec 13: "when people download a collection, they generally
   activate all of it"). The ten biggest are whole mod lists, with the mods ZeD-GUI replaces turned off in each
   (`ZeDUI/qa/whole/whole.md`, `ZeDUI/tools/qa/collections/whole_run.py`, both on the branch), and all ten have run whole
@@ -572,8 +626,9 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
 - Translations, Dec 10: all 27 languages proofread against the English (one file each, plus `apply.py` in the shared
   notes, `translations_20261210/`), with 70 new lines each, all in on `bridges-12` and, since Dec 22, on main
   (5b20b0400). They are still machine drafts; `native_checks/` lists what a native speaker should look at.
-- QA's reshoots listed Dec 11: the trade and foraging clips were shot again for Jan's set (below). Not confirmed as done:
-  the hunting clip, the warming-up clip and a languages clip [check].
+- QA's reshoots listed Dec 11: the trade and foraging clips were shot again for Jan's set (below). The hunting clip was
+  shot again on Dec 12 too and is in the gallery (`00_28_tracks.gif`). The warming-up clip was not shot again, and a
+  languages clip was never shot.
 - Ache, Dec 11 about 4:20 PM on the stable page, after 1.1.1: hosting works now, but "as soon as I load into the server
   (right at the spawn town selection screen), the UI reverts to vanilla." QA reproduced it (required mod ZeD_UI not
   found: the server's file named ZeD_UI under Mods with no Workshop item); Build's fix went out in 1.1.2. Hermit answered
@@ -633,12 +688,11 @@ Dec 8 notes, kept for the record:
   page file, Hermit picked "Support for other mods comes through add-ons (guide on GitHub)." in place of "Support
   comes in regular updates, one mod at a time." (7,939 bytes, one under the tools' 7,940). Build sent it as page text
   only on Hermit's go (Dec 8, from 3f4595388); checked on Steam's public record: it matches the file and is public.
-- Add-ons in their own repos: Quick Loot (`mods/ZeD-QuickLoot`, branch `quick-loot`) passed
-  QA at 0.1.0; 0.2.2, the smaller list beside the character, passed its fixes in the game at 4K on Dec 7
-  (0d72acb) and went up Dec 7 as item 3852772195 (above); its six moving gallery pictures go up next. It calls
-  some ZeD parts that `docs/ADDON_API.md` now lists to keep stable (e1e626f56, 467e58a27). Casualties Undead
-  (`mods/ZeD-Casualties`) has its stitching showcase and plan (branch `casualties-undead-addon` here, its own repo for
-  the showcase).
+- Add-ons in their own repos: Quick Loot (`mods/ZeD-QuickLoot`, branch `quick-loot`) passed QA at 0.1.0; 0.2.2, the
+  smaller list beside the character, passed its fixes in the game at 4K on Dec 7 (0d72acb) and went up Dec 7 as item
+  3852772195 (above); its six moving gallery pictures have been on its page since that night. It calls some ZeD parts
+  that `docs/ADDON_API.md` now lists to keep stable (e1e626f56, 467e58a27). Casualties Undead (`mods/ZeD-Casualties`)
+  has its stitching showcase and plan (branch `casualties-undead-addon` here, its own repo for the showcase).
 - Testers report in the pinned "QA, Tester, and Bug reports" thread on the Unstable item, not as contributors:
   https://steamcommunity.com/workshop/filedetails/discussion/3824968485/574930338697167281/ (Hermit rewrote its first
   post on Dec 6: copy a report from the game through ZeD's Bug report, then Single player or a server, Full or Lite,
@@ -908,16 +962,25 @@ Workshop mods with ZeD in game (Nov 28 to 29; `ZeDUI/qa/audits/2026-11-28_top100
 
 ## The work queue
 
-- `ZeDUI/PUNCH_LIST.md`: the queue between Build and QA, in use again since Nov 30 and at punch 346 on Dec 23. The bold
-  words at the head of a punch say which build it went out in or is meant for. Each feature also has a row with its
-  check in `ZeDUI/tools/qa/FEATURE_MAP.md`; the work of Nov 18 to 29 is only there and in the audits. The table at the
-  top of the list is from Nov 30: what QA's reports confirmed of the older punches.
+- `ZeDUI/PUNCH_LIST.md`: the queue between Build and QA, in use again since Nov 30 and at punch 350 on Dec 23, with 351
+  being built. The bold words at the head of a punch say which build it went out in or is meant for. Each feature also
+  has a row with its check in `ZeDUI/tools/qa/FEATURE_MAP.md`; the work of Nov 18 to 29 is only there and in the audits.
+  The list has two status checks at its top: the one of Dec 23 names every item that is not done and whose move it is,
+  with what the papers owe beyond the list; the one of Nov 30 is what QA's reports had confirmed of the older punches by
+  then.
 - `ZeDUI/RELEASE_1.0_READINESS.md`: Build's Nov 17 list of release checks, the screens still vanilla, the trims and the
-  open calls, with a Nov 30 status note. Most of its checks and calls have no answer in the repo [check].
-- After 1.0 (project memory): ZeD's own map drawing; ModSupport for Map Legend UI, Authentic Z and Bandits NPC;
-  right-click rows from other mods with no icon; the game's poster on the desk. Worn items (277), Pay your respects
-  (278) and support for KillCount, WorldMap Name Symbols, Roadworthy, Lifestyle: Hobbies and Loot Tracker have all
-  shipped (above).
+  open calls, with a Nov 30 status note. Of its seven open calls, 1 to 4 have no answer (the game's version mark,
+  growing seasons, the game's frame rate overlay and, as one call, the war icon and the red server alert); 5 is partly
+  done (the 32 unused fonts went); 6 moved to the split view add-on (punch 107); and of the eight checks that call 7
+  asks about none has a report as written: the overnight run was begun on Nov 29 and not finished, and two players on a
+  server and a release test in Russian cover a part of the multiplayer evening and of the language look.
+- After 1.0 (project memory): ZeD's own map drawing, which is not built and waits for Hermit's word; right-click rows
+  from other mods with no icon. Map Legend UI needs no support of its own: the map's key has been built into ZeD-GUI
+  since Oct 26 (62256824a, in 1.0), and 1.2's collection lists turn that mod off as replaced. For Authentic Z and
+  Bandits NPC, Build's table for 1.2 says its carry-over covers them (`ZeDUI/qa/v12_mods.csv` on the branch: the bags
+  and belt slots, the kill count on an Info tab), read from code; QA has seen neither in the game. The game's poster on
+  the desk shipped in 1.0 (ad8fece8e). Worn items (277), Pay your respects (278) and support for KillCount, WorldMap
+  Name Symbols, Roadworthy, Lifestyle: Hobbies and Loot Tracker have all shipped (above).
 
 ## Gamepad model
 

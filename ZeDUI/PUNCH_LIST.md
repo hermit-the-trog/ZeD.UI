@@ -12,6 +12,285 @@ back to spec" for something already locked still waits for a yes).
 States: **open** (found, no choice yet), **chosen** (the director picked a fix: build may start),
 **fixed** (build says done; QA to confirm), **confirmed** (QA checked it in game).
 
+## Status check, Dec 23 2026 (the Overseer)
+
+On Dec 23 every item of this list, 1 to 346, was read against the code of both lines (main at 2e9873370, `bridges-12` at
+68c77d130) and against QA's papers, and the papers were read for what is owed and has no number here. It was a read:
+nothing was run in the game for it, so "never seen", "never tried" and the like below mean that no paper was found which
+shows it. The rows were then brought up to date for that evening: QA's run on the live builds (db29b7c61) and Build's
+punches 346 to 350.
+
+Of the 379 rows (the 346 numbers with their lettered parts) 263 were done and 17 had been closed with nothing left to
+build (the last paragraph). The rest stand below by whose move it is, with what the papers owe beyond the list: those
+rows are marked S and a number, which is this check's own, so that a session can name one. An item that is not named
+below is done. The old headers under "Open" were not rewritten: where a header and this check differ, the check is
+newer.
+
+Hermit's word of Dec 8 stands over all of it: no new features, finish the list, keep it fast. A row that would be a new
+feature says "best closed" and waits for his yes: it is advice, since he has added to 1.1 and 1.2 himself after that
+day. His questions are asked by the Overseer, as choices.
+
+Closed by QA's run of that evening on the live builds: the last presses of 335, 336, 337, 339, 341, 344 and 345. Left
+out there on purpose: hud1-3 and menu2-8 (335) and, on 1.2 alone, press-2, rows-2, rows-3 and the count in a heading of
+press-7 (336), each for the reason QA's paper gives (`ZeDUI/qa/CHECK_release_1_2_5_20261223.md`).
+
+### The next pair, in the making
+
+Hermit, Dec 23: "continue with any punchlist items". Punches 346 to 350 are built and have been on GitHub on both lines
+since that evening (main and `punch-nov30` at d61fb9593, `bridges-12` at cdc89774f). None of it is on a live build.
+Build called them in at 20:02, with one list for QA (`ZeDUI/qa/next_pair_20261223/to_press.md`). The same evening Hermit
+added the look that is punch 351, so QA's one test of the queue waits until that is in too. No send is asked for yet.
+
+| Item | Where it stands |
+|---|---|
+| 346 | Built, sims pass and right in Build's own look in the game on both lines (`look_width.lua`) but for the presses its item lists as still to press: a narrow window in Grid view comes back narrow and lists side by side keep their own picks, with what stood beside those two. Before its test QA fits `vk7_listgrid.lua` and `bxr_craft.lua` to the new widths. |
+| 347 | Built, sims pass; in the game Build has seen only the radio's and the CD player's line. It is what was left of QA's hunt, id by id. It took in S39, S43 and S54 and parts of S37, S52 and S57 of this check. It also took in two things with no row here: the dead click areas of the right-click menu and what QA's first list of the hunt still asked for, which Build went down id by id (what 347 does not name was done already or owed nothing). |
+| 348 | QA's evening run, first fault (the last piece of 342): in Sandbox options in a running game, with a controller, the question "Apply 1 change to this save?" came with no mark on it and the next A changed the setting back. Built, sims pass, right in Build's look in the game (`look_edges.lua`), with four older faults that second reads found beside it. |
+| 349 | QA's evening run, second fault: a dark line one dot wide at the right edge of some tabs. Built for every band, heading, card and tab in every window, sims pass, right in Build's look in the game, with what a second read found beside it. |
+| 350 | QA's evening run, third fault: the staff's Log card said "1 commands dropped so far". Built in all 28 languages, with more lines that count one. Not seen in the game yet: it needs a server. |
+| 351 | Hermit, Dec 23 in the evening: "Look for divider lines that are drawn too close to buttons—vice versa. Item cards do this with the assignment buttons (⭐️ for example)". Handed to Build that evening: a look through every place where a line and a button, a chip, a tab or a keycap meet, a sizing first, the mend on both lines and pictures before and after for him. Not built yet; the item's text is Build's to write. |
+
+### Build's move: small older ones
+
+| Item | What is left |
+|---|---|
+| 90 | Four English lines in British spelling: "Grey seamless", "a cool blue-grey", "cancelled the invitation" and, on 1.2 only, "stopped grey". The third, a log line, has a second copy inside the code. |
+| 113 | The Zones card shows a code name where the game has no English word. |
+| 217 | The timing line written for this item still prints to the log each time the windows are hidden. |
+| 262 | The drawn controller under Options, Controls still labels the View button "Layout" beside "ZeD wheel", and a dead sentence about layout sits in the word list. |
+| 263 | The Controller map, the form card, the Photo Studio and the console still swallow Start. |
+| 228i | The window box cannot be reached by controller on eleven small windows: the guide, the guide book, the Controller map, the seat picker, the console, the form card, the appliance pop-outs, the car radio, the siren, the two-way radio and the Keyboard map. |
+| 297 | With the Simple watch setting on, a watch's card still shows the art face. |
+| 314 | Mod reset still uses the old file calls, and nobody has pressed Reset on 42.23. On 1.2 the Military Grid support writes that mod's settings file through ZeD's own storage, where the mod may not read it. |
+| 328 | With a controller the game's color picker cannot be worked from the admin's Edit item card. |
+| S2 | With a controller, Down from Craft goes into the rows of the recipe list. QA asked whether that is meant; nothing answers. |
+| S3 | On the Mods screen at 4K the foot line about the menu's picture is cut at "after a r..." (1.2 only). |
+| S8 | The Journal's month heading can read "January 0 (1)" for an entry with no year. |
+| S9 | A bed's right-click menu was headed with the name of a car parked beside it. |
+| S31 | Eight faults of QA's hunt were left unsure: c01-B5, c19-B2, c19-B5, c32-B8, c44-S3, c47-B2, c47-B4 and c53-O4. Say fault or not for each. The last is the lowest game version in `mod.info`: 42.17, though only 42.23 is tested. |
+| S47 | Three faults in QA's tools that QA left to Build: `whole_run.py --rt` runs with both release gates off and drops the result; the test bridge continues "the latest save" without looking at which save that is; an empty go file counts as a go. |
+| S52 | The two risky right-click rows (drop a named item, smash a car's window) are still told by their first word. Match them whole, for the languages that put the name first. |
+| S57 | ZeD treats 14 game calls as refused by the game's version (15 on the live pair), and the released 42.23 holds no such refusal. Try them, or keep the list and say why. |
+| S58 | Three stale tool files in the mod's game folder in the repo. Not shipped. |
+| S73 | Five lines still tell a player on 42.23 that his files are in the Zomboid/Lua folder: the three of Save setup and the two of the Reset question, in every language. |
+| S80 | Trims that change nothing a player sees: the old dash and watch pictures, three unused plate files, the four files of one unused wheel icon (zw_point) and 49 pictures of TV static (8.6 MB). The other wheel icon of the old list, zw_medkit, is the hospital on the Survey map now and stays. |
+| S82 | A blank box over "Test Controller": the window's Find field stays on the button map page. |
+| S84 | 37 chatty console lines from the controller's focus code. |
+
+Low, parked or left as it is:
+
+| Item | Why |
+|---|---|
+| 71c | The plate export tool shifts pixels on a second run. A tool, not the mod: mend it before the machine faces are exported again. |
+| 219 | Access mode, placing an item from a container in one go: parked by the director on Nov 14. |
+| 268 | Seven of the ten smaller controller gaps. Low. |
+| 335 | hud1-3, the speed strip in split view: waits for the split view add-on. So do the four spots that work for the first player only (331). |
+| 331 | On a server an admin who opens one player's things and then another's sees the first list on the second card for a moment. The hunt asks for no fix: the game's own window has the same limit. |
+| 346 | Left by Build, old and small: on a small screen three columns push the Character window right and it stays there; a narrow World window against the screen's right edge has no room for a second list; at 1280x800 an object's card closes the one crate beside the list and it does not come back. |
+| S56 | Remove make-up on a server is done on the player's side only: left by Build in 347 with its reason (ZeD makes the game's own calls, and the game's window has the same gap). |
+| S59 | Lifestyle's robot is not handled. It can wait: it cannot be built in normal play yet. |
+
+### QA's move: looks and presses that older items still owe
+
+But for the last table of this part, none of these needs a new build: each can be seen on the live pair while Build
+works. They are sorted by the sitting they fit. The words are short; the item itself has the whole of it.
+
+In a save, with the mouse and the keys:
+
+| Item | The look |
+|---|---|
+| 7, 71e, 73c | Rest a real mouse on ZeD's own right-click menu, on a window's box and on its close box: each hint comes up once and stays. |
+| 71a | The oven's own card opened while its Craft tab is up: the card draws on top of the tab, not behind it. |
+| 72a | The game's own screens by their keys with one switch on: the inventory key with only the windows switch, and the dashboard, the quick wheels and the character page each with its own. |
+| 72b | The Lite belt with no slots, one, four and the most; a drag onto a slot with the real mouse; a walk along it with the controller. |
+| 73h | The Maps header keeps the ink in use in view on a half card with a pen in use. |
+| 109 | The guide's TV schedule page held against a TV on a new save; the guide in its Full look at 1366x768. |
+| 113 | From the hands-on list for findings 3 to 18, of which only the role after a timed ban was ever run: make-up refused once the item is dropped, the odometer in kilometers, the unfolded map over ZeD's windows and the Identity portrait beside an item card. The rest of that list needs a server, the main menu's desk or a second controller: the item has it. |
+| 136 | Shift+Enter in the scratchpad with the posted keys of Dec 23 (`key_post.ps1`); if the game still reads a plain Enter, it goes to Hermit's own keyboard. |
+| 158 | A Chinese line the game itself speaks, in the bubble, with the game set to Chinese. |
+| 164 | Read a flyer, close it, write in a notebook: no gray box over the paper, at normal size and at 1.75. |
+| 166 | The fanned chips while dragging: one item, two kinds, a mixed pick and a whole stack, in both windows, in list and grid, at 4K and at 1280x800. |
+| 175g | With the real mouse and the moodles at the right, the left and the bottom: a moodle's note shows with no window over it and does not show once a window is dragged over it; in debug mode, the Furniture chip above the game's position line. |
+| 200 | The Disassemble row with a counter, a sink and a coffee table in reach: a picture for the director's eye. |
+| 224 | An oven switched on with no power or gas: the food reads Raw and nothing says Cooking. |
+| 292 | The corner grip of a window docked the other way around. A slow PC was never tried: none is at hand. |
+| 295c, 295d | Escape with a right-click menu open, with the real key; the bar's bag button clicked several times with the real mouse right after a fresh load. |
+| 312 | Three that QA could not reach: crafting beside a table, the breed pictures' colors and a real foraging find. |
+| 313 | The new right-click icons outside multiplayer: a bed's row on the stable build (seen on 1.2 on Dec 11), Force with the crowbar and the rest of the 75 rows. |
+| S10 | On 1.2 only: the sharpness strip on a blade's row, with the window wide enough for the Status column, at 4K and at 1280x800. |
+| S35 | Four looks by eye from the hunt: the fishing line on the tension meter; the Place Item keys and the frame figures with the left column away (single player, without debug mode: with it the column never goes); the Button map's labels after a text size change with it open; the oven's window with many things in it at 1280x800. |
+| S37 | On 1.2 only: the Mark chip on an item's card in Thai. |
+| S87 | Animals, on a farm field with a trailer: the trailer's lid, putting an animal in, giving water and feed, walking up and then opening past the leash. |
+| S91 | From 306: a mouse button bound in Controls acting in play. |
+
+In a save, with the stand-in controller:
+
+| Item | The press |
+|---|---|
+| 195 | On a card with actions at its foot (a worn shirt, or a damaged weapon with the thing to mend it carried; the bat of Nov 16 had none): Up from the top button goes to the foot's actions and Up again comes back. |
+| 201 | The World window's height on every frame while Y opens the pair many times: no stretch for a frame. |
+| 228b | First, with nothing up, the stand-in's right stick rolls the windows up, which shows that it can aim. Then with the on-screen keyboard, a question or the oven pop-out up: it stays and keeps the controller. If the stand-in cannot aim, this goes to the sitting with a real controller (S13). |
+| 228f | Closing the siren and the car radio gives the controller back to what opened it. |
+| 228h | With both windows open, pick up a radio: the D-pad reaches the Radio tab. |
+| 228o | A furniture move started from a menu while a ZeD window holds the controller: A does the move. |
+| 228q, 228r | A bottle and an item that drains: two taps of A neither drink nor use, a held A does. |
+| 251 | The full watch by controller: the alarm time, the crown and the speed keys. |
+| 264 | Closing the seat picker and the seat pop-out gives the controller back. |
+| 297 | The controller's presses on a watch card's keys were stood in for, never pressed. |
+
+At the main menu:
+
+| Item | The look |
+|---|---|
+| 37, 41, 72c | The Mods page with about 1,500 mods sorted into folders and the Load order page with about 1,500 mods on, the frame rate measured on each; a real drag across a separator and the real keys on the grouped list (Shift+F10, the menu key, Page Up and Down, Space, F2, Delete). This PC holds enough mods now. |
+| 73j | A on the Workshop form, through the controller's own path (Steam on). |
+| 258 | Scrolled into view by controller: the World, Spawn, letter and preview panes; with Steam on, the Workshop upload pane too. |
+| 259 | The load order's info pane scrolled to its last buttons, by the wheel and by the controller. |
+| 260 | The Workshop page's Your mods list with more folders than fit, scrolled to its last folder with the mouse and with the controller (Steam on). |
+| 261 | B at "Keep these display settings?" answers No. |
+| S91 | From 315: the controller's place after the reload, at the server settings with a second mod picked. |
+| S33 | Public servers losing "Modded" as a controller passes them: Join, Public, D-pad down ten times at a normal pace (Steam on, with the internet). |
+
+On a server with two players:
+
+| Item | The look |
+|---|---|
+| 64a | This Is Your Life on the test server. |
+| 130 | The role of a moderator who is online is changed: his Player card's badge and its Ban button follow at once. |
+| 113 | From its hands-on list: a mail reply quoting the letter, the first-join letter and the server options window. |
+| 136 | Phase 4, the Commands page: a plain player sees only what his role allows; the question before a command that cannot be undone; /say goes out as chat. |
+| 228j, 266 | With a controller, Up to the chat window's box, A opens its menu and Name color opens Options on the Personal text color row (punch 275; whether the palette comes back is his question in 347). Chat for players 2 to 4 waits for split view. |
+| 267 | The rules screen on joining: Enter or Space presses the pick, Escape or Left is Leave. |
+| 258 | With the stand-in controller, scrolled into view: the Server tab's Players list, long letters and ticket messages, the staff's Statistics card. |
+| 264 | By controller: the Log card's view after Next or Prev; a card opened in the other window takes the controller along. |
+| 312 | The medical check on a second player: point at a part and each wound is listed once. |
+| 313 | The new right-click icons on a server: the admin's Tools row and its submenu, Trade with and Check Stats on another player (S11's multiplayer rows are this look). |
+| 328 | The mouse on the map's Sharing card; a half-written ticket or letter kept when its card is left; Rules and news and roles asking before they are left. |
+| S4, S7 | Safehouse & Faction Manager: its maker corrected the copy on the Workshop on Dec 21. Fetch it, see that it loads on 42.23 and see the Safehouse cards and the VIP limit (full, and set by the server) with the real copy. |
+| S11 | From the run of Dec 11: car names on a server, and Vehicle Claims' and Ping Items' chat lines. |
+| 334, S33 | Three looks from the hunt: the Survey map on a server with one town; dying with a trade open; a paper map drawn on and erased, then leave and join again: the map is as it was left; once more with the eraser let go over the chat window. |
+| S37 | On 1.2 only, with Safehouse & Faction Manager: the three buttons of a member's opened row in French, Hungarian and Russian. |
+
+With another mod on:
+
+| Item | The look |
+|---|---|
+| 172 | Skill Recovery Journal: the Transcribe key on the Skills tab, gray with the mod's reason when it cannot run, by controller too. |
+| 177 | Summer Car: the wheel slices, the controller handed back, the animal-tow overlay and the push hotkey. The mod is on this PC, in the game's own Workshop folder; the check outside the game finds it only with ZEDSIM_MSC_DIR pointed there. |
+| 320, 321, 322 | QA's own look at what Build saw: a mod's animal with its own picture (Companion Dogs), a mod's long line on the Health tab and another mod's broken map check, the last two on the stable build. |
+| 332, 334, S36 | You Are Here's colored buildings; Last Ones Standing to the end with people made by hand; Project A-Life's marks (the last two on 1.2 only). |
+| 328 | This Is Your Life: the diary asks before a half-written page is lost. |
+| S4, S5 | Zone Crafting with the output set to Floor and without Craft Output Destination; the card's lists opened and closed with A and B. And the craft that once ran its full time and made nothing (Dec 14, with Craft Output Destination, right after QA moved the character by script): it did not come back in three more crafts that day. One more try after a move by script, or let it go. |
+| S6 | On 1.2 only, both mended in 1.2.1: Better Context Menu Icons' "Set Unwanted" row on the Light theme; with a mod that changes the menu's background on, the note under the "Menu mod" swatch in Settings, Desktop. |
+| S11 | From the run of Dec 11: Aviation Core (needs a helicopter mod), TV & Radio ReInvented (needs the mod in Steam's own Workshop folder) and Survival HUD (needs Mod Manager and Moodles in Lua); the controls a mod adds to character creation, with a mod that adds some. Or a line saying which of them the whole collection runs covered. Project Viewpoint stays out: it needs a Java loader, and his word of Nov 5 leaves Java mods untested. |
+| S26 | Right-click menus with a big collection on: a car, a door, an item and a zombie, in both looks and by controller. |
+| S27 | Lifestyle's ball at the main menu: one throw with the real mouse. |
+| S60 | Lifestyle's own windows with ZeD-GUI and without: pictures for the director. |
+| S72 | Authentic Z Backpacks+ and Bandits on the 1.2 line. |
+| S86 | Rows of the feature ledger (`ZeDUI/tools/qa/FEATURE_MAP.md`) on the stable line never seen: a mod's own clothing window, mods' additions to Mechanics, No Welcome Window, five parts of the add-on hooks, the error box at the main menu and beside the frame graph, This Is Your Life's Riverside survey, KillCount's pop-up on a server and One Eyed Trait. |
+| S91 | From 306: a mod's own key bound and acting in play. From 319: with Mod Manager on, a folder's box on the Mods screen turning its mods off. |
+
+Timed, without debug mode, each as two runs of one sitting:
+
+| Item | What to time |
+|---|---|
+| 120 | Equipment, Thermal, Identity and Skills against Loot on the two live builds. |
+| 311, 334, S34 | The Craft tab with thousands of recipes on, and leaving a bench; the worst frame through a room of stations and with about 100 animals; how long Recipes says "No recipes to list."; the Info tab fix in milliseconds. |
+| S24 | The one frame of 391 ms seen while driving on Dec 23: the same road twice more. |
+| S32 | The speed pairs still missing: stable against Unstable, everything at 1280x800 and everything with collection 6. Build ran Unstable against the game alone at 4K on Dec 23. No page has a number for how much faster 1.2 is, and none gets one until then. |
+
+QA's own tools and papers, and what waits for the next send:
+
+| Item | What |
+|---|---|
+| S42 | Name `fx_lists.lua` and `fx_craft.lua` as the check in the ledger rows for the World window's list and the Craft tab's bars, on both lines. The 1.2 line does not hold the scripts yet (S46). |
+| S48 | The release test's two HUD fade lines fail without debug mode: empty the bags and set the stats first. |
+| S61 | The Lifestyle sim tests a stand-in note: QA's copy with three more checks goes into the repo, and the sim is then pointed at the mod's real note (the copy still uses the stand-in). |
+| S100 | Three results with no report file: In Memoriam's desk app (14 of 14), the Workshop window of hotfix 1.0.25.1 (9 of 9 at 4K, never at 1280x800) and 1.1's checks at 1280x800 (Nearby loot, the key, ZeD alone and the five mods: never run). Run each once and keep the report, or strike the mark. |
+| S89 | One start of the live build with the RDO mod off and `ModOptions.ini` not put back afterward, so the build takes line 67 of that file apart (that mod's ten settings and ZeD's own Restock and Loadouts run together there). QA's runs put the file back, so no start has mended it yet. |
+| S92 | The warming-up clip Hermit asked for on Dec 11 (cold outside, into the cabin, the fire, warming up) was not shot again. QA shows him the place and the plan first. |
+| 44, 72d | With 346's test on the next pair: by controller, marks in a side column and in the main list stay apart, and a tap of A on a column row clears every list's marks. |
+| S39, S43, S54, S37 | Built in 347 (S39 is the last piece of 334), to see after the next send: the conflict card's words for an old copy a pick still holds, in a long language too; a balloon held open near the screen's edge; the small print on the black radio, the red radio and the CD player; the generator's Reach row in Russian and Ukrainian (1.2 only). |
+
+Parked by the director: 169's shearing (never seen working; on Nov 13 he skipped it, and that round's pass of the
+animals ended there, parked unless he asks). The animal looks of S87 and of 311 are other things and are not parked.
+
+### Before 1.2 goes to stable
+
+None of these is done. They are named here so that the day 1.2 goes to stable is not the day they are found.
+
+| Row | Whose | What is owed |
+|---|---|---|
+| S15 | QA | No whole collection has run on 1.2.4 or 1.2.5: all ten ran on the builds of Dec 14 to 17, before the hunt's fixes. Run at least the two slowest (8 and 10) whole. |
+| S29 | QA | Nobody has carried a save and settings from stable into 1.2, which every player does that day: play on 1.1.9, quit, switch to 1.2.5 and load the same save. |
+| S30 | QA | No long session and no overnight memory check on either line. The memory probe made for it sits on a side branch. |
+| S44 | QA | The release test has no check for anything only 1.2 has: the same 16 scripts run on both lines. |
+| S45 | QA | No High Contrast run and no Light theme run with the plain look since Dec 5 (1.0.20): none before any send of 1.1 or 1.2. The lists for both exist. |
+| S46 | QA | QA's tools differ between the lines: a release test run from 1.2's own folder would use a kit of Dec 4. |
+| S62 | QA | Of Build's 33 checks for 1.2 four have a paper that shows the check itself passed. Run the four that need a mod and have no paper: Better Server Settings (9), the four start maps (14), True Music loaded first and the four beside it (31) and Soundoptions, Hands, Better Crafting and Visible Vehicle Coupling (33). Parts of four more were seen later (5, 15, 25 and 32); for check 8 no run on the 1.2 line was found. The other four with no paper (16, 17, 19 and 30) are pressed by the release test with no other mod on: a line saying so. Say for the 16 that were only loaded which need more. |
+| S64 | QA | Build's table cannot tell for 109 mods, and 2 of its 1,148 verdicts come from the game. See the 109 or mark them as not checked. No page calls any of them compatible until QA has seen it in the game. |
+| S71 | QA | 69 or more ledger rows that only 1.2 has say "not yet in game" or "by hand". |
+| S81 | Hermit, then QA | Checks that Build's 1.0 readiness paper recommended and left to him to pick from (its open call 7), and nobody ran: a first run as a brand new player, a save round trip, every window pictured in German, Russian, Simplified Chinese and Japanese, an ultrawide screen and 1440p. |
+| S28 | QA | One read of other mods' own files for the two losses found in ZeD-GUI (the settings of mods that are off lost on a save, and a new game started without the player's mods), or a line on why not. |
+| S63 | Build | 35 of the 1,148 mods still lose something with ZeD-GUI on. About 20 are whole interfaces, where a player picks one; the rest are small real losses. Mend each or say on a page what is lost. |
+| S65 | Build | 412 mods of the ten collections carry Java code and were never checked. Read or run them, or say so on the page. |
+| S66 | the Overseer | `changenote_1.2.txt` says "every mod on at once" and "Over 1,300 mods": not every mod could be on, and the table has 1,148. Its Speed line (faster than the game's own windows in the biggest collections) stays only if QA's pairs of S32 bear it out on the build that goes up. |
+| S67 | the Overseer | The add-on guide's section for 1.2: its text was written on Dec 10 and waits (shared notes, `addon_guide_audit_20261210.md`, part B4). The copy of the guide on `bridges-12` is older than main's: bring it up to main's first. |
+| S81 | the Overseer | The same readiness paper's note on how support questions get answered was never written. |
+| S68 | the Overseer, then Hermit | The stable page has 19 bytes of room and the row of linked collections takes about 1,650, a fifth of the page. From a fresh copy of the live page: choices for him of what goes to make room, since only repeats may be cut from his words without asking. |
+| S70 | the Overseer, then Hermit | A line for the Unstable page on raising the game's memory: collections 1, 4, 5, 8 and 10 need more than the game's default 3 GB (8 and 10 were seen to stop there; 1, 4 and 5 used 3.5 to 3.9 GB when given 8), and the weight is the collections' own: ZeD-GUI's share is about 0.08 GB. Collection 5 also does not start until Immersive Solar Arrays is off. |
+| S14 | Hermit | The live pair was never tried with Steam on, over the internet or with more than two players. Does he want one such evening, and who plays? |
+
+### Hermit's move
+
+| Item | The question |
+|---|---|
+| 58a | Bring the 0.5 size step back, or is 0.75 the smallest for good? |
+| 68, 87a | Two notes of Nov 5 on the hair and beard error were never sent: one to the maker of Hands-On Interactions and a bug report to The Indie Stone. The ticket list fault (87a) was to be added to the report and never was. Both were written for game 42.22. The mod is at 3.1.5 now and guards against the same error itself, and nobody has tried a haircut with it on 42.23. Best dropped. If he wants them sent, QA tries it on today's game first and the notes are written anew. |
+| 83a, S96 | The guide book: its introduction is still Build's stand-in text, in 27 languages since 1.0. His own edit of the five chapters, the halftone in the ad, Survivor's Tips and new clips: still wanted? New clips need a clip encoder installed on the PC, which is his to allow. |
+| 93 | Police radar on the police and sheriff dashes, his idea of Nov 6 for a future build. Nothing is built. It would need a sizing, his word on its range and its place and two players on a server. Close it, or keep it for after 1.2 with a sizing first? Best closed. |
+| 103 | Should the house ad's coupon say "Publications LLC" too? |
+| 121b, 228k, 252, S13 | A sitting with a real controller in his hands, from a short list of presses that QA writes and times first: run and sneak on one button, a knob on a radio or TV, the main menu's on-screen keyboard and the ten ledger rows that say by hand (Start in a running game is one of them). Will he do the presses, or do they stay marked untried? |
+| 139 | The pointer that says what a click or a drop will do: parked by him on Nov 10 to research later. Nothing is built. Best closed. |
+| 161 | Two containers side by side show name and weight only, as designed. A condition bar there would be a new feature. Best closed. |
+| 170 | Since 42.23 the Files tab can only list a mod's files. Close the item, or look for another way? |
+| 175d | Design's proposals for fuller use of the thin tabs were never written after his rulings of Nov 12. Best closed. |
+| 210 | The audio pops that are left are the game's own. Close? |
+| 271 | Multi-Slot's two looks of Nov 17, the Dark theme's tiles at 4K and the pack's half-empty grid. Best closed: by the Multi-Slot repo's record the half-empty pack was in a picture he had retaken twice that morning, the Dark tint was his own pick of Nov 16 and on Nov 18 he had the gallery retaken in the Dark theme. |
+| 303 | Three pieces of the fitting he picked for the mod options page were left out by Build as more drawing code for less gain: tick boxes in two columns, buttons sharing a row and end labels on sliders. Build them, or close? |
+| 312 | Two looks Build left on purpose: the furniture label beside the tile (ZeD's own) and the doll at its default height, which scrolls with its tab as his rule on scrolling has it. Leave them as they are? With a picture of each. |
+| 347 | Build's three for the director. (1) Saving an outfit or a sandbox preset under a name already used writes over the old one with no question, as in the game: ask first (as Traits does now) or leave it? (2) The game names 28 inherited traits of animals and its code reads 18 of them. An animal's card shows those 18 and one more, strong; the other nine never show. Show only the 18, all 28 with the ten marked as doing nothing, or leave it? (3) The chat's Name color opens the game's Options since Nov 30, his pick "for now": bring the small palette back into the chat menu, or leave it? |
+| S69 | One line for each of the 25 biggest collections, counted on Dec 11 before 1.2 was built and read from descriptions and code, never posted. Count them again for 1.2 and post them (on the page, in a pinned discussion or as comments on the collections), or drop them? |
+| S74 | The lists of Dec 10 for native speakers were never posted. They are in the shared notes, not in the repo. What they say of Simplified Chinese still holds a note on the joke lines he settled on Dec 11, which comes out first. Post them in the Translations thread, or drop them? |
+| S76, S78, S79 | Three calls of the 1.0 readiness paper: the game's version mark, its frame rate overlay and, as one call, the war icon and the red server alert. Best left the game's. |
+| S77 | "Show growing seasons" still opens the game's own window, the one entry of that menu that does. His rule of Oct 12 says to hook such a window and his word of Dec 8 says no new work: build a ZeD page for it, or leave it? |
+| S83 | Design's ten new over-head icon ideas (Nov 17, none built, none on this list): best closed. Two small calls stay: are the pins' plain versions the game's own pins, as Design proposes? And the hint pin: a use for it, or drop it? |
+| S90 | PZ Optimization's settings screen (the desk entry of 1.1) was never opened in the game. The mod is Java files that its own installer puts into the game's folder, which a session does not run (he asked on Dec 10 and was told so). Best struck, as his word of Nov 5 on Java mods has it, unless he runs the installer himself. |
+| S92 | Two clips he asked for on Dec 11. The foraging clip that went up on Dec 12 shows no hand from the cloud: shoot it again, or leave it? The languages clip (Japanese, Brazilian Portuguese, Mexican Spanish) was for the line Leave no one out, and the quote lines came out of the video that evening: still wanted? |
+| S93 | The area icon (on Dec 9 he said he would look when home): the dot in the middle, or the two hexagons alone? Design draws both first and he picks from the picture. |
+| S94 | ZeD's own map drawing, his idea of Nov 28 for after 1.0. Nothing is built and Draw On The Map still works with ZeD-GUI. Best closed, or keep it for after 1.2? |
+| S99 | Quick Loot's code has no copy on GitHub: may it go up as its own public repository, like Loadouts and Multi-Slot? Casualties is 17 commits ahead of the public copy it already has; its own session pushes those and tags what is live. |
+
+### Design's, the Overseer's and nobody's
+
+| Item | Whose | What |
+|---|---|---|
+| S55 | Design | The hand-built radio's display: the lower row of letters runs to the edge of the glass. |
+| S95 | Design | The mockup of the add-on maker: after 1.2 is stable, not before. |
+| S97 | Design | The design system page was last brought up to date on Nov 23. Putting an update up needs Hermit's go. |
+| 63 | the Overseer | The Auto Sorter line in the Compatibility thread never said the bar can be dragged aside. Let go: the thread no longer lists mods one by one. |
+| S88 | the Overseer | Ledger cells that say "not yet" though a report shows the thing seen. |
+| S98 | the Overseer | Work in the main checkout that was never committed: Design's edits of Nov 24 with their art, two of QA's files and 1,675 files git does not track. Ask Design and QA. |
+| 185, 185a, 185b | nobody | Two of Sardines' three reports, the ones with no details: some clothing not recognized and speed with no place named. Best closed unless he writes again. |
+
+### Closed, with nothing left to build
+
+5, 19, 51, 61, 100, 105, 107 (built and switched off: it goes to the split view add-on), 114, 132, 134, 165, 173, 185c,
+208, 217 (but for its log line, above), 226 and 243: overtaken, built and then replaced or taken out again (19, 114, 132
+and 208), ruled not ZeD's or dropped on purpose. The read says which for each; the heads of 5, 19, 61, 100, 105, 165,
+208 and 217 were not rewritten and still read as they did. The read counted 139 and 161 here too: they are in Hermit's
+table.
+
 ## Status check, Nov 30 2026 (docs session)
 
 Since that day the list is in use again: the newest punches are at its end, and the bold words at the head of each say
@@ -5456,25 +5735,29 @@ items marked "confirmed" in the code. "Check in game" means the code reads that 
 
 335. **BUILT Dec 22, sims pass; most of it seen in the game by QA. In 1.2.4 (Dec 22) and 1.1.9 (Dec 23).** **The small ones of QA's read (18 of 19) and its words list (12).** With a controller: closing a washer's, dryer's or dishwasher's card goes back to its button after the arrows too; Up from a recipe's amount goes to the card over it; the help line under a list says how many are marked now; the wheel's Alarm shows the minutes; the footer under Delete this save says Select, which is what A does. With the mouse: a list wheeled down no longer springs to its top as its first thing leaves it; picks in one column stay after a click in another for a player whose controller lies unused. Grab Eggs goes on after a look at the next hutch; dragging a pop-out, the popped watch or an item off the belt no longer starts an animal zone; Put things back leaves a bag on the ground alone once it is out of reach; a recipe's preview and the card say Uses and the fabric in the player's language; one space in Find is an empty Find in the server settings and Sandbox too; in the Lua console a second snippet no longer takes a long name's place, a typed script outlives a snippet and a kept run, and one failed run is one error; the Desktop window's swatches are as dark as the desktop. Words: the petted tag in five languages, two rows of one name on a mod's About page in 16, polite forms in Turkish and Indonesian, the safehouse row's help says its buttons' own words in all 28, and six single words.
     - Left: hud1-3 (the speed strip in split view) goes with the split view add-on: no player can meet it.
+    - Pressed or read by QA after the send (Dec 23): one failed run in the Lua console is one error (menu2-3; `fm_left.lua`, at the main menu); the words list read in the language files, 59 lines of it on 1.1.9 and 119 on 1.2.5, all as asked. Not pressed, on purpose: hud1-3, and menu2-8, which the send tool writes: in each of the two downloads of Dec 23 the Homepage link of Picks opens the page of the item it came with.
 
-336. **BUILT Dec 22, sims pass; pad-1 and maps3-1 seen in the game by QA. In 1.2.4 (Dec 22) and 1.1.9 (Dec 23).** **With a controller, Up in the Skills and Equipment tabs reads the list to its top (pad-1).** A group's name stands over the top row in view, so the heading pinned over the list was nearer than the row before it, and the hand jumped there every few rows. The rows are in a scrolled view now, as Furniture's and the Server tab's: the list scrolls a step first, and the heading is reached at its top. Also: a click on the map's key or on an add-on's list over the map no longer goes to the map under it (maps3-1); on a slow PC no picture of a car's figure stays away (car-1).
+336. **BUILT Dec 22, sims pass; pad-1, maps3-1 and car-1 seen in the game by QA. In 1.2.4 (Dec 22) and 1.1.9 (Dec 23).** **With a controller, Up in the Skills and Equipment tabs reads the list to its top (pad-1).** A group's name stands over the top row in view, so the heading pinned over the list was nearer than the row before it, and the hand jumped there every few rows. The rows are in a scrolled view now, as Furniture's and the Server tab's: the list scrolls a step first, and the heading is reached at its top. Also: a click on the map's key or on an add-on's list over the map no longer goes to the map under it (maps3-1); on a slow PC no picture of a car's figure stays away (car-1).
+    - car-1 pressed by QA after the send, on both builds (Dec 23, `fx_car.lua`): with each redraw of the figure made 7 ms slower, all 28 pictures of its worn parts were on it after 30 redraws.
 
 337. **BUILT Dec 22; seen right in the game by QA (its part 11). In 1.1.9 and 1.2.5 (Dec 23).** **The new cover, Double Window, on the game's Mods screen (Hermit, Dec 22 2026, asked by Docs: yes, in the builds after 1.1.8 and 1.2.4).** 42/poster.png and the poster of ZeD-GUI: Picks are the light cover drawn at 256 px, the same picture for both mods. No code.
-    - To see it: the game's own Mods screen and ZeD's, both mods picked in turn, at 4K and at 1280 x 800: the picture is whole, square and sharp. Seen so far: ZeD-GUI's, on ZeD's own Mods screen.
+    - Seen by QA on both builds after the send (Dec 23, `fm_cover.lua`): the cover of ZeD-GUI and of ZeD-GUI: Picks, on the game's own Mods screen and on ZeD's, at 4K and at 1280 x 800: loaded, 256 by 256, drawn square and inside its panel, 18 checks right on each; and in the eight pictures of each it is whole, square and sharp. The four posters in the two downloads are one and the same file.
 
 338. **BUILT Dec 22, sims pass; each seen in the game by QA before and after its mend, at 4K. In 1.1.9 and 1.2.5 (Dec 23).** **Six small faults QA found by pressing (its part 10, `ZeDUI/qa/bughunt_20261222/pressed_in_the_game.md`); all there before the hunt.** With a controller: A on the Station box opens the list with the mark in it, not out on the tabs (st-1); Up through a craft card taller than its view goes row by row (card-1); X on a recipe deep in the list pins it and the mark stays where it is (pin-1); a full oven's list scrolls with the D-pad to its end, in the Craft tab (st-2) and in its own window without power (pop-1). And a Character or World window made narrower than 360 units keeps its width (win-1).
 
 339. **BUILT Dec 22, sims pass; seen right in the game by QA (its part 11). In 1.1.9 and 1.2.5 (Dec 23).** **Escape in a running game with changes in Options lost them without a word (Docs, Dec 22 2026, reading the change note against the code; the game's own Options does the same).** Escape asks Back's question first (Start on a controller only since 344); Discard changes or Apply then goes back to the game, Escape once more keeps editing. With nothing changed it goes straight back, as before.
-    - Pressed by QA on both builds since (Dec 23, `fx_next.lua` and `fx_start.lua`): Escape and Start in Options with a change not applied, and the answers. Still to press: a change in ZeD setup (of its rows only the Nearby loot key was tried, with Escape), and Escape while a key is being set in Key bindings.
+    - Pressed by QA on both builds since (Dec 23, `fx_next.lua` and `fx_start.lua`): Escape and Start in Options with a change not applied, and the answers. Pressed after the send and right on both (Dec 23, `fx_left.lua`): a switch and a slider of ZeD setup changed and not applied, with Escape (the game's own call) and with Start (the stand-in controller); and with real keys, Escape while a key is being set in Key bindings, which is taken for that key while the pause screen stays.
 
 340. **BUILT Dec 22, sims pass; seen right in the game by QA (its part 11). In 1.1.9 and 1.2.5 (Dec 23).** **A change to a mod's key in Options was lost without a question (QA, Dec 22 2026; new in 1.1.8 and 1.2.4, from c34-B5).** A mod's key, Nearby loot among them, changed and not applied: Back, the menu bar or an icon put it back with no "Discard changes?", and its row had no changed mark. The game's tostring writes a table's contents out, so the row's name changed with the key. The row goes by its entry itself now.
 
-341. **BUILT Dec 23, sims pass; the first three seen in the game by QA before and after its mend. In 1.1.9 and 1.2.5 (Dec 23).** **What QA's last runs found (its part 11, `ZeDUI/qa/bughunt_20261222/after_both_went_out.md`); all there before the hunt.** After a controller was used the unfolded map and a paper map no longer go on showing its cross while the mouse is in use (not "with the mouse alone", as first written here: QA's prelude keeps the stops fresh, `ZEDQA_FRESH_STOPS`): a mark in hand is at the pointer and Draw On The Map's eraser rubs where he points (map-1). A role's name reads on a light window, staff on a server (role-1). The last line of a server card's typing box is whole on a small screen (box-1).
-    - QA saw box-1 in its last form right in the game too (Dec 23). Built after QA's patch, simmed and read by QA: "1 player" and "1 ticket shown" in every language, a weight's range said once (words-1; all three right in the pictures of QA's server runs); the server takes 20 commands in five seconds from one player in place of ten, so what he presses right after he agrees to the rules gets its answer (rate-1, not pressed yet).
+341. **BUILT Dec 23, sims pass; the first three seen in the game by QA before and after its mend, rate-1 pressed after the send. In 1.1.9 and 1.2.5 (Dec 23).** **What QA's last runs found (its part 11, `ZeDUI/qa/bughunt_20261222/after_both_went_out.md`); all there before the hunt.** After a controller was used the unfolded map and a paper map no longer go on showing its cross while the mouse is in use (not "with the mouse alone", as first written here: QA's prelude keeps the stops fresh, `ZEDQA_FRESH_STOPS`): a mark in hand is at the pointer and Draw On The Map's eraser rubs where he points (map-1). A role's name reads on a light window, staff on a server (role-1). The last line of a server card's typing box is whole on a small screen (box-1).
+    - QA saw box-1 in its last form right in the game too (Dec 23). Built after QA's patch, simmed and read by QA: "1 player" and "1 ticket shown" in every language, a weight's range said once (words-1; all three right in the pictures of QA's server runs); the server takes 20 commands in five seconds from one player in place of ten, so what he presses right after he agrees to the rules gets its answer (rate-1).
+    - rate-1 pressed by QA after the send, on both builds (Dec 23, `mp_left.txt`, two players, 48 checks right on each): a new player with four letters waiting in his Outbox agrees to the rules and sends a ticket at once: his game sends 14 commands in those five seconds, so the old limit of ten dropped some; 20 are taken, the rest are dropped and he is answered again after five quiet seconds. Found there, small and older than this punch: the staff's Log card says "1 commands dropped so far" (the third fault in `ZeDUI/qa/CHECK_release_1_1_9_20261223.md`, "What the pressing after the send turned up"; Build built the mend that evening as punch 350, for the next pair).
 
 342. **BUILT Dec 23, seen right in the game on 1.2 (`look_leave.lua` on bridges-12, nine checks; the build before it failed them). In 1.1.9 and 1.2.5 (Dec 23).** **Escape in a running game with changes in Sandbox options lost them without a word (Build, Dec 23 2026; the same as punch 339, in the other window of the pause screen).** Escape asks Close's question first (Start on a controller only since 344); Discard changes goes back to the game, Escape once more keeps editing. With nothing changed it goes straight back.
     - Apply at that question asks its own question first, as it does from Close, and stays in the window.
-    - Pressed by QA on both builds since (Dec 23, `fx_start.lua` and `mp_sbxpad.lua`): Start on a controller, and the same window from the Admin tab on a server. Still to press: Apply at the question.
+    - Pressed by QA on both builds since (Dec 23, `fx_start.lua` and `mp_sbxpad.lua`): Start on a controller, and the same window from the Admin tab on a server.
+    - Apply at the question, pressed after the send (Dec 23, `fx_left.lua`): right without a controller on both builds (the script runs the Apply button's own function, as a click does). With a controller the question "Apply 1 change to this save?" comes with no mark on it, and the next A changes the setting back; Down to Apply works. That is older than this punch, as old as the window (the first fault in `ZeDUI/qa/CHECK_release_1_1_9_20261223.md`, "What the pressing after the send turned up"; Build built the mend that evening as punch 348, for the next pair).
 343. **BUILT Dec 23, sims pass (`hermit_calls_sim.lua`); each of the five seen right in the game by QA (`fx_five.lua`). In 1.1.9 and 1.2.5 (Dec 23).** **Hermit's "Yes, all six" to QA's six small calls (asked in QA's session, Dec 23 2026; `ZeDUI/qa/CHECK_bughunt_20261222.md` on main).** Five changes, the sixth stands as it was.
     - c08-B3: a filter stays only on the crates the player filtered. One shown beside a filtered crate is narrowed while it is there and keeps nothing, so Clear holds along a row of crates.
     - c13-B4: Open window and Close window are gone from a car part's card. The game has them for someone seated only and refuses anyone seated, so they were always gray.
@@ -5483,15 +5766,15 @@ items marked "confirmed" in the code. "Check in game" means the code reads that 
     - c04-B4: an English group word counts at the start of a word only, so Treat Problem, the Create rows on food and the padlock rows no longer stand with Eat, Drink and Read. (Turn Headlights and Turn AC/Heater move too, but the game has them on the car's wheel, not in this menu.) Reread and Unmark are words of their own in the list, so they stay beside Read and Mark. Enable Autodrink goes to the plain actions. Other languages' own words are matched as before, also where the word is the English one (Norwegian's Delinfo).
     - c48-B7: no change. This Is Your Life's journal sets normal speed when it closes.
 
-344. **BUILT Dec 23, sims pass (`menu_leave_sim.lua`, `small_faults_sim.lua`), pressed right in the game by QA (`fx_start.lua` and `fx_five.lua`), but for what stands at its end. In 1.1.9 and 1.2.5 (Dec 23).** **What a read of everything going into 1.1.9 and 1.2.5 found (Build, Dec 23 2026: three readers, each answered by one who tried to prove them wrong).**
+344. **BUILT Dec 23, sims pass (`menu_leave_sim.lua`, `small_faults_sim.lua`), pressed right in the game by QA (`fx_start.lua` and `fx_five.lua`; after the send `fx_left.lua` and `fx_eraser.lua`). In 1.1.9 and 1.2.5 (Dec 23).** **What a read of everything going into 1.1.9 and 1.2.5 found (Build, Dec 23 2026: three readers, each answered by one who tried to prove them wrong).**
     - **Start on a controller still shut the pause screen with changes not applied in Options or Sandbox options.** 339 and 342 said it asks; the game's own pause button never comes through the key's handler. It asks now, and at a question, or with a key being set, it cancels that alone.
     - Apply at that question stayed on the pause screen when the font, language or a highlight color was changed, or the display. It goes back to the game, for the display once "Keep these display settings?" is answered. Nobody there to answer it: the old settings come back and the pause screen stays.
     - A way back held under a question is dropped when the window opens fresh.
     - Map: a trigger's zoom, or A held with the Draw On The Map eraser, shows the controller's cross again after the mouse was moved (from 341's mend).
     - Craft tab: with an oven in its own window, Up from Bring it back goes to the Station box (from 338's mend).
-    - Still to press: Start with a key being set; A held with the eraser after the mouse was moved; a way back still held when the window opens fresh. Apply at the question was pressed with another setting that asks for the same reload as the font and the language.
+    - Pressed by QA after the send, and right on both builds (Dec 23): Start with a key being set, which takes that alone away; A held with the eraser after the mouse was moved, on the world map and on a paper one, with Draw On The Map on; a way back still held when the window opens fresh. Apply at the question was pressed with another setting that asks for the same reload as the font and the language.
 
-345. **BUILT Dec 23, sims pass (`menu_leave_sim.lua`, `pad_scroll_sim.lua`), seen right in the game on both (`look_left.lua` on bridges-12; QA's `fx_leave.lua`, `fx_leave2.lua`, `fx_corner.lua` and `fx_again.lua`), but for what stands at its end. In 1.1.9 and 1.2.5 (Dec 23).** **What QA's read of 1.1.9 and 1.2.5 found, beside its release test (leave-1 to leave-7, ctl-1, rest-1), and what a second read of the mends found (Build, Dec 23 2026).**
+345. **BUILT Dec 23, sims pass (`menu_leave_sim.lua`, `pad_scroll_sim.lua`), seen right in the game on both (`look_left.lua` on bridges-12; QA's `fx_leave.lua`, `fx_leave2.lua`, after the send `fx_corner.lua` and `fx_again.lua` and, on the evening of Dec 23, `fx_left.lua` and `fm_left.lua`). In 1.1.9 and 1.2.5 (Dec 23).** **What QA's read of 1.1.9 and 1.2.5 found, beside its release test (leave-1 to leave-7, ctl-1, rest-1), and what a second read of the mends found (Build, Dec 23 2026).**
     - **After Options was left with Escape or Start, a quick action set from the controller's wheel was gone at the next pause.** Options went on holding them for its Apply in play. The hold ends with the pause screen, and so does the button map's live test, which kept the controller to itself.
     - "Restart the game to apply": Escape, B, the close box, Start and a move at the main menu are its OK. A move at the main menu, or Options picked again, dropped the reload that a new font or language waits for.
     - A controller in one of ZeD's windows while Escape opened the pause screen: its Start brought the question, and it could not answer it. It comes to the question and stands on an answer.
@@ -5499,7 +5782,7 @@ items marked "confirmed" in the code. "Check in game" means the code reads that 
     - Escape's way back to the game uses the Main menu key as it is after Apply; with no key set it is Escape. An Apply that fails leaves no way back waiting.
     - Controller: a list too short to scroll that fills up while it is open is read by Down.
     - Pressed by QA after the send, on the same code, and right on both builds: Start at "Restart the game to apply"; Start in Sandbox options when Escape had opened the pause screen; at the main menu, Options picked again under that note and under "Keep these display settings?"; Escape with no Main menu key set.
-    - Still to press, right in sims and read by QA: Back after an Apply that failed (leave-4); Escape and Apply with a new Main menu key (leave-5); B, the close box and the menu bar at "Restart the game to apply". Not pressed either: Discard after an Apply for the volumes and the rain speed; the view cone, which goes the same way, was.
+    - Pressed by QA on the evening of Dec 23 as well and right on both builds (`fx_left.lua` at the pause screen and `fm_left.lua` at the main menu; leave-5 with real keys, the rest through the game's own calls, a stand-in controller and a stand-in mouse): Back after an Apply that failed (leave-4); Escape and Apply with a new Main menu key (leave-5); B and the close box at "Restart the game to apply", and at the main menu Escape and the menu bar as well; Discard after an Apply for two of the volumes and the rain speed.
 
 346. **BUILT Dec 23, sims pass (`window_width_keep_sim.lua`, `column_picks_sim.lua`), seen right in the game on both (`look_width.lua` on bridges-12), but for what stands at its end. For the version after 1.1.9 and 1.2.5.** **Two faults Docs' read of the change notes found (Dec 23 2026), and what stood beside them; all there before.**
     - **A Character or World window made narrow in Grid view, or with a tab open beside the list, comes back as narrow.** It came back at 366 and 372 however far the edge was pulled in. One width is kept for the list and the grid: a drag in either sets it.
