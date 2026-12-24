@@ -6010,7 +6010,12 @@ function ZeD_WorldWindow.toggle(playerNum)
                     -- when item count is unchanged. The placeholder branch
                     -- (mcActive + empty mainInv) needs to fire on MC enter
                     -- even if mainInv was already empty before MC.
-                    local mcActive = win._mcSelected and #win._mcSelected > 0
+                    -- (and when the last list becomes one of the picks or stops being one, A held on the button of the one
+                    -- on show: the lists look the same, but its stops are the pick's own, or this zone's again. They stayed
+                    -- away, and no press reached that list.)
+                    local mcN  = win._mcSelected and #win._mcSelected or 0
+                    local colN = self._colStates and #self._colStates or 0
+                    local mcActive = mcN > 0 and (colN <= mcN and "pick" or "own")
                     if win._lastMcActiveForMainInv ~= mcActive then
                         dirty = true
                         win._lastMcActiveForMainInv = mcActive
@@ -6047,10 +6052,7 @@ function ZeD_WorldWindow.toggle(playerNum)
                         -- last MC zone. In that case, force empty so the
                         -- ring skips it (one bumper press from MC<N> → next
                         -- focusable zone instead of two).
-                        local mcN  = win._mcSelected and #win._mcSelected or 0
-                        local colN = self._colStates and #self._colStates or 0
-                        local mainInvDuplicates = (mcN > 0 and colN <= mcN)
-                        if mainInvDuplicates then
+                        if mcActive == "pick" then
                             newEls = {}
                         elseif #newEls == 0 and mcN > 0 then
                             -- MC active, mainInv has its OWN unique column

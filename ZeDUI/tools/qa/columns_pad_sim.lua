@@ -3,13 +3,15 @@
 -- column toggles, ring sync, row stops, their per-frame refresh and the list's own step of a frame, the renderer's column
 -- dispatcher and one-column list, FocusManager.lua and SpatialNav.lua; the drawn rows alone are a stand-in, which notes
 -- where each thing was drawn. One rule holds after every step: a stop that carries a thing stands where that thing is on
--- screen, and everything on screen has a stop.
+-- screen, and everything on screen has a stop (one: World window; the Character window's own zone lies over a last bag's).
 --   BESIDE   two and three lists: Right and Left go to the list on that side, list view and Grid view, and still do once one
 --            closes in the same width
 --   ONE      one column left of two: in Grid view Down is the cell below and Right the one beside, in list view a scrolled
 --            list's stops are the rows on show
 --   HEADING  World window, the one crate on show Ctrl-clicked (or A held on it): the list keeps its name, weight, view
 --            button and Filter, its picks are counted, and the title is the crate's name; a second crate goes beside it
+--   PICKED   World window, two lists, A held on the button of the one on show: a pick now, and let go again after a scroll;
+--            the lists look the same, and each has its stops, once
 --   CLOSED   A on a container's button with lists side by side: the columns' stops go with them, so Right from a row
 --            leaves the list; the same for A held on the last column, One list turned on, a click on a crate in the world
 --            and the columns closed by Go to saved position
@@ -342,6 +344,7 @@ local function open(side, opts)
                         local at = content.seen[key]
                         local name = e.item and e.item.name or key
                         if at then
+                            if has[key] and not char then return q.zone .. ": " .. name .. " has a stop in another list's too" end
                             has[key] = true
                             local inX = e.x >= at.x - 0.5 and e.x + e.w <= at.x + at.w + BAR + 0.5
                             if not inX or math.abs(e.y - at.y) > 0.5 then
@@ -490,6 +493,26 @@ for _, how in ipairs({ "ctrl", "holdA" }) do
         check(tag .. "let go too, the one list as it was", w.shown() == "crateA" and #w.win._mcSelected == 0 and w.content.heads[1].info.name == "crateA", w.shown())
         check(tag .. "and its stops", w.wrong() == nil, w.wrong())
     end
+end
+
+-- ---------------------------------------------------------------------------
+section("PICKED")
+-- ---------------------------------------------------------------------------
+for _, v in ipairs(VIEWS) do
+    local tag = "PICKED (" .. v[1] .. "): "
+    local w = open("world", { grid = v[2], sizes = { 60, 9, 11, 7 } })
+    w.holdA("crateB")
+    check(tag .. "two lists side by side", w.shown() == "crateB+crateA" and w.wrong() == nil, w.wrong() or w.shown())
+    w.holdA("crateA")
+    check(tag .. "the one on show picked too: the same lists, a stop for each thing", w.shown() == "crateB+crateA" and #w.win._mcSelected == 2 and w.wrong() == nil, w.wrong() or w.shown())
+    w.content._colStates[2].scroll.scrollPos = 1
+    w.frame(2)
+    check(tag .. "scrolled", w.wrong() == nil, w.wrong())
+    w.holdA("crateA")
+    check(tag .. "let go again: the same lists, and its stops", w.shown() == "crateB+crateA" and #w.win._mcSelected == 1 and w.wrong() == nil, w.wrong() or w.shown())
+    w.on(w.crateB.things[v[2] and 4 or 3])
+    local to = w.look("right")
+    check(tag .. "Right from the left list goes to it", to:find("^crateA") ~= nil, to)
 end
 
 -- ---------------------------------------------------------------------------
