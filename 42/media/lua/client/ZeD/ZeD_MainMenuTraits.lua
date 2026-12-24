@@ -675,6 +675,9 @@ function ZeD_MMTraits:prerender()
         if n == 0 then self.focusId = "next"
         elseif self.jidx > n then self.jidx = n; self.focusId = "c" .. self.jcol .. ":" .. n end
     end
+    -- (QA's F7, Dec 24 2026: the hand on nothing yet starts on its place in the panes, the chosen occupation; the
+    -- first press only put it there. With a question open it goes to the question, MM.ui.landHand)
+    if MM.gamepad() and not self.focusId and not self.confirm then self:setJoy(self.jcol, self.jidx, true) end
     self:buildStrip(stripY, stripH, w, pts)
 end
 
@@ -999,7 +1002,7 @@ end
 
 function ZeD_MMTraits:stops(c) return self._colFocus and self._colFocus[c] or {} end
 
-function ZeD_MMTraits:setJoy(c, i)
+function ZeD_MMTraits:setJoy(c, i, quiet)
     local list = self:stops(c)
     if #list == 0 then return false end
     i = math.max(1, math.min(i, #list))
@@ -1012,7 +1015,7 @@ function ZeD_MMTraits:setJoy(c, i)
         if f.ry < self.scroll[c] then self.scroll[c] = f.ry
         elseif f.ry + f.rh > self.scroll[c] + box.h then self.scroll[c] = f.ry + f.rh - box.h end
     end
-    MM.hoverSound()
+    if not quiet then MM.hoverSound() end
     return true
 end
 

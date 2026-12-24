@@ -417,6 +417,8 @@ function ZeD_TIYLScreen:beginFrame()
 end
 
 --- The page's last draw: the controller's mark over everything (ZeD.Focus, the window's overlay pass).
+--- (QA's F7, Dec 24 2026: the hand on nothing yet starts on the page's first stop, as in ZeD's own windows)
 function ZeD_TIYLScreen:endFrame()
+    if (self.focusId == nil or self._handWaits) and MM.gamepad() then MM.ui.landHand(self) end
     if ZeD.Focus and ZeD.Focus.drawOverlay then ZeD.Focus.drawOverlay(self, self) end
 end

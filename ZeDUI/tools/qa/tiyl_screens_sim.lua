@@ -392,5 +392,27 @@ p.listboxTraitSelected = { items = { { item = FREE } } }
 TF:toggle(FAST)
 check("a free-to-take trait taken", said("add Fast"))
 
+-- ===========================================================================
+say("-- the controller's first mark (QA's F7, Dec 24 2026)")
+do
+    local pad = true
+    MM.gamepad = function() return pad end
+    MM.ui.landHand = function(w) w.focusId = "first" end      -- (the menu's own, ZeD_MainMenuSaves: menu_pad_fields_sim runs the real one)
+    for _, c in ipairs({ { "the board", ZeD_TIYLBoard }, { "the jobs", ZeD_TIYLJobs }, { "the trait form", ZeD_TIYLTraits } }) do
+        local w = c[2]:new()
+        w._specs = {}
+        w.focusId = nil
+        w:endFrame()
+        check(c[1] .. ": the hand on nothing gets a place", w.focusId == "first", w.focusId)
+        w.focusId = "mine"
+        w:endFrame()
+        check(c[1] .. ": a hand of its own stays", w.focusId == "mine", w.focusId)
+        pad, w.focusId = false, nil
+        w:endFrame()
+        check(c[1] .. ": nothing with the mouse alone", w.focusId == nil, w.focusId)
+        pad = true
+    end
+end
+
 say("tiyl_screens_sim: " .. checks .. " checks, " .. failed .. " failed")
 if failed > 0 then os.exit(1) end

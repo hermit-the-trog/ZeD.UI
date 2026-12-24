@@ -206,7 +206,8 @@ function ZeD_MMCredits:prerender()
     end
     self:clearStencilRect()
 
-    -- the transport, in the band
+    -- the transport, in the band (QA's F7: a controller taken up here starts on Pause, as the window opens; A is always it)
+    if not self.focusId then self.focusId = "play" end
     UI.stripSpecs(self, stripY, w, 1000,
         { { "back", getText("UI_btn_back"), function() self:back() end } },
         { { "rewind", "<<", function() self:setMode("rewind") end, (self.mode == "rewind") and "primary" or "default", false, ZeD.tr("UI_ZeD_MMHelp_Rewind") },

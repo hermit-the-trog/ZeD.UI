@@ -351,6 +351,111 @@ do
 end
 
 -- ---------------------------------------------------------------------------
+-- 3c. (QA's F7, Dec 24 2026) a window with the controller's hand on nothing: just opened, or the controller taken up with it
+-- open. The real last draw (drawStripAndButtons) of every window over stops as the windows make them
+-- ---------------------------------------------------------------------------
+do
+    local SAVES = "ZeD_MainMenuSaves.lua"
+    W.MM.bandHits = noop
+    local marked
+    W.MM.drawBtn = function(_, b, _, on) if on then marked = b.id end end
+    local land = read(SAVES):find("local ASK_STOPS = ", 1, true) and (cut(SAVES, "local ASK_STOPS = ", "}\n") .. cut(SAVES, "local function landHand(")) or ""
+    run("local MM = MM\n" .. land .. cut(SAVES, "local function drawStripAndButtons("), "LAST = drawStripAndButtons")
+    local function draw(w) marked = nil; W.LAST(w); return w.focusId end
+    -- stops: a list of n rows (row 1 and on, as Mods and Load game make them), pane buttons, the band's
+    local function rows(w, id, n, scroll, more)
+        w._list, w.scroll = { x = 10, y = 60, w = 500, h = 400 }, scroll or 0
+        for i = 1, n do
+            local s = { id = id .. i, listRow = true, row = i, col = 1, key = "k" .. i, ry = (i - 1) * 40, rh = 40, fn = noop }
+            for k, v in pairs(more or {}) do s[k] = v end
+            w._specs[#w._specs + 1] = s
+        end
+        return w
+    end
+    local function btn(w, id, row, col, band, off)
+        w._specs[#w._specs + 1] = { id = id, row = row, col = col, x = 520 + col * 90, y = band and 660 or 100 + row, w = 80, h = 26, band = band, disabled = off, fn = noop }
+        return w
+    end
+    local function new(more) return window(W.ZeD_MMWindow, more) end
+    -- Options, Looks, Sandbox, Host: the band's buttons come first in no window, the first control of the page does
+    local w = btn(btn(btn(new(), "back", 1000, 1, true), "tab", 1, 2), "tab0", 1, 1)
+    check("a page of buttons: the first control is marked on the first frame", draw(w) == "tab0" and marked == "tab0", w.focusId)
+    -- ... and the first press goes from it, not past an unseen one
+    w:joyDir("right")
+    check("... and the first press moves on from it", w.focusId == "tab", w.focusId)
+    check("... a hand already somewhere stays", draw(w) == "tab" and marked == "tab", w.focusId)
+    w.focusId = "gone"
+    check("... an id of the window's own is never thrown elsewhere", draw(w) == "gone", w.focusId)
+    -- a list with its picked row: Load game's A plays the picked save, so the hand is on that one
+    w = btn(rows(new({ sel = "k3" }), "save:", 6), "back", 1000, 1, true)
+    check("a list: the hand starts on the picked row", draw(w) == "save:3", w.focusId)
+    w = btn(rows(new(), "mail:", 6), "back", 1000, 1, true)
+    check("a list with nothing picked: its first row", draw(w) == "mail:1", w.focusId)
+    w = btn(rows(new({ sel = "k3" }), "save:", 30, 600), "back", 1000, 1, true)
+    check("a list whose picked row is scrolled away: not another row, which A would not play", draw(w) == "back", w.focusId)
+    w = btn(rows(new(), "m", 30, 200), "back", 1000, 1, true)
+    check("a list scrolled down, nothing picked: a row in sight", draw(w) == "m6", w.focusId)
+    -- New Game's icons and Spawn's regions (rows with their own place, no list of the window's)
+    w = new({ sel = 2 })
+    for i = 1, 4 do w._specs[i] = { id = "mode:" .. i, listRow = true, index = i, row = i, col = 1, x = 10, y = 60 * i, w = 80, h = 60, fn = noop } end
+    check("New Game: the hand starts on the picked icon", draw(w) == "mode:2", w.focusId)
+    -- a list that fills after the window shows (the game reads the mods, Steam answers): the hand waits for its rows
+    w = btn(btn(new({ sel = "k2" }), "back", 1000, 1, true), "get", 90, 1)
+    check("a list still empty: a control is marked meanwhile", draw(w) == "get", w.focusId)
+    check("... and stays while nothing comes", draw(w) == "get", w.focusId)
+    rows(w, "mrow:", 5)
+    check("... then the hand goes to the list as its rows come in", draw(w) == "mrow:2", w.focusId)
+    w:joyDir("down")
+    check("... once", draw(w) == "mrow:3", w.focusId)
+    w = btn(btn(new(), "back", 1000, 1, true), "get", 90, 1)
+    draw(w); w._handWaits = nil      -- (MM.joyDir and MM.joyDown: a press on the controller)
+    rows(w, "mrow:", 5)
+    check("... not after a press", draw(w) == "get", w.focusId)
+    w = btn(btn(new(), "back", 1000, 1, true), "get", 90, 1)
+    draw(w); w.focusId = "back"
+    rows(w, "mrow:", 5)
+    check("... nor after the hand moved", draw(w) == "back", w.focusId)
+    -- the press itself, MM.joyDir and MM.joyDown
+    do
+        local MAIN = "ZeD_MainMenu.lua"
+        w = btn(btn(new(), "back", 1000, 1, true), "get", 90, 1)
+        W.MM.window, W.MM.poweringOn, W.MM.deskOn = function() return w end, noop, noop
+        W.Joypad = setmetatable({}, { __index = function(_, k) return k end })
+        run(cut(MAIN, "function MM.joyDown("), cut(MAIN, "function MM.joyDir("))
+        draw(w); W.MM.joyDir(menu, "up"); w.focusId = "get"
+        rows(w, "mrow:", 5)
+        check("... a real press on the D-pad ends the wait", draw(w) == "get", w.focusId)
+        w = btn(btn(new(), "back", 1000, 1, true), "get", 90, 1)
+        draw(w); W.MM.joyDown(menu, "AButton")
+        rows(w, "mrow:", 5)
+        check("... and so does A", draw(w) == "get", w.focusId)
+    end
+    -- a question in the band, over a list: never a row, never the answer that loses something
+    local function ask(ids, field)
+        w = rows(new({ sel = "k3", confirm = "q" }), "save:", 6)
+        for i, id in ipairs(ids) do btn(w, id, 1000, i, true) end
+        if field then w._specs[#w._specs + 1] = { id = field, noDraw = true, listRow = true, row = 1000, col = 0, x = 20, y = 660, w = 300, h = 24, fn = noop } end
+        return draw(w)
+    end
+    check("a question to delete: Cancel", ask({ "confirm:no", "confirm:yes" }) == "confirm:no", w.focusId)
+    check("Notepad's unsaved note (Discard, Cancel, Save): Cancel, not Discard", ask({ "confirm:discard", "confirm:no", "confirm:yes" }) == "confirm:no", w.focusId)
+    check("Workshop's Leave (Cancel, Discard, Save): Cancel, not Discard", ask({ "confirm:cancel", "confirm:no", "confirm:yes" }) == "confirm:cancel", w.focusId)
+    check("Mods' Turn off (its Cancel is keep)", ask({ "confirm:keep", "confirm:one", "confirm:all" }) == "confirm:keep", w.focusId)
+    check("a name asked for: its field", ask({ "confirm:no", "confirm:yes" }, "field:band") == "field:band", w.focusId)
+    check("Load game's Rename: its field", ask({ "confirm:no", "confirm:yes" }, "field:rename") == "field:rename", w.focusId)
+    check("a question with one answer: that one", ask({ "confirm:ok" }) == "confirm:ok", w.focusId)
+    -- the hand left alone
+    pad = false
+    w = btn(new(), "back", 1000, 1, true)
+    check("with the mouse alone nothing is marked", draw(w) == nil and marked == nil, w.focusId)
+    pad = true
+    w = btn(new(), "back", 1000, 1, true, true)
+    check("every control gray: nothing to mark, and no error", draw(w) == nil, w.focusId)
+    w = btn(new({ _colFocus = {} }), "back", 1000, 1, true)
+    check("Traits, whose panes hold the hand: left to it", draw(w) == nil, w.focusId)
+end
+
+-- ---------------------------------------------------------------------------
 -- 4. a page's text: the description editor's blocks
 -- ---------------------------------------------------------------------------
 do
