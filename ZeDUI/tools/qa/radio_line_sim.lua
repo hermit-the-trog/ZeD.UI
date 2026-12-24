@@ -4,6 +4,8 @@
 --   FITS    words that fit the glass stand still and are drawn whole ("KNOXTALK RADIO" on the black radio is 55 of its
 --           56 pixels; it marched, nine letters at a time)
 --   MARCH   longer words march, all of them seen in turn, and use the glass (it was two thirds of it in the small print)
+--   JUST    words a little too wide for the glass march too, to their last letter (counted by a letter's usual width they
+--           were short enough: "UNKNOWN FREQUENCY" stood still on the red radio without its Y)
 --   INSIDE  nothing is ever drawn past the glass, the widest letters (M and W) too
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/radio_line_sim.lua
 -- It prints FAIL lines and a last line "radio_line_sim: N checks, M failed", and exits 1 if any failed.
@@ -88,6 +90,21 @@ for _, L in ipairs(lines) do
     -- (the count is by a letter's usual width: a line with narrow ones, an I or a blank, ends a little sooner)
     check("MARCH " .. where .. ": they use the glass", least >= L.f.w * 0.78, least .. " of " .. L.f.w)
     if L.f.w >= 60 then check("MARCH " .. where .. ": every word comes by", seen.KNOXTALK and seen.HOUR and seen.EVERY, first) end
+    -- JUST (stations of the game's, and the longest start that fits with a letter or two more)
+    local stuck = nil
+    for _, s in ipairs({ "UNKNOWN FREQUENCY", "MAMMOTH WAVES FM", "NNR RADIO", "WBLN NEWS", fit .. "Q", fit .. "WQ" }) do
+        if width(s, L) > L.f.w then
+            local a, last = draw(L.p, L.f.src, s, 0), false
+            local moves = false
+            for t = 0, 320 * (#s + 3), 320 do
+                local got = draw(L.p, L.f.src, s, t)
+                moves = moves or got ~= a
+                last = last or got:find(s:sub(-2), 1, true) ~= nil
+            end
+            if not (moves and last) then stuck = stuck or (s .. " as " .. a) end
+        end
+    end
+    check("JUST " .. where .. ": words a little too wide march to their last letter", stuck == nil, stuck)
     -- INSIDE
     for _, s in ipairs({ "WWWWMMMMWWWWMMMMWWWWMMMMWWWWMMMMWWWWMMMMWWWWMMMMWWWWMMMM", "LBMW - KENTUCKY MOTOR WORKS ON THE WARM MOWN MEADOWS OF MAMMOTH" }) do
         for t = 0, 320 * (#s + 3), 320 do

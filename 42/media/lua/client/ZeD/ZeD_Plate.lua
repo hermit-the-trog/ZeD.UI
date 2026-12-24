@@ -433,9 +433,10 @@ local function radioReadout(cv, p, st, ctx)
                 if v ~= "" then
                     local face = f.font or "57"
                     -- measured, not counted: words that fit their glass stand still, longer ones use all of it (the small
-                    -- face is 4 to a letter, its M and W 6)
+                    -- face is 4 to a letter, its M and W 6). Never as many letters as the words have: a few wide ones
+                    -- were short enough by the count, and stood still without their end
                     if f.w and P.textWidth(v, face, 1) > f.w then
-                        local n = math.max(1, math.floor((f.w + 1) / (P.fontHeight(face) == 5 and 4 or 6)))
+                        local n = math.max(1, math.min(#v - 1, math.floor((f.w + 1) / (P.fontHeight(face) == 5 and 4 or 6))))
                         if f.marquee then v = marquee(v, n, now) else v = v:sub(1, n) end
                         while #v > 1 and P.textWidth(v, face, 1) > f.w do v = v:sub(1, #v - 1) end
                     end
