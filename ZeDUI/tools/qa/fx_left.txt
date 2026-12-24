@@ -1,0 +1,6 @@
+# ZeDUI/tools/qa/fx_left.txt  (Dec 23 2026, QA): what nobody had pressed of the pause screen in 1.1.9 and 1.2.5. Start key_post.ps1 beside it:
+#   pwsh -File key_post.ps1 -Minutes 15
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+fx_pad.lua | fxp | timeout=30
+fx_left.lua | fx_left | timeout=450 | expect=QA: this option cannot be applied

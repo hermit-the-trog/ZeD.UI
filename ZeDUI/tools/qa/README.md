@@ -59,6 +59,7 @@ pwsh -File ZeDUI/tools/qa/mp_run.ps1 -Steps mp_two_play.txt -Report two_play -Ch
 | `mp_two_play.txt` | what two players do with each other: trade, the medical check, claims and factions, the staff's tools, letters |
 | `mp_two_out.txt` | one of them put out and coming back: kick, bans, his desk, letters, rules and a mute from while he was away |
 | `mp_one.txt` | what one player of the staff does alone, then every state of the cards only a server has (pictures to look at) |
+| `mp_left.txt` | the server's limit of 20 commands in five seconds: a new player who agrees to the rules and presses Send at once, then 26 commands in a moment |
 
 The top of the script says what each kind of step does and what is put back. Exit code 0 only when every script passed. `-NewWorld` makes a world for the run; without it the lasting test world is used and its settings and accounts are put back.
 
@@ -79,6 +80,8 @@ pwsh -File ZeDUI/tools/qa/stage_branch_run.ps1 -ZedDir <a branch's folder> -Mani
 | `-Language RU` | the game in another language |
 | `-Rounds 3` | the list three times in one game; what is alive in memory is counted after each and stands in the report |
 | `-Uncapped` | no frame limit and no vsync, for times |
+
+What the release test does not press (Dec 23 2026), each list with how to start it at its top: `fx_left.txt` (the pause screen, with `key_post.ps1` beside it, which sends real keys to the test game's own window only), `fm_left.txt` and `fm_cover.txt` (main menu), `fx_eraser.txt` (Draw On The Map, the car's picture on a slow PC) and `fx_rest.txt` (the lists at rest, 1.2 only, four mods on).
 
 ## Unattended regression (Oct 19 2026)
 

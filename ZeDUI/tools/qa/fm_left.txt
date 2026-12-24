@@ -1,0 +1,3 @@
+# ZeDUI/tools/qa/fm_left.txt  (Dec 23 2026, QA): what was left at the main menu: the ways to answer the restart note in Options
+# (punch 345), and one failed run in the console's scratchpad (menu2-3). Start it with -Menu, as fm.txt, once on each build.
+fm_left.lua | fm_left | timeout=300

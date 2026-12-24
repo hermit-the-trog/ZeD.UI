@@ -1,0 +1,5 @@
+# ZeDUI/tools/qa/fm_cover.txt  (Dec 23 2026, QA): the new cover (punch 337) on the game's Mods screen and on ZeD's.
+# Start it with -Menu -ModFolders <full path of fm_mods_list.txt> -ModsOff (ZeD_Picks has to be installed; it comes from the
+# folder that list names, the main checkout, not from the build that is tested), once as it is (4K) and once with
+# -Width 1280 -Height 800, on each build. The next start empties the test folder: copy its Screenshots folder first.
+fm_cover.lua | fm_cover | timeout=240

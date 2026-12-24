@@ -1,0 +1,8 @@
+# ZeDUI/tools/qa/fx_eraser.txt  (Dec 23 2026, QA): what was left of punch 344 (the unfolded map's cross and Draw On The Map's
+# eraser, A held) and car-1 of punch 336 (a car's figure on a slow computer), with the mod Draw On The Map on:
+#   pwsh -File ZeDUI/tools/qa/stage_branch_run.ps1 -ZedDir <worktree> -Manifest fx_eraser.txt -ModFolders fx_eraser_mods.txt -Report fx_eraser
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+fx_pad.lua | fxp | timeout=60
+fx_eraser.lua | fx_eraser | timeout=240
+fx_car.lua | fx_car | timeout=300
