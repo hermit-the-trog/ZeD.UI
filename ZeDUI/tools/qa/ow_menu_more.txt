@@ -1,0 +1,6 @@
+# ZeDUI/tools/qa/ow_menu_more.txt  (Dec 24 2026, QA): at the main menu, what ow_menu.txt leaves of C2 and B7 of punch 353: the controller in Documents,
+# Load order and its Load after picker, Duplicate of a mod profile and the Workshop page. Both builds. No key_post.ps1, no second mod.
+#   pwsh -File stage_branch_run.ps1 -ZedDir <a copy of the mod> -Menu -Manifest ow_menu_more.txt -ModsOff -Report ow_menu_more
+# Once more on one build in a small window: -Mode windowed -Width 1280 -Height 800.
+# On a build before punch 353 nine lines fail (the head of the script names them) and the lines after four of them are left out.
+ow_menu_more.lua | ow_menu_more | timeout=480

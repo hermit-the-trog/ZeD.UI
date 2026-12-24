@@ -1,0 +1,17 @@
+# ZeDUI/tools/qa/fx_more.txt  (Dec 24 2026, QA): points C7 and C8 of QA's read of the pair (ZeDUI/qa/next_pair_20261223/qa_read.md, punch
+# 353) and point B1 in Large text, in a save, single player. It is for a build with 353 in it. On 1.1.9 or 1.2.5 as they are, C7 fails
+# (the same three lists, both ways, and the other two of the guard) and so does "runs over nothing" of B1; C8 is a fault they do not have.
+# Three runs, the script does what fits each and says what it leaves out:
+#   1280 by 800      all of it; this is the screen C7 was found on
+#   4K               the same; the World window is moved to the right first, so that a card pushes the lists out there too
+#   4K, Spanish      C8 and B1 only (any language will do)
+#   pwsh -File ZeDUI/tools/qa/stage_branch_run.ps1 -ZedDir <a copy of the mod> -Manifest ZeDUI/tools/qa/fx_more.txt -Report fx_more
+#   the same with -Mode windowed -Width 1280 -Height 800 -Report fx_more_small
+#   the same as the first with -Language ES -Report fx_more_es
+# About three minutes of the script itself, two at most in another language than English. No posted mouse is needed.
+# Leave no controller plugged in: a stand-in takes its place.
+zedqa_prelude.lua | pre | timeout=120
+zedqa_farm_spot.lua | farm | timeout=120
+rt_kit.lua | rtk | timeout=60
+fx_pad.lua | fxp | timeout=30
+fx_more.lua | fx_more | timeout=720

@@ -1,0 +1,18 @@
+# ZeDUI/tools/qa/ow_more.txt  (Dec 24 2026, QA): punch 353's C3, C4, B5 and C10, what ow_items and ow_pad leave out, in the QA save:
+# the right-click rows of a couch, a bench, a chair, two tents, a sleeping bag, a double bed and a combo washer and dryer; an oven's pop-out and
+# the full watch worked with the controller in a paused game; a name box and the controller's keyboard in a paused game.
+#   pwsh -File ZeDUI/tools/qa/key_post.ps1 -Minutes 45          (first, before the game: it posts the real right button. Without it the menus
+#                                                               are asked for by their own call, and the checks say so)
+#   pwsh -File ZeDUI/tools/qa/stage_branch_run.ps1 -ZedDir <copy of the mod> -Manifest ow_more.txt -Report <name>
+#   the small screen: the same with -Mode windowed -Width 1280 -Height 800 (the pictures end in _deck then)
+# A real controller plugged in is fine as long as nobody plays with it. No key is posted and nothing is typed on the PC.
+# 26 checks. On 1.1.9 and 1.2.5 20 fail: every C3 but "a small tent", both C4, and every B5 and C10 but the D-pad's three and "the watch on the belt
+# has the controller again" (the D-pad worked in a paused game there too; A, X and B did not).
+# On a build with punch 353 25 pass. The one that fails there as well is not punch 353's: "B5 the game running, B shuts the oven's pop-out: the World
+# window has the controller again" (the controller stays with the shut pop-out, a fault of its own; it passes once that is mended).
+# "set-up:" at the start of a failed check: the test could not stage that part, the mod is not judged by it.
+# Pictures: zqa_ow_more_couch, _bench, _chair, _tent, _bigtent, _sleepbag, _doublebed, _combo_washer, _combo_dryer, _oven, _watch, _keyboard.
+zedqa_prelude.lua | pre | timeout=240
+rt_kit.lua | rtk | timeout=60
+fx_pad.lua | fxp | timeout=30
+ow_more.lua | ow_more | timeout=480
