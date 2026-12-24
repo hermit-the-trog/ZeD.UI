@@ -176,6 +176,27 @@ local seat = tex("furniture_seating_01_4")
 d = make(opt("Chair", { iconTexture = seat, subOption = 9 }))
 check("BED: a chair's row keeps its own picture", d.pxIcon == nil and d.iconTexture == seat, d.pxIcon)
 
+print("-- THING")
+-- (punch 353, B10) a row named after a piece of furniture: its first word is no verb
+menu.subs[21] = { options = { opt("Rest", { param1 = bed }) } }
+d = make(opt("Single Bed with Black Frame", { iconTexture = tex("furniture_bedding_01_8"), subOption = 21 }))
+check("THING: a single bed draws the bed, not the gun of Single", d.pxIcon == "bed", d.pxIcon)
+menu.subs[22] = { options = { opt("Rest", { param1 = chair }) } }
+d = make(opt("Blue Armchair", { iconTexture = seat, subOption = 22 }))
+check("THING: a blue armchair draws the chair, not the paint", d.iconTexture == seat and d.pxIcon == nil and not d.iconTintable, d.pxIcon)
+d = make(opt("Blue Armchair", { iconTexture = seat, subOption = 22 }))
+check("THING: ... and again from the kept names", d.iconTexture == seat and d.pxIcon == nil, d.pxIcon)
+local cut = tex("furniture_seating_01_9")
+getTexture = function() return cut end
+d = make(opt("Blue Armchair", { param1 = { moveProps = { spriteName = "furniture_seating_01_9" } } }))
+check("THING: in the Disassemble list it is the piece itself", d.iconTexture == cut and d.pxIcon == nil and d.iconTrim == true, d.pxIcon)
+d = make(opt("Curtain", { iconTexture = cut, subOption = 22 }))
+check("THING: a name that is on the map itself keeps its icon", d.pxIcon == "curtains", d.pxIcon)
+d = make(opt("Read Doctor Magazine", { itemForTexture = { getTexture = function() return cut end } }))
+check("THING: a verb with a tail keeps the verb's icon", d.pxIcon ~= nil and d.pxIcon == id("Read"), d.pxIcon)
+d = make(opt("Eat Apple", { itemForTexture = { getTexture = function() return cut end }, subOption = 22 }))
+check("THING: ... with a list too", d.pxIcon ~= nil and d.pxIcon == id("Eat"), d.pxIcon)
+
 print("-- KEEP")
 local crate = tex("Item_Crate")
 d = make(opt("Something new", { iconTexture = crate }))
