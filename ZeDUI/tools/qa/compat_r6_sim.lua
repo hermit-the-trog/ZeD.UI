@@ -434,7 +434,8 @@ local drawn = nil
 ZeD_MMOptions = { drawRows = function(self, x, y, w, h, rows) drawn = rows end }
 -- the main menu windows
 local loadWhy = nil
-ZeD_MMLoad = { whyNot = function(self, s) return loadWhy end }
+local loadShown = 0
+ZeD_MMLoad = { whyNot = function(self, s) return loadWhy end, onShow = function() loadShown = loadShown + 1 end }
 local played = 0
 ZeD_MMNewGame = { items = function(self) return self._items end, isChallengesItem = function() return false end,
                   next = function(self) played = played + 1 end }
@@ -455,6 +456,7 @@ local function same(a, b)
     return true
 end
 local previews = 0
+local good = false      -- (the mod "bad" needs is there)
 BetterModExperience = { Sorting = {
     read = function(l) local t = {}; for i = 0, l:size() - 1 do t[#t + 1] = l:get(i) end; return t end,
     same = same,
@@ -462,7 +464,7 @@ BetterModExperience = { Sorting = {
         if force or not owner.bmePlan or not same(owner.bmePlan.ids, ids) then
             previews = previews + 1
             local errs = {}
-            for _, id in ipairs(ids) do if id == "bad" then errs[#errs + 1] = "<RGB:1,0,0>bad requires good" end end
+            for _, id in ipairs(ids) do if id == "bad" and not good then errs[#errs + 1] = "<RGB:1,0,0>bad requires good" end end
             owner.bmePlan = { ids = ids, errors = errs }
         end
         return owner.bmePlan
@@ -532,6 +534,12 @@ loadWhy = "corrupt"
 check("Load: the game's own reason first", ZeD_MMLoad:whyNot(s) == "corrupt")
 loadWhy = nil
 check("Load: no save, no reason", ZeD_MMLoad:whyNot(nil) == nil)
+-- (the mod keeps its answer while the list is the same, and lets go of it as a screen of the game's opens)
+ZeD_MMLoad:whyNot(s)
+good = true
+ZeD_MMLoad:onShow()
+check("Load: the mod it needs installed since: plays once the screen opens again", ZeD_MMLoad:whyNot(s) == nil and loadShown == 1, ZeD_MMLoad:whyNot(s))
+good = false
 
 -- New Game
 local ng = setmetatable({ _items = { { title = "Survivor" } }, sel = 1 }, { __index = ZeD_MMNewGame })
@@ -585,6 +593,11 @@ check("Host: read again as the screen opens, clean", ZeD_MMHost:problem() == nil
 serverMods = "a;bad"
 CoopConnection.servername = "srv2"
 check("Host: another server is read at once", ZeD_MMHost:problem() == "bad requires good" and fileReads == 3, fileReads)
+good = true
+ZeD_MMHost:onShow()
+check("Host: the mod it needs installed since, the server's list the same: Start is on once the screen opens again", ZeD_MMHost:problem() == nil, ZeD_MMHost:problem())
+good = false
+fileReads = 3
 refuse = true
 ZeD_MMHost:onShow()
 check("Host: a game that refuses the file: no reason, no error", ZeD_MMHost:problem() == nil and ZeD.Compat.refuses("serverModsRead"))
