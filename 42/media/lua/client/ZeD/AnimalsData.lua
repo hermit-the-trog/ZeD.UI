@@ -513,7 +513,7 @@ function AD.getVisibleDisorders(animal, player)
     for i = 0, disorders:size() - 1 do
         local key = string.lower(tostring(disorders:get(i)))
         local entry = DC.lookup(key)
-        if entry then
+        if entry and (not entry.yield or DC.kindYields(AD.getAnimalType(animal), entry.yield)) then
             local show = false
             if entry.sev == "positive" then
                 show = canSeeSevere  -- show positive alongside severe
