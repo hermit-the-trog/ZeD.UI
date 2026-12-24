@@ -181,8 +181,8 @@ local _localizedCategories = nil   -- { {lowercase word, category}, ... } in the
 -- and whole past NAMES_MAX things kept (three to a name: a big collection's blow torch alone brings 1,231 names, and
 -- 4,000 held less than two such menus, so the next one found them forgotten).
 local NAMES_MAX = 36000
-local _byName = { n = 0, cat = {}, icon = {}, id = {} }
-local function namesForget() _byName.n, _byName.cat, _byName.icon, _byName.id = 0, {}, {}, {} end
+local _byName = { n = 0, cat = {}, icon = {}, id = {}, word = {} }
+local function namesForget() _byName.n, _byName.cat, _byName.icon, _byName.id, _byName.word = 0, {}, {}, {}, {} end
 local function nameKept(kind, name, v)
     if _byName.n >= NAMES_MAX then namesForget() end
     _byName[kind][name] = v
@@ -547,6 +547,7 @@ end
 Registry.DEBUG_LOG_UNKNOWN_ICONS = false
 Registry._loggedUnknownIcons = {}
 
+-- (also hands back "word" or "pattern" when the name is not on the map itself, only its first word or a "Fill %1")
 local function resolveIconForName(optionName)
     if not optionName or not ZeD.ContextIcons then return nil end
     if not _translatedNameCache then buildTranslatedCache() end
@@ -558,7 +559,10 @@ local function resolveIconForName(optionName)
 
     -- (a name seen before: the icon its patterns or first word gave, false for none)
     local kept = _byName.icon[optionName]
-    if kept then return getIconTexture(kept) end
+    if kept then
+        local tex, px = getIconTexture(kept)
+        return tex, px, _byName.word[optionName] and "word" or "pattern"
+    end
     if kept == false and not Registry.DEBUG_LOG_UNKNOWN_ICONS then return nil end
 
     -- Labels with a changing part ("Empty %1" in the player's language).
@@ -568,7 +572,8 @@ local function resolveIconForName(optionName)
         local entry = pl[i]
         local lit = entry[3]
         if (lit == nil or lit == "" or string.find(optionName, lit, 1, true)) and string.find(optionName, entry[1]) then
-            return getIconTexture(nameKept("icon", optionName, entry[2]))
+            local tex, px = getIconTexture(nameKept("icon", optionName, entry[2]))
+            return tex, px, "pattern"
         end
     end
 
@@ -578,7 +583,12 @@ local function resolveIconForName(optionName)
     local fw = _firstWord(optionName)
     if fw and fw ~= optionName then
         cp = _firstWordCache and _firstWordCache[fw]
-        if cp then return getIconTexture(nameKept("icon", optionName, cp)) end
+        if cp then
+            nameKept("icon", optionName, cp)
+            nameKept("word", optionName, true)
+            local tex, px = getIconTexture(cp)
+            return tex, px, "word"
+        end
     end
     if kept == nil and type(optionName) == "string" then nameKept("icon", optionName, false) end
 
@@ -815,6 +825,21 @@ local function bugDown(def)
     end
 end
 
+-- (punch 353, B10) A row named after a thing and not after what it does: "Single Bed with Black Frame" drew the gun of
+-- "Single", "Blue Armchair" the paint. how: what resolveIconForName found the icon by. A piece of furniture in the
+-- Disassemble list carries its moveProps; the world menu's rows for a bed, a chair or a sink open a list and have the
+-- thing's own picture ("Fill <bucket>" with a list says what it does, so a pattern keeps its icon there).
+local function namesAThing(option, how)
+    if how == nil then return false end
+    if how == "word" and option.subOption and option.iconTexture then return true end
+    local cands = { option.target, option.param1, option.param2, option.param3 }
+    for i = 1, 4 do
+        local ok, props = pcall(function() local c = cands[i]; return type(c) == "table" and c.moveProps end)
+        if ok and props then return true end
+    end
+    return false
+end
+
 -- Translate a single vanilla option into an ActionDef
 local function makeActionDef(option, index, vanillaMenu, target)
     local def = {}
@@ -838,7 +863,9 @@ local function makeActionDef(option, index, vanillaMenu, target)
         def.category = "ACTION"
         def.iconTexture = option.iconTexture or nil
     else
-        def.iconTexture, def.pxIcon = resolveIconForName(option.name)
+        local how
+        def.iconTexture, def.pxIcon, how = resolveIconForName(option.name)
+        if how and namesAThing(option, how) then def.iconTexture, def.pxIcon = nil, nil end
     end
     if def.iconTexture then
         -- (a kept-order row's own texture is already colored: never tinted)
