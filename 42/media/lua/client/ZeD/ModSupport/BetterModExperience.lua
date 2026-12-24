@@ -237,6 +237,15 @@ if ZeD_MMLoad and ZeD_MMLoad.whyNot then
         if errs then return S.plain(errs[1]) end
         return nil
     end
+    -- (the mod keeps its answer on the screen it is asked for and lets go of it as the game's own screen opens; ZeD's
+    -- screen kept it, and a mod installed since was still said to be missing until the game was started again)
+    local origShow = ZeD_MMLoad.onShow
+    if origShow then
+        function ZeD_MMLoad:onShow(...)
+            self.bmePlan = nil
+            return origShow(self, ...)
+        end
+    end
 end
 
 -- ---------------------------------------------------------------------------
@@ -340,7 +349,8 @@ if ZeD_MMHost and ZeD_MMHost.problem then
     local origShow = ZeD_MMHost.onShow
     if origShow then
         function ZeD_MMHost:onShow(...)
-            _srv.name = nil   -- (the server's mods may have been edited since)
+            _srv.name = nil      -- (the server's mods may have been edited since)
+            self.bmePlan = nil   -- (or one it needs installed: as in Load)
             return origShow(self, ...)
         end
     end
