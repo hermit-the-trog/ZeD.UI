@@ -52,7 +52,7 @@ local ERR = { off = true, far = true, burnt = true, driven = true, soon = true, 
     full = true, frozen = true, text = true, house = true, changed = true, fail = true }
 function E.errText(a)
     local err = a.err or "fail"
-    if err == "wait" then return tr("UI_ZeD_Ex_Err_wait", a.left or 1) end
+    if err == "wait" then return tr((a.left or 1) == 1 and "UI_ZeD_Ex_Err_wait1" or "UI_ZeD_Ex_Err_wait", a.left or 1) end
     if ERR[err] then return tr("UI_ZeD_Ex_Err_" .. err) end
     return K.errText(err, a.left)
 end

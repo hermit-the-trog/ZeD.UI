@@ -1280,6 +1280,10 @@ do
     W.logs = {}
     advance(6000)
     check("past the page it says how many went unwritten", logHas("claims | 5 changes not logged"))
+    for i = 1, 41 do newSafe(1000 + i * 20, 3000, 10, 10, "q" .. i) end
+    W.logs = {}
+    advance(6000)
+    check("one is one", logHas("claims | 1 change not logged"))
 end
 
 section("the review: a house at a time, for staff with two")

@@ -248,7 +248,7 @@ function Srv.claimsWatch()
     if W.safes then compareSafe(W.safes, safes) end
     if W.factions then compareFaction(W.factions, factions) end
     W.safes, W.factions = safes, factions
-    if W.dropped > 0 then Srv.action("claims", Tk.SYS, tostring(W.dropped) .. " changes not logged") end
+    if W.dropped > 0 then Srv.action("claims", Tk.SYS, tostring(W.dropped) .. (W.dropped == 1 and " change not logged" or " changes not logged")) end
 end
 
 if not W.watching then

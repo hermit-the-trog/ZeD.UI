@@ -97,7 +97,7 @@ function C.errText(err, left)
     local key = "UI_ZeD_Tk_Err_" .. tostring(err or "fail")
     if err == "many" then return ZeD.tr(key, L.OPEN_PER_PLAYER) end
     if err == "text" then return ZeD.tr(key, L.TEXT_MAX) end
-    if err == "wait" then return ZeD.tr(key, left or 1) end
+    if err == "wait" then return ZeD.tr((left or 1) == 1 and "UI_ZeD_Tk_Err_wait1" or key, left or 1) end
     return ZeD.tr(key)
 end
 
