@@ -6,6 +6,9 @@
 --            _containerTimer = 30 still a refresh on the next frame and 0 on the frame of one; calls in 10 s at 60,
 --            144 and 240 fps, standing and walking, with the Radio or Vehicle tab open or not; how late a radio's tab
 --            can show after a step next to it
+--   TURN     (QA's F19, Dec 24 2026) he turns on the spot from one crate to another, at every moment of the read's clock and
+--            for turns of every length, with the window's own pick (_pickShown): the crate he faces shows once the turn is
+--            over; his own pick in the middle of it stays; a move's own turn and open columns leave the list as it is
 --   CHAR     the Character window's container timer by the clock: the same counts at 60 fps, fewer above, 30 still
 --            a refresh on the next frame
 --   STOPS    the tab's stops (content._tabStopsRefresh in both windows): the moved block is the old one word for word
@@ -394,6 +397,105 @@ if newF then
     for _ = 1, 6 do clock.ms = clock.ms + 1500; newF(win, content) end
     check("CLOCK: where every frame reads the list the radios and vehicles still come", calls.build == 6 and calls.radios >= 3 and calls.vehicles >= 3,
         calls.build .. " / " .. calls.radios .. " / " .. calls.vehicles)
+end
+
+-- ---------------------------------------------------------------------------
+section("TURN: he turns on the spot from one crate to another")
+-- ---------------------------------------------------------------------------
+local PICK = WW and cutTo(WW, "function ZeD_WorldWindow._pickShown(", "\nend\n")
+check("TURN: the window's own pick found", PICK ~= nil)
+if newF and PICK then
+    local stubPick = ZeD_WorldWindow._pickShown
+    IsoDirections = { N = "N", NE = "NE", E = "E", SE = "SE", S = "S", SW = "SW", W = "W", NW = "NW" }
+    getCell = function() return { getGridSquare = function(_, x, y) return square(x, y) end } end
+    local P = "local ZeD = ...\n" .. PICK .. "\nend"
+    assert(loadstring(P))(ZeD)
+    -- as the game: his direction is the new one at once, his body follows (IsoPlayer:shouldBeTurning until it has)
+    local he = { dir = "N", turnTo = 0, act = false, sq = square(0, 0) }
+    function he:getCurrentSquare() return square(0, 0) end
+    function he:getDir() return self.dir end
+    function he:shouldBeTurning() return clock.ms < self.turnTo end
+    function he:getVehicle() return nil end
+    function he:getX() return 0.5 end
+    he.getY, he.getZ = he.getX, function() return 0 end
+    ISTimedActionQueue = { isPlayerDoingAction = function(p) return p.act end }
+    local function read()
+        return { { inventory = inv("north"), sq = square(0, -1) }, { inventory = inv("east"), sq = square(1, 0) },
+            { inventory = inv("south"), sq = square(0, 1) }, { inventory = inv("floor"), isFloor = true } }
+    end
+    local reads = 0
+    local turnF = assert(loadstring(PRE .. "\n" .. NEW_W .. "\nend"))(function() reads = reads + 1; return read() end, ZeD, WREF, getTimestampMs)
+    -- at: when he turns, ms after a read; long: how long the turn takes; mid(w, c, t): what else happens, each frame
+    local function go(at, long, set, mid, upTo)
+        clock.ms = 1700000000000
+        he.dir, he.turnTo, he.act = "N", 0, false
+        local w = newWin()
+        w._playerObj, w._containers, w._activeContainer, w._mainVisible = he, read(), 1, true
+        w._containerSq, w._lookDir, w._containerDueMs = square(0, 0), "N", clock.ms + WREF.ms
+        w._autoInv = inv("north")
+        local c = { _selectedItems = {} }
+        if set then set(w, c) end
+        local t0, turned, shownAt = clock.ms, false, nil
+        while clock.ms < t0 + (upTo or 3000) do
+            local t = clock.ms - t0
+            if not turned and t >= at then turned, he.dir, he.turnTo = true, "E", clock.ms + long end
+            if mid then mid(w, c, t) end
+            turnF(w, c)
+            if turned and not shownAt and w._containers[w._activeContainer].inventory == inv("east") then shownAt = t end
+            clock.ms = clock.ms + 7
+        end
+        return w._containers[w._activeContainer].inventory.name, shownAt, w, c
+    end
+    local n, stay, late, first = 0, 0, 0, nil
+    for at = 0, 500, 10 do
+        for _, long in ipairs({ 0, 60, 150, 300, 450, 700, 1100 }) do
+            n = n + 1
+            local on, when = go(at, long)
+            if on ~= "east" then stay = stay + 1; first = first or ("turned " .. at .. " ms after a read, for " .. long .. " ms")
+            elseif when > at + long + WREF.soonMs + 14 then late = late + 1 end
+        end
+    end
+    check("TURN: whenever he turns, the crate he faces shows", stay == 0, stay .. " of " .. n .. ", first: " .. tostring(first))
+    check("TURN: within a fifth of a second of the turn's end", late == 0, late)
+    -- two turns, the second before the first is over: the last one counts
+    local on = go(50, 400, nil, function(_, _, t) if t >= 300 and he.dir == "E" then he.dir, he.turnTo = "S", clock.ms + 400 end end)
+    check("TURN: he turns on before the first turn is over: the last crate he faces shows", on == "south", on)
+    -- and back again: it never left
+    on = go(50, 400, nil, function(_, _, t) if t >= 300 and he.dir == "E" then he.dir, he.turnTo = "N", clock.ms + 400 end end)
+    check("TURN: he turns back before it is over: the list never left", on == "north", on)
+    -- his own pick in the middle of the turn, as the strip's press sets it (_autoInv = nil)
+    local undone = 0
+    for at = 0, 500, 20 do
+        local pressed = nil
+        local got = go(at, 700, nil, function(w, _, t)
+            if not pressed and t >= at + 450 then pressed = true; w._activeContainer, w._autoInv, w._mainVisible = 3, nil, true end
+        end)
+        if got ~= "south" then undone = undone + 1 end
+    end
+    check("TURN: a crate he presses before the turn is over stays", undone == 0, undone)
+    -- he had picked the crate himself before: a turn moves on from it as from the window's pick
+    on = go(50, 400, function(w) w._autoInv = nil end)
+    check("TURN: from a crate he had picked himself too", on == "east", on)
+    -- a move's own turn: the queue has the move, then it is over; the list stays under it
+    local moved = 0
+    for at = 0, 500, 20 do
+        local got = go(at, 300, nil, function(_, _, t) he.act = t >= at and t < at + 900 end)
+        if got ~= "north" then moved = moved + 1 end
+    end
+    check("TURN: a move's own turn leaves the list where it is", moved == 0, moved)
+    -- columns open: his own layout
+    local _, _, w = go(50, 400, function(x) x._mcSelected = { 1, 3 } end)
+    check("TURN: open columns stay", w._activeContainer == 1 and #w._mcSelected == 2 and w._lookDir == "E")
+    -- One list on: the round box stays
+    ZeD.NearbyLoot = { on = function() return true end, entry = function() return { inventory = inv("round"), isNearby = true } end }
+    on, _, w = go(50, 400, function(x) x._containers[0] = ZeD.NearbyLoot.entry(); x._activeContainer = 0; x._autoInv = inv("round") end)
+    check("TURN: One list on: everything in reach stays", w._activeContainer == 0, on)
+    ZeD.NearbyLoot = { on = function() return false end }
+    -- at rest again after it: as many reads as before he turned
+    reads = 0
+    go(50, 400, nil, function(_, _, t) if t < 1000 then reads = 0 end end, 11000)
+    check("TURN: two reads a second again once it is over", reads <= 21, reads)
+    ZeD_WorldWindow._pickShown, ISTimedActionQueue, IsoDirections, getCell = stubPick, nil, nil, nil
 end
 
 -- ---------------------------------------------------------------------------
