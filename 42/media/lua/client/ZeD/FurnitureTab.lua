@@ -670,7 +670,7 @@ local function drawModeStrip(panel, win, s, x, tabY, w, mode, pn)
             padX = math.max(T.px(4), math.floor((avail - textSum - fixed) / (2 * nM)))
         end
     end
-    for i = 1, nM do _modeTws[i] = _modeTws[i] + padX * 2 end
+    for i = 1, nM do _modeTws[i] = math.floor(_modeTws[i] + padX * 2) end   -- (as drawTab makes them)
     local scrolls = textSum + padX * 2 * nM + fixed > avail
     local tabL = x + ep
     local aw = tH

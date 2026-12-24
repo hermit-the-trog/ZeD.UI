@@ -71,7 +71,7 @@ function ZeD.SubTabs.fit(items, avail, active, focus)
     local function total(pX, first, last, cap)
         local s = 0
         for i = first, last do
-            local tw = tm:MeasureStringX(font, A.textCase(items[i].label or "")) + pX * 2
+            local tw = math.floor(tm:MeasureStringX(font, A.textCase(items[i].label or "")) + pX * 2)   -- (as drawTab makes it)
             if cap and tw > cap then tw = cap end
             s = s + tw + ((i < last) and gap or 0)
         end
@@ -107,7 +107,7 @@ function ZeD.SubTabs.fit(items, avail, active, focus)
     end
     for i = first, last do
         local s = A.textCase(items[i].label or "")
-        local tw = tm:MeasureStringX(font, s) + padX * 2
+        local tw = math.floor(tm:MeasureStringX(font, s) + padX * 2)
         if cap and tw > cap then
             s = A.truncateText(s, font, math.max(0, cap - padX * 2))
             tw = cap

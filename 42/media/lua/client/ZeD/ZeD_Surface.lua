@@ -61,8 +61,9 @@ local function pushClip(panel, x, y, w, h)
     local jo = panel and panel.javaObject
     local ax = jo and jo:getAbsoluteX() or 0
     local ay = jo and jo:getAbsoluteY() or 0
-    local x0, y0 = ax + (x or 0), ay + (y or 0)
-    local x1, y1 = x0 + (w or 0), y0 + (h or 0)
+    -- (whole dots, as the engine cuts a stencil's place and size: claimRect)
+    local x0, y0 = math.floor(ax + (x or 0)), math.floor(ay + (y or 0))
+    local x1, y1 = x0 + math.floor(w or 0), y0 + math.floor(h or 0)
     local prev = _clips[_clipN - 1]
     if _clipN > 1 and prev then
         if prev.x0 > x0 then x0 = prev.x0 end
@@ -158,19 +159,20 @@ local function claimRect(panel, x, y, w, h)
     if not win then return end
     -- panel coordinates to window coordinates (the engine draws at the absolute place plus the scroll),
     -- kept to the part of the rect inside the panel itself
-    local px0, py0 = math.max(0, x), math.max(0, y)
-    local px1, py1 = math.min(panel:getWidth(), x + w), math.min(panel:getHeight(), y + h)
+    local sx, sy, dx, dy = 0, 0, 0, 0
     if panel ~= win then
         local jo = panel.javaObject
-        local sx = jo and jo:getXScroll() or 0
-        local sy = jo and jo:getYScroll() or 0
         -- (a scrolled panel draws its content shifted: the visible part is what counts)
-        px0, py0 = math.max(0, x + sx), math.max(0, y + sy)
-        px1, py1 = math.min(panel:getWidth(), x + w + sx), math.min(panel:getHeight(), y + h + sy)
-        local dx = panel:getAbsoluteX() - win:getAbsoluteX()
-        local dy = panel:getAbsoluteY() - win:getAbsoluteY()
-        px0, px1, py0, py1 = px0 + dx, px1 + dx, py0 + dy, py1 + dy
+        if jo then sx, sy = jo:getXScroll() or 0, jo:getYScroll() or 0 end
+        dx = panel:getAbsoluteX() - win:getAbsoluteX()
+        dy = panel:getAbsoluteY() - win:getAbsoluteY()
     end
+    -- the dots the engine paints and no more: it cuts a rect's place and its size to whole dots each, so a tab 96.7 wide
+    -- is 96. (Dec 23 2026, QA: the claim was rounded instead and often one dot longer than the paint; the body left that
+    -- dot out as well, and the game showed through as a dark line at a tab's right side)
+    local x0, y0 = math.floor(x + sx), math.floor(y + sy)
+    local px0, py0 = math.max(0, x0) + dx, math.max(0, y0) + dy
+    local px1, py1 = math.min(panel:getWidth(), x0 + math.floor(w)) + dx, math.min(panel:getHeight(), y0 + math.floor(h)) + dy
     local c = S.clip()
     if c then
         local wx, wy = win:getAbsoluteX(), win:getAbsoluteY()
