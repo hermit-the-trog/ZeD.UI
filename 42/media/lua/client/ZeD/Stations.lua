@@ -466,6 +466,13 @@ function ST.unbind(player)
     ST.gen = ST.gen + 1
 end
 
+--- Is a craft of his queued at it, the walk there still under way? The way round a wall may take him past its reach.
+local function craftWaits(player, st)
+    local q = ISTimedActionQueue and ISTimedActionQueue.getTimedActionQueue(player)
+    for _, a in ipairs(q and q.queue or {}) do if a.craftRecipe and a.isoObject == st.obj then return true end end
+    return false
+end
+
 --- Keeps a binding honest: the station still exists, the player is near it and
 --- out of a vehicle, and nobody else has taken it. Returns the station or nil.
 function ST.validate(player)
@@ -482,7 +489,7 @@ function ST.validate(player)
     end
     st.dist = partDist(player, st)
     st.leash = math.max(ST.reachFor(st.kind) + 0.5, math.min(st.leash or 0, st.dist + 1))
-    if st.dist > st.leash then
+    if st.dist > st.leash and not craftWaits(player, st) then
         ST.unbind(player)
         return nil
     end

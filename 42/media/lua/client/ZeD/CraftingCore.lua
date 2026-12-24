@@ -179,6 +179,9 @@ function CC.countContainers(playerObj, prefix)
     return prefix == "craft" and CX and CX.containers and CX.starts() and CX.containers(playerObj) or CC.craftContainers(playerObj)
 end
 
+-- the floor's own container, which is wherever he stands
+local function onFloor(c) return c ~= nil and c.getType ~= nil and c:getType() == "floor" end
+
 --- Vanilla's craft window (ISWidgetHandCraftControl:startHandcraft) moves a recipe's inputs into
 --- the main inventory first when the recipe cannot be made from the floor, and queues the kept
 --- ones back to where they were after the craft. logic: a HandcraftLogic that has the recipe's
@@ -189,7 +192,8 @@ end
 --- The second return is every item moved here, kept or not: when the walk to the bench or the
 --- table then fails, no craft is queued and all of them go back (QA cb sweep, Nov 25 2026, C9).
 --- away: he walks off before the craft, so what a recipe made from the floor takes comes along too; what he carries,
---- a worn bag's things too, goes with him and is used from where it is.
+--- a worn bag's things too, goes with him and is used from where it is. A tool off the floor then stays on him: put
+--- back, the game would lay it down at the bench.
 --- More than he can hold together (with what is on its way for the batch's earlier crafts) stays where it lies, and the
 --- third return is true: the game's moves ended at the one that did not fit, and the craft with them. Beside it the
 --- craft is made all the same, from the bag he wears as well. (punch 356)
@@ -221,8 +225,7 @@ function CC.moveCraftInputs(playerObj, logic, seen, away)
         end
         local unpack = not away
         pcall(function()
-            local onWay, weight, worn = 0, 0, 0
-            for it in pairs(seen or {}) do if it:getContainer() ~= inv then onWay = onWay + it:getUnequippedWeight() end end
+            local onWay, weight, worn = seen and seen.onWay or 0, 0, 0   -- (onWay: what the batch's earlier crafts fetch)
             for _, item in ipairs(move) do
                 local w = item:getUnequippedWeight()
                 if carried(item) then worn = worn + w else weight = weight + w end
@@ -233,10 +236,10 @@ function CC.moveCraftInputs(playerObj, logic, seen, away)
         if heavy then return end
         for _, item in ipairs(move) do
             if unpack or not carried(item) then
-                if seen then seen[item] = true end
+                if seen then seen[item] = true; seen.onWay = (seen.onWay or 0) + item:getUnequippedWeight() end
+                if itemsToReturn:contains(item) and not (away and onFloor(item:getContainer())) then back[#back + 1] = item end
                 ISInventoryPaneContextMenu.transferIfNeeded(playerObj, item)
                 all[#all + 1] = item
-                if itemsToReturn:contains(item) then back[#back + 1] = item end
             end
         end
     end)
@@ -344,8 +347,9 @@ end
 --- What a batch made after a walk takes past its first craft (whose inputs are moved already: seen). The game's window
 --- finds it in the crate beside him as each craft starts; from the bench it is out of reach. Counted as the game counts
 --- a batch (CraftRecipeData.getInputCraftCount), craft by craft, what he carries first. all: the items moved here are
---- added to it. Returns how many crafts he can carry it for.
-function CC.fetchBatch(playerObj, logic, qty, seen, all)
+--- added to it, and to back those with something left after the batch (a tube of glue, a bottle), as the game sends the
+--- first craft's back. Returns how many crafts he can carry it for.
+function CC.fetchBatch(playerObj, logic, qty, seen, all, back)
     logic:getPossibleCraftCount(true)   -- (makes the game's list of what a batch can use)
     local inv, weight = playerObj:getInventory(), 0
     for _, it in ipairs(all) do weight = weight + it:getUnequippedWeight() end
@@ -361,6 +365,21 @@ function CC.fetchBatch(playerObj, logic, qty, seen, all)
             return uses / script:getRelativeScale(item:getFullType()) / script:getIntAmount()
         end
         return script:isKeep() and n or math.min(n, 1)
+    end
+    -- (an input that wants all of one kind, a forge's chunks: only whole crafts of each kind count, as the game fills it)
+    local function count(slot, item)
+        local w = worth(slot.script, item)
+        if slot.kinds then
+            local ft = item:getFullType()
+            local was = slot.kinds[ft] or 0
+            slot.kinds[ft] = was + w
+            w = math.floor(was + w + 0.00001) - math.floor(was + 0.00001)
+        end
+        slot.have = slot.have + w
+    end
+    local function goesBack(script, item)
+        if script.dontPutBack and script:dontPutBack() or onFloor(item:getContainer()) then return false end
+        return script:isKeep() or script:hasConsumeFromItem() or script:hasCreateToItem() or not script:isItemCount() and item:getCurrentUses() > 1
     end
     -- every item once: those that come along, then the rest
     local along, rest, known = {}, {}, {}
@@ -380,11 +399,11 @@ function CC.fetchBatch(playerObj, logic, qty, seen, all)
     for i = 0, inputs:size() - 1 do
         local s = inputs:get(i)
         if s:getResourceType() == ResourceType.Item and (not s:isKeep() or s:hasConsumeFromItem() or s:hasCreateToItem()) then
-            local slot = { script = s, have = 0, can = {}, at = 1 }
+            local slot = { script = s, have = 0, can = {}, at = 1, kinds = s.isExclusive and s:isExclusive() and {} or nil }
             for _, it in ipairs(along) do
                 if slot.have < qty and not given[it] and s:canUseItem(it, playerObj) then
                     given[it] = true
-                    slot.have = slot.have + worth(s, it)
+                    count(slot, it)
                 end
             end
             for _, it in ipairs(rest) do if s:canUseItem(it, playerObj) then slot.can[#slot.can + 1] = it end end
@@ -392,7 +411,7 @@ function CC.fetchBatch(playerObj, logic, qty, seen, all)
         end
     end
     for n = 2, qty do
-        local more = {}
+        local more, left = {}, {}
         for _, slot in ipairs(slots) do
             while slot.have + 0.00001 < n do
                 local it = slot.can[slot.at]
@@ -402,8 +421,9 @@ function CC.fetchBatch(playerObj, logic, qty, seen, all)
                 elseif not given[it] then
                     given[it] = true
                     weight = weight + it:getUnequippedWeight()
-                    slot.have = slot.have + worth(slot.script, it)
+                    count(slot, it)
                     more[#more + 1] = it
+                    if goesBack(slot.script, it) then left[#left + 1] = it end
                 end
             end
         end
@@ -413,19 +433,28 @@ function CC.fetchBatch(playerObj, logic, qty, seen, all)
             seen[it] = true
             all[#all + 1] = it
         end
+        for _, it in ipairs(left) do back[#back + 1] = it end
     end
     return qty
 end
 
 --- He walks to it, the moves queued before kept. No way there, seen at once or only as he walks (a locked door: the
 --- game's walk stops there without a word, and the queue with it): he says so, and what was moved (all) goes back (C9).
---- False when it was seen at once.
+--- False when it was seen at once. all.giveBack does the same for a craft refused at the bench (CC.checkedCraftStart).
 function CC.walkThere(playerObj, at, all)
     local from = {}
     for i, it in ipairs(all) do from[i] = it:getContainer() end
+    local x, y = playerObj:getX(), playerObj:getY()
+    all.giveBack = function()
+        -- (what lay on the floor goes down again only where it lay)
+        local there = math.abs(playerObj:getX() - x) < 1.5 and math.abs(playerObj:getY() - y) < 1.5
+        for i, it in ipairs(all) do
+            if there or not onFloor(from[i]) then pcall(ISCraftingUI.ReturnItemToContainer, playerObj, it, from[i]) end
+        end
+    end
     local function noWay()
         CC.sayRefused(playerObj, ZeD.tr("UI_ZeD_Craft_NoWay"))
-        for i, it in ipairs(all) do pcall(ISCraftingUI.ReturnItemToContainer, playerObj, it, from[i]) end
+        all.giveBack()
     end
     if not luautils.walkAdj(playerObj, at:getSquare(), true) then noWay(); return false end
     local q = ISTimedActionQueue.getTimedActionQueue(playerObj).queue
@@ -455,14 +484,15 @@ function CC.fetchAndWalk(playerObj, logics, at, qty)
         for _, it in ipairs(a) do all[#all + 1] = it end
     end
     if far and #logics == 1 and n > 1 then
-        local ok, most = pcall(CC.fetchBatch, playerObj, logics[1], n, seen, all)
+        local ok, most = pcall(CC.fetchBatch, playerObj, logics[1], n, seen, all, back)
         if ok then n = most else print("[ZeD] CraftingCore: fetching a batch: " .. tostring(most)) end
     end
     if n < math.max(qty or 1, #logics) then CC.sayRefused(playerObj, getText("IGUI_ToHeavy")) end
     if n < 1 then return nil end
     if far then
-        if CC.walkThere(playerObj, at, all) then return back, n end
-        return nil
+        if not CC.walkThere(playerObj, at, all) then return nil end
+        back.giveBack = all.giveBack   -- (for each craft's _zedGiveBack)
+        return back, n
     end
     if not (at and ISEntityUI and ISEntityUI.WalkToEntity) or ISEntityUI.WalkToEntity(playerObj, at) then return back, n end
     CC.sayRefused(playerObj, ZeD.tr("UI_ZeD_Craft_NoWay"))
@@ -504,11 +534,10 @@ function CC.craftProgress(win, playerObj)
         -- the action the queue runs now (q.current, the game's own running one): queue[1] can still hold the craft
         -- just finished for a moment, so the band read it at 1 while the next ran at 0 (QA cb_calls, Nov 25 2026)
         local running = q.current
-        for i = 1, #list do
-            if q:indexOf(list[i]) ~= -1 then
-                any = true
-                if list[i] == running then cur = running end
-            end
+        -- (from the last: a batch leaves the queue in order, so with fifty crafts behind a hundred moves one look will do)
+        for i = #list, 1, -1 do if q:indexOf(list[i]) ~= -1 then any = true; break end end
+        for i = 1, any and running and #list or 0 do
+            if list[i] == running then cur = q:indexOf(running) ~= -1 and running or nil; break end
         end
         if cur then
             local d = cur:getJobDelta() or 0
@@ -633,9 +662,14 @@ function CC.checkedCraftStart(self)
             ok = l:getPossibleCraftCount(true) > 0 and (self.craftRecipe:canBeDoneInDark() or not self.character:tooDarkToRead())
         end
     end)
-    if ok then ISHandcraftAction.start(self) else self:forceStop() end
+    if ok then ISHandcraftAction.start(self) end
     -- (chosen inputs: the game's start asked, and refused)
     if not ok or (self.manualInputs and self.craftStarted == false) then
+        -- (the stop comes on the action's next turn and empties the queue, the moves that put his tools back too: after a
+        -- walk what was fetched is sent back then)
+        local stop, giveBack = self.stop, self._zedGiveBack
+        if giveBack then self.stop = function(act) stop(act); giveBack() end end
+        if not ok then self:forceStop() end
         CC.sayRefused(self.character, CC.refusedWords(self.character, self.craftRecipe))
     end
 end
@@ -4027,6 +4061,7 @@ function CC.startPickedCraft(win, state)
         for i = 1, most do
             -- (counted when each craft starts, not at the press: C19)
             CC.prepCraftAction(actions[i], playerObj, name, state._countKey or "ZeD_CraftCounts")
+            actions[i]._zedGiveBack = back.giveBack
             ISTimedActionQueue.add(actions[i])
             queued[#queued + 1] = actions[i]
         end

@@ -511,17 +511,24 @@ local function startByMod(win, state, playerObj, bench, surface, entry, qty)
     local list = CX.start(playerObj, logic, qty)
     if not list then return false end
     -- (more than the first craft's is not fetched where a mod counts what is no item yet, a pallet's)
-    local back = CC.fetchAndWalk(playerObj, { logic }, bench and bench.obj or surface, not CX.containers(playerObj) and qty or 1)
+    local whole, left = not CX.containers(playerObj), #list
+    local back, can = CC.fetchAndWalk(playerObj, { logic }, bench and bench.obj or surface, whole and qty or 1)
     if not back then return false end
+    if whole then left = can end   -- (the crafts he can carry it for: he said so when it is fewer)
+    local queued = {}
     for _, action in ipairs(list) do
         if action.craftRecipe then
+            if left < 1 then break end
+            left = left - 1
+            action._zedGiveBack = back.giveBack
             CC.countOnDone(action, playerObj, state.selected, "ZeD_CraftCounts")
             if action.start == ISHandcraftAction.start then action.start = CC.checkedCraftStart end   -- (the game's own, made by a mod)
         end
         ISTimedActionQueue.add(action)
+        queued[#queued + 1] = action
     end
     CC.returnCraftInputs(playerObj, back)
-    CC.trackCraftActions(win, list, state.selected)
+    CC.trackCraftActions(win, queued, state.selected)
     state.qty = 1
     state.filterDirty = true
     win["_craftContainerAt"] = nil
@@ -629,6 +636,7 @@ function ZeD.CraftingTab.startCraft(win, state)
             end
             -- (its use count goes up when it starts, and its start asks the game's check: C1, C19)
             CC.prepCraftAction(action, playerObj, recipeName, "ZeD_CraftCounts")
+            action._zedGiveBack = back.giveBack   -- (refused at the bench: what was fetched goes back)
             ISTimedActionQueue.add(action)
             queued[#queued + 1] = action
         end

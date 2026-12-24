@@ -3,6 +3,7 @@
 -- + are pressed where they stand, with the pointer on them. The game makes nothing when a container the craft was given
 -- is more than 2.5 tiles off at its end.
 --   the spinning wheel: its recipes need that very bench, and Craft is live from across the room
+--   the log gone from him on the way there: refused at the block with a word, and the axe goes back in the crate
 --   the chopping block: its recipes want any surface; past 3 tiles the game's own answer is no, and Craft was gray (a
 --   press on it started the craft all the same)
 -- It times the work too, in every build alike: the Craft tab's asking of the game (each scan's pass, the slowest frame
@@ -88,7 +89,7 @@ end)
 step(1500, function() RT.pairOpen() end)
 step(1200, function() check(RT.worldTab("craft"), "the Craft tab") end)
 step(1500, function() end)
-local function case(name, which, recipe, out, each, qty, put)
+local function case(name, which, recipe, out, each, qty, put, lose)
     local file = name:gsub("[ ,]+", "_")
     step(300, function()
         ISTimedActionQueue.clear(p); ZeD.Stations.unbind(p); clear()
@@ -121,6 +122,12 @@ local function case(name, which, recipe, out, each, qty, put)
         check(press("action_build"), name .. ": Craft pressed")
         say("TIME " .. name .. ": the press took " .. getTimestampMs() - from .. " ms")
     end)
+    if lose then      -- (taken from him as soon as he has it)
+        step(50, function()
+            local it = inv:getFirstTypeRecurse(lose)
+            if it then p:removeFromHands(it); it:getContainer():Remove(it); return true end
+        end, 9000)
+    end
     step(3000, function() end)
     step(500, function()      -- until he has stood idle for four seconds
         if math.floor(p:getX()) .. "," .. math.floor(p:getY()) ~= S.from then S.walked = true end
@@ -129,6 +136,7 @@ local function case(name, which, recipe, out, each, qty, put)
     end, 180000)
     step(300, function()
         local made = around(out) - S.base
+        if lose then check(made == 0 and S.box:getCountTypeRecurse("Base.Axe") == 1, name .. ": nothing made, the axe in the crate", made .. " made, axes in the crate " .. S.box:getCountTypeRecurse("Base.Axe") .. ", on him " .. inv:getCountTypeRecurse("Base.Axe")); return end
         check(made >= each * qty, name .. ": made", made .. " of " .. each * qty .. ", " .. (S.walked and "he walked there" or "he did not walk") .. ", in the crate now " .. S.box:getItems():size())
     end)
     shot(file .. "_after")
@@ -138,6 +146,7 @@ case("wheel, from the crate", "wheel", "SpinYarnFromWool", "Base.Yarn", 1, 1, fu
 case("wheel, on him", "wheel", "SpinYarnFromWool", "Base.Yarn", 1, 1, function() wool(inv, 1) end)
 case("wheel, two from the crate", "wheel", "SpinYarnFromWool", "Base.Yarn", 1, 2, function() wool(S.box, 2) end)
 case("block, from the crate", "block", "ChopLog", "Base.Firewood", 6, 1, function() S.box:AddItem("Base.Log"); S.box:AddItem("Base.Axe") end)
+case("block, the log lost on the way", "block", "ChopLog", "Base.Firewood", 6, 1, function() S.box:AddItem("Base.Log"); S.box:AddItem("Base.Axe") end, "Base.Log")
 -- the tab opened anew on the bench across the room and with none, the game asked about every recipe again each time
 for _, far in ipairs({ true, false }) do
     step(300, function()

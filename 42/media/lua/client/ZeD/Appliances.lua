@@ -185,6 +185,7 @@ function A.makeEspresso(playerObj, machine)
         -- (asked again as it starts, and the crates he walked away from left out: one of them and the game makes nothing)
         action._zedNoBench  = true
         action.start        = CC.checkedCraftStart
+        action._zedGiveBack = moved.giveBack
         ISTimedActionQueue.add(action)
     end)
     CC.returnCraftInputs(playerObj, back)   -- (queued after the craft: QA W25)

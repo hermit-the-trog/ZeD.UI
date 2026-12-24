@@ -48,7 +48,7 @@ local X, Y, DARK, NOWAY, LOCKED, ROOM, SAID, QUEUE, INV
 BehaviorResult = { Failed = "failed" }
 local function square(x, y) return { x = x, y = y, getX = function() return x end, getY = function() return y end, haveElectricity = function() return true end } end
 local function away(sq) return math.sqrt((sq.x + 0.5 - X) ^ 2 + (sq.y + 0.5 - Y) ^ 2) end
-local function box(x, y) return { items = list(), at = x and square(x, y or 0), isInCharacterInventory = function(c) return c == INV end,
+local function box(x, y, kind) return { items = list(), at = x and square(x, y or 0), getType = function() return kind or "crate" end, isInCharacterInventory = function(c) return c == INV end,
     hasRoomFor = function(_, _, w) return w <= ROOM end } end
 local function object(x, y, script) return { sq = square(x, y), script = script, getSquare = function(o) return o.sq end,
     getSprite = function() return { getName = function() return "appliances_cooking_01_61" end } end, getContainerCount = function() return 0 end } end
@@ -67,14 +67,15 @@ local function thing(ty, c, o)
 end
 local function count(c, ty) local n = 0; for _, i in ipairs(c.items) do if i.ty == ty then n = n + 1 end end return n end
 
--- a recipe: inputs { type, amount, keep, uses }; at: "bench" (a station's), "surface" or nil (by hand)
+-- a recipe: inputs { type, amount, keep, uses, or = a second type it takes, one = all of it of one type }; at: "bench" (a station's), "surface" or nil (by hand)
 local function recipe(at, floor, ...)
     local ins = list()
     for _, d in ipairs({ ... }) do
         ins:add({ ty = d[1], n = d[2] or 1, keep = d.keep, getResourceType = function() return "item" end, isKeep = function(s) return s.keep or false end,
             isItemCount = function() return not d.uses end, getIntAmount = function(s) return s.n end, getRelativeScale = function() return 1 end,
             hasConsumeFromItem = function() return false end, hasCreateToItem = function() return false end,
-            canUseItem = function(s, i) return i.ty == s.ty end })
+            isExclusive = function() return d.one or false end, dontPutBack = function() return false end,
+            canUseItem = function(s, i) return i.ty == s.ty or i.ty == d["or"] end })
     end
     return { at = at, floor = floor or false, getInputs = function() return ins end, isCanBeDoneFromFloor = function(r) return r.floor end,
         canBeDoneInDark = function() return false end, getName = function() return "Make" end, getTimedActionScript = function() end,
@@ -95,15 +96,23 @@ function LOGIC:isContainersAccessible(cs) for _, c in ipairs(cs) do if c.at and 
 function LOGIC:fill()
     local out, took = list(), {}
     for _, s in ipairs(self.r:getInputs()) do
-        local need = s.n
-        for _, c in ipairs(self.cs) do
-            for _, i in ipairs(c.items) do
-                if need > 0 and i.ty == s.ty and not took[i] then
-                    took[i] = s.keep and 0 or math.min(need, s:isItemCount() and 1 or i.uses)
-                    need = need - (s:isItemCount() and 1 or i.uses)
-                    out:add(i)
+        -- (all of one type: the game tries the types one after another, in the order they lie)
+        local tries, need = {}, s.n
+        if s:isExclusive() then
+            for _, c in ipairs(self.cs) do for _, i in ipairs(c.items) do if s:canUseItem(i) and not tries[i.ty] then tries[i.ty] = true; tries[#tries + 1] = i.ty end end end
+        end
+        for t = 1, math.max(1, #tries) do
+            local mine = {}
+            need = s.n
+            for _, c in ipairs(self.cs) do
+                for _, i in ipairs(c.items) do
+                    if need > 0 and s:canUseItem(i) and (not tries[t] or i.ty == tries[t]) and not took[i] then
+                        mine[#mine + 1] = { i, s.keep and 0 or math.min(need, s:isItemCount() and 1 or i.uses) }
+                        need = need - (s:isItemCount() and 1 or i.uses)
+                    end
                 end
             end
+            if need <= 0 then for _, m in ipairs(mine) do took[m[1]] = m[2]; out:add(m[1]) end; break end
         end
         if need > 0 then return nil end
     end
@@ -120,7 +129,7 @@ function LOGIC:areAllInputItemsSatisfied() return self.data ~= nil end
 function LOGIC:pool()
     local l = list()
     for _, c in ipairs(self.cs) do for _, i in ipairs(c.items) do for _, s in ipairs(self.r:getInputs()) do
-        if i.ty == s.ty and not l:contains(i) then l:add(i) end
+        if s:canUseItem(i) and not l:contains(i) then l:add(i) end
     end end end
     return l
 end
@@ -129,7 +138,7 @@ function LOGIC:getPossibleCraftCount()
     local most = 100
     for _, s in ipairs(self.r:getInputs()) do
         local n = 0
-        for _, i in ipairs(self:pool()) do if i.ty == s.ty then n = n + (s:isItemCount() and 1 or i.uses) end end
+        for _, i in ipairs(self:pool()) do if s:canUseItem(i) then n = n + (s:isItemCount() and 1 or i.uses) end end
         most = math.min(most, s.keep and (n >= s.n and 100 or 0) or math.floor(n / s.n))
     end
     return most
@@ -137,7 +146,8 @@ end
 function LOGIC:getRecipeData()
     local items = self.data or list()
     local back = list()
-    for _, i in ipairs(items) do for _, s in ipairs(self.r:getInputs()) do if s.keep and s.ty == i.ty then back:add(i) end end end
+    -- (the game's put-back list: every input of the craft not told to stay, used up or not)
+    for _, i in ipairs(items) do back:add(i) end
     return { getAllInputItems = function() local c = list(); for _, i in ipairs(items) do c:add(i) end return c end, getAllPutBackInputItems = function() return back end }
 end
 function LOGIC:performCurrentRecipe()
@@ -174,7 +184,7 @@ ISCraftingUI.ReturnItemsToOriginalContainer = function(p, l) for _, i in ipairs(
 HaloTextHelper = { addBadText = function(_, s) SAID[#SAID + 1] = s end }
 ISBaseTimedAction = { new = function(class) return setmetatable({ craftStarted = false }, { __index = class }) end }
 ISHandcraftAction = { Type = "ISHandcraftAction", perform = function() end, isValid = function() return true end,
-    forceStop = function(a) a.stopped = true end,
+    forceStop = function(a) a.stopped = true end, stop = function() wipe() end,   -- (the stop comes on the action's next turn)
     start = function(a)
         a.logic = HandcraftLogic.new(ME, a.craftBench, a.isoObject)
         a.logic:setContainers(a.containers); a.logic:setRecipe(a.craftRecipe)
@@ -188,7 +198,7 @@ ISHandcraftAction = { Type = "ISHandcraftAction", perform = function() end, isVa
 local CCS, CC = read("CraftingCore.lua"), { incrementCraftCount = function() end, craftBusy = function() return false end, trackCraftActions = function() end,
     craftSurface = function(_, e, b) return not b and e.table or nil end }
 ZeD.CraftingCore = CC
-local src = "local CC = ...\nlocal function hasAny(t) for _ in pairs(t) do return true end return false end\n"
+local src = "local CC = ...\nlocal function hasAny(t) for _ in pairs(t) do return true end return false end\n" .. (CCS:match("local function onFloor%b()[^\n]*\n") or "")
 for _, f in ipairs({ "moveCraftInputs", "returnCraftInputs", "isFar", "fetchBatch", "walkThere", "fetchAndWalk", "countOnDone", "sayRefused", "refusedWords", "outOfReach", "leaveFar",
         "checkedCraftStart", "prepCraftAction", "startPickedCraft" }) do src = src .. cut(CCS, "function CC." .. f .. "(") end
 CC.guardRefuses = function() return false end
@@ -225,10 +235,12 @@ local function run()
             end
         elseif q.start then
             q:start()
-            if q.stopped then wipe(); break end
-            LISTS[#LISTS + 1] = q.containers   -- (what a server is given: the game sends the craft after its start)
-            if ONTHEWAY then ONTHEWAY() end
-            if q.logic:performCurrentRecipe() then made = made + 1 else wasted = wasted + 1 end
+            if q.stopped then q:stop(); q = nil
+            else
+                LISTS[#LISTS + 1] = q.containers   -- (what a server is given: the game sends the craft after its start)
+                if ONTHEWAY then ONTHEWAY() end
+                if q.logic:performCurrentRecipe() then made = made + 1 else wasted = wasted + 1 end
+            end
         end
         if q then table.remove(QUEUE, 1) end
     end
@@ -267,7 +279,21 @@ is(craft(3, crate), "3, 0, 2, 0", "one plank on him: two fetched")
 local JAR = recipe("bench", false, { "Glue", 2, uses = true }, { "Jar" }, { "Jar", 2 })
 world(JAR, FURNACE)
 crate = box(1, 0); thing("Glue", crate, { uses = 5 }); thing("Glue", crate, { uses = 5 }); thing("Glue", crate, { uses = 5 }); for _ = 1, 12 do thing("Jar", crate) end
-is(craft(3, crate), "3, 0, 11, 0", "glue by its uses (two tubes for three), and two slots of one kind: each jar for one")
+is(craft(3, crate), "3, 0, 11, 1", "glue by its uses (two tubes for three), and two slots of one kind: each jar for one; the tube with some left goes back")
+local FORGE = recipe("bench", false, { "Iron", 4, ["or"] = "Steel", one = true }, { "Tongs", keep = true })
+world(FORGE, FURNACE)
+crate = box(1, 0); local tongs = thing("Tongs", crate); for _ = 1, 5 do thing("Iron", crate) end; for _ = 1, 4 do thing("Steel", crate) end
+local got = craft(2, crate)
+is(got:sub(1, 4), "2, 0", "two bars, each of one metal, from five iron and four steel: both made")
+is(tongs.c == crate and said(), "", "  ... the tongs go back, nothing to say")
+world(FORGE, FURNACE)
+crate = box(1, 0); tongs = thing("Tongs", crate); for _ = 1, 2 do thing("Steel", INV) end; for _ = 1, 8 do thing("Iron", crate) end
+is(craft(2, crate):sub(1, 4) .. " " .. tostring(tongs.c == crate), "2, 0 true", "two steel on him and eight iron in the crate: both made of iron")
+local floor = box(nil, nil, "floor")
+world(SHELF, FURNACE)
+hammer = thing("Hammer", floor); thing("Plank", floor)
+is(craft(1, floor), "1, 0, 2, 0", "off the floor beside him: made")
+is(hammer.c == INV, true, "  ... and the hammer stays on him, not on the floor at the bench")
 world(SHELF, FURNACE)
 local mine = {}
 QUEUE[1] = mine
@@ -322,6 +348,18 @@ world(SHELF, FURNACE)
 crate = box(1, 0); thing("Hammer", INV); thing("Plank", INV)
 press(1, crate); DARK = true
 is(run() .. " " .. said(), "0, 0, 0, 0 IGUI_CraftingWindow_Error_TooDark", "the light goes out on the way: not started, and said")
+world(SHELF, FURNACE)
+crate = box(1, 0); hammer = thing("Hammer", crate); for _ = 1, 3 do thing("Plank", crate) end
+press(3, crate); DARK = true
+is(run() .. " " .. said(), "0, 0, 4, 4 IGUI_CraftingWindow_Error_TooDark", "  ... what he fetched goes back into the crate")
+is(hammer.c == crate and count(crate, "Plank"), 3, "  ... all of it")
+world(SHELF, FURNACE)
+crate = box(1, 0); hammer = thing("Hammer", crate); for _ = 1, 3 do thing("Plank", crate) end
+press(3, crate); ONTHEWAY = function() DARK = true end
+is(run() .. " " .. said(), "1, 0, 4, 3 IGUI_CraftingWindow_Error_TooDark", "  ... after the first of three: that one is made, the rest goes back")
+world(SHELF, FURNACE); NOWAY = true
+floor = box(nil, nil, "floor"); hammer = thing("Hammer", floor); thing("Plank", floor)
+is(craft(1, floor) .. " " .. tostring(hammer.c == floor), "0, 0, 2, 2 true", "no way there, seen at once: what lay on the floor is laid down again")
 
 world(SHELF, FURNACE); LOCKED = BehaviorResult.Failed
 crate = box(1, 0); hammer = thing("Hammer", crate); plank = thing("Plank", crate)
@@ -391,6 +429,17 @@ world(SHELF, FURNACE)
 crate = box(1, 0); thing("Hammer", INV); plank = thing("Plank", INV)
 picked(1, crate); INV.items:drop(plank)
 is(run() .. " " .. said(), "0, 0, 0, 0 IGUI_CraftingWindow_Error_Inputs", "the chosen one gone: the game's refusal is said")
+world(SHELF, FURNACE)
+crate = box(1, 0); hammer = thing("Hammer", crate); plank = thing("Plank", crate)
+picked(1, crate); DARK = true
+is(run() .. " " .. said() .. " " .. tostring(hammer.c == crate and plank.c == crate), "0, 0, 2, 2 IGUI_CraftingWindow_Error_TooDark true", "too dark at the bench: the chosen one and the hammer go back")
+-- (what a batch has on its way is counted once, not again for each of its crafts)
+local asked = 0
+world(SHELF, FURNACE); ROOM = 1000
+crate = box(1, 0); thing("Hammer", crate)
+for _ = 1, 40 do thing("Plank", crate).getUnequippedWeight = function() asked = asked + 1; return 1 end end
+picked(40, crate)
+is(run():sub(1, 5) .. " " .. tostring(asked <= 40 * 4), "40, 0 true", "forty of chosen planks: each is weighed a few times, not forty (" .. asked .. ")")
 local SHEET = recipe(nil, false, { "Plank" }); SHEET.walk = true
 world(SHEET)
 crate = box(1, 0); thing("Plank", crate)
@@ -412,8 +461,57 @@ ZeD.CraftExtras = { starts = function() return true end, containers = function()
         end
         return t
     end }
-is(craft(4, crate) .. " " .. said(), "3, 0, 4, 0 IGUI_CraftingWindow_Error_Inputs", "past the game's count it is the mod's: its things come along, and one that lacks its own is not run")
+is(craft(4, crate) .. " " .. said(), "3, 0, 4, 1 IGUI_CraftingWindow_Error_Inputs", "past the game's count it is the mod's: its things come along, one that lacks its own is not run, and the hammer goes back")
+world(SHELF, FURNACE); ROOM = 10
+crate = box(1, 0); hammer = thing("Hammer", crate); for _ = 1, 4 do thing("Plank", crate, { weight = 4 }) end
+is(craft(5, crate) .. " " .. said() .. " " .. tostring(hammer.c == crate), "2, 0, 3, 1 IGUI_ToHeavy true", "a mod's batch heavier than he can carry: two made, said once, and the hammer goes back")
 ZeD.CraftExtras = nil
+end
+
+-- ---------------------------------------------------------------------------
+print("-- the card's band while he fetches: one look through the queue a frame")
+-- ---------------------------------------------------------------------------
+do
+    local q, looks, crafts = { queue = {} }, 0, {}
+    for i = 1, 100 do q.queue[i] = { move = i } end
+    for i = 1, 50 do crafts[i] = { getJobDelta = function() return 0.5 end }; q.queue[100 + i] = crafts[i] end
+    function q:indexOf(a) for i, v in ipairs(self.queue) do looks = looks + 1; if v == a then return i end end return -1 end
+    local was = ISTimedActionQueue.getTimedActionQueue
+    ISTimedActionQueue.getTimedActionQueue = function() return q end
+    assert(loadstring("local CC = ...\n" .. cut(CCS, "function CC.craftProgress(")))(CC)
+    local win = { _playerObj = ME, _craftQueued = crafts, _craftQueuedRecipe = "Make" }
+    q.current = q.queue[1]
+    local name, pct, cur = CC.craftProgress(win)
+    is(name == "Make" and pct == 0 and cur == nil and looks <= 200, true, "fifty crafts behind a hundred moves: waiting, " .. looks .. " looks")
+    for _ = 1, 103 do table.remove(q.queue, 1) end
+    q.current, looks = q.queue[1], 0
+    name, pct, cur = CC.craftProgress(win)
+    is(name == "Make" and pct == 0.5 and cur == crafts[4] and looks <= 200, true, "the fourth of them running: it is the one named, " .. looks .. " looks")
+    q.current = crafts[2]
+    is(select(3, CC.craftProgress(win)), nil, "one just finished, gone from the queue: not the one named")
+    q.queue, q.current = {}, nil
+    is(CC.craftProgress(win), nil, "none left: the band is gone")
+    ISTimedActionQueue.getTimedActionQueue = was
+end
+
+-- ---------------------------------------------------------------------------
+print("-- the station picked across the room is kept while he walks to it")
+-- ---------------------------------------------------------------------------
+do
+    local st = read("Stations.lua")
+    local bench, near = { getSquare = function() return { getZ = function() return 0 end } end, getObjectIndex = function() return 1 end }, 4
+    local let = 0
+    local ST = { gen = 0, reachFor = function() return 4.5 end, unbind = function() let = let + 1 end }
+    local bind = { [0] = { obj = bench, kind = "stove" } }
+    local f = assert(loadstring("local ST, _bind, partDist, call, isEntityKind = ...\n" .. cut(st, "local function craftWaits(") .. cut(st, "function ST.validate(")))
+    f(ST, bind, function() return near end, function(o, m, ...) return o[m] and o[m](o, ...) end, function() return false end)
+    local him = { getPlayerNum = function() return 0 end, getVehicle = function() end, isDead = function() return false end, getZ = function() return 0 end }
+    QUEUE = { { walk = true }, { craftRecipe = {}, isoObject = bench } }
+    ST.validate(him); near = 9
+    is(ST.validate(him) ~= nil and let, 0, "the way round a wall takes him 9 tiles off, a craft of his waits at it: kept")
+    QUEUE = { { craftRecipe = {}, isoObject = {} } }
+    ST.validate(him)
+    is(let, 1, "no craft waits at it: let go, as before")
 end
 
 -- ---------------------------------------------------------------------------
@@ -438,7 +536,12 @@ is(ZeD.Appliances.recipeFor(ME, beside, list(INV)) == COFFEE, true, "beside the 
 is(coffee(beside), "true 1, 0, 0, 0 ", "  ... and made")
 world(COFFEE)
 crate = box(1, 0); thing("Coffee", crate, { uses = 10 }); thing("Mug", crate)
-is(coffee(across, crate), "true 1, 0, 2, 0 ", "from a crate, the machine across the room: made")
+is(coffee(across, crate), "true 1, 0, 2, 1 ", "from a crate, the machine across the room: made, the coffee left goes back")
+world(COFFEE)
+crate = box(1, 0); thing("Coffee", crate, { uses = 10 }); thing("Mug", crate)
+CRATES, CC.craftContainers = { crate }, function() return list(INV, crate) end
+ZeD.Appliances.makeEspresso(ME, across); DARK = true
+is(run() .. " " .. said(), "0, 0, 2, 2 IGUI_CraftingWindow_Error_TooDark", "  ... too dark there: the coffee and the mug go back")
 world(COFFEE)
 crate = box(1, 0); thing("Coffee", INV, { uses = 10 }); thing("Mug", INV)
 is(coffee(across, crate), "true 1, 0, 0, 0 ", "all of it on him, a crate only stands there: made")
