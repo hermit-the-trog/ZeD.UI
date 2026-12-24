@@ -1220,7 +1220,9 @@ local function drawBackBar(panel, win, x, y, w)
     local bx, by = x + T.px(8), y + T.px(BACK_PAD)
     local hover = A.mouseIn(panel, bx, by, sz, sz)
     if hover then
-        if state.view == "zone" then help(panel, "UI_ZeD_Animals_HelpBackOverview")
+        -- (an animal of no pen goes back to the overview, as navigateBack does: the line ended at "Back to". QA's F3,
+        -- Dec 24 2026)
+        if state.view == "zone" or (state.submode ~= "butcher" and not state.zoneName) then help(panel, "UI_ZeD_Animals_HelpBackOverview")
         elseif state.submode == "butcher" then help(panel, "UI_ZeD_Animals_HelpBackButcher")
         else help(panel, "UI_ZeD_Animals_HelpBackZone", AT.zoneTitle(state.zoneName, WPN(win)) or "") end
     end
