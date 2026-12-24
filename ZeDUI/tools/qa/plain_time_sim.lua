@@ -6,7 +6,7 @@
 --   3. The words: no removed key is named anywhere under 42/, no English text has a number with a cut time word, and in
 --      every language a text drawn around a plain time has no unit after it and a text in words has the whole word.
 --   4. The widths of the mod's own letters (42/media/fonts): the cell beside a cooking bar, the choices of a repeating
---      message on one row of the narrowest card, the marks under a fire's fuel.
+--      message on one row of the narrowest card, the marks under a fire's fuel, a weapon's swing on the half card.
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/plain_time_sim.lua
 local ROOT = string.gsub(arg and arg[0] or "", "ZeDUI[/\\]tools[/\\]qa[/\\]plain_time_sim%.lua$", "")
 local LUA = ROOT .. "42/media/lua/"
@@ -335,21 +335,33 @@ for _, l in ipairs(LANGS) do
     end
 end
 
--- texts in words (English says "%1 hours", "1 minute"): the whole word in every language. Five bend the word by the
--- count in ways one text can't hold, and keep the cut word their counts of days and hours have (Adm_AgoDays)
-local BENDS = set("RU UA PL CS RO")
+-- texts in words (English names hours, minutes, seconds or days): the whole word in every language, after the number and
+-- anywhere else in the text ("%1 real hours"). Russian, Ukrainian, Polish, Czech and Romanian bend the word by the
+-- count, which one text can't follow: theirs take a form that holds for every count ("przed %1 godzinami", "около %1
+-- часов назад") or put the word before the number ("dní na kus: %1")
+local ALONE = { RU = set("ч мин сек дн"), UA = set("год хв сек дн"), PL = set("godz min sek"), CS = set("hod min sek"), RO = set("min sec"), FI = set("min pv"),
+    DE = set("Std min Min Sek"), TH = set("ชม"), TR = set("dk sn"), ID = set("mnt dtk"), DA = set("min sek"), NO = set("min sek"), FR = set("min sec") }
+local timedN = 0
 for k, v in pairs(EN) do
     local timed = false
-    for _, w in ipairs(unitsIn(v)) do if w:find("^days?$") or w:find("^hours?$") or w:find("^minutes?$") or w:find("^seconds?$") then timed = true end end
-    if timed or k == "UI_ZeD_ModScan_AgoHour" then
+    for w in v:lower():gmatch("%a+") do if w:find("^days?$") or w:find("^hours?$") or w:find("^minutes?$") or w:find("^seconds?$") then timed = true end end
+    if timed then
+        timedN = timedN + 1
         for _, l in ipairs(LANGS) do
             local s = TEXT[l][k]
-            if s and not BENDS[l] then
+            if s then
                 local bad = nil
                 for _, w in ipairs(unitsIn(s)) do if isCut(l, w) then bad = w end end
+                for w in s:gmatch("[^%s%p%d]+") do if ALONE[l] and ALONE[l][w] then bad = w end end
                 check(l .. " " .. k:sub(8) .. ": the whole word", bad == nil, s)
             end
         end
+    end
+end
+check("the texts that name a time are found", timedN > 60, timedN)
+for _, l in ipairs(LANGS) do
+    for k in pairs(set("Machine_MinEachOne ModScan_AgoHourOne Card_SwingSeconds Log_A_RepeatEvery")) do
+        check(l .. " " .. k .. " is in its own words", (TEXT[l]["UI_ZeD_" .. k] or "") ~= "")
     end
 end
 
@@ -403,6 +415,31 @@ for _, z in ipairs({ { "small", 1, "", 26, 456 }, { "large", 1.15, "Lg", 30, 528
         local half = measure(F5, "+10:00") / 2
         local a, b = measure(F5, TEXT[l].UI_ZeD_Fire_ScaleNow or ""), measure(F5, TEXT[l].UI_ZeD_Fire_ScaleFull or "")
         check(name .. " " .. l .. ": the fuel strip's marks clear Now and Full", math.max(a, b) + px(4) <= z[5] / 4 - half, a .. " " .. b)
+    end
+end
+
+-- a weapon's swing on the half card (220 units), with the card's scrollbar: the label whole and the time beside it, one
+-- line, in every language that uses these letters
+do
+    local ROW = fn(read(Z .. "Molecules.lua"), "function ZeD.Molecules.drawFactsRow(") .. "\nreturn ZeD.Molecules.drawFactsRow(panel, 0, 0, w, label, value)"
+    for _, z in ipairs({ { "small", 1, "", 182 }, { "large", 1.15, "Lg", 209 } }) do
+        local F1, F4 = face("sec" .. z[3]), face("head" .. z[3])
+        for _, l in ipairs(LANGS) do
+            local label, value = TEXT[l].UI_ZeD_Card_Swing, (tostring(TEXT[l].UI_ZeD_Card_SwingSeconds):gsub("%%1", "1.35"))
+            local ours = true
+            for ch in (label .. value):gmatch("[%z\1-\127\194-\244][\128-\191]*") do if not F4[code(ch)] then ours = false end end
+            if ours then
+                local drew = {}
+                local TT = setmetatable({ px = function(v) return math.floor(v * z[2] + 0.5) end, fontF1 = F1, fontF4 = F4, fontF1H = 12, fontF4H = 16 }, { __index = col })
+                local env = { panel = setmetatable({ drawText = function(_, s, x, y) drew[#drew + 1] = { s, y } end }, { __index = function() return function() end end }),
+                    w = z[4], label = label, value = value, _statClassMark = function() end, _resolveStatValColor = col,
+                    ZeD = { T = TT, Molecules = {}, TM = { MeasureStringX = function(_, f, s) return measure(f, s) end, getFontHeight = function() return 12 end },
+                        Atoms = { truncateText = function(s, f, room) return measure(f, s) <= room and s or "cut" end } } }
+                local ok, e = pcall(run, ROW, env)
+                check(z[1] .. " " .. l .. ": a weapon's swing is one line on the half card", ok and #drew == 2 and drew[1][1] == label and drew[2][1] == value
+                    and math.abs(drew[1][2] - drew[2][2]) < 8, ok and label .. " " .. value or e)
+            end
+        end
     end
 end
 
