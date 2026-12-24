@@ -441,7 +441,7 @@ end
 function C.setMyColor(e)
     local ok, err = pcall(function()
         getCore():setMpTextColor(ColorInfo.new(e.r, e.g, e.b, 1))
-        ZeD.Compat.saveOptions()   -- (42.23: kept by the game's own save at quit where it refuses this to mods)
+        ZeD.Compat.saveOptions()
         local p = getPlayer()
         if p then
             p:setSpeakColourInfo(getCore():getMpTextColor())
@@ -466,9 +466,10 @@ function C.menuItems()
             end,
         }
     end
-    -- (punch list 275, the director, Nov 30 2026: "it opens the option in the settings for now") 42.23 refuses saving
-    -- the game's options to mods, and a color set here was lost on leaving the game; there Name color opens
-    -- Options found on the game's own Personal text color row, whose Apply keeps it
+    -- (punch list 275, the director, Nov 30 2026: "it opens the option in the settings for now") a game that refuses
+    -- saving its options to mods, as 42.23's release candidates did, loses a color set here on leaving it; there Name color
+    -- opens Options found on the game's own Personal text color row, whose Apply keeps it. The released 42.23 saves them, so
+    -- the palette is back (punch 352, the director: "Bring it back").
     if ZeD.Compat and ZeD.Compat.refuses("saveOptions") then
         return { { name = tr("UI_ZeD_Chat_NameColor"), category = "own", onFire = function() C.openColorOption() end } }
     end

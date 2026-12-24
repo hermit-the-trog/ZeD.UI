@@ -18,10 +18,12 @@ ZeD.AnimalsDisorderCatalog = ZeD.AnimalsDisorderCatalog or {}
 
 -- label / desc are TEXT KEYS (UI_ZeD_Animals_Dis_<Name>_Label / _Desc); the reader
 -- translates them where they are shown (ZeD.AnimalsData.getVisibleDisorders).
+-- Only the traits the game acts on (punch 352, the director's pick, Dec 23 2026): of the 28 names in its
+-- AnimalGenomeDefinitions.lua, 42.23's animal classes read these 18. The other ten are names and no more (bully, weak,
+-- bony, growSlow, slowWalking, brave, idiot, feeble, blind and strong), so an animal's page does not show them.
 local CATALOG = {
     -- Positive traits
     fertile       = { sev = "positive", label = "UI_ZeD_Animals_Dis_Fertile_Label",       desc = "UI_ZeD_Animals_Dis_Fertile_Desc" },
-    strong        = { sev = "positive", label = "UI_ZeD_Animals_Dis_Strong_Label",        desc = "UI_ZeD_Animals_Dis_Strong_Desc" },
 
     -- Severe (revealed at Husbandry 7)
     sterile       = { sev = "severe",   label = "UI_ZeD_Animals_Dis_Sterile_Label",       desc = "UI_ZeD_Animals_Dis_Sterile_Desc" },
