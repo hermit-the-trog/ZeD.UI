@@ -113,8 +113,12 @@ function ZeD_TwoWayFull:close()
         -- focus goes back where it came from (the window whose tab opened it)
         local Focus = ZeD.Input and ZeD.Input.Focus
         local back = self.returnWin
-        if back and back:isReallyVisible() and Focus and Focus.claimFocus then Focus.claimFocus(back)
-        else setJoypadFocus(pn, nil) end
+        if back and back:isReallyVisible() and Focus and Focus.claimFocus then Focus.claimFocus(back) end
+        -- (QA's F8, Dec 24 2026) that window is still ZeD's focused one when the controller opened the face from it, so there
+        -- was nothing to claim and the pad stayed with the face that is gone: the D-pad dead, A on its last control. The
+        -- game's own focus goes back to the focused window; with none it is the game's again.
+        if jd.focus == self and Focus and Focus.reclaimEngineFocus then Focus.reclaimEngineFocus(pn) end
+        if jd.focus == self then setJoypadFocus(pn, nil) end
     end
 end
 
