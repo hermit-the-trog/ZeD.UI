@@ -8,6 +8,9 @@
 --   FOOT    a controller's stop on Put in knows where its row ends
 --   LINES   Put in stands 6 units clear of the rows' lines; a row's line comes after its last words
 --   MEAL    the animal's card: a long bag's name stops before the Water button
+--   LID     the trailer's own rows beside its picture (QA's F11, Dec 24 2026), with the game's words for the trunk lid,
+--           Food, Open and Close: the trunk lid's name and the Food and Egg rows' run over nothing; the state is whole;
+--           Food and Eggs are whole where the row has the room, the bar makes way; English is as it was
 -- What it can't show: the letters of Chinese, Japanese, Korean and Thai, which the game's own fonts draw (counted here
 -- as a full square each), and the real drawing.
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/trailer_rows_sim.lua
@@ -64,8 +67,23 @@ check("the faces' widths come from the .fnt files", measure("sec", "1a") == 14 a
 local LANGS = {}
 for l in ("AR CA CH CN CS DA DE EN ES ES_CL ES_MX FI FR HU ID IT JP KO NL NO PL PT PTBR RO RU TH TR UA"):gmatch("%S+") do
     local t = { id = l, text = {} }
-    for k, v in readFile("42/media/lua/shared/Translate/" .. l .. "/UI.json"):gmatch('"(UI_ZeD_Veh_[%w_]+)": "(.-)",?\r?\n') do t.text[k] = v end
+    for k, v in readFile("42/media/lua/shared/Translate/" .. l .. "/UI.json"):gmatch('"(UI_ZeD_[%w_]+)": "(.-)",?\r?\n') do
+        if k:find("^UI_ZeD_Veh_") or k:find("^UI_ZeD_Animals_") or k == "UI_ZeD_Bar_Help" then t.text[k] = v end
+    end
     LANGS[#LANGS + 1] = t
+end
+-- the game's own words for the trailer's rows (42.23): the trunk lid, Food, Open, Close, Thirsty
+for l, s in ("EN:Trunk lid|Food|Open|Close;DE:Kofferraumdeckel|Nahrungsmittel|Öffnen|Schließen;ES:Tapa del maletero|Comida|Abierto|Cerrar;"
+    .. "FR:Portière de coffre|Nourriture|Ouvrir|Fermer;IT:Cofano del bagagliaio|Cibo|Aperto|Chiudi;PTBR:Tampa do Porta-malas|Comida|Aberto|Fechar;"
+    .. "PL:Klapa bagażnika|Żywność|Otwarte|Zamknij;RU:Крышка багажника|Еда|Открыто|Закрыть;UA:Кришка багажника|Їжа|Відкрито|Закрити;"
+    .. "RO:Capotă Portbagaj|Mâncare|Deschide|Închide;TR:Bagaj Kapağı|Yiyecek|Açık|Kapat;JP:トランクフード|食料|開閉状態|閉じる;"
+    .. "KO:트렁크 문|음식|개폐 상태|닫기;TH:ฝาท้าย|อาหาร|เปิด|ปิด;"):gmatch("(%w+):(.-);") do
+    for _, t in ipairs(LANGS) do
+        if t.id == l then
+            local lid, food, open, close = s:match("^(.-)|(.-)|(.-)|(.-)$")
+            t.game = { IGUI_VehiclePartTrunkDoor = lid, IGUI_ItemCat_Food = food, IGUI_Open = open, UI_Close = close }
+        end
+    end
 end
 
 -- ---------------------------------------------------------------------------
@@ -106,9 +124,12 @@ local function load(z, lang)
         return s .. "..."
     end
     local A = setmetatable({
-        truncateText = trunc, mouseIn = function() return false end, statusColor = function() return col end,
+        truncateText = trunc, statusColor = function() return col end,
         drawTextRight = function(_, s, right, y, font) local w = measure(font, s); put("text", right - w, y, w, FACES[font].h, s) end,
         drawDividerH = function(_, _, y) W.lines[#W.lines + 1] = y end,
+        drawStatusDot = function(_, x, y, _, d) put("dot", x, y, d, d, "dot") end, fillBarCompactH = function() return 7 end,
+        drawFillBar = function(_, x, y, w, _, _, _, h) put("bar", x, y, w, h, "bar") end,
+        mouseIn = function(_, x, y, w, h) return W.mouse ~= nil and W.mouse.x >= x and W.mouse.x < x + w and W.mouse.y >= y and W.mouse.y < y + h end,
     }, { __index = function() return function() return 0 end end })
     local M = setmetatable({
         buttonW = function(s) return math.max(measure(z.f3, s) + T.sp.buttonPadX * 2, T.px(60)) end,
@@ -125,9 +146,9 @@ local function load(z, lang)
     ZeD = {
         T = T, Atoms = A, Molecules = M, Disclose = { split = function(l) return l, {} end, needsLine = function() return "needs" end },
         TM = { MeasureStringX = function(_, f, s) return measure(f, s) end, getFontHeight = function(_, f) return FACES[f].h end },
-        textCase = function(s) return s end, Help = { set = function() end }, uiSound = function() end,
+        textCase = function(s) return s end, Help = { set = function(_, s) W.help = s end }, uiSound = function() end,
         tr = function(k, ...)
-            local s = lang.text[k] or k
+            local s = lang.text[k] or (lang.game and lang.game[k]) or k
             for i = 1, select("#", ...) do s = s:gsub("%%" .. i, (tostring(select(i, ...)):gsub("%%", "%%%%"))) end
             return s
         end,
@@ -138,6 +159,7 @@ local function load(z, lang)
             { __index = function() return function() return nil end end }),
     }
     assert(loadstring(readFile("42/media/lua/client/ZeD/MechTrailer.lua"), "@MechTrailer.lua"))()
+    getText = function(k) return lang.game and lang.game[k] or k == "IGUI_FeedingTroughUI_Water" and "Water" or k end
     W.panel = setmetatable({
         drawText = function(_, s, x, y, _, _, _, _, font) put("text", x, y, measure(font, s), FACES[font].h, s) end,
         drawTextRight = function() error("not here") end,
@@ -234,6 +256,70 @@ for _, z in ipairs(SIZES) do
             if btn and k ~= btn and k.y < btn.y + btn.h and btn.y < k.y + k.h and k.x + k.w > btn.x then ok, d = false, k.s end
         end
         check("MEAL " .. z.name .. ", " .. lang.id, ok and btn ~= nil, d)
+    end
+end
+
+-- the trailer's own rows, in the pane beside the list (240 units) and in a wide one
+local function box(kg)
+    local egg = { getFullType = function() return "Base.Corn" end, getType = function() return "Corn" end, getDisplayName = function() return "Corn" end }
+    return { getItemContainer = function() return { getItems = function() return jlist({ egg, egg }) end, getCapacityWeight = function() return kg end } end,
+             getContainerCapacity = function() return 50 end }
+end
+for _, z in ipairs(SIZES) do
+    for _, pw in ipairs({ 240, 460 }) do
+        for _, lang in ipairs(LANGS) do
+            if lang.game then
+                for _, st in ipairs({ "open", "shut" }) do
+                    local TR, T = load(z, lang)
+                    local G, at = lang.game, z.name .. ", " .. pw .. ", " .. lang.id .. ", " .. st
+                    local parts = { TrailerAnimalFood = box(12.5), TrailerAnimalEggs = box(0.4),
+                        TrunkDoor = { getDoor = function() return { isOpen = function() return st == "open" end } end, getInventoryItem = function() return {} end } }
+                    local v = { getId = function() return 1 end, getPartById = function(_, id) return parts[id] end, getAnimalTrailerSize = function() return 400 end,
+                                getCurrentTotalAnimalSize = function() return 120 end, getVehicleTowing = function() end, getVehicleTowedBy = function() end }
+                    W.chr = { getPlayerNum = function() return 0 end }
+                    local x, sw = 10, T.px(pw) - T.sp.scrollbarW - 2 * T.px(10)
+                    local function draw() return pcall(TR.drawSummary, W.panel, {}, { trModels = {} }, x, 0, sw, v, W.chr, true) end
+                    local ok, e = draw()
+                    local rows, n = {}, 0   -- (the three rows with a button; the needs line is the row's own under them)
+                    for _, b in ipairs(W.ink) do
+                        if b.kind == "button" then
+                            n = n + 1; rows[n] = {}
+                            for _, k in ipairs(W.ink) do if k.y < b.y + b.h and b.y < k.y + k.h then rows[n][#rows[n] + 1] = k end end
+                        end
+                    end
+                    local why = not ok and e or n ~= 3 and n .. " rows" or nil
+                    for i = 1, n do
+                        local a, d = apart(rows[i], x, sw)
+                        if not a then why = why or d end
+                    end
+                    check("LID " .. at .. ": nothing over anything", why == nil, why)
+                    local function has(i, s, kind) for _, k in ipairs(rows[i] or {}) do if (s and k.s == s) or (kind and k.kind == kind) then return k end end end
+                    local word = lang.text[st == "open" and "UI_ZeD_Veh_StOpen" or "UI_ZeD_Animals_BadgeShut"]
+                    check("LID " .. at .. ": the state and the button whole", has(1, word) and has(1, st == "open" and G.UI_Close or G.IGUI_Open), word)
+                    -- the names: whole where the row's words leave the room, else begun and cut
+                    local eggs, bar = lang.text.UI_ZeD_Animals_Eggs, true
+                    for i, nm in ipairs({ G.IGUI_VehiclePartTrunkDoor, G.IGUI_ItemCat_Food, eggs }) do
+                        local left = x + sw
+                        for _, k in ipairs(rows[i] or {}) do if k.x > x and k.kind ~= "bar" and k.s ~= "Corn | 2" then left = math.min(left, k.x) end end
+                        local first
+                        for _, k in ipairs(rows[i] or {}) do if k.x == x then first = k.s end end
+                        local fits = measure(z.f1, nm) <= left - T.px(6) - x
+                        check("LID " .. at .. ": " .. nm .. (fits and " whole" or " cut"),
+                            first ~= nil and (first == nm) == fits and (fits or first:sub(-3) == "..."), first)
+                    end
+                    local lab
+                    for _, k in ipairs(rows[1] or {}) do if k.x == x then lab = k end end
+                    W.mouse = lab and { x = x + 1, y = lab.y + 1 }
+                    draw()
+                    local says = lab and lab.s ~= G.IGUI_VehiclePartTrunkDoor and G.IGUI_VehiclePartTrunkDoor .. " " .. word or nil
+                    check("LID " .. at .. ": pointing at a cut name says it whole, a whole one nothing", W.help == says, W.help)
+                    if lang.id == "EN" or pw == 460 then
+                        check("LID " .. at .. ": the bars stand", has(2, nil, "bar") and has(3, nil, "bar"))
+                    end
+                    if pw == 460 then check("LID " .. at .. ": what is inside", has(2, "Corn | 2") and has(3, "Corn | 2")) end
+                end
+            end
+        end
     end
 end
 
