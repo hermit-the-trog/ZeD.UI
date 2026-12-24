@@ -115,6 +115,7 @@ end
 do
     local src = read(Z .. "ZeD_MainMenuSandbox.lua")
     local code = cut(src, "(local function ownPreset.-\nend\n)", "ownPreset")
+        .. cut(src, "(local function goodName.-\nend\n)", "goodName")
         .. cut(src, "(function ZeD_MMSandbox:savePreset.-\nend\n)", "savePreset")
         .. cut(src, "(function ZeD_MMSandbox:commitText.-\nend\n)", "commitText")
         .. cut(src, "(local SAFE_ANSWER = .-\nfunction ZeD_MMSandbox:setConfirm.-\nend\n)", "setConfirm")

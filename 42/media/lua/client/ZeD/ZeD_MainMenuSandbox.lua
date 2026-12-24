@@ -638,6 +638,13 @@ local function ownPreset(s, name)
     return nil
 end
 
+-- Can a preset have this name? The game's own rule, and no letter Windows takes in no file name: a preset is a file, and
+-- the game's rule lets these five through, so Save stood ready and wrote nothing (punch 353, A7).
+local function goodName(name)
+    if not SandboxOptions.isValidPresetName(name) then return false end
+    return not name:find("[%?%*<>|]") or (isSystemWindows ~= nil and not isSystemWindows())
+end
+
 -- back from the question of a name already used to the name, still typed
 function ZeD_MMSandbox:renamePreset()
     local name = tostring(self._typedName or "")
@@ -652,7 +659,7 @@ end
 function ZeD_MMSandbox:savePreset(replace)
     local s = sand()
     local name = replace and (self._replaceName or "") or (self.field:getText() or "")
-    if not s or not SandboxOptions.isValidPresetName(name) then return end
+    if not s or not goodName(name) then return end
     local own = not replace and ownPreset(s, name) or nil
     if own then
         self._replaceName, self._typedName = own, name
@@ -779,7 +786,7 @@ function ZeD_MMSandbox:buildStrip(stripY, stripH, w)
             ZeD.tr("UI_ZeD_Sandbox_AskReplace", tostring(self._replaceName or "")))
     elseif self.confirm == "save" then
         local ask = ZeD.tr("UI_ZeD_Sandbox_AskName")
-        local valid = SandboxOptions.isValidPresetName(self.field:getText() or "")
+        local valid = goodName(self.field:getText() or "")
         local fx = UI.stripSpecs(self, stripY, w, row, {}, {
             { "confirm:no", getText("UI_btn_cancel"), function() self:setConfirm(false) end },
             { "confirm:yes", getText("UI_btn_save"), function() self:savePreset() end, "primary", not valid } }, ask, true)

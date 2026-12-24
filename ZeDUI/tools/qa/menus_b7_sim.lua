@@ -7,6 +7,7 @@
 --     build, Looks Save preset), and the controller's keyboard selects it again when it opens on the untouched default;
 --     the keyboard's B tells its opener (onCancel) once it is put away (Nov 12 2026)
 --   * #6 Options > Find shows ZeD's own options from ZeD setup (ZeD's controls), not the Mods page's drop-downs
+--   * punch 353, A7: a preset's name with a letter Windows takes in no file name leaves Save gray, as "/" does
 -- What it can't show: the selection drawn in the field, the radio rows on screen (in the game).
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/menus_b7_sim.lua
 -- It prints FAIL lines and a last line "menus_b7_sim: N checks, M failed", and exits 1 if any failed.
@@ -192,6 +193,62 @@ sw.confirm = "delete"; sw:deletePreset()
 local _, after2 = sw:preset()
 check("Rising + 1 change saved and deleted: the base is Rising", after2 == "Rising", after2)
 check("Rising + 1 change saved and deleted: 1 changed", sw.nDiff == 1, sw.nDiff)
+
+-- ---------------------------------------------------------------------------
+section("punch 353, A7: a preset's name that can be no file's name")
+-- ---------------------------------------------------------------------------
+do
+    local band            -- the last band drawn: { [id] = { fn, off } }
+    MM.ui.stripSpecs = function(w, _, _, _, l, r)
+        band, w._specs = {}, {}
+        for _, t in ipairs({ l, r }) do for _, b in ipairs(t) do band[b[1]] = { fn = b[3], off = b[5] == true } end end
+        return 0
+    end
+    MM.ui.styleEntry = noop
+    local realRule = SandboxOptions.isValidPresetName
+    -- (the game's rule, 42.23: SandboxOptions.isValidPresetName)
+    SandboxOptions.isValidPresetName = function(n) return n ~= nil and n ~= "" and not n:find("[/\\:;\"%.]") end
+    local function saveAs(name)
+        screen.presetList.selected = 1; screen:onPresetChange()
+        sw:setConfirm("save")
+        sw.field:setText(name)
+        sw:buildStrip(0, 40, 800)
+        local off = band["confirm:yes"].off
+        local say = print
+        print = noop                    -- (what the game refused, told to the console)
+        sw:savePreset()
+        print = say
+        local wrote = userFiles[name] ~= nil
+        userFiles[name] = nil; screen:loadPresets(); sw:setConfirm(false)
+        return (off and "gray" or "ready") .. (wrote and ", saved" or ", nothing saved")
+    end
+    -- (the file: Windows opens none by such a name, and the game's Save preset does nothing then)
+    local newOne = SandboxOptions.new
+    local windows = true
+    SandboxOptions.new = function()
+        local o = newOne()
+        local put = o.savePresetFile
+        o.savePresetFile = function(me, name) if windows and name:find('[%?%*<>|"]') then error("FileRoot$Refused") end; put(me, name) end
+        return o
+    end
+    for _, w in ipairs({ true, "no answer", false }) do
+        windows = w ~= false
+        isSystemWindows = w ~= "no answer" and function() return w end or nil
+        local on = w == true and "Windows" or w == false and "another system" or "a game that can't tell"
+        for _, ch in ipairs({ "?", "*", "<", ">", "|" }) do
+            local r = saveAs("Hard" .. ch)
+            check("A7: a name with " .. ch .. ", " .. on, r == (windows and "gray, nothing saved" or "ready, saved"), r)
+        end
+        local r = saveAs("Hard/")
+        check("A7: a name with /, " .. on, r == "gray, nothing saved", r)
+        for _, n in ipairs({ "Hard 2 (+50%) & co's = #1!", "H\195\161rd [\229\134\172] ~ ^_^" }) do
+            r = saveAs(n)
+            check("A7: any other name saves, " .. on .. ": " .. n, r == "ready, saved", r)
+        end
+    end
+    isSystemWindows, SandboxOptions.new, SandboxOptions.isValidPresetName = nil, newOne, realRule
+    screen.presetList.selected = 1; screen:onPresetChange()
+end
 
 -- ---------------------------------------------------------------------------
 section("#5 a name question selects its default: typing replaces it")
