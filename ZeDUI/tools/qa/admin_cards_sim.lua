@@ -800,11 +800,13 @@ check("the role goes with what is kept", r and r.role == "GM" and r.keep[1] == "
 ack("a_role")
 check("then the game's", hasG("net:SetRole:Kade_R:GM"))
 check("the answer says the rest start off", flash() == ZeD.tr("UI_ZeD_Adm_RoleSetOff", "Kade_R", "GM"))
--- a pick of the same role does nothing
+-- the card has the new role from here, so a pick of that one does nothing (QA's F18, Dec 24 2026: it still had the old one,
+-- and the role they had just been given asked again)
+check("the open card holds the new role", M.cards.Kade_R.role == "GM", M.cards.Kade_R.role)
 press("tk:role")
 draw()
 for _, e in ipairs(stops("admin")) do
-    if e.tkPop == "user" then e.onActivate(win) end
+    if e.tkPop == "GM" then e.onActivate(win) end
 end
 draw()
 check("the same role asks nothing", st.card.open == nil)
