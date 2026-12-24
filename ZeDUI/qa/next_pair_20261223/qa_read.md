@@ -30,7 +30,7 @@ Put right at 11:35 PM, after the scripts for these were written (read again on 6
 - **A15 is wider than the unban.** `ZeD_AdminCards.lua` 116, F.errOf, hands "wait" and "fail" to the tickets' words for every staff command, the log cards and a note in the chat. The same sentences without "Your text is kept" exist already: UI_ZeD_Ex_Err_wait, _wait1 and _fail.
 - **A16, new, small.** A low window scrolls its strip of tabs, and the controller's stops do not scroll with it (`ZeD_CharacterWindow.lua` near 1187, `ZeD_WorldWindow.lua` near 303): Left from a row can go to a tab further along than the one beside it.
 
-For Hermit, through the Overseer: **Anxious** and **Low fertility** work the other way round in 42.23. An anxious animal takes a tenth of the stress and calms ten times faster (IsoAnimal.changeStress), and one with low fertility breeds better than most (IsoAnimal.fertilize sets 1.0, where 0.75 to 0.95 is usual). The card says "Stresses easily" and "Rarely breeds successfully". They look like slips in the game. Take the two off the card, or say what they do today?
+For the director, through the Overseer: **Anxious** and **Low fertility** work the other way round in 42.23. An anxious animal takes a tenth of the stress and calms ten times faster (IsoAnimal.changeStress), and one with low fertility breeds better than most (IsoAnimal.fertilize sets 1.0, where 0.75 to 0.95 is usual). The card says "Stresses easily" and "Rarely breeds successfully". They look like slips in the game. Take the two off the card, or say what they do today?
 
 QA's scripts and the taller rows of 351: 298 scripts were searched for places worked out by hand; none breaks, so none was changed.
 
@@ -67,5 +67,8 @@ Read on 23d36f70a (1.2) and 151004731 (stable) by five readers; A18 on b4f6da86c
 | C7 | A6, room for one list only (1280x800): he turns to face another container while the card is open, and the lists that were pushed out do not come back. The same when an item's card is opened over the object's card for more than 3 seconds. | `ZeD_WorldWindow.lua` 2434 (_allOutHis), 3568 to 3591, 4983 to 4992 | A turn is not a list he picked |
 | C8 | B1, small screen, controller, likely: the new line under Put in stays out of sight on the last row, since the stop is the button's box alone. | `MechTrailer.lua` rowButton, `MechanicsTab.lua` 2958 | The stop takes the row's height |
 | C9 | Paused game, controller on the belt: A on a light in "In your bags" switches it at once. | `ZeD_Belt.lua` 3437 | As the rest of the belt while paused |
+| C10 | Paused game, a name box open, A on its field: the controller's keyboard opens, but the D-pad, A, B, X and Y do nothing on it. RT still accepts. Read in the code, not seen in the game. | `ZeD_PausedLook.lua` ours(), `ZeD_Keyboard.lua` 91 | The keyboard counts as ZeD's own in a pause |
+
+Mended by Build and read again on ddd28ca36 and c4c1f0ac8, all right: C1 to C5, C7 and C8; C10 on d1001dd45 and 83b32dc82, right too. Open, in punch 354: C6, C9, B13 and A16.
 
 A16 is smaller than written: every move into a tab strip goes to the tab on show, scrolled or not. What is left is Right out of a scrolled strip, which can land lower than the tab. Likely, not run.

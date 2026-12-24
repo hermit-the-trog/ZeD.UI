@@ -1,0 +1,12 @@
+# ZeDUI/tools/qa/mp_rules_mouse.txt  (Dec 24 2026, QA): the rules screen a server shows on joining, read and clicked with the mouse. For
+# mp_run.ps1, a new world each time, with key_post.ps1 beside it on bob's folder ($env:USERPROFILE\Zomboid\zedqa_p2):
+#   pwsh -File ZeDUI/tools/qa/mp_run.ps1 -Steps mp_rules_mouse.txt -Report mp_rules_mouse -ZedDir <worktree> -NewWorld
+# About 4 minutes a build. Two FAILs are expected on every build from the first one with this screen up to 1.1.9 and 1.2.5: the cover lies
+# over the rules, so they can hardly be read and the click never reaches I agree.
+A | rt_kit.lua               | rtk      | 60  | setup
+A | mp_rate_rules.lua        | mp_rrul  | 120    # two rules, asked at joining
+B in
+B | rt_kit.lua               | rtk      | 60  | setup
+B | mp_ow1_kit.lua           | ow1k     | 40  | setup
+B | mp_rules_mouse.lua       | mp_rulm  | 150
+A | mp_rate_back.lua         | mp_rbk   | 150    # the rules put back (its note that it found no ticket of its own is right)
