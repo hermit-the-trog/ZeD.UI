@@ -2,7 +2,8 @@
 -- turns. Every column's picks are its own, whichever input is used. No game running: both windows' real mouse handlers, their
 -- right-click's rows, the controller's row stops (their builders), the renderer's marks, column dispatcher and one-column
 -- list and the picked line are cut from the files and run on stand-ins, frame by frame.
---   KEEP     picked in the right list, then in the left: a press on the controller changes neither, nor do both hands after
+--   KEEP     picked in the right list, then in the left: a press on the controller changes neither, nor do both hands after;
+--            a click whose press and release fall between two redraws leaves its row as the one a Shift-click runs from
 --   ALL      what reads the picks after it: the foot's marked rows, the picked line, X, a drag, the right-click's menu
 --   CARD     A opens a row's card and the row is picked in its own list; the card goes with the focus, one list to another,
 --            but takes no picks the mouse made; A on it is its menu; B on the list lets go of all
@@ -233,6 +234,8 @@ local function list(t, side)
     function L.down(it) MX, MY = at(it); PAD = false; content.onMouseDown(content, MX, MY); L.frame(2) end
     function L.up() content.onMouseUp(content, MX, MY); L.frame(2) end
     function L.click(it) L.down(it); L.up() end
+    -- (the interface draws less often than the game hears the mouse: a quick tap is over before the next redraw)
+    function L.tap(it) MX, MY = at(it); PAD = false; content.onMouseDown(content, MX, MY); L.up() end
     function L.ctrl(...) CTRL = true; for _, it in ipairs({ ... }) do L.click(it) end; CTRL = false end
     function L.shift(it) SHIFT = true; L.click(it); SHIFT = false end
     function L.mouse() PAD = false; L.frame(3) end
@@ -324,6 +327,19 @@ same("KEEP: a second click on the one picked lets go of it, there alone", functi
     L.click(r.axe); L.click(l.book); L.click(l.book)
     return L.look()
 end, "|axe|")
+
+same("KEEP: a tap left on one of two, back from the right list: a Shift-click runs from it", function(t, side)
+    local L, l, r = list(t, side)
+    L.ctrl(l.book, l.pen); L.click(r.axe)
+    L.tap(l.book); L.shift(l.cup)
+    return L.look()
+end, "book+cup|axe|")
+fault("KEEP: and right, back from the left", function(t, side)
+    local L, l, r = list(t, side)
+    L.ctrl(r.axe, r.coat); L.click(l.book)
+    L.tap(r.axe); L.shift(r.belt)
+    return L.look()
+end, "book|axe+belt+coat|", "book|axe+belt|")
 
 -- ---------------------------------------------------------------------------
 print("-- ALL")
@@ -480,6 +496,14 @@ fault("MARKS: and one in the left list from the row marked there", function(t, s
     L.shift(l.pen)
     return L.look()
 end, "pen||pen", "book+cup+pen||")
+fault("MARKS: and from an open stack's heading marked there: the pen and its six", function(t, side)
+    local L, l = list(t, side)
+    L.content._colStates[1].expandedStacks = { rag = true }
+    L.frame(2)
+    L.holdA({ head = "rag", inv = l })
+    L.shift(l.pen)
+    return L.count()
+end, 1, 7)
 
 -- ---------------------------------------------------------------------------
 print("-- CLEAR")
@@ -503,6 +527,14 @@ same("CLEAR: over the controller's card on a left row: nothing is picked", funct
     clear(L)
     return L.look() .. L.count()
 end, "||0")
+
+same("CLEAR: and a Shift-click after it is a plain one there", function(t, side)
+    local L, _, r = list(t, side)
+    L.click(r.axe)
+    clear(L)
+    L.shift(r.coat)
+    return L.look()
+end, "|coat|coat")
 
 -- ---------------------------------------------------------------------------
 print("-- ONE")
