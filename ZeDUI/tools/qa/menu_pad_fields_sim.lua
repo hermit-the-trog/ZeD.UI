@@ -334,6 +334,18 @@ do
     w:joyDir("right"); check("... Right goes to the other answer", w.focusId == "confirm:yes", w.focusId)
     w:joyDir("right"); check("... and no further", w.focusId == "confirm:yes" and not w._edge, w.focusId)
     w:joyDir("left"); check("... and back", w.focusId == "confirm:no", w.focusId)
+    -- (C2) Rename: its field is one of the question's own stops, and holds the hand as they do
+    w.confirm = "rename"
+    w._specs[9] = { id = "field:rename", listRow = true, noDraw = true, x = 300, y = 660, w = 380, h = 24, row = 9, fn = noop }
+    w:joyDir("left"); check("Rename: Left from Cancel goes to the name", w.focusId == "field:rename", w.focusId)
+    for _, d in ipairs({ "left", "up", "down" }) do
+        w.focusId = "field:rename"
+        w:joyDir(d)
+        check("... " .. d .. " from the name: never the list behind", (w.focusId == "field:rename" or w.focusId == "confirm:no") and not w._edge, w.focusId)
+    end
+    w.focusId = "field:rename"
+    w:joyDir("right"); check("... Right goes back to Cancel", w.focusId == "confirm:no", w.focusId)
+    w._specs[9] = nil
     w.confirm = false
     w:joyDir("left"); check("no question: Left goes to the list as before", string.find(w.focusId, "^save:") ~= nil, w.focusId)
 end

@@ -2612,7 +2612,8 @@ function ZeD_MMWindow:joyDir(dir)
     local fr = self:specRect(cur)
     -- (Dec 23 2026, punch 353, B7: a question open in the band keeps the hand on its own stops. Left at its first answer
     -- went to the nearest row behind it, and A loaded that save with the question still open)
-    local function askStop(id) return id == "field:band" or string.find(tostring(id or ""), "^confirm:") ~= nil end
+    -- (field:rename: Rename's own field, in Load game, Documents and Notepad)
+    local function askStop(id) return id == "field:band" or id == "field:rename" or string.find(tostring(id or ""), "^confirm:") ~= nil end
     local asked = self.confirm and askStop(cur.id)
     -- (Nov 14 2026, punch list 213, the design lead's "Straight to the icons": on a desk window Left or Right from a
     -- button as wide as the window's content, New Game to Tutorial, or the Continue card's button, leaves the window at
