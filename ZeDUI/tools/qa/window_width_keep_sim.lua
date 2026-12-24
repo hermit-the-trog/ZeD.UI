@@ -142,7 +142,7 @@ ZeD.Curtain = { sync = function() end, finishUnroll = function(w) w._rolled = fa
 
 do   -- the grid's whole widths and the small screens' fit, the real ones
     local IR = slurp(CLIENT .. "InventoryRenderer.lua")
-    ZeD.InventoryRenderer = { MIN_COL_W = tonumber(IR:match("local MIN_COL_W%s*=%s*(%d+)")) or 140, rebuildColStates = function() end }
+    ZeD.InventoryRenderer = { MIN_COL_W = tonumber(IR:match("local MIN_COL_W%s*=%s*(%d+)")) or 140, rebuildColStates = function() end, keepPicks = function() end }
     assert(loadstring(IR:match("local GRID_CELL, GRID_GAP = [^\n]+") .. "\n"
         .. cut(IR, "function ZeD.InventoryRenderer.gridHugW(colW, how)", "\nend\n", true)
         .. cut(IR, "function ZeD.InventoryRenderer.hugInvW(invW, n, xferW, how)", "\nend\n", true)))()
@@ -163,7 +163,7 @@ local MODEL_END = "        win.maximumWidth = maxW\n"
 local C = assert(loadstring(STRIPS
     .. cut(cwSrc, "local function charStateOf(win)", "-- Per-tab drawer width")
     .. cut(cwSrc, "local TAB_DRAWER_WIDTHS = {", "-- ============================================================================\n-- MULTI-CONTAINER HELPERS")
-    .. cut(cwSrc, "local function exitMultiContainer(win, content)", "--- The Loot columns closed, back to the one list")
+    .. cut(cwSrc, "local function exitMultiContainer(win, content", "--- The Loot columns closed, back to the one list")
     .. cut(cwSrc, "local function _switchTabForNav(win, content, tabId)", "\nend\n", true)
     .. "local function press(win, content, tabId)\nlocal T, mcActive = ZeD.T, #(win._mcSelected or {}) > 0\n"
     .. cut(cwSrc, "            if tabId == \"loot\" then\n                -- LOOT: snap", "                -- Reset tab scroll + cache") .. "end\nend\n"
@@ -182,7 +182,7 @@ local W = assert(loadstring(STRIPS
     .. cut(wwSrc, "local function getWorldTargetDrawerW(win)", "-- A drawer that widened the window")
     .. cut(wwSrc, "local function settleCapPush(win)", "\nend\n", true)
     .. cut(wwSrc, "local function worldStateOf(win)", "-- ============================================================================\n-- UTILITY")
-    .. cut(wwSrc, "exitWorldMC = function(win, content)", "\nend\n", true)
+    .. cut(wwSrc, "exitWorldMC = function(win, content", "\nend\n", true)
     .. "local mcToggleWorldContainer\nlocal function getR() return ZeD.InventoryRenderer end\n"
     .. cut(wwSrc, "local function getMcCapacity(win)", "-- Compute inventory drawer target width based on current state.")
     .. cut(wwSrc, "local function enterWorldMC(win, content)", "\nend\n", true)
