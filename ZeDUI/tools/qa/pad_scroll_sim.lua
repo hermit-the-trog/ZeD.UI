@@ -332,7 +332,7 @@ do
             c._backBarRects = { back = { x = 4, y = 2, w = 60, h = 20 } }
             local function stop(sid, x, y, w, o) local e = o or {}; e.id, e.x, e.y, e.w, e.h = sid, 100 + x, 50 + y, w, 20; return e end
             function c:getActionStripElements()
-                local s = self._scrollPixels
+                local s = self._fixedHead and 0 or self._scrollPixels
                 return { stop("hverb_1", 180, 2, 90, { isStrip = true, isPrimary = true }), stop("hverb_2", 280, 2, 50, { isStrip = true }),
                          stop("name_row", 10, 30 - s, 380), stop("toggle_FAV", 10, 60 - s, 60), stop("toggle_PROTECT", 80, 60 - s, 60) }
             end
@@ -384,6 +384,22 @@ do
         check("... read to its foot: the layer strip", a == "__layer_1" and c._scrollPixels == 100, a .. " scroll " .. c._scrollPixels)
         a = go("hverb_1", "up", draw)
         check("Up on the main verb of a card read on: back to its top", a == "hverb_1" and c._scrollPixels == 0, a .. " scroll " .. c._scrollPixels)
+        -- (the second read: the name row and the marks stand in the head, as the real card has them, and a hole's key is
+        -- read out of sight over it)
+        c, draw = open(200, true)
+        c._fixedHead = true
+        draw()
+        c._scrollPixels = 150
+        draw()
+        a = go("back", "up", draw)
+        check("Up on the back key of a card read on: back to its top, never onto a stop out of sight", a == "back" and c._scrollPixels == 0,
+            a .. " scroll " .. c._scrollPixels)
+        a = go("back", "up", draw)
+        d = Focus.getFocusedElement(win)
+        check("... and at the top it stays the window's move", a == "back" and d.onDpadDir ~= nil and d.onDpadDir(win, d, "up") == false, a)
+        a = go("back", "down", draw)
+        b = go("back", "right", draw)
+        check("Down and Right from the back key: the name row, the main verb", a == "name_row" and b == "hverb_1", a .. ", " .. b)
         ZeD.EquipDoll, ZeD.EquipmentTab, win, ZeD_CharacterWindow, _buildPanelFocusables = hadDoll, hadTab, nil, nil, nil
     end
 end
