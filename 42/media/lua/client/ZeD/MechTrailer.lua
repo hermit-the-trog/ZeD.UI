@@ -536,10 +536,17 @@ end
 -- ----------------------------------------------------------------------------
 -- Drawing pieces
 -- ----------------------------------------------------------------------------
-local function sumLabel(panel, x, y, rh, label)
+-- room: what the row's other words leave for the label (none given: it fits); it is cut to that with "...", and
+-- pointing at it says it whole in the help line, with the row's value (QA's F11, Dec 24 2026)
+local function sumLabel(panel, x, y, rh, label, room, value, clip)
     local T = ZeD.T
     local lc = T.textSec or T.toneLo
     label = cased(label)
+    if room then
+        local cut = ZeD.Atoms.truncateText(label, T.fontF1, room)
+        if cut ~= label and ZeD.Atoms.mouseIn(panel, x, y, room, rh, clip) then ZeD.Help.set(panel, ZeD.tr("UI_ZeD_Bar_Help", label, value)) end
+        label = cut
+    end
     panel:drawText(label, x, y + math.floor((rh - T.fontF1H) / 2), lc.r, lc.g, lc.b, lc.a or 1, T.fontF1)
     return ZeD.TM:MeasureStringX(T.fontF1, label)
 end
@@ -655,13 +662,19 @@ local function containerRow(panel, s, sx, yy, sw, v, chr, partId, label, open, e
     if not info then return 0 end
     local T, TM, A = ZeD.T, ZeD.TM, ZeD.Atoms
     local srh = srowH()
-    local lw = sumLabel(panel, sx, yy, srh, label)
     local bw = rowButton(panel, s, sx + sw, yy, srh, getText("IGUI_Open"), "default", "mech:open:" .. partId,
         function() openContainer(chr, v, part) end, open, { clip = s.bodyClip, pane = "right", help = ZeD.tr("UI_ZeD_Veh_HelpOpenBox") })
     local r = sx + sw - bw - T.px(8)
     local wt = string.format("%.1f / %d", info.weight, math.floor(info.cap + 0.5))
     r = rText(panel, r, yy, srh, wt, T.fontF3) - T.px(6)
     local barW = T.px(36)
+    -- (the bar says again what the weight beside it says, so it makes way for the label, and a label too long even
+    -- then is cut: Spanish "Comida" ran under the bar, German "Nahrungsmittel" to the weight. QA's F11, Dec 24 2026)
+    if r - barW < sx + TM:MeasureStringX(T.fontF1, cased(label)) + T.px(4) then
+        sumLabel(panel, sx, yy, srh, label, r - sx, wt, s.bodyClip)
+        return srh
+    end
+    local lw = sumLabel(panel, sx, yy, srh, label)
     local bh = A.fillBarCompactH()
     -- ten segments; the help line the box's name and its weight ("Trunk 12.5 / 40")
     if A.drawFillBar(panel, r - barW, yy + math.floor((srh - bh) / 2), barW, info.cap > 0 and info.weight / info.cap or 0, false, nil, bh) then
@@ -763,11 +776,13 @@ function TR.drawSummary(panel, win, s, sx, sy, sw, v, chr, inspected)
     -- Trunk lid: vanilla shuts every loading option behind it
     local lid = lidPart(v)
     if lid and lid:getDoor() then
-        sumLabel(panel, sx, yy, srh, ZeD.tr("IGUI_VehiclePartTrunkDoor"))
         local bw = rowButton(panel, s, sx + sw, yy, srh, open and getText("UI_Close") or getText("IGUI_Open"), open and "default" or "primary", "mech:lid",
             function() toggleLid(chr, v) end, true, { clip = s.bodyClip, pane = "right", help = ZeD.tr(open and "UI_ZeD_Veh_HelpCloseLid" or "UI_ZeD_Veh_HelpOpenLid") })
-        local l2 = rText(panel, sx + sw - bw - T.px(8), yy, srh, open and ZeD.tr("UI_ZeD_Veh_StOpen") or ZeD.tr("UI_ZeD_Animals_BadgeShut"), T.fontF3)
-        rDot(panel, l2 - T.px(5), yy, srh, open and T.positive or T.textDim)
+        local state = open and ZeD.tr("UI_ZeD_Veh_StOpen") or ZeD.tr("UI_ZeD_Animals_BadgeShut")
+        local l2 = rText(panel, sx + sw - bw - T.px(8), yy, srh, state, T.fontF3)
+        local l3 = rDot(panel, l2 - T.px(5), yy, srh, open and T.positive or T.textDim)
+        -- (the label last, cut to what is left: "Kofferraumdeckel" ran through "Offen". QA's F11, Dec 24 2026)
+        sumLabel(panel, sx, yy, srh, ZeD.tr("IGUI_VehiclePartTrunkDoor"), l3 - T.px(6) - sx, state, s.bodyClip)
         yy = yy + srh
     end
     -- the Food Container they eat from, the Egg Container hens lay in
