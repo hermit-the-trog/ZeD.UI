@@ -1622,11 +1622,16 @@ function TC.back(win, st)
 end
 
 --- Whether a box of the card on show (or of the tab's list) has words in it. A Find box only narrows a list: what is
---- typed there is no text to keep (a spawn refused spoke of one).
+--- typed there is no text to keep (a spawn refused spoke of one). Nor is a text ZeD put in a box itself, the saved
+--- rules or a role's own words, until he changes it (punch 353, C5).
 function D.hasWords(win, st)
     for _, it in ipairs((st.card and ts(st).items or st.items) or {}) do
         local kind = it.t or it.k      -- (the Players list keeps its kinds in t)
-        if it.key and kind ~= "afind" and kind ~= "lfind" and D.fieldOf(win, it.key) and D.fieldText(win, it.key) ~= "" then return true end
+        if it.key and kind ~= "afind" and kind ~= "lfind" and D.fieldOf(win, it.key) then
+            local seed = it.seed or (st.card and st.card.seed)
+            local text = D.fieldText(win, it.key)
+            if text ~= "" and text ~= seed then return true end
+        end
     end
     return false
 end
