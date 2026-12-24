@@ -931,8 +931,11 @@ function ZeD_Window:_drawFrame()
     if not self._zedHome then self._zedHome = { x = self:getX(), y = self:getY(), w = w, h = h } end
 
     -- Reactive minimums — follow text size changes (a shaded window's height is its title bar)
-    self.minimumWidth = T.minWinW
-    self.minimumHeight = (self.windowShaded or self.isCollapsed) and tbH or T.minWinH
+    -- (and its width no more than it has: nothing in it draws to set its own least width, and one narrower than the
+    -- library's was stretched to that by the game's next resize when a controller's aiming rolled it up)
+    local rolled = self.windowShaded or self.isCollapsed
+    self.minimumWidth = rolled and math.min(T.minWinW, w) or T.minWinW
+    self.minimumHeight = rolled and tbH or T.minWinH
 
     self:_titleBarTaped(w, tbH)
 
