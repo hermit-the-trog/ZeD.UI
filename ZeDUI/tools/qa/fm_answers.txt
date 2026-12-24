@@ -1,0 +1,9 @@
+# ZeDUI/tools/qa/fm_answers.txt  (Dec 23 2026, QA): the main menu's part of punch 352 (points 1 and 2, a name used already asks
+# first) and of punch 351 (point 6, every button on the screen at 1280x800 with Large text).
+# Start it from ZeDUI/tools/qa, once on each line. The size matters: at any other one the 351 part is left out as a SKIP.
+#   ./stage_branch_run.ps1 -ZedDir <copy of the mod> -Menu -Manifest fm_answers.txt -Width 1280 -Height 800 -ExtraMod fm_queue_mods/ZeDQA_HeldA -ExtraId ZeDQA_HeldA -Report <file>
+# The extra mod is one of the small test mods of fm_queue_mods: it gives the Mods list a second row to click. The script sets
+# Large text itself and puts the size back. The next start empties the test folder: copy its Screenshots folder first.
+# To look at the preset's file by hand: the script deletes it at its end, so the folder Sandbox Presets in the test folder has no
+# file whose name starts with QAfm afterwards. What the folder held after each Replace is in the script's NOTE lines.
+fm_answers.lua | fm_answers | timeout=450

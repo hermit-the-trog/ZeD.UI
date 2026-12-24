@@ -1,0 +1,7 @@
+# ZeDUI/tools/qa/fm_queue_mods.txt  (Dec 23 2026, QA): the mods of fm_queue.txt and fm_queue_pause.txt, all test-only and on. Their
+# folders are named from this one, so start stage_branch_run.ps1 from ZeDUI/tools/qa. The order is the load order: HeldB after
+# HeldA, ZeD_Picks (a stand-in that still holds an old copy) last.
+ZeDQA_ManyOptions | fm_queue_mods/ZeDQA_ManyOptions
+ZeDQA_HeldA | fm_queue_mods/ZeDQA_HeldA
+ZeDQA_HeldB | fm_queue_mods/ZeDQA_HeldB
+ZeD_Picks | fm_queue_mods/ZeD_Picks

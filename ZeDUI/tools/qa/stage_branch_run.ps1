@@ -21,6 +21,7 @@ param(
     [string]$Mode = "fullscreen4k",
     [int]$Width = 0, [int]$Height = 0,
     [switch]$Uncapped,                            # no frame limit and no vsync, for times (in the staged options only)
+    [switch]$NoDebug,                             # the game without -debug, as players run it, for times (the staged bridge arms anyway)
     [string]$Language = "",                       # the game's language, RU for one (in the staged options only)
     [int]$Rounds = 1,                             # the list so many times in one game, what is alive in memory counted after each
     [ValidatePattern('^$|^ZeD-Shots-[A-Za-z]+$')][string]$SaveAs = "",   # the copy of the test save under this name (a script in which the character dies asks for one)
@@ -42,6 +43,9 @@ if ($ExtraMod -and -not (Test-Path "$ExtraMod\42\mod.info")) { "no 42\mod.info i
 $others = @()
 if ($ModFolders) {
     $others = @(Get-Content -LiteralPath $ModFolders -ErrorAction Stop | Where-Object { $_.Trim() -and $_ -notmatch '^\s*#' } | ForEach-Object { $id, $from = $_ -split '\|', 2 | ForEach-Object Trim; [pscustomobject]@{ Id = $id; From = [Environment]::ExpandEnvironmentVariables("$from") } })
+    # (a folder that is no full path is named from the list's own folder)
+    $here = Split-Path -Parent (Resolve-Path -LiteralPath $ModFolders).Path
+    foreach ($o in $others) { if ($o.From -and -not [IO.Path]::IsPathRooted($o.From)) { $o.From = Join-Path $here $o.From } }
     $gone = @($others | Where-Object { -not $_.From -or -not (Get-ChildItem -LiteralPath $_.From -Filter mod.info -Recurse -Depth 1 -ErrorAction SilentlyContinue) })
     if ($gone) { "no mod.info for $($gone.Id -join ', ') ($ModFolders)"; exit 2 }
 }
@@ -59,6 +63,11 @@ try {
     Copy-Item "$ZedDir\42" "$Stg\mods\ZeD-UI\42" -Recurse
     New-Item -ItemType Directory -Force "$Stg\mods\ZeD-UI\common" | Out-Null
     Copy-Item "$Root\42\media\lua\client\ZeD\QABridge.lua" "$Stg\mods\ZeD-UI\42\media\lua\client\ZeD\" -Force
+    if ($NoDebug) {
+        $b = "$Stg\mods\ZeD-UI\42\media\lua\client\ZeD\QABridge.lua"; $was = [IO.File]::ReadAllText($b); $now = $was.Replace("isDebugEnabled and isDebugEnabled()", "true")
+        if ($now -eq $was) { throw "the bridge does not ask for debug mode as it did: -NoDebug needs a look" }
+        [IO.File]::WriteAllText($b, $now)
+    }
     $ids = @("ZeD_UI")
     if ($ExtraMod) {
         $name = Split-Path $ExtraMod -Leaf
@@ -93,6 +102,7 @@ try {
     "staged: $Stg (ZeD from $ZedDir$(if ($ExtraMod) { ", $ExtraId from $ExtraMod" })$(if ($others) { ", with $($others.Count) other mods from $ModFolders" }))"
 
     $env:ZEDQA_NOSTEAM = "1"
+    if ($NoDebug) { $env:ZEDQA_NODEBUG = "1" }
     $env:ZEDQA_ZDIR = $Stg
     $ownQa = -not $env:ZEDQA_QADIR; if ($ownQa) { $env:ZEDQA_QADIR = $Qa }   # (the list's scripts come from this folder, not from the main checkout's)
     if ($ExtraQaDir) { $env:ZEDQA_EXTRA_QADIR = $ExtraQaDir }
@@ -126,7 +136,7 @@ try {
 } finally {
     Remove-Item Env:\ZEDQA_ZDIR -ErrorAction SilentlyContinue
     if ($ownQa) { Remove-Item Env:\ZEDQA_QADIR -ErrorAction SilentlyContinue }
-    Remove-Item Env:\ZEDQA_EXTRA_QADIR, Env:\ZEDQA_LEAVE, Env:\ZEDQA_KEEP_ADDITIONS -ErrorAction SilentlyContinue
+    Remove-Item Env:\ZEDQA_EXTRA_QADIR, Env:\ZEDQA_LEAVE, Env:\ZEDQA_KEEP_ADDITIONS, Env:\ZEDQA_NODEBUG -ErrorAction SilentlyContinue
     Exit-Lock "stage_branch_run.ps1"
     "screenshots: $Stg\Screenshots | console: $Stg\console.txt"
 }

@@ -331,9 +331,13 @@ function H.rowInView(which, name)   -- its zone when the row is wholly in view; 
     return nil
 end
 function H.openRow(T, which, id, name)   -- queue: a press on the recipe's row opens its card
-    H.s(T, 2, function() H.rowInView(which, H.val(name)) end)
-    H.s(T, 4, function() H.rowInView(which, H.val(name)) end)
-    H.s(T, 4, function()
+    -- (Dec 24 2026: the things just laid out make recipes ready, and the list sorts them up a part a frame: three fixed looks
+    -- missed a row that had moved. It is followed until it lies still in view for eight looks.)
+    local n = 0
+    H.w(T, 5000, function()
+        if H.rowInView(which, H.val(name)) then n = n + 1 else n = 0 end
+        return n >= 8
+    end, function()
         local z = H.rowInView(which, H.val(name))
         if H.setup(T, z ~= nil, id, "the row of " .. tostring(H.val(name)) .. " is in view") then H.click(which, z) end
     end)

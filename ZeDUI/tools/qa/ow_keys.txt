@@ -1,0 +1,9 @@
+# ZeDUI/tools/qa/ow_keys.txt  (Dec 23 2026, QA): in a save, with a real mouse and real keys: 7, 71a, 71e, 72a, 72b, 73c, 73h, 136, 164, 295c, 295d
+# and S91 from 306; B2 of punch 353 with 136. Start key_post.ps1 beside it, before the game:
+#   pwsh -File key_post.ps1 -Minutes 25
+#   pwsh -File ZeDUI/tools/qa/stage_branch_run.ps1 -ZedDir <copy> -Manifest ow_keys.txt -Report <name>
+# and once with -Mode windowed -Width 1280 -Height 800, where the Maps card is the narrow one (73h) and the belt has the least room (72b).
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+fx_pad.lua | fxp | timeout=30
+ow_keys.lua | ow_keys | timeout=780

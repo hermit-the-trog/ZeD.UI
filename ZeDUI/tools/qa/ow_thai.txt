@@ -1,0 +1,7 @@
+# ZeDUI/tools/qa/ow_thai.txt  (Dec 23 2026, QA): S37, the Mark chip on an item's card in Thai. 1.2 only, at 4K, with key_post.ps1 beside it:
+#   pwsh -File key_post.ps1 -Minutes 10
+#   pwsh -File stage_branch_run.ps1 -ZedDir <a copy of 1.2> -Manifest ow_thai.txt -Report ow_thai -Language TH
+# With the game in Thai ow_items2.lua runs this one part and nothing else. Pictures: zqa_ow_thai_mark_chip, _thai_mark_hint, _thai_marked.
+zedqa_prelude.lua | pre | timeout=240
+rt_kit.lua | rtk | timeout=60
+ow_items2.lua | ow_items2 | timeout=300

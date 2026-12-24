@@ -1,0 +1,7 @@
+# ZeDUI/tools/qa/ow_warm_look.txt  (Dec 23 2026, QA): row S92, a look at the place for the warming-up clip: the lake cabin in the
+# snow at dusk with the stove lit, him cold outside, at the door and by the fire. Pictures to choose from, not the clip. No keys posted:
+#   pwsh -File stage_branch_run.ps1 -ZedDir <a copy of the mod> -Manifest ow_warm_look.txt -Mode fullscreen4k -Report ow_warm_look
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+gallery_scene_kit.lua | skt | timeout=60
+ow_warm_look.lua | ow_warm | timeout=560

@@ -1,0 +1,9 @@
+# ZeDUI/tools/qa/ow_world.txt  (Dec 23 2026, QA): rows 109 and 113, looks nobody had, and B3 and B4 of punch 353. Both builds, twice each. The first run
+# (it has B4) at 4K with key_post.ps1 beside it:
+#   pwsh -File key_post.ps1 -Minutes 15
+#   pwsh -File stage_branch_run.ps1 -ZedDir <a copy of the mod> -Manifest ow_world.txt -Report ow_world
+# The second (it has B3) on a small screen, the guide's number pages alone (no key_post.ps1 needed):
+#   pwsh -File stage_branch_run.ps1 -ZedDir <a copy of the mod> -Manifest ow_world.txt -Report ow_world_small -Mode windowed -Width 1366 -Height 768
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+ow_world.lua | ow_world | timeout=480

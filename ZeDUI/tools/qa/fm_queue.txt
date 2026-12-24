@@ -1,0 +1,6 @@
+# ZeDUI/tools/qa/fm_queue.txt  (Dec 23 2026, QA): the main menu's part of punches 347 (points 1 and 2) and 349 (Join and Mail).
+# Start it from ZeDUI/tools/qa, on each line, once as it is (4K) and once with -Width 1280 -Height 800:
+#   ./stage_branch_run.ps1 -ZedDir <copy of the mod> -Menu -Manifest fm_queue.txt -ModFolders fm_queue_mods.txt -Report <file>
+# The next start empties the test folder: copy its Screenshots folder first. Better Mod Experience has its own list, fm_queue_server.txt.
+fm_queue.lua | fm_queue | timeout=260
+fm_queue_held.lua | fm_queue_held | timeout=330

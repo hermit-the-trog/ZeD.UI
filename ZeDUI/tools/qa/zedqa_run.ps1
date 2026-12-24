@@ -623,6 +623,7 @@ function Start-Game4K {
     $mark = Get-ConsoleMark $ConsoleFile   # (the last session's console.txt also says "game loading took": only this start's counts)
     # (Nov 6 2026: ZEDQA_NOSTEAM: with the Steam account subscribed to ZeD itself, Steam's copy shadows the dev mod, which alone has the bridge)
 $gameArgs = $(if ($Mp -or $env:ZEDQA_NOSTEAM) { "-debug -nosteam" } else { "-debug" })
+if ($env:ZEDQA_NODEBUG -and -not $Mp) { $gameArgs = "-nosteam" }   # (stage_branch_run.ps1 -NoDebug)
 if ($env:ZEDQA_ZDIR) { $gameArgs += " -cachedir=$env:ZEDQA_ZDIR" }
     Start-Process -FilePath $GameExe -ArgumentList $gameArgs -WorkingDirectory $GameDir | Out-Null
     Add-Note "started ProjectZomboid64.exe $gameArgs (fullscreen, the director's options.ini)"

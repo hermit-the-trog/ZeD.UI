@@ -1,0 +1,7 @@
+name=ZeD-GUI: Picks
+id=ZeD_Picks
+require=\ZeD_UI
+description=DEV ONLY - never upload. The helper mod as it looks after a pick made before 42.23: it still holds a copy of one file. For fm_queue_held.lua.
+modversion=1.0
+versionMin=42.17.0
+author=ZeD Team (dev tool)

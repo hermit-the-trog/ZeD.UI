@@ -1,0 +1,4 @@
+# ZeDUI/tools/qa/fx_press_craft.txt  (Dec 24 2026, QA): the crafting part of fx_press.txt alone.
+zedqa_prelude.lua | pre | timeout=240
+rt_kit.lua | rtk | timeout=60
+fx_craft.lua | fx_craft | timeout=600

@@ -1,0 +1,15 @@
+# ZeDUI/tools/qa/ow_items.txt  (Dec 23 2026, QA): in a save, with a real mouse and real keys, the second part: 166, 175g, 200, 224, 292, 312, 313, S10 and S35 of the punch list.
+# Both builds, each once at 4K and once at 1280x800 (there only 166, S10 and the oven's window run). Start key_post.ps1 beside it, before the game:
+#   pwsh -File key_post.ps1 -Minutes 45
+#   pwsh -File stage_branch_run.ps1 -ZedDir <a copy of the mod> -Manifest ow_items.txt -Report <name>
+#   pwsh -File stage_branch_run.ps1 -ZedDir <a copy of the mod> -Manifest ow_items.txt -Report <name> -Mode windowed -Width 1280 -Height 800
+# zedqa_farm_spot.lua stands him on the farm field for a real foraging find and the breeds; ow_items2.lua brings him home after them.
+# On 1.1.9 and 1.2.5 the bed's row, the rows of "353 B10" (a lamp, an armchair, a dryer; the armchair under Disassemble) and the Find field of
+# Options ("the Button map: the Find field ...", "353 B11 Game sounds ...") FAIL; they must pass on a build with punch 353. The armchair's row
+# and the dryer's need its second round too (C3 and C4: 0e37ebac6 on 1.2, 7349c5254 on the stable line); before it the armchair draws a bed.
+# The pictures to look at are named in the checks (zqa_ow_*.png). 312 a real find hangs on what the game puts in the field: a red set-up line there means no spot, not a fault.
+zedqa_prelude.lua | pre | timeout=240
+rt_kit.lua | rtk | timeout=60
+ow_items.lua | ow_items | timeout=1200
+zedqa_farm_spot.lua | farm | timeout=120
+ow_items2.lua | ow_items2 | timeout=900
