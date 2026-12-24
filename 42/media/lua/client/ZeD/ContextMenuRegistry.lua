@@ -797,10 +797,11 @@ end
 
 -- (punch 313) The game names a bed's row for its tile and draws a cut piece of the bed's sprite there; the row opens
 -- Rest and Sleep (ISWorldObjectContextMenuLogic.doBedMenu; a chair's row opens Rest too). True when a child row acts
--- on something with a bed type, the property the game's own sleep reads, that is named as one: seats, benches and
--- coffins have a bed type too ("Blue Comfy Chair" is an averageBed). CustomName is the game's own English, in every
--- language. (punch 353, B10 and C3)
-local BED_NAMES = { "Bed", "Sleeping Bag", "Tent", "Shelter" }
+-- on something with the tile's bed flag, which that menu asks for, that is named as one: seats, benches, tables and
+-- coffins have the flag too. CustomName is the game's own English, in every language. (punch 353, B10 and C3)
+-- (QA's F9, Dec 24 2026: it asked for a bed type, and the Crafted Bed, the Prisoners Bed and the Makeshift Mattress have
+-- none: the game sleeps on them as an average bed)
+local BED_NAMES = { "Bed", "Sleeping Bag", "Tent", "Shelter", "Mattress" }
 local function opensBed(children)
     for _, ch in ipairs(children) do
         local o = ch.vanillaRef
@@ -810,7 +811,7 @@ local function opensBed(children)
                 local c = cands[i]
                 local ok, bed = pcall(function()
                     local pr = instanceof(c, "IsoObject") and c:getProperties()
-                    if not pr or pr:get("BedType") == nil then return false end
+                    if not pr or not pr:has(IsoFlagType.bed) then return false end
                     local nm = tostring(pr:get("CustomName") or "")
                     for _, b in ipairs(BED_NAMES) do if string.find(nm, b, 1, true) then return true end end
                     return false
