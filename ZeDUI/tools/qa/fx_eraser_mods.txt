@@ -1,0 +1,1 @@
+DRAW_ON_MAP | E:/Project Zomboid/steamapps/workshop/content/108600/2804531012/mods/DrawOnMap

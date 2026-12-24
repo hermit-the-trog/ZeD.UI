@@ -1,0 +1,5 @@
+# ZeDUI/tools/qa/fx_rest.txt  (Dec 23 2026, QA): the lists at rest (punch 336 as the 1.2 line has it), on 1.2.5 only, with four mods on:
+#   pwsh -File ZeDUI/tools/qa/stage_branch_run.ps1 -ZedDir <copy of the mod> -Manifest fx_rest.txt -ModFolders <the full path of fx_rest_mods.txt> -Report fx_rest
+zedqa_prelude.lua | pre | timeout=240
+rt_kit.lua | rtk | timeout=60
+fx_rest.lua | fx_rest | timeout=600

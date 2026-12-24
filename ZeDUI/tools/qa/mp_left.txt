@@ -1,0 +1,18 @@
+# ZeDUI/tools/qa/mp_left.txt  (Dec 23 2026, QA): two players on the test server, the admin (A) and bob (B): punch 341, rate-1, the server
+# takes twenty commands in any five seconds from one player in place of ten. For mp_run.ps1, which says what each kind of line does. A new
+# world each time (bob is new there, so the first join asks him to agree), once on each build's tree:
+#   pwsh -File ZeDUI/tools/qa/mp_run.ps1 -Steps mp_left.txt -Report mp_left -ZedDir <worktree> -NewWorld
+# About 10 to 12 minutes a build, most of it the server and the two games coming up. It needs no helper beside the shim's own.
+# In the report, mp_rate.lua's two MANUAL lines give the count of what his game sent, and mp_rate_log.lua's names the one picture to look at.
+# bob has five minutes from joining to agree, or the server puts him out: nothing goes between "B in" and mp_rate.lua but the kit.
+A | rt_kit.lua        | rtk      | 60  | setup
+A | mp_rate_rules.lua | mp_rrul  | 120
+B in
+B | rt_kit.lua        | rtk      | 60  | setup
+B | mp_rate.lua       | mp_rate  | 260    # he agrees and presses Send at once; what his game sends is counted
+A | mp_rate_log.lua   | mp_rlog  | 110    # look 1: the server dropped nothing of his
+B | mp_rate_edge.lua  | mp_redge | 200    # 26 commands at once: 20 answered, then one more after five seconds
+A | mp_rate_log.lua   | mp_rlog  | 110    # look 2: one line in the log; the Log card shows it (a picture)
+B | mp_rate_edge.lua  | mp_redge | 200    # the same again, over a minute after the first
+A | mp_rate_log.lua   | mp_rlog  | 110    # look 3: a second line, with the number dropped in all
+A | mp_rate_back.lua  | mp_rbk   | 150    # the rules, his ticket

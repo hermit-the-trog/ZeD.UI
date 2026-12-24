@@ -1,0 +1,4 @@
+ImmersiveSearching | E:/Project Zomboid/steamapps/workshop/content/108600/3760450908/mods/ImmersiveSearching
+LootTrackerB42 | E:/Project Zomboid/steamapps/workshop/content/108600/3823828778/mods/LootTracker
+P4HasBeenRead | E:/Project Zomboid/steamapps/workshop/content/108600/2544353492/mods/P4HasBeenRead
+ZeDMultiSlot | E:/Project Zomboid/steamapps/workshop/content/108600/3841153250/mods/ZeD-MultiSlot
