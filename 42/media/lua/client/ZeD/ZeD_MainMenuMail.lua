@@ -158,13 +158,16 @@ end
 
 -- ACTIONS ---------------------------------------------------------------------
 
+-- (QA's F10, Dec 24 2026: the folders, the letters and the mailbox wait while a question is open, as Load game's rows do: a
+-- click on another letter changed which one Delete took away)
 function ZeD_MMMail:pickFolder(f)
-    if self.folder == f then return end
+    if self.confirm or self.folder == f then return end
     self.folder, self.sel, self.lscroll, self.rscroll = f, nil, 0, 0
     MM.hoverSound()
 end
 
 function ZeD_MMMail:pick(m)
+    if self.confirm then return end
     self.sel, self.rscroll = m, 0
     local b = self:box()
     if b and self.folder == "inbox" then MS.markRead(b, m) end
@@ -172,6 +175,7 @@ function ZeD_MMMail:pick(m)
 end
 
 function ZeD_MMMail:pickBox()
+    if self.confirm then return end
     local items = {}
     for _, b in ipairs(MS.boxes()) do
         local key = b.key
@@ -440,7 +444,10 @@ function ZeD_MMMail:drawLeft(b, x, y, w, h)
             local subj = (m.subj ~= "" and m.subj) or tr("UI_ZeD_Mail_NoSubject")
             self:drawText(ZeD.Atoms.truncateText(subj, f3, rw - T.px(20)), x + T.px(10), ry + T.px(6) + MM.fontH(f2), d.r, d.g, d.b, d.a or 1, f3)
             local vy0, vy1 = math.max(ry, ly), math.min(ry + rh, ly + lh)
-            if vy1 > vy0 then self._hits[#self._hits + 1] = { id = rhid, x = ax + x, y = ay + vy0, w = rw, h = vy1 - vy0, fn = function() self:pick(m); self.focusId = id end } end
+            if vy1 > vy0 then self._hits[#self._hits + 1] = { id = rhid, x = ax + x, y = ay + vy0, w = rw, h = vy1 - vy0, fn = function()
+                self:pick(m)
+                if not self.confirm then self.focusId = id end
+            end } end
         end
         self._specs[#self._specs + 1] = { id = id, listRow = true, listId = "letters", clip = self._list, row = 100 + i, col = 1, x = x, y = ry, w = rw, h = rh,
                                           chosen = isSel, fn = function() self:pick(m) end }

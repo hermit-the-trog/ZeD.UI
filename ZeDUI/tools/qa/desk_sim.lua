@@ -673,5 +673,91 @@ if MAIL then
     check("the close box leaves the desktop", MM.view == "desktop")
 end
 
+-- ---------------------------------------------------------------------------
+section("a question open over a list: the rows wait (QA's F10, Dec 24 2026)")
+local function hit(win, id)
+    for _, h in ipairs(win._hits) do if h.id == id then W.clock = W.clock + 2000; h.fn(); D.frame(); return true end end
+    return false
+end
+do
+    local dl = root.docsWin
+    MM.openDocs(); D.frame()
+    local ra, rb = dl:rows()[1].id, dl:rows()[2].id
+    local names = { N.get(ra).name, N.get(rb).name }
+    check("Documents: a click picks a note", hit(dl, "docs:row:" .. rb) and dl.sel == rb)
+    hit(dl, "docs:row:" .. ra)
+    for _, how in ipairs({ { "a click", function() check("(the click lands on the row)", hit(dl, "docs:row:" .. rb)) end }, { "the controller", function() D.spec(dl, "row:" .. rb).fn(); D.frame() end } }) do
+        D.press(dl, "rename")
+        how[2]()
+        check("Documents, Rename open, " .. how[1] .. " on another note: the picked one stays", dl.sel == ra and dl.focusId == "confirm:no", dl.sel .. " " .. tostring(dl.focusId))
+        dl.renameEntry:setText("Route 60"); D.frame()
+        D.press(dl, "confirm:yes")
+        check("... and the new name goes to the note Rename was opened on", N.get(ra).name == "Route 60" and N.get(rb).name == names[2], tostring(N.get(ra).name) .. " / " .. tostring(N.get(rb).name))
+        N.rename(ra, names[1]); N.rename(rb, names[2]); dl.sel = ra; D.frame()
+        D.press(dl, "delete")
+        how[2]()
+        check("Documents, Delete open, " .. how[1] .. " on another note: the question stays on the first", dl.sel == ra and dl.confirm == "delete" and dl._ask == "UI_ZeD_Desk_AskDelete(" .. names[1] .. ")", dl._ask)
+        D.press(dl, "confirm:no"); dl.sel = ra; D.frame()
+    end
+    D.press(dl, "delete"); hit(dl, "docs:row:" .. rb); D.press(dl, "confirm:yes")
+    check("Documents, Delete: the note asked about is the one deleted", N.get(ra) == nil and N.get(rb) ~= nil)
+    dl:close(); D.frame()
+end
+do   -- In Memoriam: the real window over a small list of its own
+    local dead = { { id = "a", name = "Rosa Diaz", prof = "Nurse" }, { id = "b", name = "Ned Walsh", prof = "Lumberjack" }, { id = "c", name = "Ana Reyes", prof = "Chef" } }
+    ZeD.InMemoriam = { list = function() return dead end, count = function() return #dead end, reset = function() end, dateText = function() return "" end, rowLine = function(r) return r.prof end,
+                       get = function(id) for _, r in ipairs(dead) do if r.id == id then return r end end return nil end,
+                       remove = function(id) for i = #dead, 1, -1 do if dead[i].id == id then table.remove(dead, i) end end end }
+    MM.ui.fieldStop, ZeD.Help = MM.ui.fieldStop or function() end, ZeD.Help or { set = function() end }
+    local req = require
+    require = function() end
+    dofile(ROOT .. "42/media/lua/client/ZeD/ZeD_MainMenuMemoriam.lua")
+    require = req
+    local mv = ZeD_MMMemoriam:new()
+    root:addChild(mv); root.memoriamWin = mv
+    mv.find.getInternalText = nil     -- (the stub's field has a flag of that name)
+    MM.openMemoriam(); D.frame()
+    check("In Memoriam lists them, the first picked", mv.sel == "a" and D.spec(mv, "row:c") ~= nil)
+    D.press(mv, "delete")
+    hit(mv, "memoriam:row:b")
+    check("In Memoriam, Delete open, a click on another: the question stays", mv.sel == "a" and mv.confirm == "delete")
+    D.spec(mv, "row:b").fn(); D.frame()
+    check("In Memoriam, Delete open, the controller on another: the question stays", mv.sel == "a" and mv._ask == "UI_ZeD_Mem_AskDelete(Rosa Diaz)", mv._ask)
+    mv.sel = "a"; D.frame()
+    mv.find:type("ned"); D.frame()     -- (the game gives the click to the field itself, whatever ZeD's box says)
+    check("In Memoriam, words typed in Find under the question: it still names the first", mv.confirm == "delete" and mv._ask == "UI_ZeD_Mem_AskDelete(Rosa Diaz)", mv._ask)
+    D.press(mv, "confirm:yes")
+    check("... and deletes that one", #dead == 2 and ZeD.InMemoriam.get("a") == nil and ZeD.InMemoriam.get("b") ~= nil, #dead)
+    mv.find:setText("")
+    mv:close(); D.frame()
+end
+if MAIL then
+    local MS, mw = ZeD.MailStore, root.mailWin
+    local b = MS.box("192.168.1.7:16261", "Rosa", "Third Place")
+    local box = MS.load(b)
+    for i = 1, 3 do table.insert(box.inbox, { id = 100 + i, from = "Ned" .. i, subj = "s" .. i, text = "t", t = i }) end
+    root.icons:open("mail"); mw.boxKey, mw.folder, mw.sel = b.key, "inbox", nil; D.frame()
+    check("(Mail: three letters)", D.spec(mw, "row:3") ~= nil and mw:box() == b)
+    D.press(mw, "row:1")
+    local first = mw.sel
+    D.press(mw, "delete")
+    check("Mail, Delete open, a click on another letter", hit(mw, "mail:row:2") and mw.sel == first and mw.focusId == "confirm:no", mw.focusId)
+    D.press(mw, "row:3")
+    check("Mail, Delete open, the controller on another letter", mw.sel == first)
+    hit(mw, "mail:tab:outbox")
+    check("Mail, Delete open, a click on another folder", mw.folder == "inbox" and mw.sel == first, mw.folder)
+    MM.popup, MM.ctx.open = nil, nil
+    hit(mw, "mail:box")
+    check("Mail, Delete open, a click on the mailbox", MM.popup == nil)
+    D.press(mw, "confirm:yes")
+    local left = {}
+    for _, m in ipairs(MS.load(b).inbox) do left[#left + 1] = m.subj end
+    check("Mail: the letter asked about is the one deleted", #left == 2 and first and MS.load(b).inbox[1] ~= first and MS.load(b).inbox[2] ~= first, table.concat(left, ","))
+    mw.folder = "inbox"; D.frame()
+    D.press(mw, "row:2")
+    check("Mail: with the question shut the rows answer again", mw.sel == mw:letters()[2])
+    mw:close(); D.frame()
+end
+
 print("desk_sim: " .. checks .. " checks, " .. failed .. " failed")
 if failed > 0 then os.exit(1) end

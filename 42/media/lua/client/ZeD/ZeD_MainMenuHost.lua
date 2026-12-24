@@ -268,7 +268,8 @@ function ZeD_MMHost:prerender()
         local hid = "host:" .. id
         MM.drawDropBox(self, vx, yy, boxW, bh2, comboText(combo, combo.selected), (not gp) and idle and MM.ctx.hot == hid, not idle, gp and self.focusId == id)
         local anchor = { x = ax + vx, y = ay + yy, w = boxW, h = bh2 }
-        local fn = function() self:openCombo(combo, anchor) end
+        -- (QA's F10, Dec 24 2026: not under a question: another server's settings picked there were the world it deleted)
+        local fn = function() if not self.confirm then self:openCombo(combo, anchor) end end
         if idle then self._hits[#self._hits + 1] = { id = hid, x = anchor.x, y = anchor.y, w = boxW, h = bh2, fn = fn, sound = true } end
         self._specs[#self._specs + 1] = { id = id, listRow = true, row = 10 + #self._specs, col = 1, fn = fn, x = vx, y = yy, w = boxW, h = bh2 }
     end

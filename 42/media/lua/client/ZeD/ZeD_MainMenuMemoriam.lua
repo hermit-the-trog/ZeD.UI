@@ -115,7 +115,7 @@ function ZeD_MMMemoriam:backToList()
 end
 
 function ZeD_MMMemoriam:delete()
-    if self.sel then IM.remove(self.sel) end
+    if self._dTarget then IM.remove(self._dTarget) end   -- (QA's F10: never a report picked since, as Load game)
     self.sel = nil
     self:keepSel()
     self:setConfirm(false)
@@ -124,6 +124,8 @@ end
 function ZeD_MMMemoriam:setConfirm(mode)
     if self.confirm == mode then return end
     self.confirm = mode
+    -- (QA's F10, Dec 24 2026: the report the question opened on is kept: words typed in Find under it can move the pick)
+    if mode then self._dTarget = self.sel end
     if mode then
         if self.find:isFocused() then self.find:unfocus() end
         self.focusId = "confirm:no"            -- (a question that loses something lands on Cancel)
@@ -213,7 +215,10 @@ function ZeD_MMMemoriam:drawList(x, y, w, h)
         local rid = r.id
         self._specs[#self._specs + 1] = { id = id, listRow = true, listId = "memoriam", clip = self._list, row = 10 + i, col = 1,
                                           x = x, y = ry, w = w, h = rh, chosen = isSel,
-                                          fn = function() if self.sel == rid then self:openSel() else self.sel = rid; MM.hoverSound() end end }
+                                          fn = function()
+                                              if self.confirm then return end
+                                              if self.sel == rid then self:openSel() else self.sel = rid; MM.hoverSound() end
+                                          end }
     end
     self:clearStencilRect()
 end
@@ -264,6 +269,7 @@ function ZeD_MMMemoriam:prerender()
     self:drawList(bx, by, bw, bh)
     local sel = self.sel and IM.get(self.sel)
     if self.confirm == "delete" then
+        sel = self._dTarget and IM.get(self._dTarget)
         UI.stripSpecs(self, stripY, w, row, {}, {
             { "confirm:no", getText("UI_btn_cancel"), function() self:setConfirm(false) end },
             { "confirm:yes", getText("UI_btn_delete"), function() self:delete() end, "danger", false, tr("UI_ZeD_Mem_HelpDelete") } },
