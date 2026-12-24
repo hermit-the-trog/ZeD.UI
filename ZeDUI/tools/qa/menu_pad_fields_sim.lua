@@ -320,6 +320,25 @@ do
 end
 
 -- ---------------------------------------------------------------------------
+-- 3b. Load game, Join, Documents, Traits: a question open over a list keeps the hand (they all use the window's own D-pad)
+-- ---------------------------------------------------------------------------
+do
+    local w = window(W.ZeD_MMWindow, { confirm = "delete", focusId = "confirm:no" })
+    for i = 1, 6 do w._specs[i] = { id = "save:" .. i, listRow = true, x = 10, y = 40 * i, w = 400, h = 36, row = i, fn = noop } end
+    w._specs[7] = { id = "confirm:no", band = true, x = 700, y = 660, w = 100, h = 26, row = 9, fn = noop }
+    w._specs[8] = { id = "confirm:yes", band = true, x = 820, y = 660, w = 100, h = 26, row = 9, fn = noop }
+    for _, d in ipairs({ "left", "up", "down", "left" }) do
+        w:joyDir(d)
+        check("a question over a list, " .. d .. " from Cancel: the hand stays", w.focusId == "confirm:no" and not w._edge, w.focusId)
+    end
+    w:joyDir("right"); check("... Right goes to the other answer", w.focusId == "confirm:yes", w.focusId)
+    w:joyDir("right"); check("... and no further", w.focusId == "confirm:yes" and not w._edge, w.focusId)
+    w:joyDir("left"); check("... and back", w.focusId == "confirm:no", w.focusId)
+    w.confirm = false
+    w:joyDir("left"); check("no question: Left goes to the list as before", string.find(w.focusId, "^save:") ~= nil, w.focusId)
+end
+
+-- ---------------------------------------------------------------------------
 -- 4. a page's text: the description editor's blocks
 -- ---------------------------------------------------------------------------
 do

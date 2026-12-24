@@ -2624,6 +2624,10 @@ function ZeD_MMWindow:joyDir(dir)
     if not ri then self._edge = dir; return end
     local cur = rows[ri][ci]
     local fr = self:specRect(cur)
+    -- (Dec 23 2026, punch 353, B7: a question open in the band keeps the hand on its own stops. Left at its first answer
+    -- went to the nearest row behind it, and A loaded that save with the question still open)
+    local function askStop(id) return id == "field:band" or string.find(tostring(id or ""), "^confirm:") ~= nil end
+    local asked = self.confirm and askStop(cur.id)
     -- (Nov 14 2026, punch list 213, the design lead's "Straight to the icons": on a desk window Left or Right from a
     -- button as wide as the window's content, New Game to Tutorial, or the Continue card's button, leaves the window at
     -- once for the icons that side; the band at the foot is Down. Not a list's row, a pane's control or a slider.)
@@ -2635,7 +2639,7 @@ function ZeD_MMWindow:joyDir(dir)
     if fr and ZeD.SpatialNav then
         local cands = {}
         for _, s in ipairs(self._specs or {}) do
-            if s ~= cur and not s.disabled then
+            if s ~= cur and not s.disabled and (not asked or askStop(s.id)) then
                 local r = self:specRect(s, cur)
                 if r then cands[#cands + 1] = { spec = s, rect = r } end
             end
@@ -2658,6 +2662,7 @@ function ZeD_MMWindow:joyDir(dir)
             return
         end
     end
+    if asked then return end   -- (nothing of the question's that way)
     if dir == "up" or dir == "down" then
         local nr = ri + (dir == "up" and -1 or 1)
         if nr < 1 or nr > #rows then self._edge = dir; return end
