@@ -1164,6 +1164,7 @@ function ZeD_LSWorkbench:prerender()
     -- the two tabs (the line under them runs on to the right; the open one opens into the body)
     local x = L.pad
     local bw = T.line(T.borderW)
+    local bc = T.borderS
     for n, tab in ipairs({ "research", "production" }) do
         local name = getText(tab == "research" and "ContextMenu_Inventions_Research" or "ContextMenu_Inventions_Production")
         local off = not s.gates[tab]
@@ -1176,10 +1177,12 @@ function ZeD_LSWorkbench:prerender()
         stops[#stops + 1] = { x = r.x, y = r.y, w = r.w, h = r.h, key = "id:tab" .. n, foc = { id = "tab" .. n } }
         if onF then self._focRect = r end
         if hot and off then ZeD.Help.set(self, s.gates[tab .. "Why"]) end
-        x = x + tw2 - bw   -- (neighbors share one upright line: the director's pick, Dec 24 2026)
+        -- (neighbors share one upright line: the director's pick, Dec 24 2026. A tab that can't be opened yet draws its
+        -- own edges dim, so the open tab's side is drawn again over it)
+        if off and n > 1 then self:drawRect(x, L.tabY, bw, L.tabH, bc.a or 1, bc.r, bc.g, bc.b) end
+        x = x + tw2 - bw
     end
     x = x + bw
-    local bc = T.borderS
     if x < w - L.pad then self:drawRect(x, L.tabY + L.tabH - bw, w - L.pad - x, bw, bc.a or 1, bc.r, bc.g, bc.b) end
     -- the column heads
     local research = s.tab == "research"
