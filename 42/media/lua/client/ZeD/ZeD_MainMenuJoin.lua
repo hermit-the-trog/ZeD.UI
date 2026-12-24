@@ -389,6 +389,7 @@ function ZeD_MMJoin:saveServer(server)
     self.scroll = 0
     self.sel = "s:" .. keyOf(server)
     self.focusId = nil   -- (QA's F7: its button is on the other tab; the hand starts on the saved server's row)
+    self._showPick = true
     MM.clickSound()
 end
 
@@ -400,6 +401,7 @@ function ZeD_MMJoin:forgetServer(server)
     deleteServerToAccountList(fav and fav.server or server)
     m:refreshList()
     self.sel, self.focusId = nil, nil
+    self._showPick = true
 end
 
 function ZeD_MMJoin:deleteAccount(account)
@@ -409,6 +411,7 @@ function ZeD_MMJoin:deleteAccount(account)
     deleteAccountToAccountList(account)
     m:refreshList()
     self.sel, self.focusId = nil, nil
+    self._showPick = true
 end
 
 -- The answer the controller lands on when a question opens: removing a server
@@ -555,6 +558,7 @@ end
 -- 22 2026: two servers on one address share plain, the key made from the address, and the first was picked)
 function ZeD_MMJoin:pickSaved(kind, server, user, plain)
     self.sel = plain
+    self._showPick = true
     local ok, id = pcall(function() return server:getID() end)
     if not ok or id == nil then return end
     local newest = 0
@@ -813,6 +817,21 @@ function ZeD_MMJoin:drawList(x, y, w, h)
     local sbW = T.sp.scrollbarW
     local over = total > vh
     local rw = w - T.px(2) - (over and sbW or 0)
+    -- (a pick the window made itself, a server just saved or the one after Forget: its row comes into sight, and the
+    -- controller's hand starts on it. Out of sight the hand went past the list, to Streamer mode, and the next A turned
+    -- that on. QA's F7, its second read, Dec 24 2026)
+    if self._showPick then
+        self._showPick = nil
+        local py = 0
+        for _, r in ipairs(rows) do
+            local rh = T.px(r.h)
+            if r.key == self.sel then
+                if py < self.scroll then self.scroll = py elseif py + rh > self.scroll + vh then self.scroll = py + rh - vh end
+                break
+            end
+            py = py + rh
+        end
+    end
     self.scroll = math.max(0, math.min(self.scroll, math.max(0, total - vh)))
     self._list = { x = x, y = vy, w = w, h = vh }
     local gp = MM.gamepad()

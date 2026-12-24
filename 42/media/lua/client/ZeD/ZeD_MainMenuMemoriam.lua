@@ -92,7 +92,9 @@ function ZeD_MMMemoriam:onShow()
     MM._memWant = nil
     self.open = nil
     if want and IM.get(want) then self.sel = want; self:showReport(want) else self:keepSel() end
-    if not self.open then self.focusId = self.sel and ("row:" .. self.sel) or "close" end
+    -- (nobody remembered yet: on nothing, and the hand starts on Find, MM.ui.landHand; "close" is a stop only an open
+    -- report has, so nothing was marked. QA's F7, its second read, Dec 24 2026)
+    if not self.open then self.focusId = self.sel and ("row:" .. self.sel) or nil end
 end
 
 function ZeD_MMMemoriam:showReport(id)
@@ -111,7 +113,7 @@ end
 function ZeD_MMMemoriam:backToList()
     MM.clickSound()
     self.open = nil
-    self.focusId = self.sel and ("row:" .. self.sel) or "close"
+    self.focusId = self.sel and ("row:" .. self.sel) or nil
 end
 
 function ZeD_MMMemoriam:delete()
@@ -133,7 +135,7 @@ function ZeD_MMMemoriam:setConfirm(mode)
         if self.find:isFocused() then self.find:unfocus() end
         self.focusId = "confirm:no"            -- (a question that loses something lands on Cancel)
     else
-        self.focusId = self._backFocus or (self.sel and ("row:" .. self.sel)) or "close"
+        self.focusId = self._backFocus or (self.sel and ("row:" .. self.sel)) or nil
         self._backFocus = nil
     end
 end
