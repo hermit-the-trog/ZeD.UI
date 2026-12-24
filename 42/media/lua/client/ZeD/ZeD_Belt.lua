@@ -3443,7 +3443,17 @@ function ZeD_BeltHUD:onJoypadDown(button, joypadData)
     if not b then return end
     if b.kind == "bag" then
         -- A: both windows, the pad in the Character window, as Y's tap (KISS #16)
-        if button == Joypad.AButton then self._gp = nil; B.bagAct(self.playerNum, true)
+        if button == Joypad.AButton then
+            self._gp = nil
+            B.bagAct(self.playerNum, true)
+            -- (paused with both windows shut, none opens: the pad was still the belt's, with no mark on it and every
+            -- button dead. punch 353, C1)
+            local jd = JoypadState and JoypadState.players and JoypadState.players[(self.playerNum or 0) + 1]
+            if jd and jd.focus == self then
+                local F = ZeD.Input and ZeD.Input.Focus
+                local fw = F and F.getFocusedWindow and F.getFocusedWindow(self.playerNum)
+                if fw and fw:isVisible() and not fw.windowShaded then self:_leavePad() else self._gp = g end
+            end
         elseif button == Joypad.XButton then
             -- X: the pick list (the press that opens a slot's or a hand's menu), the pad in it, back to this box after
             -- (Belt row, the director, Nov 22 2026)
