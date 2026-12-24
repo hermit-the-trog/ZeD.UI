@@ -568,18 +568,19 @@ end
 
 -- A row of a name and its value at the right end. A value with no room beside the whole name gives only what is before
 -- its bar ("2 of 2"), the rest in the help line, and the name is cut to what is left. (QA's F11, its second read: Space
--- and Thirsty ran into their numbers, Thirsty in English too. Dec 24 2026)
+-- and Thirsty ran into their numbers, Thirsty in English too. A word's space between them is room enough: with 6 units
+-- asked, the half card's English "Space 300 of 500 | 200 left", 4 apart, lost its end. Dec 24 2026)
 local function nameAndValue(panel, x, y, w, rh, name, value, dot, clip)
     local T, TM = ZeD.T, ZeD.TM
     local shown = value
     local dw = dot and (T.px(5) + T.px(DOT_SZ)) or 0
-    if TM:MeasureStringX(T.fontF1, cased(name)) + T.px(6) + dw + TM:MeasureStringX(T.fontF3, value) > w then
+    if TM:MeasureStringX(T.fontF1, cased(name)) + T.px(4) + dw + TM:MeasureStringX(T.fontF3, value) > w then
         shown = string.match(value, "^(.-) | ") or value
         if shown ~= value and ZeD.Atoms.mouseIn(panel, x, y, w, rh, clip) then ZeD.Help.set(panel, ZeD.tr("UI_ZeD_Bar_Help", cased(name), value)) end
     end
     local left = rText(panel, x + w, y, rh, shown, T.fontF3)
     if dot then left = rDot(panel, left - T.px(5), y, rh, dot) end
-    sumLabel(panel, x, y, rh, name, left - T.px(6) - x, value, clip)
+    sumLabel(panel, x, y, rh, name, left - T.px(4) - x, value, clip)
 end
 
 -- a summary row's height: the small push button inside it fits with room
