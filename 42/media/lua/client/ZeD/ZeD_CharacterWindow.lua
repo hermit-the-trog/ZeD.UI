@@ -2541,6 +2541,11 @@ end
 
 -- The main list's stops, once a frame after it has drawn. The focus stays on the same thing.
 function ZeD_CharacterWindow._mainInvStops(win, self, Focus, waits)
+    local row = self._gpFocusedRowItem
+    ZeD_CharacterWindow._mainInvMake(win, self, Focus, waits)
+    ZeD.InventoryRenderer.keepPadRow(win, self, row)
+end
+function ZeD_CharacterWindow._mainInvMake(win, self, Focus, waits)
     if win._rolled then
         -- (rolled up the list has no stops, the curtain's onFrame: none wait, so the controller's first press after the
         -- mouse finds no row of a hidden list. Down again, they are made anew)

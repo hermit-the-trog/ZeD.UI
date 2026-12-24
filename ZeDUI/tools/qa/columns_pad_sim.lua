@@ -12,6 +12,8 @@
 --            button and Filter, its picks are counted, and the title is the crate's name; a second crate goes beside it
 --   PICKED   World window, two lists, A held on the button of the one on show: a pick now, and let go again after a scroll;
 --            the lists look the same, and each has its stops, once
+--   WALK     the D-pad held down a list longer than the window, in every list side by side can be: the row it is on is in
+--            sight and carries the mark after each press
 --   CLOSED   A on a container's button with lists side by side: the columns' stops go with them, so Right from a row
 --            leaves the list; the same for A held on the last column, One list turned on, a click on a crate in the world
 --            and the columns closed by Go to saved position
@@ -122,6 +124,10 @@ local function box(name, n)
     return inv
 end
 
+-- the list's own step that follows the pad's row (its rows stand where they were drawn a frame ago)
+local follow = assert(loadstring("local cuesOn, rowH = ...\nreturn function(self, scroll, totalContentH, visibleH, contentTop)\n"
+    .. cut(IR, "    local itemRenderYMap = self._itemRenderYMap or {}\n", "    -- (Nov 15 2026, add-on hooks: the pad's place mode keeps") .. "end\n", "@follow"))(function() return PAD end, ROW)
+
 -- ONE LIST DRAWN: what renderItemList leaves behind, and what the player sees (self.seen: thing -> its place)
 local function renderItemList(self)
     local inv, x, w = self._inventory, self._renderXOffset or 0, self._renderW or self:getWidth()
@@ -130,6 +136,8 @@ local function renderItemList(self)
     local cols = self.grid and math.max(1, math.floor((w - BAR + GAP) / (CELL + GAP))) or 1
     local step = self.grid and CELL + GAP or ROW
     local tall = math.ceil(#inv.things / cols) * step
+    self._gv = { on = self.grid, cell = CELL }
+    follow(self, self._scroll, tall, bottom - top, top)
     local off = tall > bottom - top and math.floor(self._scroll.scrollPos * (tall - (bottom - top))) or 0
     for i, it in ipairs(inv.things) do
         local r = math.floor((i - 1) / cols)
@@ -163,6 +171,7 @@ local drawColumns = assert(loadstring("local renderItemList = ...\nlocal cuesOn 
     .. cut(IR, "function ZeD.InventoryRenderer.headElements(", "-- (Nov 16 2026, punch list 256) A category's heading as a controller stop"):gsub("onFocus = headFocus[^\n]*\n", "\n")
     .. cut(IR, "local function filterOf(w)", "-- is this item the controller's focused")
     .. (IR:find("function ZeD.InventoryRenderer.mainSpan(", 1, true) and fn(IR, "function ZeD.InventoryRenderer.mainSpan(") or "")
+    .. (IR:find("function ZeD.InventoryRenderer.keepPadRow(", 1, true) and fn(IR, "function ZeD.InventoryRenderer.keepPadRow(") or "")
     .. "ZeD.InventoryRenderer.rebuildColStates, ZeD.InventoryRenderer.syncColStates = rebuildColStates, syncColStates\nreturn renderMultiColumnContent\n", "@renderer"))(renderItemList)
 R.renderMultiColumnContent = function(self)
     self.multi = true
@@ -513,6 +522,45 @@ for _, v in ipairs(VIEWS) do
     w.on(w.crateB.things[v[2] and 4 or 3])
     local to = w.look("right")
     check(tag .. "Right from the left list goes to it", to:find("^crateA") ~= nil, to)
+end
+
+-- ---------------------------------------------------------------------------
+section("WALK")
+-- ---------------------------------------------------------------------------
+for _, c in ipairs({
+    { "char", "one list", {}, "main" },
+    { "char", "a bag beside the main list, on the bag", { "bagA" }, "bagA" },
+    { "char", "a bag beside the main list, on the main list", { "bagA" }, "main" },
+    { "char", "a bag, the main list let go", { "bagA", "main" }, "bagA" },
+    { "char", "two bags, the main list let go, on the left", { "bagA", "bagB", "main" }, "bagA" },
+    { "char", "two bags, the main list let go, on the right", { "bagA", "bagB", "main" }, "bagB" },
+    { "world", "one list", {}, "crateA" },
+    { "world", "a crate beside the one on show, on the crate", { "crateB" }, "crateB" },
+    { "world", "a crate beside the one on show, on that", { "crateB" }, "crateA" },
+    { "world", "both picked, on the left", { "crateB", "crateA" }, "crateB" },
+    { "world", "both picked, on the right", { "crateB", "crateA" }, "crateA" },
+    { "world", "the one on show picked", { "crateA" }, "crateA" },
+}) do
+    for _, v in ipairs(VIEWS) do
+        local w = open(c[1], { grid = v[2], sizes = { 60, 60, 60, 60 } })
+        for _, name in ipairs(c[3]) do w.holdA(name) end
+        w.on(w[c[4]].things[1])
+        local bad, was, steps = nil, nil, 0
+        for i = 1, 70 do
+            w.win._navLast = nil
+            Focus.dispatchJoypadDir(w.win, "down")
+            w.frame(3)
+            local it = (Focus.getFocusedElement(w.win) or {}).item
+            if it == nil or it == was then break end   -- (the list's foot)
+            was, steps = it, steps + 1
+            if it:getContainer() ~= w[c[4]] then bad = "on to " .. it.name
+            elseif not w.content.seen[it] then bad = it.name .. " is out of sight"
+            elseif w.content._gpFocusedRowItem ~= it then bad = it.name .. " has no mark" end
+            if bad then break end
+        end
+        check("WALK (" .. c[1] .. ", " .. v[1] .. "): " .. c[2] .. ": Down to its foot, the row in sight and marked", bad == nil and w.content.seen[w[c[4]].things[60]] ~= nil and steps >= (v[2] and 6 or 59),
+            bad or ("stopped after " .. steps .. " on " .. tostring(was and was.name)))
+    end
 end
 
 -- ---------------------------------------------------------------------------

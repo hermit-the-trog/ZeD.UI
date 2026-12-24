@@ -779,6 +779,8 @@ do
         local els = {}
         local Fo = { setRingZoneElements = function(_, z, e) els[z] = e end, setZoneFocusable = function() end, getFocusedZone = function() return nil end }
         ZeD.Input = { Focus = Fo }
+        ZeD.InventoryRenderer = {}
+        assert(loadstring(cut(IRS, "function ZeD.InventoryRenderer.keepPadRow(", "\nend\n") .. "\nend\n"))()   -- (the pad's row in a list beside: columns_pad_sim)
         local WW = { _rowGeoChanged = function() local g = geo; geo = false; return g end, _groundIfNoRows = function() end }
         local content = { _inventory = {}, _invRowItems = list, _tabStopsRefresh = function() end }
         local win = { _focusRing = { { zone = "worldMainInv", focusedElementIdx = 1 } }, _mcSelected = {}, _activeTab = "loot", _mainContent = content }
