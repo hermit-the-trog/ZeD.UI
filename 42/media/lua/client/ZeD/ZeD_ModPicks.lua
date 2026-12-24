@@ -110,11 +110,11 @@ function P.picks() if not picks then load() end; return picks end
 -- ----------------------------------------------------------------------------
 --- The mod a path is switched off for, or nil.
 function P.offOf(path) if not picks then load() end; return offs[path] end
---- The same for the list on screen, and only for a path whose copy in the helper is then the empty one (P.sync: never one
---- the game has too).
+--- The same for the list on screen: only while ZeD picks is on there (off, the mod's own copy runs, on any version of the
+--- game), and only for a path whose copy in the helper is then the empty one (P.sync: never one the game has too).
 function P.emptyFor(path)
     local id = P.offOf(path)
-    if not id or not P.inForce() or (ZeD.ModFiles and ZeD.ModFiles.isGameFile and ZeD.ModFiles.isGameFile(path)) then return nil end
+    if not id or not P.helperOn() or (ZeD.ModFiles and ZeD.ModFiles.isGameFile and ZeD.ModFiles.isGameFile(path)) then return nil end
     return id
 end
 --- path -> mod id, every file switched off.
@@ -131,14 +131,16 @@ function P.mayOff(modId) return modId ~= nil and modId ~= ZED_ID and modId ~= P.
 --- Files tab's switches are not offered; copies the helper already holds stay as they are and still run.
 function P.canWrite() return getModFileWriter ~= nil end
 
---- Do the picks count in the list on screen? Where no copy can be written (42.23) only while ZeD picks is on there: the
---- screens went on saying Picked, and that a file is off, once it had been turned off. (QA's mods-1, mods-2)
-function P.inForce()
-    if P.canWrite() then return true end
+--- Is ZeD picks on in the list on screen?
+function P.helperOn()
     local m = ModSelector and ModSelector.instance and ModSelector.instance.model
     local h = m and m.mods and m.mods[P.HELPER]
     return h ~= nil and h.isActive == true
 end
+
+--- Do the picks count in the list on screen? Where no copy can be written (42.23) only while ZeD picks is on there: the
+--- screens went on saying Picked, and that a file is off, once it had been turned off. (QA's mods-1, mods-2)
+function P.inForce() return P.canWrite() or P.helperOn() end
 
 --- Switch these paths of modId off (off = true) or back on, and keep the list. A path the
 --- helper never held before is held from now on (a copy can never be deleted from Lua).
