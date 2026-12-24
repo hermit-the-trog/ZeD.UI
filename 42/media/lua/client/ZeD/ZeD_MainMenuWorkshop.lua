@@ -671,6 +671,13 @@ function ZeD_MMWorkshop:drawForm(x, y, w, h)
     end
     self:setStencilRect(x + T.px(1), top + T.px(1), w - T.px(2), y + h - top - T.px(2))
     local padI0 = #self._specs + 1   -- (punch list 258: the form's own stops start here)
+    -- (the change note's box grows with its words, and a field out of full view is hidden, the pad keyboard with it: as it
+    -- grows its foot stays in view; punch 353, B7)
+    local na = self._noteAt
+    if na and na.it == it and self.noteE:isFocused() then
+        local nh, foot = self:noteH(na.w), y + h - top
+        if nh > na.h and na.y + nh > self.fscroll + foot then self.fscroll = math.min(na.y, na.y + nh - foot + T.px(8)) end
+    end
     local cy = top + pad - self.fscroll
     cy = self:formTop(it, ix, iw, cy)
     cy = self:formBottom(it, ix, iw, cy)
@@ -803,7 +810,11 @@ function ZeD_MMWorkshop:formBottom(it, ix, iw, cy)
     cy = cy + bh + T.px(12)
     -- CHANGE NOTE
     label(self, ZeD.tr("UI_ZeD_Workshop_LabelChangeNote"), ix, cy, T.px(24))
-    cy = cy + self:formEntry(self.noteE, "f:note", vx, cy, vw, self:noteH(vw), 450) + T.px(4)
+    -- (its place in the form, for drawForm as it grows)
+    local na = self._noteAt or {}
+    self._noteAt = na
+    na.it, na.y, na.w, na.h = it, cy + self.fscroll - self._fv.y, vw, self:noteH(vw)
+    cy = cy + self:formEntry(self.noteE, "f:note", vx, cy, vw, na.h, 450) + T.px(4)
     -- (QA's visual noise audit, Words, Nov 20 2026: an update's change note needs no line saying what a change
     -- note is; a first upload keeps its line, since nothing shows until then)
     if it:getID() then cy = cy + T.px(6)
