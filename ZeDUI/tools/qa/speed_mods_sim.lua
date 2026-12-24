@@ -510,6 +510,19 @@ do
     end
     page(B, "P2", 300)
     check("P2's pane: the lines near the view, not its 150 mods", B.calls < 60, B.calls)
+    -- (Dec 24 2026, QA's look: the line about No mods the band has no room for, over what loading it does)
+    local note, noteY
+    B.s.paneNote = function(_, t, _, _, y) note, noteY = t, y; return y + 20 end
+    local function loadingY(t) return tonumber(t:match("ProfLoadingIt@%d+,(%d+)")) end
+    local y0 = loadingY(page(B, nil, 0))
+    check("No mods: nothing in the pane while the band says it", note == nil and y0 ~= nil, note)
+    B.s._zedNote = "the whole line"
+    local y1 = loadingY(page(B, nil, 0))
+    check("no room in the band: the pane says it, over what loading it does", note == "the whole line" and y1 and noteY < y1 and y1 > y0, tostring(noteY) .. " " .. tostring(y1))
+    note = nil
+    page(B, "P2", 0)
+    check("not in a saved profile's pane", note == nil, note)
+    B.s._zedNote = nil
 end
 
 -- ---------------------------------------------------------------------------

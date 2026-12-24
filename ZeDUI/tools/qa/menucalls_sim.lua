@@ -386,7 +386,15 @@ ZeD = {
     ModSettings = { reset = noop }, ModSafety = { reset = noop },
     tr = function(k, ...) local p = { k } for _, v in ipairs({ ... }) do p[#p + 1] = tostring(v) end return table.concat(p, "|") end,
     T = { px = function(v) return v end },
+    Molecules = { buttonW = function(l) return #l * 7 + 20 end },
 }
+do   -- (the band's own reckoning of its room; 7 a letter)
+    local keep = _G.MM
+    _G.MM = ZeD.MainMenu
+    ZeD.MainMenu.textW = function(_, t) return #tostring(t) * 7 end
+    runFn("ZeD_MainMenu.lua", "function MM.bandRoom(w, labels)")
+    _G.MM = keep
+end
 ZeD_MMWindow = { derive = function(self, name) local c = {}; c.__index = c; return setmetatable(c, { __index = self }) end }
 ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 assert(loadfile(CDIR .. "ZeD_MainMenuMods.lua"))()
@@ -433,8 +441,22 @@ do
     m.presets = { ["QA P"] = { Other = "" } }
     s.page = "profiles"
     s.psel = nil
-    s:buildStrip(0, 30, 600)
+    -- (Dec 24 2026, QA's look: the buttons and gaps here take 763 of the band, the line 147)
+    s:buildStrip(0, 30, 1000)
     check("No mods picked, ZeD-GUI on: the band's plain line", band.ask == "UI_ZeD_Mods_NoModsZeD" and band.plain == true, band.ask)
+    check("and only there", s._zedNote == nil, s._zedNote)
+    local order = {}
+    for _, g in ipairs({ band.lefts, band.rights }) do for _, b in ipairs(g) do order[#order + 1] = b[1] end end
+    check("the band's buttons in their order", table.concat(order, " ") == "back new update more load", table.concat(order, " "))
+    s:buildStrip(0, 30, 860)
+    check("no room for the whole line: the band leaves it out, the pane has it", band.ask == nil and s._zedNote == "UI_ZeD_Mods_NoModsZeD", band.ask)
+    s.psel = "QA P"
+    s:buildStrip(0, 30, 860)
+    check("a saved profile picked there: no line in the pane", band.ask == nil and s._zedNote == nil, s._zedNote)
+    s.psel = nil
+    s:buildStrip(0, 30, 860)
+    s:buildStrip(0, 30, 1000)
+    check("room again: back in the band", band.ask == "UI_ZeD_Mods_NoModsZeD" and s._zedNote == nil, s._zedNote)
     check("the band reads its own key (no game words say it)", readSrc("ZeD_MainMenuMods.lua"):find('"UI_ZeD_Mods_NoModsZeD"', 1, true) ~= nil)
     s.psel = "QA P"
     s:buildStrip(0, 30, 600)
