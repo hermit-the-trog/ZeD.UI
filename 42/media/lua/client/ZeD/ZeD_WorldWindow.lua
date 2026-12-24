@@ -5894,6 +5894,7 @@ function ZeD_WorldWindow.toggle(playerNum)
     -- frame of a scroll, eleven functions a row; a row gone or come still makes them at once. (QA's lists-2)
     content._listStopsRefresh = function(self, Focus, waits)
         local T = ZeD.T
+        local row = self._gpFocusedRowItem
         -- --------------------------------------------------------
         -- RING MODEL: PER-FRAME WORLDMAININV REFRESH (World Window)
         -- Unconditional — worldMainInv holds the active container's invrows
@@ -6061,6 +6062,7 @@ function ZeD_WorldWindow.toggle(playerNum)
                     end
                 end
             end
+            ZeD.InventoryRenderer.keepPadRow(win, self, row)
         end
 
         -- --------------------------------------------------------

@@ -1367,6 +1367,15 @@ function ZeD.InventoryRenderer.mainSpan(content)
     return 0, ZeD.T.px(200)
 end
 
+--- The pad's row in the panel (_gpFocusedRowItem: the mark is drawn on it, the scroll follows it) is one for every list in
+--- it. The window's own list, its stops made again, put its own row there, or none. With the pad on a row of a list beside
+--- it, that row's mark went out as its list scrolled, or the list sprang back to its top. row: the one before.
+function ZeD.InventoryRenderer.keepPadRow(win, content, row)
+    if row == nil or content._gpFocusedRowItem == row then return end
+    local z = ZeD.Input.Focus.getFocusedZone(win)
+    if z and z.zone and z.zone:find("MC%d+$") then content._gpFocusedRowItem = row end
+end
+
 --- A column's stops built again (a Loot column's charMC / worldMC zone): the index in els of the stop the zone's
 --- focus is on when that is a view or Filter stop, else idx. Those stops carry no item for the rows' own match to
 --- find, and a press on the Filter bar builds the stops again: without this the focus fell back to a row.
