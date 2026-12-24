@@ -7,7 +7,9 @@
 --           walked away from; each also in the last instant before Yes, with no card refresh between
 --   LIST    a campfire with 19 fuels, the controller on it (QA's F2, Dec 24 2026): the real FocusManager.lua walks the
 --           card's stops. Down goes through every row before the foot and never from the foot back into the list; Up
---           from the foot goes to the last row on show
+--           from the foot goes to the last row on show, or on a card too low for a row to the nearest, and Down from
+--           there goes on through the rows under it: at every size of card and place of the list, with a question up,
+--           from the list on the left, in a second player's window and with a click between
 --   OTHERS  trough, butcher hook, padlock, farm plot and campfire: the thing changed under the question, and the
 --           question left alone (Yes still acts; a level that moves is followed, not a reason to drop the question)
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/oc_question_sim.lua
@@ -713,6 +715,161 @@ do
     -- Add fuel's own jump into the list still finds a row under the foot
     CARD:press({ id = "fuel", jump = "fire:fuel:15" }); rest()
     check("LIST: a jump from the foot to a row out of sight lands on it", at() == "fire:fuel:15" and onShow("fire:fuel:15"), at())
+    -- the second read: from the opening, at every size of card and place of the list
+    local function toFoot() Focus.focusWhere(WIN, "worldItemCard", function(x) return x.id == "oc:verb:fuel" end); rest() end
+    local function reopen(cw, ch)
+        CARD:setEntry(nil)
+        CARD.width, CARD.height = cw, ch
+        zoneT.elements, zoneT.focusedElementIdx, WIN._navLast = {}, 1, nil
+        OC.open(P, "fire", camp)
+        rest()
+        for _ = 1, 3 do rest() end
+    end
+    -- the row a player looks for above the foot: the lowest on show, else the one nearest the strip the card has for its list
+    local function wanted()
+        local l = lastOnShow()
+        if l and zone(l).y + zone(l).h * 0.5 >= CARD._viewY then return l end
+        local best, bd
+        for _, z in ipairs(CARD._zones) do
+            local d = z.y >= CARD._viewY and z.y - CARD._viewY or CARD._viewY - z.y - z.h
+            if z.body and z.fid and (not bd or d < bd) then best, bd = z.fid, d end
+        end
+        return best
+    end
+    -- Down from here to the foot: the rows passed, nil when one was left out or never came on show
+    local function down(from)
+        local n, x = tonumber(from:match("^fire:fuel:(%d+)$")) or 0, from
+        for i = n + 1, 19 do
+            x = press("down")
+            if x ~= "fire:fuel:" .. i then return nil, "after " .. (i - 1) .. ": " .. x end
+            -- (a strip lower than a row shows what it can of it)
+            if not onShow(x) and CARD._viewH >= zone(x).h then return nil, x .. " not on show" end
+        end
+        for _ = 1, 4 do
+            x = press("down")
+            if not isFoot(x) then return nil, "after the last: " .. x end
+        end
+        return true
+    end
+    local none, twoRows = 0, 0
+    for _, cw in ipairs({ 480, 340, 220 }) do
+        for _, ch in ipairs({ 200, 260, 300, 360, 420, 520, 640 }) do
+            local nm = "LIST " .. cw .. " x " .. ch .. ": "
+            reopen(cw, ch)
+            local first, fy = at(), nil
+            for _, z in ipairs(CARD._zones) do
+                if z.foot and z.fid then
+                    if fy and z.y ~= fy then twoRows = twoRows + 1; break end
+                    fy = z.y
+                end
+            end
+            local want, x = wanted(), upOut()
+            check(nm .. "it opens on Add fuel, and Up from there goes to the last row on show", first == "oc:verb:fuel" and x == want,
+                first .. ", " .. x .. ", not " .. tostring(want))
+            local ok, why = down(x)
+            check(nm .. "... then Down goes through every row under it to the foot, and stays", ok, why)
+            -- one more Up in the list, then Down again
+            toFoot(); CARD.scroll:setScrollPos(0); rest()
+            x = upOut()
+            local y = press("up")
+            local z = press("down")
+            ok, why = down(z)
+            check(nm .. "Up twice, then Down: the row it left and all under it", z == x and ok, y .. ", " .. z .. ", not " .. x .. "; " .. tostring(why))
+            -- the list at every place
+            local bad, stuck
+            for i = 0, 20 do
+                toFoot()
+                wheel(i / 20)
+                if not lastOnShow() or zone(lastOnShow()).y + zone(lastOnShow()).h * 0.5 < CARD._viewY then none = none + 1 end
+                want = wanted()
+                x = upOut()
+                if x ~= want then bad = bad or (i .. " of 20: " .. x .. ", not " .. tostring(want)) end
+                local n = tonumber(x:match("^fire:fuel:(%d+)$")) or 0
+                y = press("down")
+                if n < 19 and y ~= "fire:fuel:" .. (n + 1) or n == 19 and not isFoot(y) then stuck = stuck or (i .. " of 20: " .. x .. ", then " .. y) end
+            end
+            check(nm .. "the list at 21 places: Up from the foot goes to the last row on show, or to the nearest", bad == nil, bad)
+            check(nm .. "... and Down from it to the next one", stuck == nil, stuck)
+        end
+    end
+    check("LIST: a low card with no row on show was among them, and a foot of two rows of verbs", none > 0 and twoRows > 0, none .. ", " .. twoRows)
+    -- two presses with no frame between them (the ring reads the stops again before each)
+    reopen(480, 360)
+    local function quick(dir) Focus.dispatchJoypadDir(WIN, dir, { player = 0, id = 0 }) return at() end
+    local want = wanted()
+    a = quick("up"); while isFoot(a) do a = quick("up") end
+    local n = tonumber(a:match("%d+$"))
+    b = quick("down")
+    check("LIST: Up and Down with no frame between: the row on show, then the next", a == want and b == "fire:fuel:" .. (n + 1), a .. ", " .. b)
+    -- a question up: the controller stays on its two answers, and the list is there again after Cancel
+    onFire[1] = item("Pot of Soup")
+    reopen(480, 360); wheel(0.5)
+    Focus.focusWhere(WIN, "worldItemCard", function(x) return x.id == "oc:verb:take" end); rest()
+    Focus.getFocusedElement(WIN).onActivate(WIN); rest()
+    check("LIST: a question comes up", CARD._confirm ~= nil and zone(YES) ~= nil, at())
+    local strayed
+    for _, dir in ipairs({ "up", "up", "down", "right", "up", "left", "down", "down" }) do
+        a = press(dir)
+        if a ~= YES and a ~= NO then strayed = strayed or dir .. " to " .. a end
+    end
+    check("LIST: ... and the controller stays on its answers", strayed == nil, strayed)
+    Focus.focusWhere(WIN, "worldItemCard", function(x) return x.id == NO end); rest()
+    Focus.getFocusedElement(WIN).onActivate(WIN); rest()
+    toFoot()
+    want = wanted()
+    a = upOut()
+    local ok, why = down(a)
+    check("LIST: ... after Cancel the list is walked as before", CARD._confirm == nil and a == want and ok, a .. ", not " .. tostring(want) .. "; " .. tostring(why))
+    onFire[1] = nil
+    -- coming in from the list on the left, as the World window has the two beside each other
+    local left = { zone = "worldMainInv", focusable = true, focusedElementIdx = 1, elements = {} }
+    for i = 1, 12 do left.elements[i] = { id = "row:" .. i, x = 0, y = 40 + i * 20, w = 380, h = 20 } end
+    WIN._contentPanel = { getX = function() return 0 end, getY = function() return 0 end }
+    WIN._focusRing = { left, zoneT }
+    function CARD:getX() return 400 end
+    reopen(480, 360)
+    local missed
+    for i = 1, 12 do
+        WIN._focusIdx, left.focusedElementIdx, WIN._navLast = 1, i, nil
+        wheel(i / 12)
+        a = press("right")
+        want = wanted()
+        b = upOut()
+        ok, why = down(b)
+        if a ~= "oc:verb:fuel" or b ~= want or not ok then missed = missed or ("row " .. i .. ": " .. a .. ", " .. b .. ", not " .. tostring(want) .. "; " .. tostring(why)) end
+    end
+    check("LIST: Right from the list on the left lands on Add fuel; Up and Down go on from there", missed == nil, missed)
+    WIN._focusRing, WIN._focusIdx = { zoneT }, 1
+    function CARD:getX() return 0 end
+    -- the second player's card in his window
+    local p1 = getSpecificPlayer
+    getSpecificPlayer = function(pn) return p1(pn == 1 and 0 or pn) end
+    WIN.playerNum, CARD.playerNum = 1, 1
+    Focus.registerWindow(WIN)
+    Focus.claimFocus(WIN)
+    local one = press
+    press = function(dir) Focus.dispatchJoypadDir(WIN, dir, { player = 1, id = 1 }); rest(); return at() end
+    reopen(220, 420)
+    want = wanted()
+    a = upOut()
+    ok, why = down(a)
+    check("LIST: a second player's card the same", a == want and ok, a .. ", not " .. tostring(want) .. "; " .. tostring(why))
+    WIN.playerNum, CARD.playerNum, press, getSpecificPlayer = 0, 0, one, p1
+    Focus.registerWindow(WIN)
+    Focus.claimFocus(WIN)
+    -- a click on a row while the controller's place is in the foot: that row, and the controller goes on from the foot
+    reopen(480, 360); wheel(0.5)
+    local ran
+    want = lastOnShow()
+    CARD.runZone = function(_, z) ran = z.fid end
+    click(want)
+    CARD.runZone = nil
+    rest()
+    b = at()
+    check("LIST: a click on the last row on show is that row's, the controller still in the foot", ran == want and isFoot(b), tostring(ran) .. ", " .. b)
+    a = upOut()
+    check("LIST: ... and Up from there goes to it", a == want, a)
+    reopen(480, 360)
     -- a card that fits is as it was
     CARD.height = 900
     for _ = 1, 3 do rest() end

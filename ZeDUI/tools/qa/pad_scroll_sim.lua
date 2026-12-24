@@ -13,9 +13,12 @@
 --   TOP      257: the station select scrolls the view to the very top (Stations.lua's followFocus, run on stubs)
 --   RACK     QA's F2 (Dec 24 2026) the other way up: a drying rack and a station of a mod, read down past their view.
 --            Up goes through every control over the first Add, one after another, and only then to the station select,
---            which is pinned over the view (Stations.lua, StationMachine.lua and StationGeneral.lua, the real files)
+--            which is pinned over the view (Stations.lua, StationMachine.lua and StationGeneral.lua, the real files).
+--            Then an oven whose face is popped out, right after a station read down (StationAppliance.lua): its select's
+--            stop is where it is drawn
 --   WATCH    a watch's face on its card, the alarm being set (QA, Dec 24 2026): the way back from the hour keys to the
---            key that ends the setting, on each of the nine faces (PhysPx.lua's own keys, the real D-pad)
+--            key that ends the setting, on each of the nine faces (PhysPx.lua's own keys, the real D-pad), with the
+--            stops as each window makes and names them: both windows' own card and the Equip tab's
 --   WIRED    the places 257 and 258 name use it: the radio faces, object cards, Server tab, ticket and mail cards,
 --            Mechanics, Furniture, the main menu's panes and Traits; 262: the Controller map no longer offers layout
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/pad_scroll_sim.lua
@@ -525,15 +528,16 @@ do
     ZeD.Focus = { mark = noop }
     getText = function(k) return k end
     instanceof = function() return false end
-    ZeD.Stations, ZeD.StationMachine, ZeD.StationGeneral = {}, {}, {}
+    ZeD.Stations, ZeD.StationMachine, ZeD.StationGeneral, ZeD.StationAppliance = {}, {}, {}, {}
     local keepPrint = print
     print = noop
-    for _, fn in ipairs({ "Stations.lua", "StationMachine.lua", "StationGeneral.lua" }) do
+    for _, fn in ipairs({ "Stations.lua", "StationMachine.lua", "StationGeneral.lua", "StationAppliance.lua" }) do
         local ok, err = pcall(dofile, Z .. fn)
         if not ok then keepPrint(tostring(err)) end
     end
     print = keepPrint
-    check("RACK: the three files load", ZeD.StationMachine.render ~= nil and ZeD.StationGeneral.render ~= nil and ZeD.Stations.selectFocusable ~= nil)
+    check("RACK: the four files load", ZeD.StationMachine.render ~= nil and ZeD.StationGeneral.render ~= nil and ZeD.StationAppliance.render ~= nil
+        and ZeD.Stations.selectFocusable ~= nil)
     local pane = setmetatable({ getMouseX = function() return -1 end, getMouseY = function() return -1 end }, { __index = function() return noop end })
     local function group(i) return { type = "Base.Leaf" .. i, name = "Leaf " .. i, items = { {} } } end
     local function kinds(n) local t = {}; for i = 1, n do t[i] = group(i) end return t end
@@ -549,10 +553,17 @@ do
         function w:isVisible() return true end
         function w:isReallyVisible() return true end
         ZeD.Stations.focusedId = function() return at(w) end
+        w._playerObj = { getPlayerNum = function() return 0 end }
+        w._view = state   -- (one table for whichever station the tab shows, as the Craft tab has it)
+        function w.show(v, s) V, st = v, s end
         local function frame()
             V.render(pane, w, 0, 0, 400, H, state, st)
             local was, z = at(w), w._focusRing[1]
             z.elements = V.buildFocusables(w, state, st)
+            -- (from the select to the first of the view's stops it is as far as over the whole body, on every frame: the
+            -- one the scroll moves on too)
+            local a, b = z.elements[1], z.elements[2]
+            if w._apart and b and b.y - a.y ~= w._apart then w._slipped = w._slipped or (a.y .. " and " .. b.y .. ", not " .. w._apart) end
             for i, e in ipairs(z.elements) do if e.id == was then z.focusedElementIdx = i end end
         end
         local function go(dir)
@@ -567,6 +578,7 @@ do
     -- Down to the last Add, then all the way up
     local function trip(name, V, st, H, firstAdd, lastAdd, want)
         local w, sc, go, frame = open(V, st, H)
+        w._apart = w._focusRing[1].elements[2].y - w._focusRing[1].elements[1].y   -- (the view at its top)
         focusOn(w, firstAdd); w._navLast = nil
         for _ = 1, 3 do frame() end
         local a
@@ -578,6 +590,30 @@ do
         for _ = 1, 8 do a = go("up"); path[#path + 1] = a; if a == "craft:stDrop" then break end end
         check("RACK: " .. name .. ": Up from the first Add: " .. table.concat(want, ", "), table.concat(path, ",") == table.concat(want, ","), table.concat(path, ", "))
         check("RACK: " .. name .. ": the station select shows the view's top", sc.scrollPos == 0, sc.scrollPos)
+        check("RACK: " .. name .. ": the select and the view's stops keep their distance on every frame", w._slipped == nil, w._slipped)
+        -- read down again, and the player's oven bound in its place with its face popped out: the tab says so, no view
+        focusOn(w, lastAdd); w._navLast = nil
+        for _ = 1, 3 do frame() end
+        local apart = w._apart
+        w._apart = nil
+        local off, oven = sc.scrollPos, { kind = "oven", name = "Green Range", dist = 1, obj = {} }
+        ZeD.StationAppliance.popped = { [0] = { obj = oven.obj } }
+        w.show(ZeD.StationAppliance, oven)
+        frame(); frame()
+        local e, z, pop = w._focusRing[1].elements[1], nil, nil
+        for _, x in ipairs(w._view.zones) do if x.type == "stationDropdown" then z = x elseif x.fid == "craft:a:popin" then pop = x end end
+        check("RACK: " .. name .. " read down, then an oven popped out: the select's stop is where it is drawn",
+            off > 0 and pop ~= nil and e.id == "craft:stDrop" and e.y == z.y, e.id .. " at " .. e.y .. ", drawn at " .. (z and z.y or "nowhere"))
+        focusOn(w, "craft:a:popin"); w._navLast = nil
+        frame()
+        a = go("up")
+        local b = go("down")
+        check("RACK: ... Up from Pop in goes to the select, and Down back", a == "craft:stDrop" and b == "craft:a:popin", a .. ", " .. b)
+        -- and back to the first one
+        w.show(V, st)
+        for _ = 1, 3 do frame() end
+        e = w._focusRing[1].elements
+        check("RACK: ... and " .. name .. " again: the select as far over the view's stops as before", e[2].y - e[1].y == apart, e[2].y - e[1].y .. ", not " .. apart)
     end
     trip("a drying rack", ZeD.StationMachine, { kind = "machine", name = "Drying Rack", dist = 1,
         _md = { cap = 10, drying = {}, waiting = { { item = {} } }, outputs = { { item = {} }, { item = {} } }, outCap = 10, bag = kinds(12), canStart = true, progress = 0 } },
@@ -600,28 +636,47 @@ do
     assert(loadstring((readFile(Z .. "ItemCard.lua") or ""):match("\n(function ZeD_ItemCard:gpDpad%(.-\nend)\n")))()
     -- the card: its strip, its name with the three marks at the row's end, the face's keys at twice their size (the
     -- setting open), the footer's verb; all on show
-    local function face(name)
-        local w = { _zedLabel = "sim", _focusIdx = 1 }
-        local card = { _sb = { visible = false }, _contentH = 500, viewH = function() return 600 end,
-                       scrollToPrevDisclosure = noop, scrollToNextDisclosure = noop }
-        local function pad(win, e, dir) return ZeD_ItemCard.gpDpad(card, win, e, dir, "charItemCard") end
-        local els = { { id = "strip_main", x = 10, y = 40, w = 200, h = 26, isStrip = true, isPrimary = true, onDpadDir = pad } }
-        els[#els + 1] = { id = "name_row", x = 0, y = 74, w = 340, h = 30, onDpadDir = pad }
-        for i, m in ipairs({ "fav", "nocraft", "dispose" }) do els[#els + 1] = { id = "toggle_" .. m, x = 344 + i * 30, y = 78, w = 22, h = 22, onDpadDir = pad } end
-        for _, h in ipairs(ZeD.PhysPx.plates[name].hits) do
-            if (h.kind or "press") ~= "look" then
-                els[#els + 1] = { id = "watch_" .. h.id, x = 100 + h.x * 2, y = 110 + h.y * 2, w = h.w * 2, h = h.h * 2, onDpadDir = pad }
+    -- each window's own way to make a card's stops, cut from it (they name them: the Equip tab's have "equipcard:" before)
+    local cwSrc, wwSrc = readFile(Z .. "ZeD_CharacterWindow.lua") or "", readFile(Z .. "ZeD_WorldWindow.lua") or ""
+    local wire = wwSrc:match("\nlocal (function _wireWorldCardButtonNav%(.-\nend)\n")
+    local MAKE = {
+        char = cwSrc:match("\n_buildCardActionFocusables = (function%(win%).-\nend)\n"),
+        world = wwSrc:match("\n_buildWorldCardActionFocusables = (function%(win%).-\nend)\n"),
+        equip = cwSrc:match("\nlocal function _buildEquipmentFocusables(%(win%).-\nend)\n"),
+    }
+    check("WATCH: the three windows' stops found", MAKE.char ~= nil and MAKE.world ~= nil and MAKE.equip ~= nil and wire ~= nil)
+    assert(loadstring(wire))()
+    for k, s in pairs(MAKE) do MAKE[k] = assert(loadstring("return " .. (k == "equip" and "function" or "") .. s))() end
+    local ZONE = { char = "charItemCard", world = "worldItemCard", equip = "charTabContent" }
+    local hadEquip = ZeD.EquipmentTab
+    ZeD.EquipmentTab = { extTakeoverFocusables = noop }
+    -- where: whose card it is; gone: keys the reading has scrolled out of sight (the card gives them no stop)
+    local function face(name, where, gone)
+        local card = setmetatable({ _sb = { visible = false }, _contentH = 500, viewH = function() return 600 end, item = {},
+                       scrollToPrevDisclosure = noop, scrollToNextDisclosure = noop, getZoneDockElements = function() return {} end,
+                       isVisible = function() return true end, getAbsoluteX = function() return 300 end, getAbsoluteY = function() return 90 end },
+                       { __index = ZeD_ItemCard })
+        local dp = panel(0, 0, 480, 600)
+        dp.getAbsoluteX, dp.getAbsoluteY = card.getAbsoluteX, card.getAbsoluteY   -- (the card gives its stops in the screen's place)
+        function card:getActionStripElements()
+            local els = {}
+            local function stop(id, x, y, w, h, o) o = o or {}; o.id, o.x, o.y, o.w, o.h = id, 300 + x, 90 + y, w, h; els[#els + 1] = o end
+            stop("strip_main", 10, 40, 200, 26, { isStrip = true, isPrimary = true })
+            stop("name_row", 0, 74, 340, 30)
+            for i, m in ipairs({ "fav", "nocraft", "dispose" }) do stop("toggle_" .. m, 344 + i * 30, 78, 22, 22) end
+            for _, h in ipairs(ZeD.PhysPx.plates[name].hits) do
+                if (h.kind or "press") ~= "look" and not (gone and gone[h.id]) then stop("watch_" .. h.id, 100 + h.x * 2, 110 + h.y * 2, h.w * 2, h.h * 2) end
             end
+            stop("verb_drop", 10, 500, 200, 26, { isFooter = true })
+            return els
         end
-        els[#els + 1] = { id = "verb_drop", x = 10, y = 500, w = 200, h = 26, isFooter = true, onDpadDir = pad }
-        w._focusRing = { { zone = "charItemCard", focusable = true, elements = els, focusedElementIdx = 1 } }
-        w._itemDrawerPanel = panel(0, 0, 480, 600)
-        w._tabPanel = panel(0, 0, 480, 600)
+        local w = { _zedLabel = "sim", _focusIdx = 1, _itemCard = card, _drawerItem = {}, _itemDrawerPanel = dp, _drawerPanel = dp, _tabPanel = panel(0, 0, 480, 600) }
+        if where == "equip" then w._equipSelected, dp._equipCard, card._backBarRects = "Watch", card, { back = { x = 4, y = 12, w = 60, h = 20 } } end
+        w._focusRing = { { zone = ZONE[where], focusable = true, elements = MAKE[where](w), focusedElementIdx = 1 } }
         return w
     end
-    local function ends(id) return id == "watch_set" or id == "watch_crown" end
     -- the fewest presses from a key to the one that ends the setting (each press on its own: no way back remembered)
-    local function presses(w, from)
+    local function presses(w, from, pre)
         local seen, line = { [from] = 0 }, { from }
         local i = 1
         while line[i] do
@@ -631,28 +686,37 @@ do
                 local b = press(w, a, dir)
                 if seen[b] == nil then
                     seen[b] = seen[a] + 1
-                    if ends(b) then return seen[b], b end
+                    if b == pre .. "watch_set" or b == pre .. "watch_crown" then return seen[b], b end
                     line[#line + 1] = b
                 end
             end
         end
         return 99, "never"
     end
-    for _, name in ipairs({ "digital_black", "digital_gold", "timez_red", "timez_steel", "classic_black", "classic_gold", "timez_easy", "timez_camper", "expensive" }) do
-        local w = face(name)
-        for _, key in ipairs({ "watch_setdn", "watch_setup" }) do
-            local n, to = presses(w, key)
-            check("WATCH: " .. name .. ": from " .. key .. " to the key that ends the setting, two presses at most", n <= 2, n .. " to " .. tostring(to))
+    for _, where in ipairs({ "char", "world", "equip" }) do
+        local pre = where == "equip" and "equipcard:" or ""
+        for _, name in ipairs({ "digital_black", "digital_gold", "timez_red", "timez_steel", "classic_black", "classic_gold", "timez_easy", "timez_camper", "expensive" }) do
+            local nm = "WATCH: " .. name .. ", the " .. where .. " card: "
+            local w = face(name, where)
+            for _, key in ipairs({ "watch_setdn", "watch_setup" }) do
+                local n, to = presses(w, pre .. key, pre)
+                check(nm .. "from " .. key .. " to the key that ends the setting, two presses at most", focusOn(w, pre .. key) and n <= 2, n .. " to " .. tostring(to))
+            end
+            -- Up goes to the strip as from every control: from that key, from Speed, and from an hour key when that key is under it
+            local ending = pre .. (focusOn(w, pre .. "watch_set") and "watch_set" or "watch_crown")
+            focusOn(w, ending); local e = Focus.getFocusedElement(w)
+            for _, key in ipairs({ "watch_setdn", "watch_setup" }) do
+                focusOn(w, pre .. key); local d = Focus.getFocusedElement(w)
+                local a, b = press(w, ending, "up"), press(w, pre .. key, "up")
+                check(nm .. "Up from that key goes to the strip; from " .. key .. " to that key when it is above, else to the strip",
+                    a == pre .. "strip_main" and b == (e.y < d.y and ending or pre .. "strip_main"), a .. ", " .. b)
+            end
+            if focusOn(w, pre .. "watch_speed") then check(nm .. "Up from Speed goes to the strip", press(w, pre .. "watch_speed", "up") == pre .. "strip_main", at(w)) end
+            w = face(name, where, { set = true, crown = true })
+            check(nm .. "that key read out of sight: Up from an hour key goes to the strip", press(w, pre .. "watch_setdn", "up") == pre .. "strip_main", at(w))
         end
-        -- Up goes to the strip as from every control: from that key, from Speed, and from an hour key when that key is under it
-        local ending = focusOn(w, "watch_set") and "watch_set" or "watch_crown"
-        focusOn(w, ending); local e = Focus.getFocusedElement(w)
-        focusOn(w, "watch_setdn"); local d = Focus.getFocusedElement(w)
-        local a, b = press(w, ending, "up"), press(w, "watch_setdn", "up")
-        check("WATCH: " .. name .. ": Up from that key goes to the strip; from an hour key to that key when it is above, else to the strip",
-            a == "strip_main" and b == (e.y < d.y and ending or "strip_main"), a .. ", " .. b)
-        if focusOn(w, "watch_speed") then check("WATCH: " .. name .. ": Up from Speed goes to the strip", press(w, "watch_speed", "up") == "strip_main", at(w)) end
     end
+    ZeD.EquipmentTab = hadEquip
     ZeD.PhysPx = keepPhys
 end
 
