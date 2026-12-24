@@ -1480,6 +1480,7 @@ function ZeD_Window:_startResize(mode)
     self._resizeMode = mode
     self._resizeYOnly = (mode == "s")
     self._resizeRight = self:getX() + self:getWidth()   -- (the left edge moves; this one stays)
+    self._dragFromW = self:getWidth()   -- (the Character and World windows keep a dragged width: ZeD.Halves.keepDrag)
     self._growBoxWasDown = true
     self.moving = false   -- kill any drag that started in onMouseDown
     self:setCapture(true)

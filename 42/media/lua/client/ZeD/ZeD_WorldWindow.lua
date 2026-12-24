@@ -4217,7 +4217,9 @@ function ZeD_WorldWindow.toggle(playerNum)
     end
     win._stripScrollOffset = 0
     win._containerSortMode = "dist"  -- "dist" | "wt" | "type"
-    win._baseInvW = invW             -- DESIGN UNITS (T.px() at every use; saved as-is)
+    -- DESIGN UNITS (T.px() at every use; saved as-is). The restore above has set it when there was a saved layout: the
+    -- usual width over it came back at the first press of Loot, and was saved, in grid view (punch 346)
+    win._baseInvW = win._baseInvW or invW
 
     -- Radio contextual tab state. _kind tells RadioTab.render which
     -- discovery source to use ("world" -> 3x3 grid scan for IsoWaveSignal).
@@ -4896,6 +4898,7 @@ function ZeD_WorldWindow.toggle(playerNum)
 
         -- Track baseInvW ONLY when user manually resized (not from our snaps).
         -- (nor while a grid hugs its cells: _baseInvW stays the list's width, given back when the list returns)
+        -- (a drag let go in one of those is kept by ZeD.Halves.keepDrag, below)
         if drawerDelta == 0 and effectiveW == 0 and not mcActive and invW > 0 and not win._gridHug then
             local expectedW = T.px(CONTAINER_STRIP_W) + T.px(win._baseInvW or 372) + T.px(ACTION_TAB_STRIP_W)
             if win:getWidth() ~= expectedW then
@@ -4904,6 +4907,7 @@ function ZeD_WorldWindow.toggle(playerNum)
                 win._baseInvW = invW / (T.scale or 1)
             end
         end
+        ZeD.Halves.keepDrag(win, invW, drawerDelta == 0)
 
         -- Dynamic minimum
         local bh = win:getBodyHeight()
