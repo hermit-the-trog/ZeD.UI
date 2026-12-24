@@ -4716,7 +4716,7 @@
     "UI_ZeD_Preview_OneOfOne": "or %1 other",
     "UI_ZeD_Preview_Weight": "Weight",
     "UI_ZeD_Preview_NeedParts": "the parts in reach",
-    "UI_ZeD_Preview_NeedLearn": "to know the recipe",
+    "UI_ZeD_Preview_NeedLearn": "the recipe learned",
     "UI_ZeD_Preview_NeedSkill": "a higher skill",
     "UI_ZeD_Preview_HintGo": "make it",
     "UI_ZeD_Inv_PromptClearMarks": "Clear marks",

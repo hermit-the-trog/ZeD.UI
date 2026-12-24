@@ -4716,7 +4716,7 @@
     "UI_ZeD_Preview_OneOfOne": "o %1 más",
     "UI_ZeD_Preview_Weight": "Peso",
     "UI_ZeD_Preview_NeedParts": "las piezas al alcance",
-    "UI_ZeD_Preview_NeedLearn": "conocer la receta",
+    "UI_ZeD_Preview_NeedLearn": "la receta aprendida",
     "UI_ZeD_Preview_NeedSkill": "una habilidad mayor",
     "UI_ZeD_Preview_HintGo": "fabricarlo",
     "UI_ZeD_Inv_PromptClearMarks": "Quitar marcas",

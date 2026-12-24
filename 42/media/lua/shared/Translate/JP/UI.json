@@ -4716,7 +4716,7 @@
     "UI_ZeD_Preview_OneOfOne": "または他%1個",
     "UI_ZeD_Preview_Weight": "重量",
     "UI_ZeD_Preview_NeedParts": "手の届く範囲の部品",
-    "UI_ZeD_Preview_NeedLearn": "レシピの習得",
+    "UI_ZeD_Preview_NeedLearn": "習得済みのレシピ",
     "UI_ZeD_Preview_NeedSkill": "より高いスキル",
     "UI_ZeD_Preview_HintGo": "作る",
     "UI_ZeD_Inv_PromptClearMarks": "マークを解除",
