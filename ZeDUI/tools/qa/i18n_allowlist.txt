@@ -72,13 +72,11 @@ ItemCard.lua|Carbs
 ItemCard.lua|Fat
 ItemCard.lua|Quality
 ItemCard.lua|Capacity
-ItemCard.lua|Max weight
 ItemCard.lua|Skill
 ItemCard.lua|Level
 ItemCard.lua|Max level
 ItemCard.lua|Pages
 ItemCard.lua|Uses
-ItemCard.lua|Key ID
 ItemCard.lua|Brightness
 ItemCard.lua|Freshness
 ItemCard.lua|Fill
