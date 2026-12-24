@@ -175,7 +175,7 @@ local function list(t, side)
     local parts = {}
     for i, p in ipairs(IR_COLS) do parts[i] = fn(t.IR, p) end
     -- (newer parts of the renderer the columns and the stops call, where the tree has them)
-    for _, p in ipairs({ "function ZeD.InventoryRenderer.mainSpan(" }) do
+    for _, p in ipairs({ "function ZeD.InventoryRenderer.mainSpan(", "local function keepPlaces(" }) do
         if t.IR:find(p, 1, true) then table.insert(parts, 1, fn(t.IR, p)) end
     end
     local render, getColumnAtX, rebuild = assert(loadstring("local renderItemList, cuesOn = ...\nlocal containerKey = ZeD.InventoryRenderer.containerKey\n"
