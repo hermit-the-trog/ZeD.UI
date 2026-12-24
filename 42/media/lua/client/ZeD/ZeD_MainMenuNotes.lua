@@ -266,7 +266,7 @@ MM._pastieAsk = MM._pastieAsk or {}
 -- each had half of it, and "Throw away" read "Throw ..." at 1x and 1.75x: QA's Mac run, Nov 10 2026)
 local function askButtons(c)
     local T = ZeD.T
-    local pad, bh, gap = T.px(7), T.px(18), T.px(4)   -- (pad: 6u clear of the paper's edge, punch 351)
+    local pad, bh, gap = T.px(STICKY_PAD), T.px(18), T.px(4)
     local bw = c.w - pad * 2
     local yKeep = c.y + c.h - pad - bh
     return { x = c.x + pad, y = yKeep - gap - bh, w = bw, h = bh }, { x = c.x + pad, y = yKeep, w = bw, h = bh }

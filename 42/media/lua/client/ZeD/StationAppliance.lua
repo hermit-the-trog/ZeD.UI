@@ -718,8 +718,7 @@ local function rowLabel(rw)
 end
 
 -- THE PARTS' SIZES
--- (a line of words alone; a line that holds a control is ZeD.Atoms.ctlRowH tall, its line clear of the control: 351)
-local function pRowH() return ZeD.T.px(32) end
+local function pRowH() local T = ZeD.T; return math.max(T.px(24), T.buttonH + T.px(6)) end
 local function pKeyW() return ZeD.T.buttonH + ZeD.T.px(2) end
 local function pGap() return ZeD.T.px(4) end
 local function liteOn() return ZeD.Settings and ZeD.Settings.lite and ZeD.Settings.lite() or false end
@@ -989,26 +988,26 @@ local function pRow(panel, x0, y, w, x, rw, draw)
     local vw = (text and text ~= "") and (tm:MeasureStringX(T.fontF2, text) + T.px(10)) or 0
     local h
     local two = cw > 0 and (lw + gap + vw + gap + cw > inner)
-    local bh = T.buttonH
-    local ch = A.ctlRowH(bh)
+    local padH = 0
     if rw.t == "keys" then
         local _, lines = gridSize(rw.grid)
-        h = lh + lines * (bh + pGap()) - pGap() + T.px(7)   -- (the last keys 6u clear of the row's line)
+        padH = lines * (T.buttonH + pGap()) - pGap() + T.px(6)
+        h = lh + padH
     else
-        if cw > 0 and not two then lh = ch end
-        h = two and (lh + ch) or lh
+        h = two and (lh + lh) or lh
     end
     if not draw then return h end
     local ac = T.textDim   -- (card labels dim, not accent: visual noise audit 47)
     local lx = x0 + pad
     local right = x0 + w - pad
+    local bh = T.buttonH
     panel:drawText(label, lx, y + math.floor((lh - tm:getFontHeight(T.fontF1)) / 2), ac.r, ac.g, ac.b, 1, T.fontF1)
     if rw.t == "keys" then
         pValue(panel, lx + lw + gap, y, right - (lx + lw + gap), lh, text, dot)
         pKeys(panel, x, rw, right, y + lh)
     elseif two then
         pValue(panel, lx + lw + gap, y, right - (lx + lw + gap), lh, text, dot)
-        pControl(panel, x, rw, right - cw, y + lh + math.floor((ch - bh) / 2), bh)
+        pControl(panel, x, rw, right - cw, y + lh + math.floor((lh - bh) / 2), bh)
     else
         local vRight = (cw > 0) and (right - cw - gap) or right
         pValue(panel, lx + lw + gap, y, vRight - (lx + lw + gap), lh, text, dot)

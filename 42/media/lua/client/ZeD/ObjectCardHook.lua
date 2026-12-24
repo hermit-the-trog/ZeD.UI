@@ -43,7 +43,7 @@ local function bare(s) return (string.gsub(s, ":%s*$", "")) end
 local function notBroken(item) return not item:isBroken() end
 local function L(v) return string.format("%.2f L", v or 0) end
 
-local AV_W, AV_H = 118, 176
+local AV_W, AV_H, PART_H = 118, 176, 30
 
 -- ---------------------------------------------------------------------------
 -- The bridge: what vanilla's actions expect of their window
@@ -414,9 +414,7 @@ local function drawBand(card, x, y, w, t)
     local A = ZeD.Atoms
     local br = t.bridge
     local ac = T.accent
-    -- (Stop 6u clear of the strip's edge, at its right too: punch 351; the same height without Stop, so the card
-    -- keeps still when it goes)
-    local h = A.ctlRowH(T.buttonH - T.px(4))
+    local h = math.max(T.px(32), T.buttonH + T.px(8))
     UI.fill(card, x, y, w, h, "surf2")
     A.frame(card, x, y, w, h, T.borderS)
     local f1, f3 = T.fontF1, T.fontF3
@@ -424,7 +422,7 @@ local function drawBand(card, x, y, w, t)
     if t.d.bleeding and not currentAction(card:player()) then lbl = A.textCase(ZeD.tr("UI_ZeD_Hook_BleedingOnGround")) end
     card:drawText(lbl, x + T.px(8), y + math.floor((h - tm:getFontHeight(f1)) / 2), ac.r, ac.g, ac.b, 1, f1)
     local p = math.max(0, math.min(1, br.progressBar.progress or 0))
-    local rx = x + w - T.px(7)
+    local rx = x + w - T.px(6)
     local act = currentAction(card:player())
     if act then
         local stop = getText("IGUI_media_stop")
@@ -452,9 +450,7 @@ end
 -- push button when the part can be gathered now (under Show all also when only the knife is missing).
 local function partRow(card, x, y, w, label, value, have, button, fid, enabled, run, help)
     local T, tm = ZeD.T, ZeD.TM
-    -- (a button's room on every part: Gather comes and goes with the work, and the list under the pointer stays put)
-    local bh = T.buttonH - T.px(4)
-    local h = ZeD.Atoms.ctlRowH(bh)
+    local h = math.max(T.px(PART_H), T.buttonH + T.px(4))
     local dy = y + math.floor((h - T.px(6)) / 2)
     if have then ZeD.Atoms.drawStatusDot(card, x + T.px(2), dy, T.positive, T.px(6))
     else ZeD.Atoms.drawStatusHollow(card, x + T.px(2), dy, T.textDim, T.px(6)) end
@@ -465,6 +461,7 @@ local function partRow(card, x, y, w, label, value, have, button, fid, enabled, 
     card:drawText(value, x + T.px(84), y + math.floor((h - tm:getFontHeight(f3)) / 2), vc.r, vc.g, vc.b, vc.a or 1, f3)
     if button and (enabled or (have and ZeD.Disclose.setting() == "all")) then
         local bw = math.max(T.px(58), UI.buttonW(button))
+        local bh = T.buttonH - T.px(4)
         local bx = x + w - bw
         local by = y + math.floor((h - bh) / 2)
         UI.button(card, bx, by, button, { w = bw, h = bh, disabled = not enabled, fid = fid, body = true, focus = card:focusOf(fid),

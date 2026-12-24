@@ -337,7 +337,7 @@ check("CARD: the registry found", icBlock ~= nil)
 freshZeD()
 loadAPI()
 ZeD.ItemCard = {}
-ZeD.Atoms = { FLAG_ICON = { fav = "star", nocraft = "craft_off", dispose = "trash" }, ctlRowH = function(h) return h + 14 end }
+ZeD.Atoms = { FLAG_ICON = { fav = "star", nocraft = "craft_off", dispose = "trash" } }
 run("ItemCard.lua (the registries)", icBlock)
 local IC = ZeD.ItemCard
 -- the mark strip, run from Molecules.lua (its chips recorded)
@@ -416,7 +416,8 @@ local ICO_SRC = readFile(Z .. "ItemCardOrganism.lua")
 check("CARD: the pad stop is toggle_<id>", has(IC_SRC, 'def._stopId = "toggle_" .. tostring(id)') or has(IC_SRC, '"toggle_" .. tostring(id)'))
 check("CARD: the controller's stops come from the marks' rects", has(IC_SRC, "local r = self._markRects and self._markRects[def.id]"))
 check("CARD: Lite draws no mark strip (no rects, no stops)",
-    has(ICO_SRC, "if not (ZeD.Settings and ZeD.Settings.lite and ZeD.Settings.lite()) then fsH = M.drawCardFlagStrip("))
+    has(ICO_SRC, "local hasMarks = not (ZeD.Settings and ZeD.Settings.lite and ZeD.Settings.lite())")
+    and has(ICO_SRC, "if hasMarks then fsH = M.drawCardFlagStrip("))
 check("CARD: the model asks the gens", has(ICO_SRC, "IC.genKey()"))
 
 -- ===========================================================================

@@ -43,7 +43,7 @@ CC.PANE_W_SOLO     = 480
 CC.PANE_W_SPLIT    = 240
 CC.ROW_H           = 24
 CC.HEADER_H        = (ZeD.Spacing and ZeD.Spacing.tabHeaderH) or 37  -- design units, kept for add-ons; the header draws at ZeD.T.stripH (row 1)
-CC.STRIP_H          = 20    -- design units, kept for add-ons; the alternatives strip is as tall as M.drawAltBackStrip says
+CC.STRIP_H          = 20    -- design units, kept for add-ons; the alternatives strip draws at ZeD.T.sortBarH (row 2)
 CC.ANIM_DURATION   = 0.28  -- pane split animation in seconds
 
 -- Throttle intervals (ms)
@@ -2682,9 +2682,9 @@ local function drawBandActions(panel, x, y, w, state, config, rd, pfx, fid, mx, 
     if narrow then
         -- (short of room the - n + become one amount box, "< 3 >": its halves,
         -- the wheel and the pad's Left / Right step it. The box is as narrow as
-        -- its digits, Craft / Build as narrow as its word, the band's spaces 4u
-        -- and its margins 7u, 6 clear of the pane's line — so Sort and Show keep whole words)
-        gap, edge = T.px(4), T.px(7)
+        -- its digits, Craft / Build as narrow as its word, the band's margins
+        -- and spaces 4u — so Sort and Show keep whole words)
+        gap, edge = T.px(4), T.px(4)
         stepW = M.qtySpinW(qty)
         maxW = ZeD.TM:MeasureStringX(T.fontF3, ZeD.btnCase(maxLabel)) + T.px(4) * 2   -- Max closes up as Craft does
         b.w = ZeD.TM:MeasureStringX(T.fontF3, ZeD.btnCase(b.label)) + T.px(4) * 2
@@ -2697,7 +2697,6 @@ local function drawBandActions(panel, x, y, w, state, config, rd, pfx, fid, mx, 
     state._bandSingle = tostring(narrow) .. (showSteps and "+" or "-")   -- (the amount and Max shown or not change the stops too) (KISS #32)
     state._bandSel = rd and rd.entry and rd.entry.name or nil
     local _, out = M.drawBand(panel, x, y, w, _bandSpec)
-    local by = y + math.floor((M.bandH() - bh) / 2)   -- (its controls' top, as the band's own buttons)
     local r = out.buttons[1]
     local rx = r and r.x or (x + w - edge)
     local maxX = rx - gap - maxW
@@ -2713,25 +2712,25 @@ local function drawBandActions(panel, x, y, w, state, config, rd, pfx, fid, mx, 
     end
     local stepZones = CC._noZones   -- (a shared empty list: nothing drawn, nothing to click)
     if showSteps then
-        _, stepZones = M.drawQtyStepper(panel, sx, by, qty, maxQty, bh, (mx < 0) and "" or nil, so)
+        _, stepZones = M.drawQtyStepper(panel, sx, y + T.px(5), qty, maxQty, bh, (mx < 0) and "" or nil, so)
         -- Max: sets the most the band knows; grayed once the amount is there (KISS #32)
         local mo = CC._maxOpts
         if not mo then mo = {}; CC._maxOpts = mo end
         mo.win = state._focusWin
         mo.disabled = qty >= maxQty
-        mo.hover = (mx >= 0) and ZeD.Atoms.mouseIn(panel, maxX, by, maxW, bh) or false
+        mo.hover = (mx >= 0) and ZeD.Atoms.mouseIn(panel, maxX, y + T.px(5), maxW, bh) or false
         mo.focus = (fid == pfx .. ":actMax") and NO_FOCUS_OPTS or nil
-        M.drawButton(panel, maxX, by, maxW, bh, maxLabel, "default", false, nil, mo)
+        M.drawButton(panel, maxX, y + T.px(5), maxW, bh, maxLabel, "default", false, nil, mo)
     end
     if narrow then state._qtyBox = state._qtyBox or {} end
     local qb = state._qtyBox
     if qb then
-        qb.on, qb.x, qb.y, qb.w, qb.h = narrow and showSteps, sx, by, stepW, bh
+        qb.on, qb.x, qb.y, qb.w, qb.h = narrow and showSteps, sx, y + T.px(5), stepW, bh
         qb.t = getTimestampMs()   -- (drawn this frame: a band no longer drawn takes no wheel)
     end
     -- the one box with nothing to step (the most is 1: Build, or materials for one): it stays a
     -- pad stop, A and the wheel change nothing, and the help line says why
-    if narrow and rd and maxQty <= 1 and (so.focusId == "qty" or (mx >= 0 and ZeD.Atoms.mouseIn(panel, sx, by, stepW, bh))) then
+    if narrow and rd and maxQty <= 1 and (so.focusId == "qty" or (mx >= 0 and ZeD.Atoms.mouseIn(panel, sx, y + T.px(5), stepW, bh))) then
         ZeD.Help.set(panel, ZeD.tr("UI_ZeD_Craft_QtyOne"))
     end
     if rd then
@@ -2741,7 +2740,7 @@ local function drawBandActions(panel, x, y, w, state, config, rd, pfx, fid, mx, 
             if narrow then z.single, z.bx, z.bw = true, sx, stepW end
             zones[#zones + 1] = z
         end
-        if showSteps then zones[#zones + 1] = { type = "action_max", x = maxX, y = by, w = maxW, h = bh } end
+        if showSteps then zones[#zones + 1] = { type = "action_max", x = maxX, y = y + T.px(5), w = maxW, h = bh } end
         if r then zones[#zones + 1] = { type = "action_build", x = r.x, y = r.y, w = r.w, h = r.h } end
     end
     return sx - gap, narrow
@@ -2757,7 +2756,7 @@ function CC.renderBand(panel, x, y, w, state, config, rd)
     local mx, my = panel:getMouseX(), panel:getMouseY()
     if anyOpen(state) or cuesOn() then mx, my = -1, -1 end
     local bh = T.buttonH
-    local by = y + math.floor((ZeD.Molecules.bandH() - bh) / 2)
+    local by = y + T.px(5)
     local edge, gap = T.px(8), T.px(8)
 
     -- the left's boxes: at most the longest words each can carry, at least the current
@@ -2807,7 +2806,7 @@ function CC.renderBand(panel, x, y, w, state, config, rd)
     -- short of room the spaces close up first, and the boxes keep "Sort: Craftable" at tight
     -- pads, the longest words at most
     if narrow then
-        edge, gap = T.px(7), T.px(4)
+        edge, gap = T.px(4), T.px(4)
         sortW, showW = sortC, showC
         sortMin, showMin = M.popupMenuW(sortName, true), M.popupMenuW(showName, true)
     end
@@ -4818,10 +4817,10 @@ function CC.render(panel, win, x, y, w, h, state, config, data)
         local cardY, cardH = curY, panesH
         if stacked then
             -- the Back key's row over the card (the half card's stacked view)
-            local backH = ZeD.Atoms.ctlRowH(T.buttonH)   -- (clear of the lines over and under it: punch 351)
+            local backH = T.buttonH + T.px(8)
             local label = ZeD.tr("UI_ZeD_CtxMenu_Back")
             local bw = M.buttonW(label)
-            local bx, by = x + T.px(7), curY + math.floor((backH - T.buttonH) / 2)   -- (6u clear of the pane's line)
+            local bx, by = x + T.px(6), curY + T.px(4)
             M.drawButton(panel, bx, by, bw, T.buttonH, label, "default", false, nil,
                 { hover = ZeD.Atoms.mouseIn(panel, bx, by, bw, T.buttonH) })
             state.zones[#state.zones + 1] = { type = "cardBack", x = bx, y = by, w = bw, h = T.buttonH }

@@ -447,7 +447,7 @@ function ZeD_MessagesWindow:layout()
     -- Delete that waits for its answer swaps the band for the question and its two buttons
     -- (the rects here are the ones the library draws them at: the band's own measures)
     local bh = T.buttonH
-    local fy = bandY + math.floor((bandH - bh) / 2)
+    local fy = bandY + px(5)
     if self.asking and not cur then self.asking = nil end
     local right = {}
     if self.asking then

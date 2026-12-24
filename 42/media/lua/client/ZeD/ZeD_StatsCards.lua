@@ -551,7 +551,6 @@ end
 
 -- a skill: its name, a line of the window's columns, Level Down and Level Up
 TC.items.sskill = {
-    gap = 6,      -- (its buttons start at its top, under the line of the skill before: punch 351)
     layout = function(win, it, w)
         local T, tm = ZeD.T, ZeD.TM
         for _, c in ipairs(it.ctls) do c.w, c.h = ZeD.Molecules.buttonW(c.text), T.buttonH - px(4) end
@@ -645,7 +644,7 @@ function Y.skills_(items, win, st, card, v)
             B.label(items, getText("IGUI_PlayerStats_Amount"))
             F.field(items, "sxp", 1, tr("UI_ZeD_St_XpAmount"), nil, 7)
             items[#items].seed = "1"
-            items[#items + 1] = { k = "atick", top = 5, text = getText("IGUI_PlayerStats_AddXPMultipliers"),
+            items[#items + 1] = { k = "atick", text = getText("IGUI_PlayerStats_AddXPMultipliers"),
                 c = { id = "xpmult", on = card.xpMult, help = getText("IGUI_PlayerStats_AddXPMultipliers"),
                       run = function() card.xpMult = not card.xpMult; M.bump() end } }
         end)

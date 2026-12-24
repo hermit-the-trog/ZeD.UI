@@ -233,12 +233,7 @@ function SG.render(panel, win, x, y, w, h, state, st)
     d.rows = d.rows or rows(d)   -- (as old as the snapshot, and only read)
     local list = d.rows
     local pad, rowH = T.px(PAD), T.px(ROW_H)
-    local bh = math.min(T.buttonH - T.px(4), rowH)
-    -- (a row with Take or Add is taller, its button clear of the list head's line: punch 351)
-    local lineH, btnRowH = rowH, A.ctlRowH(bh)
-    local function rowHOf(r) return (r.kind == "stored" or r.kind == "bag") and btnRowH or lineH end
-    local totalH = pad * 2
-    for _, r in ipairs(list) do totalH = totalH + rowHOf(r) end
+    local totalH = pad * 2 + #list * rowH
 
     local viewY, viewH = y + headH, h - headH
     state._viewY, state._viewH = viewY, viewH   -- (ST.inView)
@@ -264,6 +259,7 @@ function SG.render(panel, win, x, y, w, h, state, st)
     local lx, rx = x + pad, x + cw - pad
     local iw = rx - lx
     local cy = viewY + pad - off
+    local bh = math.min(T.buttonH - T.px(4), rowH)
     local f2, f1 = T.fontF2, T.fontF1
     local tc = T.text
     local function mid(font) return cy + math.floor((rowH - tm:getFontHeight(font)) / 2) end
@@ -284,7 +280,6 @@ function SG.render(panel, win, x, y, w, h, state, st)
     end
 
     for _, r in ipairs(list) do
-        rowH = rowHOf(r)   -- (this row's own: mid, button and itemLine read it)
         if r.kind == "recipe" then
             local lw = label(panel, ZeD.tr("UI_ZeD_Machine_Recipe"), lx, cy, rowH)
             local rname = d.recipe and (call(d.recipe, "getTranslationName") or call(d.recipe, "getName")) or getText("UI_None")

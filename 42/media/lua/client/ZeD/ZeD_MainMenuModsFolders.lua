@@ -1025,8 +1025,7 @@ function ZeD_MMMods:drawFolderDetail(x, vy, w, vh)
     if c.f then
         cy = self:paneHead(ZeD.tr("UI_ZeD_Mods_Label"), nil, ix, iw, cy)
         local fid = self.fsel
-        -- (the swatches, and the ring round the one in use, 6u clear of the heading's line: punch 351)
-        cy = self:labelSwatches(ix, cy + T.px(4), lab, function(k) F.setLabel(fid, k) end, 510, vy, vh, "flabel") + T.px(12)
+        cy = self:labelSwatches(ix, cy + T.px(2), lab, function(k) F.setLabel(fid, k) end, 510, vy, vh, "flabel") + T.px(12)
     end
     local lineH = MM.fontH(f2) + T.px(8)
     -- what is in it (only the lines in sight are drawn: a folder of 300 mods)
@@ -1044,7 +1043,7 @@ function ZeD_MMMods:drawFolderDetail(x, vy, w, vh)
     -- what the file holds that is not installed (kept in the file, not counted)
     if #c.missing > 0 then
         cy = cy + T.px(6)
-        cy = self:paneHead(c.missHead, c.missCount, ix, iw, cy) + T.px(1)   -- (the first Take out: 6u clear of the line)
+        cy = self:paneHead(c.missHead, c.missCount, ix, iw, cy)
         local dsz = T.px(5)
         for i, id in ipairs(c.missing) do
             local bh = T.buttonH

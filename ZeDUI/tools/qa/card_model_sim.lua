@@ -329,6 +329,7 @@ local function newEnv(label, sources, clock)
             outRects.fav = { x = 0, y = y, w = 10, h = 10 }
             return 18
         end,
+        cardFlagLift = function() return 0 end,   -- (a measure, not a drawing: punch 351)
         drawCardProgressBand = function(panel, x, y, w, item, compact, outRect, opts)
             local IAM = env.ZeD.ItemActionManager
             local a = IAM and IAM.getActiveAction(item)
@@ -539,6 +540,11 @@ if haveBase then
         c = string.sub(c, 1, co - 1) .. string.sub(nc, ca, cb) .. string.sub(c, co + #ctxOld)
         oldSrc[1].src = c
     end
+    -- (punch 351, Dec 24 2026, the director's pick) the line between the name and the marks is out, and out of the old card too
+    local lineOld = "        self:drawRect(0, cy + rowH - T.px(1), w, T.px(1), nsep.a or 1, nsep.r, nsep.g, nsep.b)\n"
+    local lineAt = string.find(oldSrc[2].src, lineOld, 1, true)
+    check("351: the old card's line under the name found", lineAt)
+    if lineAt then oldSrc[2].src = string.sub(oldSrc[2].src, 1, lineAt - 1) .. string.sub(oldSrc[2].src, lineAt + #lineOld) end
     -- (Nov 14 2026, punch list 227 follow-up, the design lead's "Show it": a thing on the floor shows Grab, its main
     -- action, More, as in a crate; on purpose, so the old card is given it too)
     local og = oldSrc[2].src

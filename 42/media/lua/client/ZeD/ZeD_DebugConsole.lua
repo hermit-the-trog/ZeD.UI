@@ -78,9 +78,9 @@ local S = ZeD.ConsoleScratch
 local AC = ZeD.ConsoleComplete
 
 -- design units
-local U = { W = 900, H = 480, MIN_W = 520, MIN_H = 280, PAD = 8, GAP = 6, MARK = 6, BOTTOM = 140, LEFT = 20,
-            STRIP = 34, FILTERS = 168, FOLD = 22, FROW = 20, ICON = 10,
-            PADBOX = 134, PADMIN = 60, META = 28, SIDE = 196, GUT = 26,
+local U = { W = 900, H = 480, MIN_W = 520, MIN_H = 260, PAD = 8, GAP = 6, MARK = 6, BOTTOM = 140, LEFT = 20,
+            STRIP = 34, FILTERS = 168, HEAD = 34, FOLD = 22, FROW = 20, ICON = 10,
+            PADBOX = 134, PADMIN = 60, META = 26, SIDE = 196, GUT = 26,
             ACROW = 20, ACMIN = 300, ACMAX = 460, ACKIND = 92 }
 local PAD_MAX = 60000       -- the scratchpad takes this many characters (the game's line: 256)
 local PAD_LINES = 2000      -- and this many lines
@@ -1107,6 +1107,7 @@ function W:prerender()
     local T = ZeD.T
     if not T then return end
     if not DC.exists() then self:close(true); return end
+    self.minimumWidth, self.minimumHeight = px(U.MIN_W), px(U.MIN_H)
     self.title = tr("UI_ZeD_Console_Title")
     local errs = L.errTotal or 0
     if errs > 0 then
@@ -1128,8 +1129,6 @@ function W:prerender()
     self:_acUpdate()
     ZeD_Window.prerender(self)
     if self.windowShaded or self.isCollapsed then return end
-    -- (after the frame's own drawing, which gives every window the shared least size again: punch 351)
-    self.minimumWidth, self.minimumHeight = px(U.MIN_W), px(U.MIN_H)
     local ok, err = pcall(self._drawBody, self)
     if not ok then ZeD.logOnce("lua console", err) end
 end
@@ -1184,7 +1183,7 @@ function W:_drawBody()
     self._filterRect = { x = sw, y = top, w = fw, h = bandY - top }
     self:_drawFilters(sw, top, fw, bandY - top, joy)
     local cx = sw + fw
-    local hh = ZeD.Atoms.ctlRowH(ih)   -- (the search stands clear of the head's line: punch 351)
+    local hh = px(U.HEAD)
     self:_drawHead(cx, top, w - cx, hh, joy)
     local ly0, ly1 = top + hh + px(4), iy - gap
     self._listRect = { x = cx + pad, y = ly0, w = w - cx - 2 * pad, h = math.max(0, ly1 - ly0) }
@@ -1394,11 +1393,10 @@ function W:_drawPad(x, y, w, noteH, boxH, joy)
     local f3 = T.fontF3
     local td = T.textDim
     local meta = tr("UI_ZeD_Console_Scratchpad") .. " | " .. tr("UI_ZeD_Console_PadMeta", padInfo(self, text).n, #text)
-    -- (the keys and the words end 6u over the box's edge)
-    local kx = self:_keycap("toline", x + w, y, mh - px(6), btn(tr("UI_ZeD_Console_OneLine")), off and "primary" or "default", tr("UI_ZeD_Console_HelpToLine"), joy)
-    kx = self:_keycap("save", kx - px(U.GAP), y, mh - px(6), btn(tr("UI_ZeD_Console_SaveSnippet")), "default", tr("UI_ZeD_Console_HelpSave"), joy)
+    local kx = self:_keycap("toline", x + w, y, mh - px(4), btn(tr("UI_ZeD_Console_OneLine")), off and "primary" or "default", tr("UI_ZeD_Console_HelpToLine"), joy)
+    kx = self:_keycap("save", kx - px(U.GAP), y, mh - px(4), btn(tr("UI_ZeD_Console_SaveSnippet")), "default", tr("UI_ZeD_Console_HelpSave"), joy)
     meta = ZeD.Atoms.truncateText(meta, f3, math.max(0, kx - px(8) - x))
-    self:drawText(meta, x, y + math.floor((mh - px(6) - fh(f3)) / 2), td.r, td.g, td.b, td.a or 1, f3)
+    self:drawText(meta, x, y + math.floor((mh - px(4) - fh(f3)) / 2), td.r, td.g, td.b, td.a or 1, f3)
     y = y + mh
     local sw = math.min(px(U.SIDE), math.floor(w * 0.4))
     local bw = w - sw - px(U.GAP)
@@ -1695,7 +1693,7 @@ function W:_filterItems()
         if gr.g == "kind" then keys = L.KINDS
         elseif gr.g == "mod" then keys = sortedNames(L.mods, L.modName)
         else keys = sortedNames(L.files, L.fileName) end
-        items[#items + 1] = { t = "fold", g = gr.g, label = gr.key, n = #keys, over = not self.fold[gr.g] and #keys > 0 }
+        items[#items + 1] = { t = "fold", g = gr.g, label = gr.key, n = #keys }
         if not self.fold[gr.g] then
             for _, k in ipairs(keys) do items[#items + 1] = { t = "cb", g = gr.g, key = k } end
         end
@@ -1711,12 +1709,6 @@ local function itemLabel(it)
     return L.fileName(it.key)
 end
 
--- a filter row's height. A group's head over its own ticks leaves room under its line, so the first tick stands 6u clear
-local function filterH(it, foldH, rowH)
-    if it.t ~= "fold" then return rowH end
-    return foldH + (it.over and px(3) or 0)
-end
-
 function W:_drawFilters(x, y, w, h, joy)
     local T = ZeD.T
     local A = ZeD.Atoms
@@ -1725,7 +1717,7 @@ function W:_drawFilters(x, y, w, h, joy)
     local items = self:_filterItems()
     local foldH, rowH = px(U.FOLD), px(U.FROW)
     local total = px(4)
-    for _, it in ipairs(items) do total = total + filterH(it, foldH, rowH) end
+    for _, it in ipairs(items) do total = total + (it.t == "fold" and foldH or rowH) end
     local bar = total > h
     local sbW = T.sp.scrollbarW
     local iw = w - px(1) - (bar and sbW or 0)
@@ -1735,7 +1727,7 @@ function W:_drawFilters(x, y, w, h, joy)
         self.fSeek = nil
         local yy = px(4)
         for i, it in ipairs(items) do
-            local ih = filterH(it, foldH, rowH)
+            local ih = it.t == "fold" and foldH or rowH
             if i == self.fFocus then
                 if yy < self.fScroll then self.fScroll = yy elseif yy + ih > self.fScroll + h then self.fScroll = yy + ih - h end
                 break
@@ -1753,17 +1745,16 @@ function W:_drawFilters(x, y, w, h, joy)
     local yy = y + px(4) - self.fScroll
     local f2, f3 = T.fontF2, T.fontF3
     for i, it in ipairs(items) do
-        local ih = filterH(it, foldH, rowH)
+        local ih = it.t == "fold" and foldH or rowH
         if yy + ih > y and yy < y + h then
-            local dh = it.t == "fold" and foldH or ih   -- (the row as drawn and pressed)
-            local hover = mx ~= nil and mx >= x and mx < x + iw and my >= yy and my < yy + dh
+            local hover = mx ~= nil and mx >= x and mx < x + iw and my >= yy and my < yy + ih
             local foc = joy and self.zone == "filters" and self.fFocus == i
             if it.t == "fold" then
-                M.drawSectionHeader(self, x + px(8), yy, iw - px(8), tr(it.label), it.n, not self.fold[it.g], hover, nil, true, px(8), dh, nil, foc and { focus = focusOpts(self) } or nil)
+                M.drawSectionHeader(self, x + px(8), yy, iw - px(8), tr(it.label), it.n, not self.fold[it.g], hover, nil, true, px(8), ih, nil, foc and { focus = focusOpts(self) } or nil)
             else
-                self:_drawFilterRow(it, x, yy, iw, dh, hover, foc, f2, f3)
+                self:_drawFilterRow(it, x, yy, iw, ih, hover, foc, f2, f3)
             end
-            self._fHits[#self._fHits + 1] = { y = yy, h = dh, i = i }
+            self._fHits[#self._fHits + 1] = { y = yy, h = ih, i = i }
         end
         yy = yy + ih
     end

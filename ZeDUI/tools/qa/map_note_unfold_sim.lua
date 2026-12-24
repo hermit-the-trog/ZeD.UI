@@ -49,7 +49,7 @@ local function cut(from, to)
     check("in MapsTab.lua: " .. from, a ~= nil and b ~= nil, true)
     return string.sub(src, a, b + #to - 1)
 end
-local chunk = "local Ext = { mapGone = function() end }\nlocal MAP_TEXT_BOX_H = 20\n"
+local chunk = "local Ext = { mapGone = function() end }\nlocal MAP_TEXT_INPUT_H = 24\n"
     .. cut("function ZeD.MapsTab.openPopout(win, paperItem)", "\nend\n")
     .. cut("function ZeD.MapsTab.closePopout(win, keepWorld)", "\nend\n")
     .. "function BOX(win, panel)\nlocal T = ZeD.T\n" .. cut("    if not win._mapTextEntry then\n        ", "\n    end\n") .. "end\n"

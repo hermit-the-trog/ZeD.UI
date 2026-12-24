@@ -341,9 +341,7 @@ do
     local hs = cB.item.hits(nil, D.cell("pastie:" .. b))
     local th, kp = hs[1], hs[2]
     check("QA 4: Throw away over Keep", th.y + th.h <= kp.y and th.x == kp.x, th.y .. " / " .. kp.y)
-    -- (the pads: 5 to 7, the buttons 6u clear of the paper's edge, punch 351)
-    check("QA 4: each the note's width less its pads", th.w == cB.w - 14 and kp.w == cB.w - 14, th.w)
-    check("QA 4: both 6u clear of the paper's edge", th.x - cB.x >= 7 and cB.y + cB.h - (kp.y + kp.h) >= 7, cB.y + cB.h - (kp.y + kp.h))
+    check("QA 4: each the note's width less its pads", th.w == cB.w - 10 and kp.w == cB.w - 10, th.w)
     -- a press on the question (its Keep button) is the asking note's, not the note under it (QA: Keep brought the
     -- note underneath to the top)
     local under = D.cell("pastie:" .. a)

@@ -126,7 +126,7 @@ for _, sc in ipairs({ 1.0, 1.75, 0.75, 1.15, 1.75 * 1.15 }) do
     local least1 = R.hugInvW(0, 1, 0, false)
     check("HUG " .. tag .. ": one column's least is the widest whole width under 200 units", least1 <= T.px(200)
         and R.gridHugW(T.px(200)) == least1 and colsAt(T, least1) == 3, least1)
-    local xfer = T.px(34)   -- (the strip between two columns: 32 before punch 351)
+    local xfer = T.px(32)
     local least2 = R.hugInvW(0, 2, xfer, false)
     local per = (least2 - xfer) / 2
     check("HUG " .. tag .. ": side by side, each column at least MIN_COL_W in whole cells", per >= T.px(R.MIN_COL_W)
@@ -230,7 +230,7 @@ if H.gridHug then
     inv = H.gridHug(ww, mkContent(1), 372, true, 960)
     check("WINDOW World at rest: shrinks, its left edge kept", inv == 366 and ww.x == 1000 and ww.w == CHROME + 366)
     -- side by side: two grids hug per column, the strip between them counted; back to lists: the width before
-    local xfer = 34
+    local xfer = 32
     local mw = mkWin({ w = CHROME + 2 * 220 + xfer, x = 50, _mcSelected = { 2 }, _mainVisible = true })
     local mc = mkContent(2, 2, xfer)
     mc._selectedContainers = { 2, 1 }

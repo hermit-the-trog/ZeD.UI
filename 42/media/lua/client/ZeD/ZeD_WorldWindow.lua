@@ -2360,7 +2360,7 @@ local function getMcCapacity(win)
     local availW = screenL + screenW - win:getX() - T.px(CONTAINER_STRIP_W) - T.px(ACTION_TAB_STRIP_W)
     local maxN = 1
     for n = 2, 20 do
-        local xferW = T.px(R.getXferW and R.getXferW(n) or 34)
+        local xferW = T.px(R.getXferW and R.getXferW(n) or 32)
         local needed = n * minColW + (n - 1) * xferW
         if needed > availW then break end
         maxN = n
@@ -2373,7 +2373,7 @@ local function mcComputeTargetWidthWorld(win, totalCols)
     local R = getR()
     local T = ZeD.T
     local comfortW = T.px(R.COMFORT_COL_W or 220)
-    local xferW = T.px(R.getXferW and R.getXferW(totalCols) or 34)
+    local xferW = T.px(R.getXferW and R.getXferW(totalCols) or 32)
     local xferTotal = (totalCols - 1) * xferW
     local effectiveDrawerW = math.floor(win._drawerEffW or 0)
     local idealInvW = totalCols * comfortW + xferTotal
@@ -4933,7 +4933,7 @@ function ZeD_WorldWindow.toggle(playerNum)
             local more
             back, more = ZeD_WorldWindow._evictedNow(win)
             local n = ZeD_WorldWindow._colCount(win) + more
-            local xw = T.px(R0.getXferW and R0.getXferW(n) or 34)
+            local xw = T.px(R0.getXferW and R0.getXferW(n) or 32)
             local room = all and ZeD_WorldWindow._allOutRoom(win, n, effectiveW == 0 and drawerDelta == 0) or invW
             fits = (room - (n - 1) * xw) / n >= T.px(R0.MIN_COL_W or 140)
             -- (an item's card in the object's card's place: the wait starts once it is gone too. C7)
@@ -4974,7 +4974,7 @@ function ZeD_WorldWindow.toggle(playerNum)
             local R = getR()
             local minColW = T.px(R.MIN_COL_W or 140)
             local totalCols = ZeD_WorldWindow._colCount(win)
-            local xferW = T.px(R.getXferW and R.getXferW(totalCols) or 34)
+            local xferW = T.px(R.getXferW and R.getXferW(totalCols) or 32)
             local usable = invW - (totalCols - 1) * xferW
             local perCol = totalCols > 0 and (usable / totalCols) or 0
             local evicted = false
@@ -4988,7 +4988,7 @@ function ZeD_WorldWindow.toggle(playerNum)
                     win._mcEvictedAt = nil   -- (the wait for room starts once the card is gone)
                 end
                 totalCols = ZeD_WorldWindow._colCount(win)   -- (a hidden floor takes no column: one extra stays)
-                xferW = T.px(R.getXferW and R.getXferW(totalCols) or 34)
+                xferW = T.px(R.getXferW and R.getXferW(totalCols) or 32)
                 usable = invW - (totalCols - 1) * xferW
                 perCol = totalCols > 0 and (usable / totalCols) or invW
                 evicted = true

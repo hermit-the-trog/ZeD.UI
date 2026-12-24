@@ -1270,7 +1270,7 @@ end
 
 --- The card's layer strip: "LAYER 1 OF 2 | OUTERMOST" with Outer / Inner.
 --- Stamps win._equipLayerZones. Returns its height.
-function D.layerStripH() return ZeD.Atoms.ctlRowH(ZeD.T.buttonH) end
+function D.layerStripH() return ZeD.T.px(34) end
 
 -- A band of the card's (the library's band: surface 2, its structure line on
 -- top): the layer's words on the left in sentence case, Inner / Outer as push
@@ -1288,7 +1288,7 @@ function D.drawLayerStrip(panel, win, x, y, w, idx, n, mx, my)
     local lc = T.toneLo or T.textDim
     panel:drawText(lbl, x + T.px(10), y + math.floor((h - (T.fontF1H or tm:getFontHeight(f1))) / 2), lc.r, lc.g, lc.b, lc.a or 1, f1)
     local zones = {}
-    local bh = T.buttonH
+    local bh = math.min(T.buttonH, h - T.px(6))
     local by = y + math.floor((h - bh) / 2)
     local rx = x + w - T.px(8)
     for _, b in ipairs({ { dir = 1, label = ZeD.tr("UI_ZeD_Doll_StepInner") }, { dir = -1, label = ZeD.tr("UI_ZeD_Doll_StepOuter") } }) do

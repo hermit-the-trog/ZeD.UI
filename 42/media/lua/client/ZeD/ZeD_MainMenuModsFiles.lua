@@ -352,7 +352,7 @@ function ZeD_MMMods:drawFileRow(d, f, i, ix, iw, cy, vy, vh, can)
         local cb = T.checkboxSz
         local cbx = ix + T.px(10)
         if P.canWrite() then   -- (42.23: no switches, so no boxes; QA, Nov 30 2026)
-            ZeD.Atoms.drawCheckbox(self, cbx, cy + math.floor((rh - cb) / 2), not isOff, (not gp) and MM.ctx.hot == hid .. ":cb", not switchable)
+            ZeD.Atoms.drawCheckbox(self, cbx, midY - math.floor(cb / 2), not isOff, (not gp) and MM.ctx.hot == hid .. ":cb", not switchable)
         end
         -- the tags and the size, from the right
         local right = ix + iw

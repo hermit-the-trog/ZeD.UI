@@ -153,10 +153,10 @@ local keepW = W
 W = 560; keys = {}
 local nw = newWin(); frame(nw)
 r = choiceRow(nw)
-check("CHOICE: a narrow pane puts the buttons on a second line", r.twoLine == true and r.h == px(60) + px(3) and keys[1].y > saw("Missing eye:").y + 10, tostring(r.twoLine))
+check("CHOICE: a narrow pane puts the buttons on a second line", r.twoLine == true and r.h == px(60) and keys[1].y > saw("Missing eye:").y + 10, tostring(r.twoLine))
 W = keepW
 r = nil; frame(win); r = choiceRow(win)
-check("CHOICE: a wide one keeps one line", r.twoLine == nil and r.h == px(30) + px(3))   -- (3 more: the buttons 6u clear of the row's line, punch 351)
+check("CHOICE: a wide one keeps one line", r.twoLine == nil and r.h == px(30))
 
 -- ------------------------------------------------------------------ MARK
 P.roevEyeSide, ROEV.PendingCreationSide = nil, nil

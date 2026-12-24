@@ -38,7 +38,7 @@ local UI = MM.ui
 
 -- the list's share of the body's width; the rest in design units
 local LIST_SHARE = 0.56
-local TABS_H, FILTER_H, COLS_H, ROW_H, SUB_H = 31, 30, 20, 46, 42   -- (TABS_H: a tab's top 6u clear of the list's edge, punch 351)
+local TABS_H, FIND_H, FILTER_H, COLS_H, ROW_H, SUB_H = 30, 34, 30, 20, 46, 42
 local KV_LABEL_W, KV_ROW_H = 96, 20
 local NOTE_H = 20
 
@@ -753,7 +753,7 @@ function ZeD_MMJoin:drawList(x, y, w, h)
     local rows
     if self.tab == "public" then
         -- Find, then the filters, then the column heads
-        local fH = UI.findRowH()
+        local fH = T.px(FIND_H)
         ZeD.Surface.fill(self, x + T.px(1), cy, w - 2 * T.px(1), fH - T.px(1), "surf2")
         local f2, c = T.fontF2, T.text
         local findLabel = ZeD.tr("UI_ZeD_Join_Find")

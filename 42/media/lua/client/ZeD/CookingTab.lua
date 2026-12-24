@@ -1357,19 +1357,6 @@ local function renderDish(panel, win, s, x, top, w, bodyH, chr, mouse)
         seen[k] = (seen[k] or 0) + 1
         local g = byKey[k]
         local missing = (not g) or (g.n < seen[k])
-        local alt, altH = nil, rh - T.px(4)
-        if missing then
-            -- the same kind in reach, not already in the dish: offered, never taken by itself
-            local kind = nil
-            for _, o in ipairs(ing) do if o.ft == e.ft then kind = o.kind end end
-            -- (another row: another type, or the same type in another state, which the player chooses. K1)
-            for _, o in ipairs(ing) do
-                local room = o.n > (need[o.key] or 0) and not (o.spice and needFt[o.ft])
-                if not alt and o.key ~= k and o.spice == e.spice and room and not o.why
-                   and (kind == nil or o.kind == kind) then alt = o end
-            end
-            if alt then rh = A.ctlRowH(altH) end   -- (its key stands clear of the rows' lines: punch 351)
-        end
         local hov = mouse ~= nil and my >= cy and my < cy + rh and mx >= x and mx < x + cw
         if hov then local hv = T.hover; panel:drawRect(x, cy, cw, rh, hv.a, hv.r, hv.g, hv.b) end
         local id = "cook:plan:" .. i
@@ -1380,14 +1367,24 @@ local function renderDish(panel, win, s, x, top, w, bodyH, chr, mouse)
         local tx = x + pad + d + T.px(8)
         local right = x + cw - pad
         if missing then
+            -- the same kind in reach, not already in the dish: offered, never taken by itself
+            local alt = nil
+            local kind = nil
+            for _, o in ipairs(ing) do if o.ft == e.ft then kind = o.kind end end
+            -- (another row: another type, or the same type in another state, which the player chooses. K1)
+            for _, o in ipairs(ing) do
+                local room = o.n > (need[o.key] or 0) and not (o.spice and needFt[o.ft])
+                if not alt and o.key ~= k and o.spice == e.spice and room and not o.why
+                   and (kind == nil or o.kind == kind) then alt = o end
+            end
             if alt then
                 local label = ZeD.tr("UI_ZeD_Cook_UseInstead", alt.name)
                 local bw = math.min(math.floor(iw * 0.55), M.buttonW(label))
-                local by = cy + math.floor((rh - altH) / 2)
-                M.drawButton(panel, right - bw, by, bw, altH, label, "default", false, nil,
+                local bh = rh - T.px(4)
+                M.drawButton(panel, right - bw, cy + T.px(2), bw, bh, label, "default", false, nil,
                     { focus = focusFor(s, "cook:alt:" .. i), win = win, compact = true })
                 local idx, aft, akey, aname, abase = i, alt.ft, alt.key, alt.name, alt.base
-                stamp(s, "cook:alt:" .. i, right - bw, by, bw, altH, function()
+                stamp(s, "cook:alt:" .. i, right - bw, cy + T.px(2), bw, bh, function()
                     s.plan[idx] = { ft = aft, key = akey, name = aname, base = abase, spice = e.spice }
                 end, { clip = clip, pane = "dish" })
                 right = right - bw - T.px(6)
@@ -1510,7 +1507,7 @@ local function renderBand(panel, win, s, x, y, w, chr)
         local g = s.gpId
         if g == "cook:dec" then so.focusId, so.focus = "dec", focusFor(s, g)
         elseif g == "cook:inc" then so.focusId, so.focus = "inc", focusFor(s, g) end
-        local _, zs = M.drawQtyStepper(panel, sx, y + math.floor((M.bandH() - bh) / 2), s.qty, maxN, bh, nil, so)
+        local _, zs = M.drawQtyStepper(panel, sx, y + T.px(5), s.qty, maxN, bh, nil, so)
         for _, z in ipairs(zs) do
             if z.id == "dec" then
                 stamp(s, "cook:dec", z.x, z.y, z.w, z.h, function() s.qty = math.max(1, s.qty - 1) end, { footer = true })
@@ -1534,7 +1531,7 @@ local function renderBand(panel, win, s, x, y, w, chr)
         sw = math.min(sw, math.max(M.popupMenuW("", true), leftEnd - x - edge))
     end
     local sx = x + edge
-    local by = y + math.floor((M.bandH() - bh) / 2)
+    local by = y + T.px(5)
     local mx, my = panel:getMouseX(), panel:getMouseY()
     local hov = not isGamepad(win) and mx >= sx and mx < sx + sw and my >= by and my < by + bh
     M.drawPopupMenu(panel, sx, by, sw, bh, label, hov or s.popup == "sort", focusFor(s, "cook:sort"), false, nil, tight)

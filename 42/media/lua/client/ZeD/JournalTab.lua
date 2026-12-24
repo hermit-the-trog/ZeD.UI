@@ -949,10 +949,6 @@ end
 -- HEIGHT MEASUREMENT — Journal
 -- ============================================================================
 
--- Under an open month's line, before its first entry: the entry's delete key stands clear of the line (punch 351).
--- The measure and the draw both read it.
-local MONTH_GAP = 6   -- design units
-
 -- groups: the month groups the draw pass will show (search applied); the
 -- scrollbar is sized from the same list.
 function ZeD.JournalTab._measureJournalContent(data, contentW, collapsedMap, groups)
@@ -971,7 +967,6 @@ function ZeD.JournalTab._measureJournalContent(data, contentW, collapsedMap, gro
         for _, group in ipairs(groups) do
             totalH = totalH + groupHeaderH
             if not (collapsedMap and collapsedMap[group.key]) then
-                totalH = totalH + T.px(MONTH_GAP)
                 for _, wrapped in ipairs(group.entries) do
                     local entry = wrapped.entry
                     totalH = totalH + entryHeadH() + T.sp.rowGap
@@ -1312,7 +1307,6 @@ local function renderJournal(panel, win, x, y, w, h)
 
             -- Entries (if not collapsed)
             if not collapsed then
-                curY = curY + T.px(MONTH_GAP)
                 local entryIdx = 0
                 for _, wrapped in ipairs(group.entries) do
                   local entry = wrapped.entry
@@ -1443,7 +1437,7 @@ local function renderJournal(panel, win, x, y, w, h)
             local btnW, btnH = saveBtn:getWidth(), T.buttonH
             -- (an item card open over the tab: Save sits in the part it leaves showing, as the band's buttons do)
             local _, roomR = M.bandRoom(panel, outerX, outerW, btnW + 2 * T.px(8))
-            local btnX, btnY = roomR - T.px(8) - btnW, by + math.floor((M.bandH() - btnH) / 2)
+            local btnX, btnY = roomR - T.px(8) - btnW, by + T.px(5)
             if saveBtn:getX() ~= btnX or saveBtn:getY() ~= btnY then saveBtn:setX(btnX); saveBtn:setY(btnY) end
             -- greyed while a line ZeD queued is still going into a notebook (QA J20, Nov 27 2026)
             local JR = ZeD.JournalReaders
@@ -1926,8 +1920,7 @@ local function drawHeader(panel, win, x, y, w)
     M.drawTabHeader(panel, x, y, w, "", false, false, true)
     local sx = x + M.getTabPad()
     placeSearch(panel, win, cur, sx, rowY, x + w - pad - sx, ih)
-    -- row 2: the pages, clear of row 1's line
-    local tabsY = headerH + T.px(6)
+    -- row 2: the pages
     local items, at = pageItems(cur)
     _stripWin.win = win
     local F = ZeD.Input and ZeD.Input.Focus
@@ -1939,13 +1932,13 @@ local function drawHeader(panel, win, x, y, w)
         for i, m in ipairs(items) do if m.page == fpage then _stripOpts.focus = i end end
     end
     _stripOpts.noHover, _stripOpts.win = cuesOn(), win
-    local stripH, zones = ZeD.SubTabs.draw(panel, x, y + tabsY, w, items, at, _stripOpts)
+    local stripH, zones = ZeD.SubTabs.draw(panel, x, y + headerH, w, items, at, _stripOpts)
     for _, z in ipairs(zones) do z.page = items[z.idx].page end
     win._journalTabZones = zones
     local hr = win._journalHeaderRect or {}
     win._journalHeaderRect = hr
-    hr.x, hr.y, hr.w, hr.h = x, y, w, tabsY + stripH
-    return tabsY + stripH
+    hr.x, hr.y, hr.w, hr.h = x, y, w, headerH + stripH
+    return headerH + stripH
 end
 
 local function inside(r, x, y) return r and x >= r.x and x < r.x + r.w and y >= r.y and y < r.y + r.h end

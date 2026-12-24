@@ -348,10 +348,10 @@ function ZeD_SeatChooser:layout()
                            hit = { x = math.floor(cx - T.px(U.DOOR) / 2), y = math.floor(cy - T.px(U.DOOR) / 2), w = T.px(U.DOOR), h = T.px(U.DOOR) } }
         end
     end
-    -- the band's one answer, where M.drawBand puts it: 8u from the right edge, in the middle of its height
+    -- the band's one answer, where M.drawBand puts it: 8u from the right edge, 5u below the top
     local label = getText("UI_Cancel")
     local bw = ZeD.Molecules.buttonW(label)
-    g.cancel = { x = w - T.px(U.BAND_EDGE) - bw, y = footY + math.floor((footH - T.buttonH) / 2), w = bw, h = T.buttonH, label = label }
+    g.cancel = { x = w - T.px(U.BAND_EDGE) - bw, y = footY + T.px(5), w = bw, h = T.buttonH, label = label }
     -- size and place: vanilla re-centers on the player's screen every frame; ZeD's stays where it is
     -- moved to (a drag, its saved place)
     if self.width ~= w then self:setWidth(w) end
