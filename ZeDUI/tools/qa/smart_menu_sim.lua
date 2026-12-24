@@ -42,6 +42,7 @@ local TEXT = {
     ContextMenu_Read = "Read", ContextMenu_Wear = "Wear", ContextMenu_Equip_Primary = "Equip Primary",
     ContextMenu_Equip_Two_Hands = "Equip in Both Hands", ContextMenu_Drop = "Drop", ContextMenu_DropNamedItem = "Drop %1",
     ContextMenu_Disassemble = "Disassemble", ContextMenu_Move_To = "Move to", ContextMenu_Inspect = "Inspect",
+    ContextMenu_Vehicle_Smashwindow = "Smash %1",
 }
 -- (as the game: a text with %1 asked without its argument throws, QA lv_calls Nov 24 2026; arguments fill %1, %2)
 getTextMissingArgs = 0
@@ -67,7 +68,8 @@ getSpecificPlayer = function() return P end
 local hurt = false
 local setting = nil
 ZeD = { QuickWheel = { hurt = function() return hurt end }, Settings = {} }
-ISInventoryPaneContextMenu = { onPutItems = function() end, onMoveItemsTo = function() end }
+ISInventoryPaneContextMenu = { onPutItems = function() end, onMoveItemsTo = function() end,
+    OnNewCraft = function() end, OnCraft = function() end }
 local LOOT = nil
 getPlayerLoot = function() return { inventory = LOOT } end
 
@@ -219,6 +221,22 @@ reset()
 G.notePick(0, "Base.Tshirt", { "Rename" }, shirtMenu[3], {})
 local greyRename = { row("Inspect"), row("Rename", { grey = true }) }
 check("REPEAT: a remembered row greyed now is skipped", G.pick(greyRename, 0, { SHIRT }) == nil)
+-- (a recipe's name may start as a danger row does: "Smash %1" is a car's window, "Drop %1" the thing. c35-B5)
+reset()
+local C = ISInventoryPaneContextMenu
+local MELON = item("Base.Watermelon", {})
+local melonMenu = { row("Inspect"), row("Smash Watermelon", { onSelect = C.OnNewCraft }), row("Drop") }
+check("REPEAT: a recipe's row is no danger row", not G.isDanger(melonMenu[2]) and not G.isDanger(row("Smash Bone", { onSelect = C.OnCraft })))
+G.notePick(0, "Base.Watermelon", { "Smash Watermelon" }, melonMenu[2], {})
+i, r = G.pick(melonMenu, 0, { MELON })
+check("REPEAT: Smash Watermelon is remembered", i == 2 and r == "repeat", tostring(i) .. " " .. tostring(r))
+reset()
+local carRow = row("Smash Front Window", { onSelect = function() end })
+check("REPEAT: a car's Smash row is danger still", G.isDanger(carRow) and G.isDanger(row("Smash Front Window")))
+G.notePick(0, "Base.Watermelon", { "Smash Front Window" }, carRow, {})
+check("REPEAT: ... never remembered, never landed on", (G._picks[0] == nil or G._picks[0].map["Base.Watermelon"] == nil)
+    and G.pick({ row("Inspect"), carRow }, 0, { MELON }) == nil and G.find({ carRow }, nil, function() return true end) == nil)
+check("REPEAT: a recipe named as the danger row itself is danger", G.isDanger(row("Disassemble", { onSelect = C.OnNewCraft })))
 
 -- ---------------------------------------------------------------------------
 print("-- USE")
