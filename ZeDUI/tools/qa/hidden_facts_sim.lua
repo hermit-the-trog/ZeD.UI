@@ -614,8 +614,10 @@ tvp = last("SurvivalGuide_television_title")
 check("client, no scripts: says the schedule is not available here", tvp and #tvp.rows == 1 and tvp.rows[1][1] == EN.UI_ZeD_Hidden_TVUnavailable,
       tvp and tvp.rows[1] and tvp.rows[1][1])
 check("client, no scripts: never says nothing airs", tvp and tvp.rows[1][1] ~= EN.UI_ZeD_Hidden_TVNone)
--- 42.21 (QA save, Nov 8): every TV channel has no active script (RadioScriptManager.Load clears them and only a
--- RADIO_SAVE.txt line sets one) but each still holds its "main" script, found by name with getRadioScript
+-- (QA save, Nov 8): every TV channel has no active script (RadioScriptManager.Load clears them and only a
+-- RADIO_SAVE.txt line sets one) but each still holds its "main" script, found by name with getRadioScript. Nothing
+-- starts it (RadioChannel.UpdateScripts returns at once with no script), so nothing airs and nothing is listed: the
+-- page listed the shows as if they came (punch 353, B4)
 local function dormant(name, startDay, list)
     local sc = { getStartDayStamp = function() return startDay * 1440 end, getBroadcastList = function() return jlist(list) end }
     return { GetName = function() return name end, IsTv = function() return true end, getCurrentScript = function() return nil end,
@@ -623,10 +625,14 @@ local function dormant(name, startDay, list)
 end
 setRadio({ dormant("Life and Living TV", 0, { bc(2 * 1440 + 12 * 60, 2 * 1440 + 13 * 60, { "CRP+1" }) }), noScript("Triple-N") }, 2 * 1440)
 s = F.schedule()
-check("no active script, main script held: the schedule reads it", s and #s == 1 and s[1].teaches == "Carpentry" and s[1].channel == "Life and Living TV",
-      s and #s)
+check("no active script, main script held: the station is off the air, no show listed", s and #s == 0, s and #s)
 tvp = last("SurvivalGuide_television_title")
-check("no active script, main script held: the page lists the show", tvp and tvp.rows[1] and tvp.rows[1][1] ~= EN.UI_ZeD_Hidden_TVUnavailable)
+check("no active script, main script held: the page says nothing that teaches airs", tvp and #tvp.rows == 1 and tvp.rows[1][1] == EN.UI_ZeD_Hidden_TVNone,
+      tvp and tvp.rows[1] and table.concat(tvp.rows[1], ", "))
+setRadio({ dormant("Triple-N", 0, { bc(2 * 1440 + 60, 2 * 1440 + 120, { "FIS+1" }) }),
+           chan("Life and Living TV", true, 0, { bc(2 * 1440 + 12 * 60, 2 * 1440 + 13 * 60, { "CRP+1" }) }) }, 2 * 1440)
+s = F.schedule()
+check("one station off the air, one on: only the one on the air is listed", s and #s == 1 and s[1].channel == "Life and Living TV", s and #s)
 setRadio({ dormant("Quiet TV", 0, { bc(0, 60, { "BOR-1" }) }) }, 0)
 tvp = last("SurvivalGuide_television_title")
 check("no active script, nothing teaches: says so, not 'unavailable'", tvp and #tvp.rows == 1 and tvp.rows[1][1] == EN.UI_ZeD_Hidden_TVNone)
@@ -637,9 +643,23 @@ if CHANNELS then
         list[i] = { GetName = own.GetName, IsTv = own.IsTv, getCurrentScript = function() return nil end,
                     getRadioScript = function(_, n) if n == "main" then return own.script end return nil end }
     end
-    setRadio(list, 9 * 1440)
-    s = F.schedule()
-    check("the game's channels, none active: the week's schedule still comes", s ~= nil)
+    for _, now in ipairs({ 6 * 60, 3 * 1440 + 20 * 60, 6 * 1440 + 9 * 60, 9 * 1440, 20 * 1440 }) do
+        setRadio(list, now)
+        s = F.schedule()
+        check("the game's channels, none active, now " .. now .. ": no show listed", s and #s == 0 and F.stat.dormant >= 5, s and #s)
+        local pg = last("SurvivalGuide_television_title")
+        check("the game's channels, none active, now " .. now .. ": the page says so, never 'unavailable'", pg and #pg.rows == 1 and pg.rows[1][1] == EN.UI_ZeD_Hidden_TVNone)
+    end
+    -- the same channels on the air, their "main" script started on world day startDay (ZomboidRadio starts them at the
+    -- world's first daysSinceStart)
+    local function onAir(startDay)
+        local t = {}
+        for i, own in ipairs(CHANNELS) do
+            local sc = { getStartDayStamp = function() return startDay * 1440 end, getBroadcastList = own.script.getBroadcastList }
+            t[i] = { GetName = own.GetName, IsTv = own.IsTv, getCurrentScript = function() return sc end, getRadioScript = function() return sc end }
+        end
+        return t
+    end
     -- round 2: the real stamps. Minutes from the script's start, the day inside them ("day" * 1440 + minute), the
     -- script starting at world day 0 on a July start. Expected is worked out here from the XML's own lines.
     local function teachingIn(chName, now, base)
@@ -673,7 +693,7 @@ if CHANNELS then
         { "day 20", 20 * 1440 + 3 * 60, false },
     }
     for _, tc in ipairs(CASES) do
-        setRadio(list, tc[2])
+        setRadio(onAir(0), tc[2])
         s = F.schedule() or {}
         local want = teachingIn("Life and Living TV", tc[2], 0)
         local got = {}
@@ -685,23 +705,20 @@ if CHANNELS then
         local okDays = true
         for _, e in ipairs(s) do if e.day < 0 or e.day > 6 then okDays = false end end
         check("real stamps, " .. tc[1] .. ": days are within today..today+6", okDays)
-        check("real stamps, " .. tc[1] .. ": F.stat counts what was read", F.stat and F.stat.dormant >= 5 and F.stat.broadcasts > 0)
+        check("real stamps, " .. tc[1] .. ": F.stat counts what was read", F.stat and F.stat.channels >= 5 and F.stat.dormant == 0 and F.stat.broadcasts > 0)
         local pg = last("SurvivalGuide_television_title")
         check("real stamps, " .. tc[1] .. ": the page lists them, or says nothing teaches (never 'unavailable')",
               pg and pg.rows[1] and pg.rows[1][1] ~= EN.UI_ZeD_Hidden_TVUnavailable and ((#s > 0) or pg.rows[1][1] == EN.UI_ZeD_Hidden_TVNone))
     end
     -- a world that began in another start month: the channels started at that month's daysSinceStart (day 152 here),
     -- so its own day 3 has lessons where a base of 0 would find none
-    GameTime = { getInstance = function() return { getNightsSurvived = function() return 3 end } end }
     local nowD = (152 + 3) * 1440 + 12 * 60
-    setRadio(list, nowD)
-    RADIO.getDaysSinceStart = function() return 152 + 3 end
+    setRadio(onAir(152), nowD)
     s = F.schedule() or {}
     local want2 = teachingIn("Life and Living TV", nowD, 152 * 1440)
     local got2 = 0
     for _, e in ipairs(s) do if e.channel == "Life and Living TV" then got2 = got2 + 1 end end
-    check("a December-start world, none active: the lessons from its own day 3 (" .. #want2 .. ")", #want2 > 0 and got2 == #want2, got2)
-    GameTime = nil
+    check("a December-start world: the lessons from its own day 3 (" .. #want2 .. ")", #want2 > 0 and got2 == #want2, got2)
 end
 do
     -- round 2: a spoiler-hidden (or locked) rules box is laid out with a bar and a note, no table, so no ruleY; the draw
