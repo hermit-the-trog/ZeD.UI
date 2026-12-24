@@ -653,7 +653,8 @@ local function asFiled(o) return (tostring(o:getValueAsString() or ""):gsub("[\r
 -- does this preset, as read from its file, hold these values?
 local function holds(s, p, vals)
     for i = 0, vals:getNumOptions() - 1 do
-        local o = vals:getOptionByIndex(i)
+        -- (by its name on both sides: of two mods' settings with one name the file fills the last only)
+        local o = vals:getOptionByName(vals:getOptionByIndex(i):getName())
         local po = s.controls[o:getName()] and p.options:getOptionByName(o:getName())
         if po and asFiled(po) ~= asFiled(o) then return false end
     end

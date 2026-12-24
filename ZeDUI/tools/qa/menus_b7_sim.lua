@@ -324,6 +324,24 @@ do
         check("A8, " .. game .. ": over a preset not picked, as before", r == "Mine, kept, 0 changed, nothing said" and userFiles.Mine.vals.Opt9 == "a", r)
         r = save("Apocalypse", "Mine", "two lines, \r\nof a mod's text")
         check("A8, " .. game .. ": a text of a mod that a file holds one line of: saved", r == "Mine, lost, 0 changed, nothing said", r)
+        -- (a mod and its fork with one name for a setting: the game finds the last of the two by it, and writes and reads that
+        -- one; the first takes no value its own range has not, and keeps its default)
+        local fromUI = screen.settingsFromUI
+        function screen:settingsFromUI(o)
+            fromUI(self, o)
+            if o.twin then return end
+            o.twin = true
+            local count, at = o.getNumOptions, o.getOptionByIndex
+            function o:getNumOptions() return count(self) + 1 end
+            function o:getOptionByIndex(i)
+                if i > 0 then return at(self, i - 1) end
+                return { getName = function() return "Opt3" end, getValueAsString = function() return "its default" end }
+            end
+        end
+        sw.scratch = nil
+        r = save("Mine", "Mine")
+        check("A8, " .. game .. ": two mods' settings with one name: saved and picked", r:find("^Mine, kept, .* changed, nothing said$") ~= nil and userFiles.Mine.vals.Opt3 == "mine", r)
+        screen.settingsFromUI, sw.scratch = fromUI, nil
         locked = { Mine = true }
         r = save("Mine", "Mine")
         check("A8, " .. game .. ": the picked preset's file read only: the settings stay, and it is said", r == "Mine, kept, 1 changed, " .. SAID .. " red" and clicks == 0, r)
