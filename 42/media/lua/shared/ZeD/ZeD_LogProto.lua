@@ -226,7 +226,8 @@ function WHAT.vehicle(r, c)
     if r.what == "part" then
         s = c.w("UI_ZeD_Log_V_Part", r.part and c.name("IGUI_VehiclePart", r.part) or c.w("UI_ZeD_Log_APart"), carWords(r, c))
     elseif r.what == "dropped" then
-        return c.w("UI_ZeD_Log_V_Dropped", tostring(r.text))
+        local n = tostring(r.text)
+        return c.w((n == "1") and "UI_ZeD_Log_V_Dropped1" or "UI_ZeD_Log_V_Dropped", n)
     elseif Lg.VEH[r.what] then
         s = c.w(Lg.VEH[r.what], carWords(r, c))
     elseif Lg.CLAIM[r.what] then
@@ -384,7 +385,7 @@ end
 ADMIN["rate limit"] = function(r, c)
     local n = string.match(r.text or "", "(%d+) dropped")
     if not n then return nil end
-    return c.w("UI_ZeD_Log_A_Rate", n)
+    return c.w((n == "1") and "UI_ZeD_Log_A_Rate1" or "UI_ZeD_Log_A_Rate", n)
 end
 ADMIN["bad arguments"] = function(r, c) return c.w("UI_ZeD_Log_A_Bad", tostring(r.text)) end
 ADMIN["server extras"] = function(r, c) return c.w("UI_ZeD_Log_A_Extras", tostring(r.text)) end
@@ -436,6 +437,7 @@ Lg.EN = {
     UI_ZeD_Log_V_Smash = "smashed a window of %1", UI_ZeD_Log_V_Part = "removed the %1 from %2", UI_ZeD_Log_V_Eparts = "took engine parts from %1",
     UI_ZeD_Log_V_Siphon = "siphoned gas from %1", UI_ZeD_Log_V_Strip = "stripped %1", UI_ZeD_Log_V_Drive = "drove off in %1",
     UI_ZeD_Log_V_Hotwire = "hotwired %1", UI_ZeD_Log_V_Tow = "hooked %1 up to tow", UI_ZeD_Log_V_Locked = "%1 (locked)",
+    UI_ZeD_Log_V_Dropped1 = "had %1 more vehicle line not kept, over the limit for one minute",
     UI_ZeD_Log_V_Dropped = "had %1 more vehicle lines not kept, over the limit for one minute",
     UI_ZeD_Log_V_Claim = "claimed %1", UI_ZeD_Log_V_Release = "released %1", UI_ZeD_Log_V_Lapsed = "lost the claim on %1, away too long",
     UI_ZeD_Log_V_ClaimBurnt = "lost the claim on %1, it burned", UI_ZeD_Log_V_ClaimGone = "lost the claim on %1, the car is gone",
@@ -468,7 +470,8 @@ Lg.EN = {
     UI_ZeD_Log_A_IpLiftedGame = "the IP ban on %1 was lifted in the game", UI_ZeD_Log_A_GameBan = "put the game's ban on %1: %2",
     UI_ZeD_Log_A_Msg = "sent a server message: %1", UI_ZeD_Log_A_Repeat = "set a repeating message, %1", UI_ZeD_Log_A_RepeatStop = "stopped a repeating message",
     UI_ZeD_Log_A_Spawn = "spawned %1 x %2 to %3", UI_ZeD_Log_A_SpawnSelf = "spawned %1 x %2 to themselves", UI_ZeD_Log_A_SpawnGround = "spawned %1 x %2 on the ground",
-    UI_ZeD_Log_A_Refused = "tried a command they have no right to (%1)", UI_ZeD_Log_A_Rate = "went over the rate limit, %1 commands dropped so far",
+    UI_ZeD_Log_A_Refused = "tried a command they have no right to (%1)",
+    UI_ZeD_Log_A_Rate1 = "went over the rate limit, %1 command dropped so far", UI_ZeD_Log_A_Rate = "went over the rate limit, %1 commands dropped so far",
     UI_ZeD_Log_A_Bad = "sent arguments no ZeD client sends (%1)", UI_ZeD_Log_A_PowerOn = "turned on %1", UI_ZeD_Log_A_PowerOff = "turned off %1",
     UI_ZeD_Log_A_RoleAdd = "added the role %1", UI_ZeD_Log_A_RoleSave = "changed the role %1", UI_ZeD_Log_A_RoleDelete = "deleted the role %1",
     UI_ZeD_Log_A_RoleDefault = "changed the default role to %1", UI_ZeD_Log_A_RoleUp = "moved the role %1 up", UI_ZeD_Log_A_RoleDown = "moved the role %1 down",
