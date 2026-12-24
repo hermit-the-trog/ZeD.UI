@@ -20,6 +20,8 @@
 --                  library's least: as wide as it was, in its place
 --   HIDDEN         the list hidden beside a tab and shown again, or the tab closed on it: the list at its own width
 --   HELD BACK      what the half screen has no room for beside a tab: the list has it again as the tab closes
+--   COLUMNS        the Character window's grid after its columns close: the grid's own width again; open, whole cells
+--                  from the columns' own width, as the World window's
 --   ANY            two thousand steps in no order (drags, tabs, views, openings): the list is always as wide as the last
 --                  drag left it
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/window_width_keep_sim.lua
@@ -167,7 +169,7 @@ local C = assert(loadstring(STRIPS
     .. "local function listButton(win, content)\nlocal T = ZeD.T\n"
     .. cut(cwSrc, "                local currentView = win._viewedContainer or win._activeContainer\n                if currentView == win._activeContainer and win._invDrawerOpen then", "                    content._inventory = win._containers[win._activeContainer].inventory\n") .. "end\nend\n"
     .. "local function least(win, winW)\nlocal T = ZeD.T\n" .. cut(cwSrc, "    win.minimumHeight = T.px(220)\n", "    win._maxWinW = maxWinW") .. "end\n"
-    .. "return { save = saveCharState, restore = restoreCharState, press = press, pad = _switchTabForNav, model = model, least = least, listButton = listButton }", "@char"))()
+    .. "return { save = saveCharState, restore = restoreCharState, press = press, pad = _switchTabForNav, model = model, least = least, closeColumns = exitMultiContainer, listButton = listButton }", "@char"))()
 
 -- (the World window's least width is set a little further down its frame, with the maximum left to the resize)
 local W = assert(loadstring(STRIPS
@@ -189,7 +191,7 @@ local W = assert(loadstring(STRIPS
     .. "local function select(win)\nlocal content, inv = win._mainContent, {}\nif content then\n"
     .. cut(wwSrc, "                    content._lastClickedItem = nil\n                end\n                if not win._invDrawerOpen then", "                return true\n            end\n        end\n        if (n + paused)") .. "end\n"
     .. "local function least(win, winW)\nlocal T = ZeD.T\n" .. cut(wwSrc, "    win.minimumHeight = T.px(220)\n", "    win._maxWinW = maxWinW") .. "end\n"
-    .. "return { save = saveWorldState, restore = restoreWorldState, press = press, pad = _switchWorldTabForNav, model = model, least = least, listButton = listButton, select = select }", "@world"))()
+    .. "return { save = saveWorldState, restore = restoreWorldState, press = press, pad = _switchWorldTabForNav, model = model, least = least, closeColumns = exitWorldMC, listButton = listButton, select = select }", "@world"))()
 -- the World window's own line that sets the width after its restore (the restore must win)
 local worldAfter = assert(loadstring("local win, invW = ...\n" .. assert(wwSrc:match("\n(    win%._baseInvW = [^\n]*invW[^\n]*)\n"), "the World window's _baseInvW line")))
 check("SRC the World window's restore comes before that line",
@@ -508,6 +510,24 @@ for _, su in ipairs(SETUPS) do
         tab(r, "press")
         tab(r, "loot")
         check(su[1] .. " " .. k .. ", HELD BACK: a grid from the half screen's list hugs again after Loot", side(r) == shown(r, wide), side(r) .. " of " .. wide)
+    end
+
+    -- COLUMNS: two bags side by side as grids (the window at the columns' own width first, as the presses set it), closed
+    do
+        local got = {}
+        for _, k in ipairs({ "char", "world" }) do
+            local r = fresh(k, true)
+            local s1 = side(r)
+            r._mcSelected, r._mainContent._selectedContainers = { 2 }, { 2, 1 }
+            r:setWidth(2 * T.px(36) + 2 * T.px(220) + T.px(32))
+            if k == "char" then r:setX(r._anchorRightEdge - r:getWidth()); r._lastSetX = r:getX() end
+            frames(r, 5)
+            got[k] = side(r)
+            M[k].closeColumns(r, r._mainContent)
+            frames(r, 5)
+            check(su[1] .. " " .. k .. ", COLUMNS: closed, the grid as wide as before them", side(r) == s1, s1 .. " now " .. side(r))
+        end
+        check(su[1] .. ", COLUMNS: two grids as wide in the Character window as in the World window", got.char == got.world, got.char .. " and " .. got.world)
     end
 end
 

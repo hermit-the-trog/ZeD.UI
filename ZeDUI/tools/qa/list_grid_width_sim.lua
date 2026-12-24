@@ -231,7 +231,7 @@ if H.gridHug then
     check("WINDOW World at rest: shrinks, its left edge kept", inv == 366 and ww.x == 1000 and ww.w == CHROME + 366)
     -- side by side: two grids hug per column, the strip between them counted; back to lists: the width before
     local xfer = 32
-    local mw = mkWin({ w = CHROME + 2 * 220 + xfer, x = 50 })
+    local mw = mkWin({ w = CHROME + 2 * 220 + xfer, x = 50, _mcSelected = { 2 }, _mainVisible = true })
     local mc = mkContent(2, 2, xfer)
     inv = H.gridHug(mw, mc, 2 * 220 + xfer, true, 1900)
     local per = (inv - xfer) / 2
