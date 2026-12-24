@@ -2621,6 +2621,7 @@
     "UI_ZeD_Safe_TrippedBody": "繰り返しエラーが発生した(%1)ため、このセッションはゲーム標準のインターフェースに戻りました。このままにするには、オプション > ZeD設定 > トラブルシューティングでセーフモードをオンにしてください。エラーはconsole.txtにあります。",
     "UI_ZeD_Sandbox_AskDelete": "プリセット%1を削除しますか?",
     "UI_ZeD_Sandbox_AskReplace": "プリセット%1を置き換えますか?",
+    "UI_ZeD_Sandbox_SaveFailed": "プリセットを保存できませんでした。",
     "UI_ZeD_Sandbox_AskLoad": "%1を読み込みますか? 変更は失われます。",
     "UI_ZeD_Sandbox_AskName": "プリセット名:",
     "UI_ZeD_Sandbox_ChangedNote": "プリセットと異なります。",

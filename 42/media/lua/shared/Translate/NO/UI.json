@@ -2621,6 +2621,7 @@
     "UI_ZeD_Safe_TrippedBody": "Den traff en feil som gjentok seg (%1), så spillets eget grensesnitt er tilbake for denne økten. For å beholde det slik, slå på Sikker modus under Alternativer > ZeD-oppsett > Feilsøking. Feilen står i console.txt.",
     "UI_ZeD_Sandbox_AskDelete": "Slette malen %1?",
     "UI_ZeD_Sandbox_AskReplace": "Erstatte malen %1?",
+    "UI_ZeD_Sandbox_SaveFailed": "Malen kunne ikke lagres.",
     "UI_ZeD_Sandbox_AskLoad": "Laste inn %1? Endringene dine går tapt.",
     "UI_ZeD_Sandbox_AskName": "Navn på mal:",
     "UI_ZeD_Sandbox_ChangedNote": "Avviker fra malen.",

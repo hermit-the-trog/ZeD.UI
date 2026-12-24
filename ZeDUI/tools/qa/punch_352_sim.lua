@@ -115,7 +115,7 @@ end
 do
     local src = read(Z .. "ZeD_MainMenuSandbox.lua")
     local code = cut(src, "(local function ownPreset.-\nend\n)", "ownPreset")
-        .. cut(src, "(local function goodName.-\nend\n)", "goodName")
+        .. cut(src, "(local function goodName.-\nend\n)", "goodName") .. cut(src, "(local function asFiled.-\nlocal function holds.-\nend\n)", "holds")
         .. cut(src, "(function ZeD_MMSandbox:savePreset.-\nend\n)", "savePreset")
         .. cut(src, "(function ZeD_MMSandbox:commitText.-\nend\n)", "commitText")
         .. cut(src, "(local SAFE_ANSWER = .-\nfunction ZeD_MMSandbox:setConfirm.-\nend\n)", "setConfirm")
@@ -135,7 +135,7 @@ do
     sand = function() return S end
     comboText = function(_, i) return S.presets[i].name end
     SandboxOptions = { isValidPresetName = function(n) return n ~= "" and not n:find("[/\\:]") end }
-    ZeD.Compat = { newSandboxOptions = function() return { savePresetFile = function(_, n) writes[#writes + 1] = n end } end,
+    ZeD.Compat = { newSandboxOptions = function() return { savePresetFile = function(_, n) writes[#writes + 1] = n end, getNumOptions = function() return 0 end } end,
                    refuses = function() return false end, isRefused = function() return false end }
     assert(loadstring(code, "@sandbox"))()
     local w = setmetatable({ field = newField(), confirm = false, focusId = "presets", commitCell = function() end, refreshDiff = function() end,

@@ -2621,6 +2621,7 @@
     "UI_ZeD_Safe_TrippedBody": "Napotkał błąd, który ciągle się powtarzał (%1), więc na tę sesję wrócił interfejs gry. Aby tak zostało, włącz Tryb bezpieczny w Opcje > Konfiguracja ZeD > Rozwiązywanie problemów. Błąd jest w console.txt.",
     "UI_ZeD_Sandbox_AskDelete": "Usunąć zestaw %1?",
     "UI_ZeD_Sandbox_AskReplace": "Zastąpić zestaw %1?",
+    "UI_ZeD_Sandbox_SaveFailed": "Nie udało się zapisać zestawu.",
     "UI_ZeD_Sandbox_AskLoad": "Wczytać %1? Twoje zmiany przepadną.",
     "UI_ZeD_Sandbox_AskName": "Nazwa zestawu:",
     "UI_ZeD_Sandbox_ChangedNote": "Różni się od zestawu.",

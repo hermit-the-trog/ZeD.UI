@@ -2621,6 +2621,7 @@
     "UI_ZeD_Safe_TrippedBody": "Sürekli tekrarlayan bir hatayla karşılaştı (%1), bu yüzden bu oturum için oyunun kendi arayüzü geri geldi. Böyle kalmasını istiyorsanız Seçenekler > ZeD kurulumu > Sorun giderme altında Güvenli mod'u açın. Hata console.txt içinde.",
     "UI_ZeD_Sandbox_AskDelete": "%1 ön ayarı silinsin mi?",
     "UI_ZeD_Sandbox_AskReplace": "%1 ön ayarı değiştirilsin mi?",
+    "UI_ZeD_Sandbox_SaveFailed": "Ön ayar kaydedilemedi.",
     "UI_ZeD_Sandbox_AskLoad": "%1 yüklensin mi? Değişiklikleriniz kaybolacak.",
     "UI_ZeD_Sandbox_AskName": "Ön ayar adı:",
     "UI_ZeD_Sandbox_ChangedNote": "Ön ayardan farklı.",
