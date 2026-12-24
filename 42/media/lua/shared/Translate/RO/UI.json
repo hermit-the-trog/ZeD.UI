@@ -2067,6 +2067,7 @@
     "UI_ZeD_Mods_PickedMore": "și încă %1",
     "UI_ZeD_Mods_PickedKeepsOne": "%1 păstrează celălalt fișier comun (%2). Copiile alese stau în ZeD picks, care se încarcă ultimul.",
     "UI_ZeD_Mods_PickedKeeps": "%1 păstrează celelalte fișiere comune (%2). Copiile alese stau în ZeD picks, care se încarcă ultimul.",
+    "UI_ZeD_Mods_PickedAll": "Copiile alese stau în ZeD picks, care se încarcă ultimul.",
     "UI_ZeD_Mods_VerbPickFiles": "Alege fișier cu fișier...",
     "UI_ZeD_Mods_VerbChangePicks": "Schimbă alegerile...",
     "UI_ZeD_Mods_VerbUndoPicks": "Anulează alegerile",

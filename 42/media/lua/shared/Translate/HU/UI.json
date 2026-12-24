@@ -2067,6 +2067,7 @@
     "UI_ZeD_Mods_PickedMore": "és még %1",
     "UI_ZeD_Mods_PickedKeepsOne": "%1 megtartja a másik %2 közös fájlt. A kiválasztott példányok a ZeD picks modban vannak, ami utoljára tölt be.",
     "UI_ZeD_Mods_PickedKeeps": "%1 megtartja a másik %2 közös fájlt. A kiválasztott példányok a ZeD picks modban vannak, ami utoljára tölt be.",
+    "UI_ZeD_Mods_PickedAll": "A kiválasztott példányok a ZeD picks modban vannak, ami utoljára tölt be.",
     "UI_ZeD_Mods_VerbPickFiles": "Fájlonkénti választás...",
     "UI_ZeD_Mods_VerbChangePicks": "Választások módosítása...",
     "UI_ZeD_Mods_VerbUndoPicks": "Választások visszavonása",

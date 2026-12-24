@@ -2067,6 +2067,7 @@
     "UI_ZeD_Mods_PickedMore": "외 %1개",
     "UI_ZeD_Mods_PickedKeepsOne": "%1은(는) 나머지 공유 파일 %2개를 유지합니다. 고른 복사본은 마지막에 로드되는 ZeD picks에 있습니다.",
     "UI_ZeD_Mods_PickedKeeps": "%1은(는) 나머지 공유 파일 %2개를 유지합니다. 고른 복사본은 마지막에 로드되는 ZeD picks에 있습니다.",
+    "UI_ZeD_Mods_PickedAll": "고른 복사본은 마지막에 로드되는 ZeD picks에 있습니다.",
     "UI_ZeD_Mods_VerbPickFiles": "파일별로 선택...",
     "UI_ZeD_Mods_VerbChangePicks": "선택 변경...",
     "UI_ZeD_Mods_VerbUndoPicks": "선택 취소",

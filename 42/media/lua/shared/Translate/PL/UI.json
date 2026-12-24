@@ -2067,6 +2067,7 @@
     "UI_ZeD_Mods_PickedMore": "i jeszcze %1",
     "UI_ZeD_Mods_PickedKeepsOne": "%1 zachowuje pozostały wspólny plik (%2). Wybrane kopie leżą w ZeD picks, który wczytuje się jako ostatni.",
     "UI_ZeD_Mods_PickedKeeps": "%1 zachowuje pozostałe wspólne pliki (%2). Wybrane kopie leżą w ZeD picks, który wczytuje się jako ostatni.",
+    "UI_ZeD_Mods_PickedAll": "Wybrane kopie leżą w ZeD picks, który wczytuje się jako ostatni.",
     "UI_ZeD_Mods_VerbPickFiles": "Wybierz plik po pliku...",
     "UI_ZeD_Mods_VerbChangePicks": "Zmień wybór...",
     "UI_ZeD_Mods_VerbUndoPicks": "Cofnij wybór",

@@ -2067,6 +2067,7 @@
     "UI_ZeD_Mods_PickedMore": "และอีก %1",
     "UI_ZeD_Mods_PickedKeepsOne": "ไฟล์ร่วมอีก %2 ไฟล์ยังใช้ของ %1 สำเนาที่เลือกอยู่ใน ZeD picks ซึ่งโหลดเป็นลำดับสุดท้าย",
     "UI_ZeD_Mods_PickedKeeps": "ไฟล์ร่วมอีก %2 ไฟล์ยังใช้ของ %1 สำเนาที่เลือกอยู่ใน ZeD picks ซึ่งโหลดเป็นลำดับสุดท้าย",
+    "UI_ZeD_Mods_PickedAll": "สำเนาที่เลือกอยู่ใน ZeD picks ซึ่งโหลดเป็นลำดับสุดท้าย",
     "UI_ZeD_Mods_VerbPickFiles": "เลือกทีละไฟล์...",
     "UI_ZeD_Mods_VerbChangePicks": "เปลี่ยนที่เลือก...",
     "UI_ZeD_Mods_VerbUndoPicks": "ยกเลิกที่เลือก",

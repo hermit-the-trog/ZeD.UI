@@ -2067,6 +2067,7 @@
     "UI_ZeD_Mods_PickedMore": "og %1 flere",
     "UI_ZeD_Mods_PickedKeepsOne": "%1 beholder den anden delte fil (%2). De valgte kopier ligger i ZeD picks, som indlæses sidst.",
     "UI_ZeD_Mods_PickedKeeps": "%1 beholder de andre %2 delte filer. De valgte kopier ligger i ZeD picks, som indlæses sidst.",
+    "UI_ZeD_Mods_PickedAll": "De valgte kopier ligger i ZeD picks, som indlæses sidst.",
     "UI_ZeD_Mods_VerbPickFiles": "Vælg fil for fil...",
     "UI_ZeD_Mods_VerbChangePicks": "Ændr valg...",
     "UI_ZeD_Mods_VerbUndoPicks": "Fortryd valg",

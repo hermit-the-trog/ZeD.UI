@@ -2067,6 +2067,7 @@
     "UI_ZeD_Mods_PickedMore": "i %1 més",
     "UI_ZeD_Mods_PickedKeepsOne": "%1 conserva l'altre %2 fitxer compartit. Les còpies triades són a ZeD picks, que es carrega l'últim.",
     "UI_ZeD_Mods_PickedKeeps": "%1 conserva els altres %2 fitxers compartits. Les còpies triades són a ZeD picks, que es carrega l'últim.",
+    "UI_ZeD_Mods_PickedAll": "Les còpies triades són a ZeD picks, que es carrega l'últim.",
     "UI_ZeD_Mods_VerbPickFiles": "Triar fitxer per fitxer...",
     "UI_ZeD_Mods_VerbChangePicks": "Canviar eleccions...",
     "UI_ZeD_Mods_VerbUndoPicks": "Desfer eleccions",

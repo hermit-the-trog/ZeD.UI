@@ -2067,6 +2067,7 @@
     "UI_ZeD_Mods_PickedMore": "і ще %1",
     "UI_ZeD_Mods_PickedKeepsOne": "%1 лишає собі решту спільних файлів (%2). Обрані копії лежать у ZeD picks, який завантажується останнім.",
     "UI_ZeD_Mods_PickedKeeps": "%1 лишає собі решту спільних файлів (%2). Обрані копії лежать у ZeD picks, який завантажується останнім.",
+    "UI_ZeD_Mods_PickedAll": "Обрані копії лежать у ZeD picks, який завантажується останнім.",
     "UI_ZeD_Mods_VerbPickFiles": "Обрати файл за файлом...",
     "UI_ZeD_Mods_VerbChangePicks": "Змінити вибір...",
     "UI_ZeD_Mods_VerbUndoPicks": "Скасувати вибір",

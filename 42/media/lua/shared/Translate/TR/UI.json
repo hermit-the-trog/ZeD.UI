@@ -2067,6 +2067,7 @@
     "UI_ZeD_Mods_PickedMore": "ve %1 tane daha",
     "UI_ZeD_Mods_PickedKeepsOne": "%1 diğer %2 ortak dosyayı korur. Seçilen kopyalar, en son yüklenen ZeD picks içinde durur.",
     "UI_ZeD_Mods_PickedKeeps": "%1 diğer %2 ortak dosyayı korur. Seçilen kopyalar, en son yüklenen ZeD picks içinde durur.",
+    "UI_ZeD_Mods_PickedAll": "Seçilen kopyalar, en son yüklenen ZeD picks içinde durur.",
     "UI_ZeD_Mods_VerbPickFiles": "Dosya dosya seç...",
     "UI_ZeD_Mods_VerbChangePicks": "Seçimleri değiştir...",
     "UI_ZeD_Mods_VerbUndoPicks": "Seçimleri geri al",

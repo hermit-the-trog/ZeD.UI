@@ -2067,6 +2067,7 @@
     "UI_ZeD_Mods_PickedMore": "還有 %1 個",
     "UI_ZeD_Mods_PickedKeepsOne": "%1 保留其餘 %2 個共有檔案。所選副本放在「ZeD picks」裡，它最後載入。",
     "UI_ZeD_Mods_PickedKeeps": "%1 保留其餘 %2 個共有檔案。所選副本放在「ZeD picks」裡，它最後載入。",
+    "UI_ZeD_Mods_PickedAll": "所選副本放在「ZeD picks」裡，它最後載入。",
     "UI_ZeD_Mods_VerbPickFiles": "逐個檔案選擇...",
     "UI_ZeD_Mods_VerbChangePicks": "更改選擇...",
     "UI_ZeD_Mods_VerbUndoPicks": "復原選擇",
