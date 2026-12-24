@@ -860,6 +860,48 @@ end, function(new, old)
 end)
 
 -- ===========================================================================
+-- a rules box that is one sentence (the TV page with no show on the air): no head, no rule under one, no room for them.
+-- QA's one test, Dec 24 2026
+part("HEAD", function(root)
+    local W = guide(root, "nil")
+    W.Z.Settings = W.Z.Settings or {}
+    local w = W.env.ZeD_GuideWindow:new(0)
+    w:initialise()
+    local sec = { id = "s", title = "Living", titleKey = "k", topics = {} }
+    w.sections, w.byId, w.flat = { sec }, {}, sec.topics
+    for _, id in ipairs({ "one", "table" }) do
+        local t = { id = id, title = id, titleKey = id, text = "Watch it.", section = sec }
+        sec.topics[#sec.topics + 1] = t; w.byId[id] = t
+    end
+    local R = W.Z.Guide.Rules
+    R.one = function() return { { title = "On TV", cols = { "" }, rows = { { "No show." } }, notes = {} } } end
+    R.table = function() return { { title = "On TV", cols = { "Day", "Channel" }, rows = { { "Today", "Four" } }, notes = {} } } end
+    w._joyRead = false
+    w:setVisible(true)
+    local function box(id)
+        w.sel = id
+        W.frame(w)
+        for _, it in ipairs(w._g.items) do
+            if it.kind == "rules" then
+                local row, heads = nil, 0
+                for _, c in ipairs(it.cells) do if c.head and c.text ~= "" then heads = heads + 1 elseif not c.head and not row then row = c.y - it.y end end
+                return { rule = it.ruleY ~= nil, row = row, heads = heads, h = it.h }
+            end
+        end
+    end
+    local a, b = box("one"), box("table")
+    return { oneRule = a.rule, oneHeads = a.heads, higher = a.row < b.row, shorter = a.h < b.h, shorterBy = (b.h - a.h) == (b.row - a.row), tableRule = b.rule, tableHeads = b.heads }
+end, function(new, old)
+    fault("the rule under no head", new, old, "oneRule", true, false)
+    fault("the sentence starts under an empty head", new, old, "higher", false, true)
+    fault("the box keeps the head's room", new, old, "shorter", false, true)
+    check("... the head's room and nothing else", new.shorterBy == true)
+    same("no head's words", new, old, "oneHeads", 0)
+    same("a table keeps its heads", new, old, "tableHeads", 2)
+    same("... and the rule under them", new, old, "tableRule", true)
+end)
+
+-- ===========================================================================
 part("TICKETS", function(root)
     local out = {}
     -- the game's calls, one at a time (that piece of the file, on its own)

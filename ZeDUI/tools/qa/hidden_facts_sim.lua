@@ -607,6 +607,8 @@ CLOCK24 = true
 setRadio({ chan("Quiet TV", true, 0, { bc(0, 60, { "BOR-1" }) }) }, 0)
 tvp = last("SurvivalGuide_television_title")
 check("nothing that teaches on the air: one line saying so", tvp and #tvp.rows == 1 and tvp.rows[1][1] == EN.UI_ZeD_Hidden_TVNone)
+-- ("Channel" stood over the sentence. QA's one test, Dec 24 2026)
+check("... and no head over it", tvp and #tvp.cols == 1 and tvp.cols[1] == "", tvp and tvp.cols[1])
 -- a server's client: the channels are there (named from the server's data) but no script is loaded
 local noScript = function(name) return { GetName = function() return name end, IsTv = function() return true end, getCurrentScript = function() return nil end } end
 setRadio({ noScript("Life and Living TV"), noScript("Triple-N") }, 2 * 1440)
@@ -614,6 +616,7 @@ tvp = last("SurvivalGuide_television_title")
 check("client, no scripts: says the schedule is not available here", tvp and #tvp.rows == 1 and tvp.rows[1][1] == EN.UI_ZeD_Hidden_TVUnavailable,
       tvp and tvp.rows[1] and tvp.rows[1][1])
 check("client, no scripts: never says nothing airs", tvp and tvp.rows[1][1] ~= EN.UI_ZeD_Hidden_TVNone)
+check("client, no scripts: no head over it", tvp and #tvp.cols == 1 and tvp.cols[1] == "", tvp and tvp.cols[1])
 -- (QA save, Nov 8): every TV channel has no active script (RadioScriptManager.Load clears them and only a
 -- RADIO_SAVE.txt line sets one) but each still holds its "main" script, found by name with getRadioScript. Nothing
 -- starts it (RadioChannel.UpdateScripts returns at once with no script), so nothing airs and nothing is listed: the

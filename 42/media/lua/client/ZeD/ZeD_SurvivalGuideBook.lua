@@ -1205,8 +1205,9 @@ function ZeD_GuideBook:drawRulesPage(p, x, y, w, u, dry)
             drawAt(self, F.textB, table.concat(words, " "), colX[c], y0 + li * cpx * 1.25, cpx, INK)
         end
     end
-    local ry = y0 + hl * cpx * 1.25 + 5 * u
-    if draw then self:drawRect(tx + pad, ry, inner, math.max(1, 1.5 * u), 1, INK.r, INK.g, INK.b) end
+    local headed = r.cols[1] ~= ""   -- (no head to print: no room for one and no rule under it)
+    local ry = headed and y0 + hl * cpx * 1.25 + 5 * u or y0
+    if draw and headed then self:drawRect(tx + pad, ry, inner, math.max(1, 1.5 * u), 1, INK.r, INK.g, INK.b) end
     -- (the last column wraps in the room left; the row takes its lines, or on a Steam Deck they run off the page)
     local lastW = math.max(40 * u, tx + pad + inner - colX[ncol])
     for _, row in ipairs(r.rows) do

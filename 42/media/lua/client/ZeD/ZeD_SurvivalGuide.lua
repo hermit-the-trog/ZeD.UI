@@ -1087,9 +1087,11 @@ function ZeD_GuideWindow:buildTopic(g, cx, cw)
                 box.cells[#box.cells + 1] = { x = colX[c], y = ry + (li - 1) * fh(T.fontF1), text = l, head = true }
             end
         end
-        ry = ry + headLines * fh(T.fontF1) + px(4)
-        box.ruleY = ry
-        ry = ry + px(4)
+        if rules.cols[1] ~= "" then   -- (no head to print: no room for one and no rule under it)
+            ry = ry + headLines * fh(T.fontF1) + px(4)
+            box.ruleY = ry
+            ry = ry + px(4)
+        end
         for ri, r in ipairs(rules.rows) do
             -- (the last column wraps in the room left: "Carving +1, Foraging +1, Knapping +1, Maintenance +1")
             local lastW = math.max(px(40), cx + cw - pad - colX[ncol])
