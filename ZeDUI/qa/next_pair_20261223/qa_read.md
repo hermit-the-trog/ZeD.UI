@@ -22,6 +22,14 @@ Read on bridges-12 at 65cac93fe by three readers, each fault followed again by a
 | A14 | "Max weight" and "Key ID" on an item's card are not translated. | `ItemCard.lua` 285 and 303 | |
 | A15 | An unban that is refused says "Your text is kept", and there is no text. | `ZeD_Tickets.lua` 100 | |
 
+Put right at 11:35 PM, after the scripts for these were written (read again on 6f161b9fe):
+
+- **A6 is wider.** With room for one list only, the card pushes out every picked column, and then none comes back: the return at 4942 asks for at least one column still picked, and 4949 drops the kept ones. Keeping the containers does not cover this.
+- **A9 has a third place.** `ZeD_MainMenuModsFiles.lua` 127, fileState, answers "off" before it asks heldOld or emptyFor, so the switched-off mod's own Files tab says the empty copy runs too.
+- **A14: no player can see either row.** getCapacityWeight belongs to containers and no item class has it, and Key ID only comes up in a recipe's preview, whose key has the number -1. Taking both out is as good as translating them.
+- **A15 is wider than the unban.** `ZeD_AdminCards.lua` 116, F.errOf, hands "wait" and "fail" to the tickets' words for every staff command, the log cards and a note in the chat. The same sentences without "Your text is kept" exist already: UI_ZeD_Ex_Err_wait, _wait1 and _fail.
+- **A16, new, small.** A low window scrolls its strip of tabs, and the controller's stops do not scroll with it (`ZeD_CharacterWindow.lua` near 1187, `ZeD_WorldWindow.lua` near 303): Left from a row can go to a tab further along than the one beside it.
+
 For Hermit, through the Overseer: **Anxious** and **Low fertility** work the other way round in 42.23. An anxious animal takes a tenth of the stress and calms ten times faster (IsoAnimal.changeStress), and one with low fertility breeds better than most (IsoAnimal.fertilize sets 1.0, where 0.75 to 0.95 is usual). The card says "Stresses easily" and "Rarely breeds successfully". They look like slips in the game. Take the two off the card, or say what they do today?
 
 QA's scripts and the taller rows of 351: 298 scripts were searched for places worked out by hand; none breaks, so none was changed.
@@ -34,7 +42,7 @@ QA's scripts and the taller rows of 351: 298 scripts were searched for places wo
 | B2 | The scratchpad of ZeD's console (only with -debug): Shift with Enter runs the text, where it should make a new line. The game says no to isShiftKeyDown while a text box is typed in. | `ZeD_DebugConsole.lua` 677; `Keyboard.isKeyDown` as in `ZeD_MainMenuOptions.lua` | Seen on 1.1.9, with Ctrl standing in |
 | B3 | Survival Guide at 1366x768 with Large text: the last lines and the caption of Skill Books' Occupations page stand up to 28 dots below the foot. | the guide's page layout | Measured on 1.1.9, picture to come |
 | B4 | The guide's TV page lists shows on a save whose TV channels have nothing on the air. | `ZeD_HiddenFacts.lua` 325 to 337 | Noted in a run |
-| B5 | Controller, the full watch: A on Start pauses the game, and then no button works. | `ZeD_Watch.lua` 447 | Read |
+| B5 | Controller, the full watch: A on Start pauses the game, and then no button works. | `ZeD_Watch.lua` 447 | Seen on 1.2.5 (neither A nor B) |
 | B6 | Controller: Install furniture from an item's menu, then A goes to the window's row and not to the place in the world. Likely. | `Input/FocusManager.lua` gameCursor, near 2575 | Read |
 | B7 | Controller, main menu: A on a typed field brings no keyboard: a Workshop item's title and change note, a page's text, Find on Mods, Load order and the picker. | `ZeD_MainMenuWorkshop.lua` 643, `ZeD_MainMenuDescEdit.lua` 454, `ZeD_MainMenuModsOrder.lua` 665 | Read |
 | B8 | Controller: a long letter read from the Back key jumps to its first line again. | `ZeD_TicketCards.lua` near 2566 to 2582 | Read |
