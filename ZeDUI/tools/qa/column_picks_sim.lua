@@ -12,6 +12,7 @@
 --   MARKS    held A marks in each list, a painted run, an open stack's heading; the row a Shift-click runs from is the list's own
 --   CLEAR    the window letting go of the picks (an object's card) lets go of the list the panel was on
 --   CLOSE    the left list closed again (the window's own toggle): its picks go with it, the list left keeps its own
+--   STACK    a closed stack picked whole (held A, the right-click's menu), then a Ctrl-click on its row: all of it let go
 --   ONE      one column left, and the one list without columns
 -- The files as they were: PICKS_BASE, a folder with the older 42/media/lua in it; without it today's alone.
 -- What it can't show: where a D-pad press lands (FocusManager), the drawn rows, the foot's buttons themselves.
@@ -632,6 +633,31 @@ same("CLOSE: nothing picked right: the card on the left one's thing stays, as be
     L.close()
     return L.look()
 end, "||book")
+
+-- ---------------------------------------------------------------------------
+print("-- STACK")
+-- ---------------------------------------------------------------------------
+fault("STACK: A held on a closed stack of four, then a Ctrl-click on it: none of it picked, the other list as it was", function(t, side)
+    local L, l, r = list(t, side)
+    L.click(l.book); L.holdA(r.nail)
+    local n = L.count()
+    L.ctrl(r.nail)
+    return n .. " " .. L.count() .. " " .. L.look()
+end, "5 4 book||", "5 1 book||")
+fault("STACK: no columns: the same", function(t, side)
+    local L, _, r = list(t, side)
+    L.content._colStates, L.content._selectedContainers, L.win._mcSelected = nil, nil, {}
+    L.frame(2)
+    L.holdA(r.nail); L.ctrl(r.nail)
+    return L.count()
+end, 3, 0)
+same("STACK: a Ctrl-click picks a closed stack and lets it go, and one thing of its own", function(t, side)
+    local L, _, r = list(t, side)
+    L.ctrl(r.nail, r.axe)
+    local n = L.count()
+    L.ctrl(r.nail)
+    return n .. " " .. L.count() .. " " .. L.look()
+end, "5 1 |axe|")
 
 -- ---------------------------------------------------------------------------
 print("-- ONE")

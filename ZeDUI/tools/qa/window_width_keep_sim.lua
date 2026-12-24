@@ -577,6 +577,15 @@ for _, su in ipairs(SETUPS) do
         local n = #r._mainContent._selectedContainers
         check(su[1] .. ", COLUMNS: the container on show picked too: two columns, whole cells", #r._mcSelected == 2 and n == 2
             and side(r) == ZeD.InventoryRenderer.hugInvW(side(r), 2, T.px(32), false), #r._mcSelected .. " picks, " .. n .. " columns, " .. side(r))
+        -- (the same two as lists: the window no wider than for two, and pressed again, the pick alone gone, as wide still)
+        r = fresh("world", false)
+        r._containers, r._activeContainer = { { isFloor = true }, {}, {} }, 2
+        W.column(r, r._mainContent, 3); frames(r, 5)
+        local two = r:getWidth()
+        W.column(r, r._mainContent, 2); frames(r, 5)
+        check(su[1] .. ", COLUMNS: two lists, the one on show picked too: as wide as two", r:getWidth() == two, two .. " now " .. r:getWidth())
+        W.column(r, r._mainContent, 2); frames(r, 5)
+        check(su[1] .. ", COLUMNS: and with that pick gone again", r:getWidth() == two, two .. " now " .. r:getWidth())
     end
 end
 

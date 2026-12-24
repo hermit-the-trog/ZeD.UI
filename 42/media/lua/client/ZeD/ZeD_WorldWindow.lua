@@ -2382,13 +2382,22 @@ local function mcComputeTargetWidthWorld(win, totalCols)
     return idealWinW, idealInvW
 end
 
+-- How many columns the picks and the container on show make. The one on show can be one of the picks too (a Ctrl-click on
+-- it), and is one column then: counted twice, the window was a column too wide. (A module field: Kahlua's limit of locals)
+function ZeD_WorldWindow._colCount(win)
+    local n = #win._mcSelected
+    if not win._mainVisible then return n end
+    for _, ci in ipairs(win._mcSelected) do if ci == win._activeContainer then return n end end
+    return n + 1
+end
+
 -- Compute inventory drawer target width based on current state.
 local function computeInvDrawerTargetWorld(win)
     local T = ZeD.T
     if not win._invDrawerOpen then return 0 end
     local mcSel = win._mcSelected or {}
     if #mcSel > 0 then
-        local totalCols = #mcSel + (win._mainVisible and 1 or 0)
+        local totalCols = ZeD_WorldWindow._colCount(win)
         if totalCols >= 2 then
             -- Multi-column: compute ideal width
             local _, invW = mcComputeTargetWidthWorld(win, totalCols)
@@ -2594,7 +2603,7 @@ end
 -- Snap window width for the column count
 local function snapWorldColumns(win)
     local T = ZeD.T
-    local colCount = #win._mcSelected + (win._mainVisible and 1 or 0)
+    local colCount = ZeD_WorldWindow._colCount(win)
     local baseInv = T.px(win._baseInvW or 372)
     local drawerW = math.floor(win._drawerEffW or 0)   -- (an open card keeps its width, as exitWorldMC)
     if colCount >= 2 then
@@ -4861,7 +4870,7 @@ function ZeD_WorldWindow.toggle(playerNum)
         local fits = false
         if win._mcEvicted and not win._drawerObject and mcActive and #(win._mcSelected) > 0 then
             local R0 = getR()
-            local n = #win._mcSelected + #win._mcEvicted + (win._mainVisible and 1 or 0)
+            local n = ZeD_WorldWindow._colCount(win) + #win._mcEvicted
             local xw = T.px(R0.getXferW and R0.getXferW(n) or 32)
             fits = (invW - (n - 1) * xw) / n >= T.px(R0.MIN_COL_W or 140)
             win._mcEvictedAt = win._mcEvictedAt or getTimestampMs()
@@ -4901,7 +4910,7 @@ function ZeD_WorldWindow.toggle(playerNum)
         if mcActive and #(win._mcSelected) > 0 then
             local R = getR()
             local minColW = T.px(R.MIN_COL_W or 140)
-            local totalCols = #win._mcSelected + (win._mainVisible and 1 or 0)
+            local totalCols = ZeD_WorldWindow._colCount(win)
             local xferW = T.px(R.getXferW and R.getXferW(totalCols) or 32)
             local usable = invW - (totalCols - 1) * xferW
             local perCol = totalCols > 0 and (usable / totalCols) or 0
@@ -4914,7 +4923,7 @@ function ZeD_WorldWindow.toggle(playerNum)
                     win._mcEvicted[#win._mcEvicted + 1] = gone
                     win._mcEvictedAt = nil   -- (the wait for room starts once the card is gone)
                 end
-                totalCols = #win._mcSelected + (win._mainVisible and 1 or 0)   -- (a hidden floor takes no column: one extra stays)
+                totalCols = ZeD_WorldWindow._colCount(win)   -- (a hidden floor takes no column: one extra stays)
                 xferW = T.px(R.getXferW and R.getXferW(totalCols) or 32)
                 usable = invW - (totalCols - 1) * xferW
                 perCol = totalCols > 0 and (usable / totalCols) or invW
@@ -6497,8 +6506,7 @@ function ZeD_WorldWindow.toggle(playerNum)
 
         if isCtrl then
             self._padMarks = true   -- (picking rows: the card stays shut, even at one; punch list 146)
-            if sel[item] then sel[item] = nil
-            else sel[item] = true end
+            ZeD.InventoryRenderer.ctrlPick(self, colCs, sel, item)
             if colCs then colCs.lastClickedItem = item
             else self._lastClickedItem = item end
             local dragItems = {}
