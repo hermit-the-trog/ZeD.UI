@@ -2107,10 +2107,11 @@ function ZeD_ItemCard:gpDpad(w, e, dir, zoneName)
         -- (a watch's alarm being set: Up from an hour key goes to the key that ends the setting when that is above it,
         -- and Up again to the strip. Up went to the strip only and Left to Speed: back to SET was a way round by the
         -- strip, the name and the marks, six presses as QA walked it. Dec 24 2026)
-        if e and (e.id == "watch_setdn" or e.id == "watch_setup") and F and F.focusWhere then
+        local pre = e and string.match(tostring(e.id), "^(.-)watch_set[du][np]$")   -- (on the Equip tab's card "equipcard:watch_setdn")
+        if pre and F and F.focusWhere then
             local y = e.y
-            if F.focusWhere(w, zoneName, function(x) return x.id == "watch_set" and x.y < y end)
-                or F.focusWhere(w, zoneName, function(x) return x.id == "watch_crown" and x.y < y end) then return true end
+            if F.focusWhere(w, zoneName, function(x) return x.id == pre .. "watch_set" and x.y < y end)
+                or F.focusWhere(w, zoneName, function(x) return x.id == pre .. "watch_crown" and x.y < y end) then return true end
         end
         if e and not e.isStrip and F and F.focusWhere then
             if F.focusWhere(w, zoneName, function(x) return x.isPrimary end) then return true end
