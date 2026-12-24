@@ -433,5 +433,62 @@ SAFE = false
 opened = 0
 check("MARK a click: Messages opens", ZeD_ErrorMarker.onMouseDown(mk, 3, 3) == true and opened == 1)
 
+-- ---------------------------------------------------------------------------
+-- MENU  the notice on the belt's row while the game's menu is up on a server (the HUD stays behind it, dimmed by the
+--       menu's shade): under the menu too, not bright over Options. In the screen's corner it stays over everything.
+--       The list below is the game's (UIManager.update, 42.23: every element that is always on top or was brought to
+--       the top is moved to the end, in the order they stand). (QA's one test, Dec 24 2026)
+-- ---------------------------------------------------------------------------
+do
+    local LIST, TOP, raised = {}, {}, 0
+    local function update()
+        local out, up = {}, {}
+        for _, e in ipairs(LIST) do if e.aot or TOP[e] then up[#up + 1] = e else out[#out + 1] = e end end
+        for _, e in ipairs(up) do out[#out + 1] = e end
+        LIST, TOP = out, {}
+    end
+    local function over(a, b)
+        local ia, ib
+        for i, e in ipairs(LIST) do if e == a then ia = i end if e == b then ib = i end end
+        return ia > ib
+    end
+    function ZeD_Panel:setAlwaysOnTop(b) self.aot = b end
+    local belt, win, modal = {}, {}, { aot = true }
+    local menu = { inGame = true, vis = false, isVisible = function(self) return self.vis end,
+                   bringToTop = function(self) TOP[self] = true; raised = raised + 1 end }
+    MainScreen = { instance = menu }
+    ZeD.Belt = { noticeScreen = function() return 300, 900, 38 end }
+    M.sources = { ModN = { kind = "mods", items = { { read = false } } } }
+    E._note, E._marker = nil, nil
+    E.install()
+    el = E._note
+    LIST = { menu, belt, modal, el, win }
+    local function frames(n) for _ = 1, n do NOW = NOW + 16; E.frame(); update() end end
+    frames(3)
+    check("MENU none up: the notice on the row, over the windows", el.visible == true and el.x == 300 and over(el, win))
+    menu.vis = true
+    LIST = { belt, modal, el, win, menu }     -- (ToggleEscapeMenu adds the menu again: the end of the list)
+    frames(3)
+    check("MENU up over the HUD: the notice under it", over(menu, el))
+    check("MENU ... still drawn, on its row", el.visible == true and el.x == 300)
+    check("MENU ... what stands over the menu stays there (a question)", over(modal, menu))
+    frames(200)
+    check("MENU ... put in order once, not on every frame", raised == 1, raised)
+    menu.vis = false
+    frames(3)
+    check("MENU closed: over the windows again", over(el, win) and over(el, belt))
+    -- the belt not drawn (a paused game hides it): the corner, for a new error, over the menu as before
+    ZeD.Belt = nil
+    menu.vis = true
+    LIST = { belt, win, modal, el, menu }
+    frames(3)
+    check("MENU up, the notice in the corner: over it, as before", el.visible == true and over(el, menu) and raised == 1, raised)
+    -- the main menu before a game is not this one
+    ZeD.Belt = { noticeScreen = function() return 300, 900, 38 end }
+    menu.inGame = false
+    frames(3)
+    check("MENU not in a game: nothing moved", over(el, menu) and raised == 1, raised)
+end
+
 print(string.format("error_box_sim: %d checks, %d failed", checks, failed))
 os.exit(failed == 0 and 0 or 1)
