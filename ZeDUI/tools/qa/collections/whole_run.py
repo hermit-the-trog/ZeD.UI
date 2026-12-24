@@ -236,6 +236,7 @@ def menu_only(p):
     for a, b in (('Write-Text $AutoFile $(if ($Mp) { "0" } else { "1" })', 'Write-Text $AutoFile "0"'),
                  ("} else { 'game loading took' })) { $loaded = $true; break }", "} else { '\\[ZeD\\.QA\\] bridge armed \\(main menu' })) { $loaded = $true; break }"),
                  ("if ($Mp) { Join-MpServer; return }", "return"),
+                 ("(& $LaunchWin -NoSteam -Width $Width", "(& $LaunchWin -MainMenu -NoSteam -Width $Width"),      # (--small)
                  ("if ($all -match '\\[ZeD\\.QA\\] bridge armed \\(in game') { break }", "if ($all -match '\\[ZeD\\.QA\\] bridge armed \\(main menu') { break }"),
                  ("if ($Mp) { $isQa = $true }", "$isQa = $true"),
                  ("|Events\\.OnFETick'", "'")):              # (a script for the main menu is what is wanted here; the other refusals stay)
