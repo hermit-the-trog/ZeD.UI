@@ -3097,7 +3097,8 @@ local function drawProductionSection(panel, x, y, w, animal, player)
     if maxMilk > 0 then
         local milkQty = ad.getMilkQuantity(animal)
         local milkRatio = maxMilk > 0 and (milkQty / maxMilk) or 0
-        local milkText = ZeD.tr("UI_ZeD_Animals_MilkAmount", math.floor(milkQty), math.floor(maxMilk))
+        -- (liters: the bucket gets the same number. punch 353, A18)
+        local milkText = ZeD.tr("UI_ZeD_Animals_MilkAmount", string.format("%.1f", milkQty), string.format("%.1f", maxMilk))
         local milkColor = ad.isUdderUrgent(animal) and T.danger or T.positive
         curY = curY + drawVitalRow(panel, x, curY, w, getText("ContextMenu_FoodType_Milk"), milkQty,
             milkText, milkText, true, milkRatio, milkColor)

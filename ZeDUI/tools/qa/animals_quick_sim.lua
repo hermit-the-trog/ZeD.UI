@@ -1577,6 +1577,13 @@ do
     check("BREED: a breed with no words of its own keeps its name", L(of("ModBreed")) == "ModBreed", L(of("ModBreed")))
     check("BREED: none is none", L(of(nil)) == "" and L(nil) == "")
     check("BREED: the portraits still go by the game's own name", REAL.getBreedName(of("angus")) == "angus")
+    -- MILK (A18): "Last milked -719520h ago" and "0/7 ml" for seven liters, seen in the game
+    local function milked(v) return { getData = function() return { getLastTimeMilkedInHour = function() return v end } end } end
+    check("MILK: the game's number is days, the row says hours", REAL.getLastMilkedHours(milked(2.5)) == 60, REAL.getLastMilkedHours(milked(2.5)))
+    check("MILK: just milked is 0", REAL.getLastMilkedHours(milked(0)) == 0)
+    check("MILK: never milked has no row", REAL.getLastMilkedHours(milked(-719520)) == nil and REAL.getLastMilkedHours(milked(8590)) == nil)
+    check("MILK: liters, one decimal", readFile(Z .. "AnimalsTab.lua"):find('"UI_ZeD_Animals_MilkAmount", string.format("%.1f", milkQty)', 1, true) ~= nil
+        and readFile("42/media/lua/shared/Translate/EN/UI.json"):find('"UI_ZeD_Animals_MilkAmount": "%1/%2 L"', 1, true) ~= nil)
     check("BREED: the page's line uses it", readFile(Z .. "AnimalsTab.lua"):find("local breed = ad.getBreedLabel(animal)", 1, true) ~= nil)
     getTextOrNull = keepT
 end

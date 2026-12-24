@@ -331,12 +331,14 @@ function AD.isUdderUrgent(animal)
     return AD.getMilkQuantity(animal) > AD.getMaxMilk(animal)
 end
 
+-- (punch 353, A18) The game's "InHour" counts days, and one never milked counts from the calendar's first day: no
+-- number then, so no row.
 function AD.getLastMilkedHours(animal)
     if not animal then return nil end
     local data = animal.getData and animal:getData()
     if data and data.getLastTimeMilkedInHour then
         local ok, val = pcall(data.getLastTimeMilkedInHour, data)
-        if ok and val then return val end
+        if ok and val and val >= 0 and val < 3650 then return val * 24 end
     end
     return nil
 end

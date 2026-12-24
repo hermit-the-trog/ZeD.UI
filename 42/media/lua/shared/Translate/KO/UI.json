@@ -356,7 +356,7 @@
     "UI_ZeD_Animals_LastMilked": "마지막 착유",
     "UI_ZeD_Animals_MalesBadge": "수컷 %1",
     "UI_ZeD_Animals_Mating": "교배",
-    "UI_ZeD_Animals_MilkAmount": "%1/%2 ml",
+    "UI_ZeD_Animals_MilkAmount": "%1/%2 L",
     "UI_ZeD_Animals_MilkPerDay": "우유/일",
     "UI_ZeD_Animals_NoEligible": "도축 가능한 동물 없음",
     "UI_ZeD_Animals_NoEligibleHint": "성체만 해당, 임신 개체 제외",

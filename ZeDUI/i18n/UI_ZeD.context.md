@@ -465,11 +465,11 @@ Action bar over the character's head: one label per game action (pixel face, cap
 | `UI_ZeD_Animals_Dis_NoMilk_Label` | `No milk` | Animals tab animal view, Genetics: name of a genetic trait or disorder badge (shown at Animal Care level 7 or 9) | 16 |
 | `UI_ZeD_Animals_Dis_NoWool_Desc` | `Never grows wool` | Animals tab animal view, Genetics: one-line explanation under the No Wool badge | 40 |
 | `UI_ZeD_Animals_Dis_NoWool_Label` | `No wool` | Animals tab animal view, Genetics: name of a genetic trait or disorder badge (shown at Animal Care level 7 or 9) | 16 |
-| `UI_ZeD_Animals_Dis_Restless_Desc` | `Wanders farther than average` | Animals tab animal view, Genetics: one-line explanation under the Restless badge | 40 |
+| `UI_ZeD_Animals_Dis_Restless_Desc` | `Wanders more often than average` | Animals tab animal view, Genetics: one-line explanation under the Restless badge | 40 |
 | `UI_ZeD_Animals_Dis_Restless_Label` | `Restless` | Animals tab animal view, Genetics: name of a genetic trait or disorder badge (shown at Animal Care level 7 or 9) | 16 |
 | `UI_ZeD_Animals_Dis_Skinny_Desc` | `Reduced weight` | Animals tab animal view, Genetics: one-line explanation under the Skinny badge | 40 |
 | `UI_ZeD_Animals_Dis_Skinny_Label` | `Skinny` | Animals tab animal view, Genetics: name of a genetic trait or disorder badge (shown at Animal Care level 7 or 9) | 16 |
-| `UI_ZeD_Animals_Dis_SmallEggs_Desc` | `Negligible hunger value` | Animals tab animal view, Genetics: one-line explanation under the Small Eggs badge | 40 |
+| `UI_ZeD_Animals_Dis_SmallEggs_Desc` | `Eggs are slightly less filling` | Animals tab animal view, Genetics: one-line explanation under the Small Eggs badge | 40 |
 | `UI_ZeD_Animals_Dis_SmallEggs_Label` | `Small eggs` | Animals tab animal view, Genetics: name of a genetic trait or disorder badge (shown at Animal Care level 7 or 9) | 16 |
 | `UI_ZeD_Animals_Dis_Sterile_Desc` | `Cannot breed` | Animals tab animal view, Genetics: one-line explanation under the Sterile badge | 40 |
 | `UI_ZeD_Animals_Dis_Sterile_Label` | `Sterile` | Animals tab animal view, Genetics: name of a genetic trait or disorder badge (shown at Animal Care level 7 or 9) | 16 |
@@ -493,7 +493,7 @@ Action bar over the character's head: one label per game action (pixel face, cap
 | `UI_ZeD_Animals_LastMilked` | `Last milked` | Animals tab animal view, Production: label of the row that tells when the animal was last milked | 16 |
 | `UI_ZeD_Animals_MalesBadge` | `%1 males` | Animals tab zone card: warning badge when 2 or more adult males of a species may fight (%1 = species name) | 24 |
 | `UI_ZeD_Animals_Mating` | `Mating` | Animals tab animal view, Breeding: label of the mating season row | 12 |
-| `UI_ZeD_Animals_MilkAmount` | `%1/%2 ml` | Animals tab animal view, Milk row: milk held against the most it can hold (%1 held, %2 maximum, in millilitres) | 18 |
+| `UI_ZeD_Animals_MilkAmount` | `%1/%2 L` | Animals tab animal view, Milk row: milk held against the most it can hold (%1 held, %2 maximum, in liters) | 18 |
 | `UI_ZeD_Animals_MilkPerDay` | `milk/day` | Animals tab ranch overview, Totals section: unit after the milk figure | 12 |
 | `UI_ZeD_Animals_NoEligible` | `No eligible animals` | Animals tab butcher view: empty-state line when no animal can be butchered | 40 |
 | `UI_ZeD_Animals_NoEligibleHint` | `Adults only, excludes pregnant` | Animals tab butcher view: small line under the empty-state line | 50 |
