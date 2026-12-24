@@ -739,11 +739,17 @@ end
 local function pRowH() return ZeD.T.px(32) end
 local function pKeyW() return ZeD.T.buttonH + ZeD.T.px(2) end
 local function pGap() return ZeD.T.px(4) end
+local function liteOn() return ZeD.Settings and ZeD.Settings.lite and ZeD.Settings.lite() or false end
 local function pSegW()
     local T, tm = ZeD.T, ZeD.TM
     local a = tm:MeasureStringX(T.fontF3, ZeD.btnCase(ZeD.tr("UI_Off")))
     local b = tm:MeasureStringX(T.fontF3, ZeD.btnCase(ZeD.tr("UI_On")))
-    return math.max(a, b, T.px(14)) + 2 * T.px(8)
+    local w = math.max(a, b, T.px(14)) + 2 * T.px(8)
+    -- (Lite: a circle and its word, 8 clear of the next circle, as PlainFace.lua's; 353, B12)
+    if liteOn() then
+        w = math.max(w, ZeD.Atoms.radioSize() + T.px(4) + math.max(tm:MeasureStringX(T.fontF3, ZeD.tr("UI_Off")), tm:MeasureStringX(T.fontF3, ZeD.tr("UI_On"))) + T.px(8))
+    end
+    return w
 end
 local function padKeyW() return ZeD.T.buttonH + ZeD.T.px(12) end
 -- a row's control width (inline); a number pad sits on lines of its own
@@ -878,7 +884,6 @@ end
 
 -- (beta 21, Lite: an on/off row as two radio buttons, each its word beside it, in the room the two keys take: "more
 -- radio buttons than click buttons", the director, Nov 18 2026; the zones stay the keys' own)
-local function liteOn() return ZeD.Settings and ZeD.Settings.lite and ZeD.Settings.lite() or false end
 local function pRadios(panel, x, cx, cy, sw, ch, on, ink)
     local T, A = ZeD.T, ZeD.Atoms
     local rs = A.radioSize()
