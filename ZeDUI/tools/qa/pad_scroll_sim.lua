@@ -14,6 +14,8 @@
 --   RACK     QA's F2 (Dec 24 2026) the other way up: a drying rack and a station of a mod, read down past their view.
 --            Up goes through every control over the first Add, one after another, and only then to the station select,
 --            which is pinned over the view (Stations.lua, StationMachine.lua and StationGeneral.lua, the real files)
+--   WATCH    a watch's face on its card, the alarm being set (QA, Dec 24 2026): the way back from the hour keys to the
+--            key that ends the setting, on each of the nine faces (PhysPx.lua's own keys, the real D-pad)
 --   WIRED    the places 257 and 258 name use it: the radio faces, object cards, Server tab, ticket and mail cards,
 --            Mechanics, Furniture, the main menu's panes and Traits; 262: the Controller map no longer offers layout
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/pad_scroll_sim.lua
@@ -585,6 +587,73 @@ do
         _gd = { logic = true, canStart = false, progress = 0, res = { kept, { io = "in", kind = "fluid", n = 1, cap = 4 }, { io = "out", kind = "fluid", n = 0, cap = 4 } }, bag = kinds(12) } },
         220, "craft:g:add:Base.Leaf1", "craft:g:add:Base.Leaf12", { "craft:g:take:r1:Base.Leaf20", "craft:stDrop" })
     ZeD.T, getText, instanceof = keepT, keepText, keepInst
+end
+
+-- ---------------------------------------------------------------------------
+section("WATCH")
+-- ---------------------------------------------------------------------------
+do
+    local keepPhys = ZeD.PhysPx
+    local okP, errP = pcall(dofile, Z .. "PhysPx.lua")
+    check("WATCH: PhysPx.lua loads", okP and ZeD.PhysPx ~= nil and ZeD.PhysPx.plates ~= nil, errP)
+    ZeD_ItemCard = {}
+    assert(loadstring((readFile(Z .. "ItemCard.lua") or ""):match("\n(function ZeD_ItemCard:gpDpad%(.-\nend)\n")))()
+    -- the card: its strip, its name with the three marks at the row's end, the face's keys at twice their size (the
+    -- setting open), the footer's verb; all on show
+    local function face(name)
+        local w = { _zedLabel = "sim", _focusIdx = 1 }
+        local card = { _sb = { visible = false }, _contentH = 500, viewH = function() return 600 end,
+                       scrollToPrevDisclosure = noop, scrollToNextDisclosure = noop }
+        local function pad(win, e, dir) return ZeD_ItemCard.gpDpad(card, win, e, dir, "charItemCard") end
+        local els = { { id = "strip_main", x = 10, y = 40, w = 200, h = 26, isStrip = true, isPrimary = true, onDpadDir = pad } }
+        els[#els + 1] = { id = "name_row", x = 0, y = 74, w = 340, h = 30, onDpadDir = pad }
+        for i, m in ipairs({ "fav", "nocraft", "dispose" }) do els[#els + 1] = { id = "toggle_" .. m, x = 344 + i * 30, y = 78, w = 22, h = 22, onDpadDir = pad } end
+        for _, h in ipairs(ZeD.PhysPx.plates[name].hits) do
+            if (h.kind or "press") ~= "look" then
+                els[#els + 1] = { id = "watch_" .. h.id, x = 100 + h.x * 2, y = 110 + h.y * 2, w = h.w * 2, h = h.h * 2, onDpadDir = pad }
+            end
+        end
+        els[#els + 1] = { id = "verb_drop", x = 10, y = 500, w = 200, h = 26, isFooter = true, onDpadDir = pad }
+        w._focusRing = { { zone = "charItemCard", focusable = true, elements = els, focusedElementIdx = 1 } }
+        w._itemDrawerPanel = panel(0, 0, 480, 600)
+        w._tabPanel = panel(0, 0, 480, 600)
+        return w
+    end
+    local function ends(id) return id == "watch_set" or id == "watch_crown" end
+    -- the fewest presses from a key to the one that ends the setting (each press on its own: no way back remembered)
+    local function presses(w, from)
+        local seen, line = { [from] = 0 }, { from }
+        local i = 1
+        while line[i] do
+            local a = line[i]
+            i = i + 1
+            for _, dir in ipairs({ "up", "down", "left", "right" }) do
+                local b = press(w, a, dir)
+                if seen[b] == nil then
+                    seen[b] = seen[a] + 1
+                    if ends(b) then return seen[b], b end
+                    line[#line + 1] = b
+                end
+            end
+        end
+        return 99, "never"
+    end
+    for _, name in ipairs({ "digital_black", "digital_gold", "timez_red", "timez_steel", "classic_black", "classic_gold", "timez_easy", "timez_camper", "expensive" }) do
+        local w = face(name)
+        for _, key in ipairs({ "watch_setdn", "watch_setup" }) do
+            local n, to = presses(w, key)
+            check("WATCH: " .. name .. ": from " .. key .. " to the key that ends the setting, two presses at most", n <= 2, n .. " to " .. tostring(to))
+        end
+        -- Up goes to the strip as from every control: from that key, from Speed, and from an hour key when that key is under it
+        local ending = focusOn(w, "watch_set") and "watch_set" or "watch_crown"
+        focusOn(w, ending); local e = Focus.getFocusedElement(w)
+        focusOn(w, "watch_setdn"); local d = Focus.getFocusedElement(w)
+        local a, b = press(w, ending, "up"), press(w, "watch_setdn", "up")
+        check("WATCH: " .. name .. ": Up from that key goes to the strip; from an hour key to that key when it is above, else to the strip",
+            a == "strip_main" and b == (e.y < d.y and ending or "strip_main"), a .. ", " .. b)
+        if focusOn(w, "watch_speed") then check("WATCH: " .. name .. ": Up from Speed goes to the strip", press(w, "watch_speed", "up") == "strip_main", at(w)) end
+    end
+    ZeD.PhysPx = keepPhys
 end
 
 -- ---------------------------------------------------------------------------

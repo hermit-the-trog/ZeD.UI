@@ -2104,6 +2104,14 @@ function ZeD_ItemCard:gpDpad(w, e, dir, zoneName)
     if dir == "left" or dir == "right" then return false end
     local F = ZeD.Input and ZeD.Input.Focus
     if dir == "up" then
+        -- (a watch's alarm being set: Up from an hour key goes to the key that ends the setting when that is above it,
+        -- and Up again to the strip. Up went to the strip only and Left to Speed: back to SET was a way round by the
+        -- strip, the name and the marks, six presses as QA walked it. Dec 24 2026)
+        if e and (e.id == "watch_setdn" or e.id == "watch_setup") and F and F.focusWhere then
+            local y = e.y
+            if F.focusWhere(w, zoneName, function(x) return x.id == "watch_set" and x.y < y end)
+                or F.focusWhere(w, zoneName, function(x) return x.id == "watch_crown" and x.y < y end) then return true end
+        end
         if e and not e.isStrip and F and F.focusWhere then
             if F.focusWhere(w, zoneName, function(x) return x.isPrimary end) then return true end
         end
