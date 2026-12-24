@@ -2632,6 +2632,26 @@ local function readTagW(rs)
 end
 ZeD.InventoryRenderer._readTagW = readTagW
 
+--- (QA's F14, Dec 24 2026) A book's tags give way to its name, which keeps 40 units (its whole length when that is less):
+--- the read mark loses its word first, then Next level is the grid's small arrow. Beside an open card a skill book for
+--- the next level was "..." in English, and German had no name at all, its last tag over the category.
+--- room: what the tags leave the name; nextW, dotW: the two tags' widths (0: none). Returns the three as they become,
+--- then whether the mark stands alone and whether the arrow stands for the words.
+function ZeD.InventoryRenderer.bookTags(room, name, nextW, dotW)
+    local T, RM = ZeD.T, ZeD.ReadMarks
+    local least = T.px(40)
+    if room >= least then return room, nextW, dotW, false, false end
+    least = math.min(least, ZeD.TM:MeasureStringX(T.fontF2, name))
+    local bare, arrow = false, false
+    if room < least and dotW > 0 then
+        room, dotW, bare = room + dotW - RM.markSize(), RM.markSize(), true
+    end
+    if room < least and nextW > 0 then
+        room, nextW, arrow = room + nextW - RM.UP_W * RM.k(), RM.UP_W * RM.k(), true
+    end
+    return room, nextW, dotW, bare, arrow
+end
+
 -- Which of the Category and Status columns a list row keeps, given the room past the name's least width (room)
 -- and the two columns' widths. (List columns, the director, Nov 22 2026: "Name always wins. Weight comes in second
 -- place. Category comes in third place. And if there's room, it shows condition.") The name and the weight always
@@ -4234,6 +4254,13 @@ local function renderItemList(self)
         -- what other mods mark on the game's row (RowMarks.lua): room kept for its pictures
         local marks = ZeD.RowMarks and ZeD.RowMarks.of(item, self, stackInfo and stackInfo.items) or nil
         if marks then avail = avail - ZeD.RowMarks.roomOf(marks) end
+        -- (a stack's count stays whole beside the name's own room)
+        local bare, arrow = false, false
+        if nextW > 0 or dotW > 0 then
+            local sw = suffix ~= "" and ZeD.TM:MeasureStringX(T.fontF2, suffix) or 0
+            avail, nextW, dotW, bare, arrow = ZeD.InventoryRenderer.bookTags(avail - sw, baseName, nextW, dotW)
+            avail = avail + sw
+        end
         local displayName = baseName .. suffix
         if suffix ~= "" and ZeD.TM:MeasureStringX(T.fontF2, displayName) > avail then
             displayName = truncateText(baseName, T.fontF2, avail - ZeD.TM:MeasureStringX(T.fontF2, suffix)) .. suffix
@@ -4245,12 +4272,18 @@ local function renderItemList(self)
         local afterName = nameX + childIndent + chevW + ZeD.TM:MeasureStringX(T.fontF2, displayName) + T.px(6)
         if ZeD.InvTip then ZeD.InvTip.nameEnd(self, item, xOff + afterName) end   -- (the loot card's tail past the name)
         if imW > 0 then afterName = ZeD.ItemMarks.drawRow(self, ims, xOff + afterName, y, rowH, focusTxt) - xOff end
-        if nextTag then
+        if arrow then
+            ZeD.ReadMarks.drawUp(self, xOff + afterName, y + math.floor((rowH - ZeD.ReadMarks.UP_H * ZeD.ReadMarks.k()) / 2))
+            afterName = afterName + nextW + T.px(6)
+        elseif nextTag then
             -- (the accent, as the grid's next-level arrow)
             rowTag(self, xOff + afterName, y, rowH, nextTag, focusTxt, T.accentText or T.accent)
             afterName = afterName + nextW + T.px(6)
         end
-        if dotW > 0 then
+        if bare then
+            drawReadCond(self, rs, xOff + afterName, y, rowH)   -- (the mark alone)
+            afterName = afterName + dotW + T.px(6)
+        elseif dotW > 0 then
             drawReadCond(self, rs, xOff + afterName, y, rowH, dotW + math.floor(padX / 2), padX, focusTxt)
             afterName = afterName + dotW + T.px(6)
         end
