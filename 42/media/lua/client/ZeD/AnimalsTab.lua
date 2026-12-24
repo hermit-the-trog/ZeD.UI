@@ -2584,7 +2584,7 @@ local function drawZoneRosterHead(panel, win, x, secY, w, hdrH, rosterCount, inC
     local zs = getZoneViewState(win)
     local pad = M.getTabPad()
     M.drawCategoryRow(panel, x, secY, w, getText("IGUI_SearchMode_Categories_Animals"), rosterCount, true,
-        { noArrow = true, h = hdrH, noLine = true })   -- (no line: it lay on Sort's foot. Place 11, the director's pick, Dec 24 2026)
+        { noArrow = true, h = hdrH })   -- (its line stays, as pictured: Sort and ? both end clear of it. Place 11, Dec 24 2026)
 
     -- Sort order: a compact push button at the head's right; pressing it cycles the order
     local sortLabel = ZeD.tr(SORT_LABELS[zs.sortMode] or "IGUI_Name")
