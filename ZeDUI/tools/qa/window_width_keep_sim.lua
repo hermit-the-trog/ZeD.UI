@@ -18,6 +18,8 @@
 --   RESET          Reset this window after a drag: the usual width in the usual place, and it comes back so
 --   ROLL           a narrow window rolled up to its title bar and down again, and a first opening at a width under the
 --                  library's least: as wide as it was, in its place
+--   HIDDEN         the list hidden beside a tab and shown again, or the tab closed on it: the list at its own width
+--   HELD BACK      what the half screen has no room for beside a tab: the list has it again as the tab closes
 --   ANY            two thousand steps in no order (drags, tabs, views, openings): the list is always as wide as the last
 --                  drag left it
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/window_width_keep_sim.lua
@@ -162,8 +164,10 @@ local C = assert(loadstring(STRIPS
     .. "local function model(win, content)\nlocal self = win._drawerPanel\nlocal T = ZeD.T\n"
     .. cut(cwSrc, "        local targetW = getTargetDrawerW(win)\n        local effW = win._drawerEffW", MODEL_END, true)
     .. "content:setWidth(math.max(invW, 0)); content:setVisible(invW > 0)\nend\n"
+    .. "local function listButton(win, content)\nlocal T = ZeD.T\n"
+    .. cut(cwSrc, "                local currentView = win._viewedContainer or win._activeContainer\n                if currentView == win._activeContainer and win._invDrawerOpen then", "                    content._inventory = win._containers[win._activeContainer].inventory\n") .. "end\nend\n"
     .. "local function least(win, winW)\nlocal T = ZeD.T\n" .. cut(cwSrc, "    win.minimumHeight = T.px(220)\n", "    win._maxWinW = maxWinW") .. "end\n"
-    .. "return { save = saveCharState, restore = restoreCharState, press = press, pad = _switchTabForNav, model = model, least = least }", "@char"))()
+    .. "return { save = saveCharState, restore = restoreCharState, press = press, pad = _switchTabForNav, model = model, least = least, listButton = listButton }", "@char"))()
 
 -- (the World window's least width is set a little further down its frame, with the maximum left to the resize)
 local W = assert(loadstring(STRIPS
@@ -180,8 +184,12 @@ local W = assert(loadstring(STRIPS
     .. cut(wwSrc, "        local targetW = getWorldTargetDrawerW(win)\n        local effW = win._drawerEffW", "        win.minimumWidth = math.min(maxW,")
     .. wwSrc:match("        win%.minimumWidth = math%.min%(maxW, stripW[^\n]+\n") .. "win.maximumWidth = maxW\n"
     .. "content:setWidth(math.max(invW, 0)); content:setVisible(invW > 0)\nend\n"
+    .. "local function listButton(win, content)\nlocal T, zid = ZeD.T, 1\n"
+    .. cut(wwSrc, "                    local currentView = win._viewedContainer or win._activeContainer\n                    if zid == currentView and win._invDrawerOpen then", "                    else\n                        -- Different container: switch to it") .. "end\nend\n"
+    .. "local function select(win)\nlocal content, inv = win._mainContent, {}\nif content then\n"
+    .. cut(wwSrc, "                    content._lastClickedItem = nil\n                end\n                if not win._invDrawerOpen then", "                return true\n            end\n        end\n        if (n + paused)") .. "end\n"
     .. "local function least(win, winW)\nlocal T = ZeD.T\n" .. cut(wwSrc, "    win.minimumHeight = T.px(220)\n", "    win._maxWinW = maxWinW") .. "end\n"
-    .. "return { save = saveWorldState, restore = restoreWorldState, press = press, pad = _switchWorldTabForNav, model = model, least = least }", "@world"))()
+    .. "return { save = saveWorldState, restore = restoreWorldState, press = press, pad = _switchWorldTabForNav, model = model, least = least, listButton = listButton, select = select }", "@world"))()
 -- the World window's own line that sets the width after its restore (the restore must win)
 local worldAfter = assert(loadstring("local win, invW = ...\n" .. assert(wwSrc:match("\n(    win%._baseInvW = [^\n]*invW[^\n]*)\n"), "the World window's _baseInvW line")))
 check("SRC the World window's restore comes before that line",
@@ -451,6 +459,56 @@ for _, su in ipairs(SETUPS) do
             check(tag .. ", ROLL: and is saved as the usual width", math.abs(MD.ZeD_WinState[k].w - 444) < 0.01, MD.ZeD_WinState[k].w)
         end
     end
+
+    -- HIDDEN: a press on the bag on show, beside a tab, hides the list; the tab is closed on it, or another press shows it
+    for _, k in ipairs({ "char", "world" }) do
+        for _, grid in ipairs({ false, true }) do
+            for _, narrow in ipairs({ false, true }) do
+                for _, way in ipairs({ "press", "pad", "loot", "shown first", "a container picked in the world" }) do
+                    local tag = su[1] .. " " .. k .. (grid and " GRID" or " LIST") .. (narrow and " narrow" or "") .. ", HIDDEN (" .. way .. ")"
+                    local r = fresh(k, grid)
+                    if narrow then dragTo(r, 240) end
+                    local s1, e1, b1 = side(r), edge(r), r._baseInvW
+                    tab(r, "press")
+                    M[k].listButton(r, r._mainContent); frames(r)
+                    check(tag .. ": the list hidden", side(r) == 0, side(r))
+                    if way == "shown first" or way == "a container picked in the world" then
+                        if way == "shown first" or k == "char" then M[k].listButton(r, r._mainContent) else M[k].select(r) end
+                        frames(r)
+                        check(tag .. ": shown again beside the tab", side(r) > 0 and side(r) <= s1, side(r))
+                        tab(r, "press")
+                    else tab(r, way) end
+                    check(tag .. ": the tab closed, the list as wide as it was, in its place", side(r) == s1 and edge(r) == e1 and r._baseInvW == b1,
+                        s1 .. " at " .. e1 .. ", now " .. side(r) .. " at " .. edge(r))
+                end
+            end
+        end
+        -- HELD BACK: the half screen has no room for the whole list beside the tab. What it holds back comes back as the
+        -- tab closes: a grid turned to a list there, and (the list at the half screen) a grid after a press on Loot
+        local r = fresh(k, false)
+        local list = side(r)
+        tab(r, "press")
+        local room = r._maxWinW - 2 * T.px(36) - r._drawerPanel:getWidth()
+        tab(r, "press")
+        for d = 1, T.px(60) do
+            if room + d >= T.px(200) and ZeD.InventoryRenderer.hugInvW(room + d, 1, 0, false) <= room then
+                drag(r, (k == "char") and (list - room - d) or (room + d - list))
+                r.grid = true; frames(r, 5)
+                tab(r, "press")
+                r.grid = false; frames(r, 5)
+                tab(r, "press")
+                check(su[1] .. " " .. k .. ", HELD BACK: turned to a list beside the tab, its whole width as the tab closes", side(r) == room + d, room + d .. " now " .. side(r))
+                break
+            end
+        end
+        r = fresh(k, false)
+        drag(r, (k == "char") and -SW or SW)
+        local wide = side(r)
+        r.grid = true; frames(r, 5)
+        tab(r, "press")
+        tab(r, "loot")
+        check(su[1] .. " " .. k .. ", HELD BACK: a grid from the half screen's list hugs again after Loot", side(r) == shown(r, wide), side(r) .. " of " .. wide)
+    end
 end
 
 -- ANY: steps in no order. The list's width is what the last drag that moved it left (never under a list's least), and
@@ -465,7 +523,7 @@ for _, su in ipairs(SETUPS) do
         local px = side(w)
         local bad, at, log = 0, "", {}
         for step = 1, 100 do
-            local act = rnd(9)
+            local act = rnd(10)
             if act <= 3 then
                 local b4 = side(w)
                 drag(w, rnd(301) - 151, (act == 3) and "se" or nil)
@@ -480,6 +538,7 @@ for _, su in ipairs(SETUPS) do
                 -- (a small screen's fit: wider than leaves room for a full card, it opens at the width that does)
                 if w._fitInvW then px = math.min(px, T.px(w._fitInvW)) end
             elseif act == 9 then w:setWindowShaded(true); frames(w, 5); w:setWindowShaded(false); frames(w, 5)
+            elseif act == 10 then if w._drawerOpen then M[k].listButton(w, w._mainContent); frames(w) end
             end
             log[#log + 1] = act
             if not w._drawerOpen and side(w) ~= shown(w, px) then

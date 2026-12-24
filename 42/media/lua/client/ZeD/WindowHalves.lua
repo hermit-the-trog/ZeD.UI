@@ -1023,7 +1023,10 @@ function H.gridHug(win, content, invW, still, maxW)
             want = g.from
         end
         if not want then return invW end
-        return hugResize(win, invW, want, maxW)
+        local got = hugResize(win, invW, want, maxW)
+        -- (beside a tab the half screen can hold part of it back: owed, and given back as the tab closes)
+        if got < want and (win._drawerEffW or 0) >= 1 then win._drawerCapLost = want - got end
+        return got
     end
     -- (a new count of columns starts from the width it has now: the windows set that count's own width first)
     if not g or g.n ~= n then win._gridHug = { n = n, from = invW } end
@@ -1055,6 +1058,32 @@ function H.keepDrag(win, invW, still)
     win._baseInvW = math.max(200, invW / (T.scale or 1))   -- (design units; three cells are a little under a list's least)
     win._drawerCapLost, win._foldDebt = 0, nil             -- (the cap owes nothing to a width he set)
     if g then g.from = T.px(win._baseInvW) end
+end
+
+--- The list beside an open tab hidden (on = false) or shown (on = true): a press on the container on show, or the tab
+--- closing on a hidden list. The window goes at once to the drawer's width and the list's own (_baseInvW) within the
+--- half screen; what that holds back is owed to the list, as when a drawer opens, and comes back as the tab closes.
+--- (Shown by the flag alone, the list took what the window had left, its least, and was saved so.) The Character
+--- window keeps its right edge, the World window its left, but for what the screen's edge pushes them by.
+function H.showList(win, on)
+    local T, left = ZeD.T, ZeD.screenLeftOf(win)
+    local want = T.px(36) + T.px(36) + math.floor(win._drawerEffW or 0) + (on and T.px(win._baseInvW or 372) or 0)
+    local w = math.min(want, win._maxWinW or math.floor(ZeD.screenOf(win) * 0.5))
+    win._invDrawerOpen = on
+    win._drawerCapLost, win._foldDebt = want - w, nil
+    win.minimumWidth = math.min(w, win.minimumWidth or w)
+    local x = win:getX()
+    win:setWidth(w)
+    if win._anchorRightEdge then
+        x = win._anchorRightEdge - w
+        win._drawerCapPush = math.max(0, left - x)
+        win:setX(math.max(left, x))
+        win._lastSetX = win:getX()
+    else
+        -- (the engine keeps a window on the whole screen only; a player's part in split view ends sooner)
+        win:setX(math.max(left, math.min(win:getX(), left + ZeD.screenOf(win) - w)))
+        win._drawerCapPush = (win._drawerCapPush or 0) + math.max(0, x - win:getX())
+    end
 end
 
 --- The least inventory side the window allows (px): its 200 units, or, while one grid column hugs, the narrowest
