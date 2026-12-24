@@ -1043,6 +1043,14 @@ function H.gridHug(win, content, invW, still, maxW)
     return hugResize(win, invW, want, maxW)
 end
 
+--- The window no wider than maxW (px). Under a drag of its left edge the right one stays: cut back with the left edge at
+--- the pointer, the whole window went left with it.
+function H.capWidth(win, maxW)
+    if win:getWidth() <= maxW then return end
+    win:setWidth(maxW)
+    if win._resizing and (win._resizeMode == "w" or win._resizeMode == "sw") then win:setX(win._resizeRight - win:getWidth()) end
+end
+
 --- A drag of the window's width, once it is let go, is the list's width from then on (_baseInvW: what is saved, and
 --- what a tab's close and Loot go back to). The windows' own frame takes it from a list alone; a grid's hug and an open
 --- or folded drawer keep that frame from reading the side as his, so a window made narrow there came back at the old

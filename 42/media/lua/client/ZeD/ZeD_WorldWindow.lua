@@ -4888,7 +4888,7 @@ function ZeD_WorldWindow.toggle(playerNum)
             win._drawerCapPush = pushed
         else
             -- At rest: accept user resize
-            if win:getWidth() > maxW then win:setWidth(maxW) end
+            ZeD.Halves.capWidth(win, maxW)
             -- (punch 306d, Ache Dec 9 2026: a rolled side left the window wider than its drawer and tabs, an empty
             -- dark band right of the tabs. Rolled, the window is the drawer and the tabs: never wider than those.)
             if win._rolled and effectiveW > 0 and win:getWidth() > effectiveW + T.px(ACTION_TAB_STRIP_W) + 1 then
