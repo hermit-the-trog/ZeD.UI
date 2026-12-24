@@ -2602,6 +2602,7 @@
     "UI_ZeD_Safe_TrippedBody": "Ha incontrato un errore che si ripeteva (%1), quindi per questa sessione è tornata l'interfaccia del gioco. Per mantenerla così, attiva la Modalità sicura in Opzioni > ZeD setup > Risoluzione problemi. L'errore è in console.txt.",
     "UI_ZeD_Sandbox_AskDelete": "Cancellare il preset %1?",
     "UI_ZeD_Sandbox_AskReplace": "Sostituire il preset %1?",
+    "UI_ZeD_Sandbox_SaveFailed": "Impossibile salvare il preset.",
     "UI_ZeD_Sandbox_AskLoad": "Caricare %1? Le tue modifiche andranno perse.",
     "UI_ZeD_Sandbox_AskName": "Nome preset:",
     "UI_ZeD_Sandbox_ChangedNote": "Diverso dal preset.",

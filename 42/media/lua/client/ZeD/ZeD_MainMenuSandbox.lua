@@ -645,6 +645,19 @@ local function goodName(name)
     return not name:find("[%?%*<>|]") or (isSystemWindows ~= nil and not isSystemWindows())
 end
 
+-- a setting's value as a preset's file gives it back: its first line, without the spaces it ends in
+local function asFiled(o) return (tostring(o:getValueAsString() or ""):gsub("[\r\n].*$", ""):gsub("%s+$", "")) end
+
+-- does this preset, as read from its file, hold these values?
+local function holds(s, p, vals)
+    for i = 0, vals:getNumOptions() - 1 do
+        local o = vals:getOptionByIndex(i)
+        local po = s.controls[o:getName()] and p.options:getOptionByName(o:getName())
+        if po and asFiled(po) ~= asFiled(o) then return false end
+    end
+    return true
+end
+
 -- back from the question of a name already used to the name, still typed
 function ZeD_MMSandbox:renamePreset()
     local name = tostring(self._typedName or "")
@@ -670,6 +683,7 @@ function ZeD_MMSandbox:savePreset(replace)
     local options = ZeD.Compat.newSandboxOptions()
     if not options then return end
     s:settingsFromUI(options)
+    local was = self:preset()
     local okS, err = false, "savePresetFile is not available to mods"   -- (known refused on 42.23: not tried)
     if not ZeD.Compat.refuses("savePresetFile") then okS, err = pcall(function() options:savePresetFile(name) end) end
     if okS then
@@ -680,26 +694,31 @@ function ZeD_MMSandbox:savePreset(replace)
         local dialog = { entry = { getText = function() return name end }, destroy = function() end,
                          showErrorMessage = function() end }
         local okV, errV = pcall(function() s:onSavePreset({ internal = "OK", parent = dialog }) end)
-        if not okV then print("[ZeD] Sandbox: the game's Save preset: " .. tostring(errV)); return end
+        if not okV then print("[ZeD] Sandbox: the game's Save preset: " .. tostring(errV)) end
     else
-        print("[ZeD] Sandbox: saving the preset: " .. tostring(err)); return
+        print("[ZeD] Sandbox: saving the preset: " .. tostring(err))
     end
     -- NG39 (Nov 27 2026): the saved file is chosen, not a built-in of the same name (vanilla's loop took the first
     -- "Apocalypse", the built-in, so the built-in's values loaded over the player's)
-    local pick
+    local pick, back
     for i, p in ipairs(s.presets) do
-        if p.name == name and (p.userDefined or not pick) then
-            pick = i
-            if p.userDefined then break end
-        end
+        if p.userDefined and p.name == name then pick = i end
+        if was and p.name == was.name and p.userDefined == was.userDefined then back = i end
     end
-    if pick then
+    local saved = pick and holds(s, s.presets[pick], options)
+    if saved then
         s.presetList.selected = pick
         s:onPresetChange()
+    else
+        -- (punch 353, A8: a file that can't be written, read only or held by another program. The game says nothing of it
+        -- and loads what the file held before, over what was set here: that is put back, and the band says so)
+        if back then s.presetList.selected = back end
+        s:settingsToUI(options)
     end
+    self.note = not saved and { text = ZeD.tr("UI_ZeD_Sandbox_SaveFailed"), untilMs = MM.now() + 8000 } or nil
     self:setConfirm(false)
     self:refreshDiff(true)
-    MM.clickSound()
+    if saved then MM.clickSound() end
 end
 
 function ZeD_MMSandbox:deletePreset()
@@ -801,7 +820,8 @@ function ZeD_MMSandbox:buildStrip(stripY, stripH, w)
         UI.stripSpecs(self, stripY, w, row,
             { { "back", getText("UI_btn_back"), function() self:back() end } },
             { { "presets", ZeD.tr("UI_ZeD_Sandbox_Presets"), function() self:openPresets() end },
-              { "next", getText("UI_btn_next"), function() self:next() end, "primary" } })
+              { "next", getText("UI_btn_next"), function() self:next() end, "primary" } },
+            self.note and MM.now() < self.note.untilMs and self.note.text or nil, true, T.danger)
     end
 end
 

@@ -2602,6 +2602,7 @@
     "UI_ZeD_Safe_TrippedBody": "Encontró un error que se repetía (%1), así que vuelve la interfaz del propio juego durante esta sesión. Para mantenerla así, activá el Modo seguro en Opciones > Ajustes de ZeD > Solución de problemas. El error está en console.txt.",
     "UI_ZeD_Sandbox_AskDelete": "¿Eliminar el preajuste %1?",
     "UI_ZeD_Sandbox_AskReplace": "¿Sustituir el preajuste %1?",
+    "UI_ZeD_Sandbox_SaveFailed": "No se pudo guardar el preajuste.",
     "UI_ZeD_Sandbox_AskLoad": "¿Cargar %1? Se perderán tus cambios.",
     "UI_ZeD_Sandbox_AskName": "Nombre del preajuste:",
     "UI_ZeD_Sandbox_ChangedNote": "Difiere del preajuste.",

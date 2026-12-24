@@ -2602,6 +2602,7 @@
     "UI_ZeD_Safe_TrippedBody": "Den ramte en fejl, der blev ved med at gentage sig (%1), så spillets egen brugerflade er tilbage for denne session. For at beholde den sådan skal du slå Sikker tilstand til under Indstillinger > ZeD-opsætning > Fejlfinding. Fejlen står i console.txt.",
     "UI_ZeD_Sandbox_AskDelete": "Slet forvalget %1?",
     "UI_ZeD_Sandbox_AskReplace": "Erstat forvalget %1?",
+    "UI_ZeD_Sandbox_SaveFailed": "Forvalget kunne ikke gemmes.",
     "UI_ZeD_Sandbox_AskLoad": "Indlæs %1? Dine ændringer går tabt.",
     "UI_ZeD_Sandbox_AskName": "Forvalgsnavn:",
     "UI_ZeD_Sandbox_ChangedNote": "Afviger fra forvalget.",

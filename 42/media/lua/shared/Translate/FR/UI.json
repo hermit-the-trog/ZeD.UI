@@ -2602,6 +2602,7 @@
     "UI_ZeD_Safe_TrippedBody": "Il a rencontré une erreur qui se répétait (%1), donc l'interface du jeu est de retour pour cette session. Pour la garder ainsi, activez le Mode sans échec sous Options > Configuration ZeD > Dépannage. L'erreur est dans console.txt.",
     "UI_ZeD_Sandbox_AskDelete": "Supprimer le préréglage %1 ?",
     "UI_ZeD_Sandbox_AskReplace": "Remplacer le préréglage %1 ?",
+    "UI_ZeD_Sandbox_SaveFailed": "Le préréglage n'a pas pu être sauvegardé.",
     "UI_ZeD_Sandbox_AskLoad": "Charger %1 ? Vos modifications seront perdues.",
     "UI_ZeD_Sandbox_AskName": "Nom du préréglage :",
     "UI_ZeD_Sandbox_ChangedNote": "Diffère du préréglage.",

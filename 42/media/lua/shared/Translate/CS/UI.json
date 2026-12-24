@@ -2602,6 +2602,7 @@
     "UI_ZeD_Safe_TrippedBody": "Narazilo na chybu, která se opakovala (%1), takže je pro tuto relaci zpět vlastní rozhraní hry. Aby to tak zůstalo, zapni Bezpečný režim v Možnosti > ZeD setup > Řešení potíží. Chyba je v console.txt.",
     "UI_ZeD_Sandbox_AskDelete": "Smazat předvolbu %1?",
     "UI_ZeD_Sandbox_AskReplace": "Nahradit předvolbu %1?",
+    "UI_ZeD_Sandbox_SaveFailed": "Předvolbu nešlo uložit.",
     "UI_ZeD_Sandbox_AskLoad": "Načíst %1? Tvé změny se ztratí.",
     "UI_ZeD_Sandbox_AskName": "Název předvolby:",
     "UI_ZeD_Sandbox_ChangedNote": "Liší se od předvolby.",

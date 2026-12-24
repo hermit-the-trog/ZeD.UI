@@ -2602,6 +2602,7 @@
     "UI_ZeD_Safe_TrippedBody": "Ismétlődő hibába ütközött (%1), ezért ebben a munkamenetben a játék saját felülete tért vissza. Hogy így maradjon, kapcsold be a Biztonságos módot itt: Beállítások > ZeD-beállítás > Hibaelhárítás. A hiba a console.txt fájlban van.",
     "UI_ZeD_Sandbox_AskDelete": "Törlöd a mintát: %1?",
     "UI_ZeD_Sandbox_AskReplace": "Felülírod a mintát: %1?",
+    "UI_ZeD_Sandbox_SaveFailed": "A mintát nem sikerült menteni.",
     "UI_ZeD_Sandbox_AskLoad": "Betöltöd: %1? A módosításaid elvesznek.",
     "UI_ZeD_Sandbox_AskName": "Minta neve:",
     "UI_ZeD_Sandbox_ChangedNote": "Eltér a mintától.",

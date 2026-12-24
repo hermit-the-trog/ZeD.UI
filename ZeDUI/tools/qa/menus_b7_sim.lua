@@ -8,6 +8,7 @@
 --     the keyboard's B tells its opener (onCancel) once it is put away (Nov 12 2026)
 --   * #6 Options > Find shows ZeD's own options from ZeD setup (ZeD's controls), not the Mods page's drop-downs
 --   * punch 353, A7: a preset's name with a letter Windows takes in no file name leaves Save gray, as "/" does
+--   * punch 353, A8: a preset whose file can't be written is said, and the settings on screen stay as they were set
 -- What it can't show: the selection drawn in the field, the radio rows on screen (in the game).
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/menus_b7_sim.lua
 -- It prints FAIL lines and a last line "menus_b7_sim: N checks, M failed", and exits 1 if any failed.
@@ -248,6 +249,114 @@ do
     end
     isSystemWindows, SandboxOptions.new, SandboxOptions.isValidPresetName = nil, newOne, realRule
     screen.presetList.selected = 1; screen:onPresetChange()
+end
+
+-- ---------------------------------------------------------------------------
+section("punch 353, A8: a preset's file that can't be written")
+-- ---------------------------------------------------------------------------
+do
+    local newOne, clock, clicks, band = SandboxOptions.new, 0, 0, nil
+    local now, click = MM.now, MM.clickSound
+    MM.now = function() return clock end
+    MM.clickSound = function() clicks = clicks + 1 end
+    ZeD.T.danger = "red"
+    MM.ui.stripSpecs = function(w, _, _, _, l, r, ask, plain, color)
+        band, w._specs = { ask = ask, plain = plain, color = color }, {}
+        for _, t in ipairs({ l, r }) do for _, b in ipairs(t) do band[b[1]] = { fn = b[3] } end end
+        return 0
+    end
+    MM.ui.styleEntry = noop
+    -- the file as the game writes it and reads it back (ConfigFile.write and read): a line a value, the line trimmed; a file
+    -- that can't be written stays as it was, and the game only logs it
+    local locked, breaks = {}, false
+    local function write(o, name)
+        if breaks then error("FileRoot$Refused") end
+        if locked[name] or locked.all then return false end
+        local c = copyOpts(o)
+        for k, v in pairs(c.vals) do c.vals[k] = (v:gsub("[\r\n].*$", ""):gsub("%s+$", "")) end
+        userFiles[name] = c
+        return true
+    end
+    SandboxOptions.new = function()
+        local o = newOne()
+        o.savePresetFile = function(me, name) return write(me, name) end
+        return o
+    end
+    -- (the game's own Save preset, SandboxOptions.lua: what 42.23 leaves to it)
+    function screen:onSavePreset(button)
+        local name = button.parent.entry:getText()
+        local options = SandboxOptions.new()
+        self:settingsFromUI(options)
+        options:savePresetFile(name)
+        self:loadPresets()
+        for i, p in ipairs(self.presets) do if p.name == name then self.presetList.selected = i; self:onPresetChange(); break end end
+    end
+    local refuses, isRefused = ZeD.Compat.refuses, ZeD.Compat.isRefused
+    local SAID = "UI_ZeD_Sandbox_SaveFailed"
+    for _, game in ipairs({ "42.22", "42.23" }) do
+        ZeD.Compat.refuses = function(k) return game == "42.23" and k == "savePresetFile" end
+        ZeD.Compat.isRefused = function(e) return e:find("is not available to mods", 1, true) ~= nil end
+        -- picked: the preset on screen; change: the one setting changed there; name: what it is saved as (Replace pressed)
+        local function save(picked, name, change)
+            for k in pairs(userFiles) do userFiles[k] = nil end
+            userFiles.Mine = copyOpts(BUILTIN[2][2]); userFiles.Mine.vals.Opt9 = "old"
+            screen:loadPresets()
+            for i, p in ipairs(screen.presets) do if p.name == picked then screen.presetList.selected = i end end
+            screen:onPresetChange()
+            screen.ui.vals.Opt3 = change or "mine"
+            sw:refreshDiff(true)
+            clicks = 0
+            sw:setConfirm("save"); sw.field:setText(name)
+            local say = print
+            print = noop
+            sw:savePreset()
+            if sw.confirm == "replace" then sw:savePreset(true) end
+            print = say
+            sw:buildStrip(0, 40, 800)
+            local _, on = sw:preset()
+            return on .. ", " .. (screen.ui.vals.Opt3 == (change or "mine") and "kept" or "lost") .. ", " .. sw.nDiff .. " changed, "
+                .. (sw.confirm == false and band.ask and (band.ask .. (band.plain and " " or " ? ") .. tostring(band.color)) or "nothing said")
+        end
+        locked = {}
+        local r = save("Mine", "Mine")
+        check("A8, " .. game .. ": a file that can be written: saved and picked, as before", r == "Mine, kept, 0 changed, nothing said" and clicks == 1, r)
+        r = save("Apocalypse", "Mine")
+        check("A8, " .. game .. ": over a preset not picked, as before", r == "Mine, kept, 0 changed, nothing said" and userFiles.Mine.vals.Opt9 == "a", r)
+        r = save("Apocalypse", "Mine", "two lines, \r\nof a mod's text")
+        check("A8, " .. game .. ": a text of a mod that a file holds one line of: saved", r == "Mine, lost, 0 changed, nothing said", r)
+        locked = { Mine = true }
+        r = save("Mine", "Mine")
+        check("A8, " .. game .. ": the picked preset's file read only: the settings stay, and it is said", r == "Mine, kept, 1 changed, " .. SAID .. " red" and clicks == 0, r)
+        clock = clock + 8001
+        sw:buildStrip(0, 40, 800)
+        check("A8, " .. game .. ": the words go again", band.ask == nil and band.next ~= nil, band.ask)
+        r = save("Apocalypse", "Mine")
+        check("A8, " .. game .. ": another preset's file read only: the one picked stays picked", r == "Apocalypse, kept, 1 changed, " .. SAID .. " red", r)
+        locked = {}
+        r = save("Mine", "Mine")
+        check("A8, " .. game .. ": saved after all: nothing said any more", r == "Mine, kept, 0 changed, nothing said", r)
+        locked = { all = true }
+        r = save("Outbreak", "New one")
+        check("A8, " .. game .. ": a folder that takes no new file", r == "Outbreak, kept, 1 changed, " .. SAID .. " red", r)
+        r = save("Outbreak", "Apocalypse")
+        check("A8, " .. game .. ": nor one named as a built-in, which is not loaded in its place", r == "Outbreak, kept, 1 changed, " .. SAID .. " red", r)
+        locked, breaks = {}, true
+        r = save("Mine", "Mine")
+        breaks = false
+        check("A8, " .. game .. ": a save the game breaks off", r == "Mine, kept, 1 changed, " .. SAID .. " red", r)
+    end
+    for k in pairs(userFiles) do userFiles[k] = nil end
+    MM.now, MM.clickSound, SandboxOptions.new = now, click, newOne
+    ZeD.Compat.refuses, ZeD.Compat.isRefused, sw.note, screen.onSavePreset = refuses, isRefused, nil, nil
+    screen.presetList.selected = 1; screen:loadPresets()
+    local missing = {}
+    for _, l in ipairs({ "AR", "CA", "CH", "CN", "CS", "DA", "DE", "EN", "ES", "ES_CL", "ES_MX", "FI", "FR", "HU", "ID", "IT", "JP", "KO", "NL", "NO", "PL", "PT", "PTBR", "RO", "RU", "TH", "TR", "UA" }) do
+        local f = io.open(ROOT .. "42/media/lua/shared/Translate/" .. l .. "/UI.json", "rb")
+        local s = f and f:read("*a") or ""
+        if f then f:close() end
+        if not s:find('"' .. SAID .. '": "[^"]') then missing[#missing + 1] = l end
+    end
+    check("A8: said in every language", #missing == 0, table.concat(missing, " "))
 end
 
 -- ---------------------------------------------------------------------------

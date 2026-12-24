@@ -2602,6 +2602,7 @@
     "UI_ZeD_Safe_TrippedBody": "Terjadi error yang berulang (%1), jadi antarmuka bawaan game kembali untuk sesi ini. Agar tetap begitu, hidupkan Mode Aman di Opsi > ZeD setup > Pemecahan masalah. Error ada di console.txt.",
     "UI_ZeD_Sandbox_AskDelete": "Hapus preset %1?",
     "UI_ZeD_Sandbox_AskReplace": "Ganti preset %1?",
+    "UI_ZeD_Sandbox_SaveFailed": "Preset tidak bisa disimpan.",
     "UI_ZeD_Sandbox_AskLoad": "Muat %1? Perubahan Anda akan hilang.",
     "UI_ZeD_Sandbox_AskName": "Nama preset:",
     "UI_ZeD_Sandbox_ChangedNote": "Berbeda dari preset.",

@@ -2602,6 +2602,7 @@
     "UI_ZeD_Safe_TrippedBody": "Ha trobat un error que es repetia (%1), així que la interfície pròpia del joc ha tornat per a aquesta sessió. Per mantenir-ho així, activa el mode segur a Opcions > Configuració de ZeD > Resolució de problemes. L'error és a console.txt.",
     "UI_ZeD_Sandbox_AskDelete": "Eliminar el preajust %1?",
     "UI_ZeD_Sandbox_AskReplace": "Vols substituir el preajust %1?",
+    "UI_ZeD_Sandbox_SaveFailed": "No s'ha pogut desar el preajust.",
     "UI_ZeD_Sandbox_AskLoad": "Carregar %1? Perdràs els canvis.",
     "UI_ZeD_Sandbox_AskName": "Nom del preajust:",
     "UI_ZeD_Sandbox_ChangedNote": "Difereix del preajust.",

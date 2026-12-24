@@ -2602,6 +2602,7 @@
     "UI_ZeD_Safe_TrippedBody": "它遇到了反覆出現的錯誤（%1），所以本次遊戲改用遊戲內建的介面。若想一直這樣，請在 選項 > ZeD 設定 > 疑難排解 中開啟安全模式。錯誤紀錄在 console.txt 裡。",
     "UI_ZeD_Sandbox_AskDelete": "刪除預設集 %1？",
     "UI_ZeD_Sandbox_AskReplace": "取代預設集 %1？",
+    "UI_ZeD_Sandbox_SaveFailed": "無法儲存預設集。",
     "UI_ZeD_Sandbox_AskLoad": "載入 %1？你的更改將會遺失。",
     "UI_ZeD_Sandbox_AskName": "預設集名稱：",
     "UI_ZeD_Sandbox_ChangedNote": "與預設集不同。",

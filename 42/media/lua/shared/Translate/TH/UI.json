@@ -2602,6 +2602,7 @@
     "UI_ZeD_Safe_TrippedBody": "พบข้อผิดพลาดที่เกิดซ้ำ (%1) อินเทอร์เฟซเดิมของเกมจึงกลับมาในรอบนี้ หากต้องการให้เป็นแบบนี้ต่อไป ให้เปิดโหมดปลอดภัยที่ ตัวเลือก > ตั้งค่า ZeD > แก้ไขปัญหา ดูข้อผิดพลาดได้ใน console.txt",
     "UI_ZeD_Sandbox_AskDelete": "ลบพรีเซ็ต %1 หรือไม่?",
     "UI_ZeD_Sandbox_AskReplace": "แทนที่พรีเซ็ต %1 หรือไม่?",
+    "UI_ZeD_Sandbox_SaveFailed": "บันทึกพรีเซ็ตไม่ได้",
     "UI_ZeD_Sandbox_AskLoad": "โหลด %1 หรือไม่? การเปลี่ยนแปลงของคุณจะหายไป",
     "UI_ZeD_Sandbox_AskName": "ชื่อพรีเซ็ต:",
     "UI_ZeD_Sandbox_ChangedNote": "ต่างจากพรีเซ็ต",

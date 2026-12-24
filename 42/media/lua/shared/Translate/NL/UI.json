@@ -2602,6 +2602,7 @@
     "UI_ZeD_Safe_TrippedBody": "Er trad een fout op die zich bleef herhalen (%1), dus de eigen interface van het spel is terug voor deze sessie. Om het zo te houden, zet je de Veilige modus aan onder Opties > ZeD setup > Probleemoplossing. De fout staat in console.txt.",
     "UI_ZeD_Sandbox_AskDelete": "De preset %1 verwijderen?",
     "UI_ZeD_Sandbox_AskReplace": "De preset %1 vervangen?",
+    "UI_ZeD_Sandbox_SaveFailed": "De preset kon niet worden opgeslagen.",
     "UI_ZeD_Sandbox_AskLoad": "%1 laden? Je wijzigingen gaan verloren.",
     "UI_ZeD_Sandbox_AskName": "Naam van preset:",
     "UI_ZeD_Sandbox_ChangedNote": "Wijkt af van de preset.",
