@@ -532,7 +532,7 @@ function X.drawSide(ui, hits)
     for _, t in ipairs(X.tabs(ui)) do
         local label = t.text .. " " .. t.n
         local cased = A.textCase and A.textCase(label) or label
-        local hot = not pad and A.mouseIn(ui, tx, y0, tw(T.fontF2, cased) + T.sp.tabPadX * 2, T.tabH)
+        local hot = not pad and A.mouseIn(ui, tx, y0, math.floor(tw(T.fontF2, cased) + T.sp.tabPadX * 2), T.tabH)   -- (as drawTab makes it)
         local tabW = M.drawTab(ui, tx, y0, label, ui.mode == t.mode, hot, false)
         hits[#hits + 1] = { x = tx, y = y0, w = tabW, h = T.tabH, kind = "tab", mode = t.mode }
         tx = tx + tabW
