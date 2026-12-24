@@ -2086,6 +2086,7 @@
     "UI_ZeD_Mods_SayPicksUndone": "Valinnat kumottu. Lataa uudelleen, niin latausjärjestys on taas ohjissa.",
     "UI_ZeD_Mods_SayPicksOff": "ZeD picks on pois päältä tässä listassa, joten jokainen valittu tai pois kytketty tiedosto noudattaa taas latausjärjestystä. Lataa uudelleen, niin se tulee käyttöön.",
     "UI_ZeD_Mods_HeldWhy": "ZeD picks latautuu viimeisenä ja pitää yhä vanhaa kopiota tiedostosta %1, joten peli ajaa vanhan kopion. Kytke ZeD picks pois tässä listassa, niin latausjärjestys on taas ohjissa.",
+    "UI_ZeD_Mods_EmptyWhy": "Kytketty pois modin %1 Tiedostot-välilehdellä: %2. Peli ajaa sen sijaan tyhjän kopion, jota ZeD picks pitää.",
     "UI_ZeD_Mods_PicksAsIs": "ZeD picks ajaa pitämänsä kopiot sellaisinaan, kuinka vanhoja tahansa, kunnes se kytketään pois tässä listassa.",
     "UI_ZeD_Mods_SayPicksKept": "Valinnat säilytetty (%1 tiedostoa). Lataa uudelleen ottaaksesi ne käyttöön.",
     "UI_ZeD_Mods_TitlePicks": "Valitse tiedostot",

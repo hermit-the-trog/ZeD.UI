@@ -2086,6 +2086,7 @@
     "UI_ZeD_Mods_SayPicksUndone": "Auswahl zurückgenommen. Lade neu, damit wieder die Ladefolge entscheidet.",
     "UI_ZeD_Mods_SayPicksOff": "ZeD picks ist in dieser Liste aus, daher folgt jede gewählte oder abgeschaltete Datei wieder der Ladefolge. Lade neu, damit es gilt.",
     "UI_ZeD_Mods_HeldWhy": "ZeD picks lädt zuletzt und hält noch eine alte Kopie von %1, daher führt das Spiel die alte Kopie aus. Schalte ZeD picks in dieser Liste ab, dann entscheidet wieder die Ladefolge.",
+    "UI_ZeD_Mods_EmptyWhy": "Im Tab Dateien von %1 abgeschaltet: %2. Das Spiel führt stattdessen die leere Kopie in ZeD picks aus.",
     "UI_ZeD_Mods_PicksAsIs": "ZeD picks führt seine Kopien so aus, wie sie sind, egal wie alt, bis es in dieser Liste abgeschaltet wird.",
     "UI_ZeD_Mods_SayPicksKept": "Auswahl übernommen (%1 Dateien). Lade neu, damit sie wirkt.",
     "UI_ZeD_Mods_TitlePicks": "Dateien wählen",

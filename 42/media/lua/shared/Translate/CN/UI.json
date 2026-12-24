@@ -2086,6 +2086,7 @@
     "UI_ZeD_Mods_SayPicksUndone": "已撤销选择。重新加载，让加载顺序重新生效。",
     "UI_ZeD_Mods_SayPicksOff": "ZeD picks 已在这个列表中关闭，因此每个已选或已关闭的文件都重新遵循加载顺序。重新加载即可生效。",
     "UI_ZeD_Mods_HeldWhy": "ZeD picks 最后加载，并且仍保存着 %1 的旧副本，因此游戏运行的是旧副本。在这个列表中关闭 ZeD picks，加载顺序就会重新生效。",
+    "UI_ZeD_Mods_EmptyWhy": "已在 %1 的“文件”标签页关闭：%2。游戏改为运行 ZeD picks 中的空副本。",
     "UI_ZeD_Mods_PicksAsIs": "ZeD picks 会按原样运行它保存的副本，不管多旧，直到在这个列表中将它关闭。",
     "UI_ZeD_Mods_SayPicksKept": "已保留选择（%1 个文件）。重新加载后生效。",
     "UI_ZeD_Mods_TitlePicks": "选择文件",

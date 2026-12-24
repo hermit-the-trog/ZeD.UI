@@ -2086,6 +2086,7 @@
     "UI_ZeD_Mods_SayPicksUndone": "Valg fortrudt. Genindlæs, så indlæsningsrækkefølgen styrer igen.",
     "UI_ZeD_Mods_SayPicksOff": "ZeD picks er slået fra på denne liste, så hver fil, der er valgt eller slået fra, følger igen indlæsningsrækkefølgen. Genindlæs for at sætte det på plads.",
     "UI_ZeD_Mods_HeldWhy": "ZeD picks indlæses sidst og rummer stadig en gammel kopi af %1, så det er den gamle kopi, spillet kører. Slå ZeD picks fra på denne liste, så styrer indlæsningsrækkefølgen igen.",
+    "UI_ZeD_Mods_EmptyWhy": "Slået fra under fanen Filer i %1: %2. Spillet kører i stedet den tomme kopi i ZeD picks.",
     "UI_ZeD_Mods_PicksAsIs": "ZeD picks kører de kopier, det rummer, som de er, uanset hvor gamle, indtil det slås fra på denne liste.",
     "UI_ZeD_Mods_SayPicksKept": "Valg gemt (%1 filer). Genindlæs for at tage dem i brug.",
     "UI_ZeD_Mods_TitlePicks": "Vælg filer",

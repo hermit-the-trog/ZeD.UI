@@ -2086,6 +2086,7 @@
     "UI_ZeD_Mods_SayPicksUndone": "Picks undone. Reload to put load order back in charge.",
     "UI_ZeD_Mods_SayPicksOff": "ZeD picks is off in this list, so every file picked or switched off follows load order again. Reload to put it in place.",
     "UI_ZeD_Mods_HeldWhy": "ZeD picks loads last and still holds an old copy of %1, so the old copy is the one the game runs. Turn ZeD picks off in this list and load order rules again.",
+    "UI_ZeD_Mods_EmptyWhy": "Switched off in %1's Files tab: %2. The game runs ZeD picks' empty copy instead.",
     "UI_ZeD_Mods_PicksAsIs": "ZeD picks runs the copies it holds as they are, however old, until it is turned off in this list.",
     "UI_ZeD_Mods_SayPicksKept": "Picks kept (%1 files). Reload to put them to work.",
     "UI_ZeD_Mods_TitlePicks": "Choose files",

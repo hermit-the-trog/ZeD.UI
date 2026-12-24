@@ -2086,6 +2086,7 @@
     "UI_ZeD_Mods_SayPicksUndone": "選択を取り消しました。再読み込みで読み込み順が再び優先されます。",
     "UI_ZeD_Mods_SayPicksOff": "この一覧ではZeD picksがオフなので、選んだファイルもオフにしたファイルも再び読み込み順に従います。再読み込みで反映されます。",
     "UI_ZeD_Mods_HeldWhy": "ZeD picksは最後に読み込まれ、%1の古いコピーをまだ保持しているため、ゲームが実行するのはその古いコピーです。この一覧でZeD picksをオフにすると、読み込み順が再び優先されます。",
+    "UI_ZeD_Mods_EmptyWhy": "%1のファイルタブでオフ: %2。ゲームは代わりにZeD picksの空のコピーを実行します。",
     "UI_ZeD_Mods_PicksAsIs": "ZeD picksは、この一覧でオフにされるまで、保持しているコピーを古くてもそのまま実行します。",
     "UI_ZeD_Mods_SayPicksKept": "選択を保持しました (ファイル%1個)。再読み込みで反映されます。",
     "UI_ZeD_Mods_TitlePicks": "ファイルを選ぶ",

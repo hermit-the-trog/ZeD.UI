@@ -665,7 +665,7 @@ do
     -- the facts of the pane, short: which of the lines below it says
     local function says(s)
         local out = {}
-        for _, k in ipairs({ "WhyFile|", "HeldWhy|" .. X .. "\n", "HeldWhy|UI_ZeD_Mods_AndMore|" .. X .. "|1", "PicksAsIs", "SameTextWhy", "PickedOne|1|A", "[UI_ZeD_Mods_VerbLoadAfter", "[UI_ZeD_Mods_VerbUndoPicks]" }) do
+        for _, k in ipairs({ "WhyFile|", "HeldWhy|" .. X .. "\n", "HeldWhy|UI_ZeD_Mods_AndMore|" .. X .. "|1", "EmptyWhy|B|" .. X .. "\n", "PicksAsIs", "SameTextWhy", "PickedOne|1|A", "[UI_ZeD_Mods_VerbLoadAfter", "[UI_ZeD_Mods_VerbUndoPicks]" }) do
             if has(s .. "\n", k) then out[#out + 1] = (k:gsub("[%[%]|\n]", ""):gsub("UI_ZeD_Mods_", ""):gsub("media/lua/client/", " "):gsub("AndMore x.lua1", "x.lua and 1 more")) end
         end
         return table.concat(out, ", ")
@@ -758,6 +758,27 @@ do
     same("nothing held: the note says nothing of ZeD picks' copies", MODS, ON, tab({}, { A = { [X] = "a" }, B = { [X] = "b" }, ZeD_Picks = {} }, "B", X), "on, its own")
     both("a file switched off, still off", MODS, ON, tab({ "off=" .. X .. "|B" }, { A = { [X] = "a" }, B = { [X] = "b" }, ZeD_Picks = { [X] = "-- off" } }, "B", X),
         is("off, its own"), is("off, until ZeD picks is off, its own"))
+    -- the winner's copy switched off on its Files tab: neither mod's copy runs, but ZeD picks' empty one, on any version
+    local OFF, OFFED = { "off=" .. X .. "|B" }, { A = { [X] = "a" }, B = { [X] = "b" }, ZeD_Picks = { [X] = "-- off" } }
+    both("the winner has it switched off", MODS, ON, cardOf(OFF, OFFED), is(PLAIN), is("EmptyWhyB x.lua, VerbUndoPicks"))
+    both("one of two files", MODS, ON, cardOf(OFF, { A = { [X] = "a", [Y] = "a" }, B = { [X] = "b", [Y] = "b" }, ZeD_Picks = { [X] = "-- off" } }),
+        is(PLAIN), is("WhyFile, EmptyWhyB x.lua, VerbLoadAfter, VerbUndoPicks"))
+    both("both mods' copies the same", MODS, ON, cardOf(OFF, { A = { [X] = "b" }, B = { [X] = "b" }, ZeD_Picks = { [X] = "-- off" } }), is("SameTextWhy"), is("EmptyWhyB x.lua, VerbUndoPicks"))
+    same("ZeD picks turned off", MODS, ON, cardOf(OFF, OFFED, nil, function(W) W.s:toggle(W.m.mods.ZeD_Picks, true) end), PLAIN)
+    both("Files, A's x.lua, and its box, on a game that can write; after A is set to load after B", MODS, ON, function(W)
+        local f = tab(OFF, OFFED, "A", X)
+        W.E.getModFileWriter = function(id, path)
+            local t = ""
+            return { write = function(_, x) t = t .. x end, close = function() W.DISK[id][path] = { (t:gsub("\n$", "")) } end }
+        end
+        local r = f(W) .. (has(files(W, "A"), T("EmptyWhy", "B", X)) and ", said" or "")
+        W.s._hits, W.s._specs = {}, {}
+        files(W, "A")
+        for _, h in ipairs(W.s._hits) do if h.id:find(":cb$") then r = r .. ", its box can be pressed" end end
+        r = r .. "; " .. says((card(W, "A")))
+        W.s:saveOrder({ "B", "A", "ZeD_Picks" })
+        return r .. "; " .. says((card(W, "A")))
+    end, is("other, CopyRuns|B|B; " .. PLAIN .. "; WhyFile"), is("held, CopyRuns|ZeD_Picks|ZeD_Picks, said; EmptyWhyB x.lua, VerbLoadAfter; WhyFile"))
     -- (a game that can write makes the copies afresh as the screen opens: none of this)
     same("a game that can write", MODS, ON, function(W)
         W.E.getModFileWriter = function(id, path)

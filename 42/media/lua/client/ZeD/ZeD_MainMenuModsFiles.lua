@@ -94,7 +94,8 @@ end
 --- The mod whose copy of this file runs in place of this mod's, or nil (this mod's own runs, or the
 --- conflict scan is not done yet): a mod later in the load order that ships the same path wins it,
 --- unless the path is picked in Conflicts and the picked mod is on (ZeD picks holds its copy).
---- ZeD picks itself where the copy it holds is an old one (42.23, P.heldOld).
+--- ZeD picks itself where the copy it holds is an old one (42.23, P.heldOld), or the empty one for the mod whose copy
+--- would run, which has the file switched off (that mod's id comes second).
 function ZeD_MMMods:fileRunsFrom(d, f)
     local by = fileConflicts(d.modId)
     if not by then return nil end
@@ -107,7 +108,10 @@ function ZeD_MMMods:fileRunsFrom(d, f)
             local pd = pick and m and m.mods and m.mods[pick]
             if pd and pd.isActive then run = pick end
             if P.heldOld(x.path, run) then return P.HELPER end
-            if run ~= d.modId then return run end
+            if run ~= d.modId then
+                if P.emptyFor(x.path) == run then return P.HELPER, run end
+                return run
+            end
         end
     end
     -- (no other mod has the file: it was switched off and on again, or the other mod has gone)
@@ -115,7 +119,7 @@ function ZeD_MMMods:fileRunsFrom(d, f)
     return nil
 end
 
---- The file's state: "held" (an old copy in ZeD picks runs in its place, a path the game ships too or not),
+--- The file's state: "held" (a copy in ZeD picks runs in its place, a path the game ships too or not: fileRunsFrom),
 --- "game" (the game ships the path too), "gone" (off, and an update took it out of the mod), "off", "other"
 --- (another mod's copy runs in its place: fileRunsFrom), "on".
 function ZeD_MMMods:fileState(d, f)
@@ -333,7 +337,7 @@ function ZeD_MMMods:drawFileRow(d, f, i, ix, iw, cy, vy, vh, can)
     local st = self:fileState(d, f)
     local isOff = st == "off" or st == "gone"
     -- (the box switches a file of this mod that runs, or puts one that is off back on)
-    local switchable = (can and st ~= "game" and st ~= "other") or (isOff and self:canSwitchBack())
+    local switchable = (can and st ~= "game" and st ~= "other" and st ~= "held") or (isOff and self:canSwitchBack())
     local ax, ay = self:getAbsoluteX(), self:getAbsoluteY()
     if cy + rh > vy and cy < vy + vh then
         local hid = "mods:mfile:" .. i
@@ -510,7 +514,8 @@ function ZeD_MMMods:drawFileCard(d, f, i, ix, iw, cy, vy, vh, can)
         local run = self:fileRunsFrom(d, f)
         cy = self:fileNote(ZeD.tr("UI_ZeD_Mods_FileOther", MS.modName and MS.modName(run) or tostring(run)), T.textDim, cx, cw, cy)
     elseif st == "held" then
-        cy = self:fileNote(self:heldWhy({ f.path }), T.warningText, cx, cw, cy)
+        local _, offFor = self:fileRunsFrom(d, f)
+        cy = self:fileNote(offFor and self:emptyWhy(offFor, { f.path }) or self:heldWhy({ f.path }), T.warningText, cx, cw, cy)
     elseif st == "gone" then
         cy = self:fileNote(ZeD.tr("UI_ZeD_Mods_FileGone"), T.warningText, cx, cw, cy)
         if back then verbs[#verbs + 1] = { "mf:on", ZeD.tr("UI_ZeD_Mods_FileVerbForget"), function() self:switchFiles(d, { f.path }, false) end, "primary" } end
