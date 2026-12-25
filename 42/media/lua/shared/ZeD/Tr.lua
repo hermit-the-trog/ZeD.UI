@@ -22,6 +22,8 @@
 --                              missing or broken translation file never shows raw keys.
 --   ZeD.trDefaults({ key = text, ... })   the same for several keys at once.
 --   ZeD.hm(minutes)            a span of time as hours:minutes, "1:20", "0:45", never "1 h 20 m".
+--   ZeD.hmLeft(minutes)        the same for time that is left: a part of a minute counts as a whole one, so "0:00"
+--                              says that nothing is left (a fire that still burns never reads 0:00).
 --   ZeD.ms(seconds)            the same as minutes:seconds, "0:45"; from an hour up "1:05:00".
 --   ZeD.trTestOn()             true while the hidden test language is on.
 --   ZeD.trStretch(text)        what the test language makes of a phrase (QA bridge).
@@ -542,6 +544,9 @@ function ZeD.hm(minutes)
     local m = math.max(0, math.floor((minutes or 0) + 0.5))
     return string.format("%d:%02d", math.floor(m / 60), m % 60)
 end
+
+--- hours:minutes for the time that is left, rounded up (a hair is let go: 2000.0001 minutes are 33:20)
+function ZeD.hmLeft(minutes) return ZeD.hm(math.ceil((minutes or 0) - 0.01)) end
 
 --- minutes:seconds from seconds ("1:20", "0:45"), and from an hour up hours:minutes:seconds ("1:05:00")
 function ZeD.ms(seconds)

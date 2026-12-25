@@ -47,8 +47,8 @@ end
 -- ---------------------------------------------------------------------------
 ZeD = { tr = tr, textCase = function(s) return s end, upper = function(s) return s end }
 local TR = read(LUA .. "shared/ZeD/Tr.lua")
-for _, n in ipairs({ "hm", "ms" }) do
-    local src = TR:match("function ZeD%." .. n .. "%(.-\nend\n")
+for _, n in ipairs({ "hm", "hmLeft", "ms" }) do
+    local src = n == "hmLeft" and TR:match("function ZeD%.hmLeft%(.- end\n") or TR:match("function ZeD%." .. n .. "%(.-\nend\n")
     check("Tr.lua has ZeD." .. n, src ~= nil)
     if src then assert(loadstring(src))() end
 end
@@ -59,6 +59,11 @@ end
 for _, c in ipairs({ { 0, "0:00" }, { nil, "0:00" }, { -5, "0:00" }, { 0.4, "0:00" }, { 0.5, "0:01" }, { 1, "0:01" }, { 9, "0:09" }, { 45, "0:45" }, { 59, "0:59" },
     { 59.4, "0:59" }, { 59.6, "1:00" }, { 60, "1:00" }, { 80, "1:20" }, { 605, "10:05" }, { 1999, "33:19" }, { 5999, "99:59" }, { 6000, "100:00" } }) do
     is("hm " .. tostring(c[1]), "hm", c[1], c[2])
+end
+-- (what is left rounds up: 0:00 is nothing left; a hair of the sum is let go)
+for _, c in ipairs({ { 0, "0:00" }, { nil, "0:00" }, { -1, "0:00" }, { 0.2, "0:01" }, { 0.9, "0:01" }, { 1, "0:01" }, { 1.2, "0:02" }, { 59.4, "1:00" }, { 2000.0001, "33:20" },
+    { 5999.99, "100:00" } }) do
+    is("hmLeft " .. tostring(c[1]), "hmLeft", c[1], c[2])
 end
 for _, c in ipairs({ { 0, "0:00" }, { nil, "0:00" }, { -1, "0:00" }, { 8, "0:08" }, { 45, "0:45" }, { 59.4, "0:59" }, { 59.6, "1:00" }, { 60, "1:00" }, { 80, "1:20" },
     { 3599, "59:59" }, { 3600, "1:00:00" }, { 3900, "1:05:00" }, { 3909, "1:05:09" }, { 360000, "100:00:00" } }) do
@@ -102,9 +107,10 @@ do
     end
     local function d(on, fuel, total) return { on = on, fuel = fuel, total = total, base = total, max = 10 } end
     gen("33 hours", d(true, 10, 0.3), "33:20", "33:20", nil)
-    gen("under ten hours, no 0 before it", d(true, 2, 0.21), "9:31", "9:31", nil)
+    gen("under ten hours, no 0 before it", d(true, 2, 0.21), "9:32", "9:32", nil)
     gen("under an hour", d(true, 0.225, 0.3), "0:45", "0:45", nil)
-    gen("a minute short of the hour is not the hour", d(true, 1.9999, 1), "1:59", "1:59", nil)
+    gen("a part of a minute counts as one", d(true, 1.99, 1), "2:00", "2:00", nil)
+    gen("the last drops, still running", d(true, 0.001, 1), "0:01", "0:01", nil)
     gen("more than 100 hours", d(true, 10, 0.08), "5 days", "5", "days")
     gen("empty", d(false, 0, 0.3), "0:00", "0:00", nil)
     gen("off with gas in it", d(false, 5, 0.3), "--:--", "--:--", nil)
@@ -125,6 +131,7 @@ do
     end
     place("fire, the time left", "1:20", function() return strip(80, 480).big end)
     place("fire, none left", "0:00", function() return strip(0, 480).big end)
+    place("fire, about to go out", "0:01", function() return strip(0.3, 480).big end)
     place("fire, a long one", "10:05", function() return strip(605, 1440).big end)
     place("fire, what it holds", "of fuel | holds 8:00", function() return strip(80, 480)[1] end)
     place("fire, the bar's help line", "IGUI_GlobalObject_Fuel 1:20", function() return strip(80, 480).help end)
@@ -138,7 +145,7 @@ do
     local _, times = F:gsub('"%+" %.%. ZeD%.hm%(', "")
     check("fuel, every gain is a plain time", times == 5, times)
     local GAS = cut(F, "local function gasText(d)", "\n\n") .. "\n"
-    place("grill, the gas left", "12:30", function() return run(GAS .. "return gasText({ tank = true, fuel = 750.9 })") end)
+    place("grill, the gas left", "12:30", function() return run(GAS .. "return gasText({ tank = true, fuel = 749.2 })") end)
     place("grill, no tank", "0:00", function() return run(GAS .. "return gasText({ tank = false, fuel = 750 })") end)
     place("grill, no unit on the plain card", "12:30 / nil", function()
         local c

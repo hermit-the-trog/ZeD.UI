@@ -591,7 +591,7 @@ local function runTime(d)
                 local days = math.floor(hh / 24)
                 left, inDays = (days > 999) and "999+" or tostring(days), true
             else
-                left = ZeD.hm(math.floor(hh * 60))
+                left = ZeD.hmLeft(hh * 60)
             end
         end
     elseif d.fuel <= 0 then
