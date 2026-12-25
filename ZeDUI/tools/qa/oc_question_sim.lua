@@ -193,7 +193,7 @@ local T = setmetatable({ px = function(v) return v end, buttonH = 22, stripH = 3
 local QUESTION   -- the words of the question band as last drawn, nil with none up
 ZeD = {
     T = T, TM = { getFontHeight = function() return 14 end, MeasureStringX = function(_, _, s) return #tostring(s or "") * 7 end },
-    tr = function(k, ...) local s = k; for _, v in ipairs({ ... }) do s = s .. "|" .. tostring(v) end return s end, hm = tostring,
+    tr = function(k, ...) local s = k; for _, v in ipairs({ ... }) do s = s .. "|" .. tostring(v) end return s end, hm = tostring, hmLeft = tostring,
     Atoms = setmetatable({ textCase = function(s) return s end, truncateText = function(s) return s end,
         wrapText = function(s) return { s } end, fillBarCompactH = function() return 6 end, fillSegsLit = function() return 0 end,
         mouseIn = function() return false end }, { __index = function() return noop end }),
