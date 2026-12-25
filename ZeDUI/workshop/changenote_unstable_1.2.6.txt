@@ -2,7 +2,6 @@
 
 - Crafting: with a crate beside you and the bench across the room, a craft ran its whole time and made nothing. Now you take what it needs, walk there and make it.
 - Crafting: Cancel on the way stops you, and what you took out of the crate goes back. With no way to the bench, or when it is too dark or too heavy, you are told so. At a chopping block across the room Craft is no longer gray while you have all it takes.
-- Espresso machine: you can make coffee when you stand beside it. It asked for water, coffee and an empty mug, though you had them.
 - Fires, generators, grills, ovens and cooking food: the time left is a plain time such as 1:20. It was 1 h 20 m in one place and 45m in the next. 0:00 says that nothing is left. With 100 hours or more left, a generator says days, as before.
 - Other times: a recipe's time and slow mode in the chat are minutes and seconds, such as 0:45. How long you played on a server, what is left on a microwave and how long ago you milked a cow are in whole words: 3 hours ago.
 - Numbers: the 0 has no dot in it any more. On a small screen it looked like an 8, so 0:08 read as 8:08.
