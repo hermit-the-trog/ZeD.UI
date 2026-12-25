@@ -1,0 +1,13 @@
+1.2.6: Crafting at a bench across the room works, and the time left on a fire or a generator is a plain time such as 1:20. Small fixes for servers, the lists and the controller.
+
+- Crafting: with a crate beside you and the bench across the room, a craft made nothing. Now you take what it needs, walk there and make it.
+- Fires, generators, ovens and food: the time left reads 1:20, not 1 h 20 m.
+- Numbers: on a small screen a 0 no longer looks like an 8.
+- Servers: where rules show as you join, a click on I agree works.
+- Join: with two saved servers on one address, Remove takes the one you picked.
+- Outfits and Sandbox presets: a name you already used asks before it saves.
+- Chat: Name color has its colors in the menu again and keeps your pick.
+- World window: turn to another container and its list shows.
+- Controller: A no longer moves everything from a button you can't see.
+
+Full change notes: https://steamcommunity.com/sharedfiles/filedetails/changelog/3824968485
