@@ -1,6 +1,6 @@
 # To press for the pair after 1.1.9 and 1.2.5 (Build, Dec 23 2026)
 
-QA pressed 346 to 353 on both lines on Dec 24 (`one_test.md`, on main). What changed after that and is owed one sitting, at 4K and at 1280x800 on both lines: **351** (built the other way round), **356** (its craft mend) and **358** (QA's own findings), the last three sections here. Of the older sections only what leans on 351's old sizes wants another look: the passes of fx_gaps, 351.3, .4 and .6 of fx_gaps_tabs, 351's point 6 in fm_answers, the map part of rt_media at 1280x800 and the trailer's rows of fx_more. What each item mended is in ZeDUI/PUNCH_LIST.md.
+QA pressed 346 to 353 on both lines on Dec 24 (`one_test.md`, on main). What changed after that and is owed one sitting, at 4K and at 1280x800 on both lines: **351** (built the other way round), **356** (its craft mend), **358** (QA's own findings) and **359** (the plain time), the last four sections here. Of the older sections only what leans on 351's old sizes wants another look: the passes of fx_gaps, 351.3, .4 and .6 of fx_gaps_tabs, 351's point 6 in fm_answers, the map part of rt_media at 1280x800 and the trailer's rows of fx_more. What each item mended is in ZeDUI/PUNCH_LIST.md.
 
 ## QA's own scripts that want a change first
 
@@ -8,6 +8,7 @@ QA pressed 346 to 353 on both lines on Dec 24 (`one_test.md`, on main). What cha
 - Sizes are those of 1.1.9 and 1.2.5 again (351): the foot band 36 units with its buttons 5 down, a pick row on an object card 26, the strip between two containers 32, or 24 with four or more. A check that asked for 6 clear units beside a line has nothing to measure any more.
 - `mu_mods.lua` (about line 1028) and `mu_pics.lua` (about 1150) read the Profiles line from `w._bandAsk`; on a small screen in Large text it is in `w._zedNote` now.
 - `mu_desk.lua`, DK33 looks for `UI_ZeD_Open` (changed with the word, not run). `zedqa_cov_farmcards.lua`'s hutch check stays on `IGUI_Open` and is right.
+- Scripts that read a time as text (359): `bxr_inv.lua` 1231; `ck_tab.lua` 94, 1991, 2070, 2095 and 2105; `ocp_tab.lua` 121, 3238, 3253 and 3312 (1940 to 1948 still work); `lifestyle_workbench.lua` 459 and 460 look for "min". `physpx/test_cards.py` was changed with the text and not run (it wants lupa).
 - A script that expects the list's row after B on Rename or Delete in Documents, Load game, Notepad, Mail or In Memoriam: the mark goes back to the button that asked.
 
 ## 346, window widths and picks
@@ -116,3 +117,14 @@ Look at each once, small and Large text; the pictures are in Build's message. No
 8. F18, staff: a role changed from a player's card is in the badge and the Role box at once.
 9. F13, Join, Saved with nothing saved: the right side is empty. F14, read marks on, list view, a skill book for the next level beside an open card, in English and German. F9, right-click on a Crafted Bed. F11, a trailer with a thirsty animal in German and Spanish. F17, Player stats at 1280x800. F12, the controller's keyboard on Save build at 1280x800: the offered name is colored. F3 and F4, an animal in no pen and a lamb's page. F6 and F21, a recipe not learned and the Open button in Spanish.
 10. A watch's card, SET, -1H, then Up: SET, on the item card and on the Equip tab.
+
+## 359, the plain time
+
+No time on ZeD's screens has a letter or "hrs" after it any more. Hours and minutes: 1:20, 0:45. The game's own menus and the watch's -1H and +1H stay.
+
+1. A campfire: the large time, "holds 8:00", the marks +2:00, +4:00 and +6:00, a fuel's +0:08 and +6:00 each. Let one burn down: it reads 0:01 until it is out, then 0:00.
+2. A generator, with its drawing and with Devices on Simple: running 33:20 with no hrs, off with fuel --:--, empty 0:00, a full tank with little on it "5 days". A propane grill: 12:30, both looks.
+3. An oven with the timer set and running, food in it and on a fire, an item's card while its food cooks. The microwave's own display counts minutes and seconds, as before.
+4. Craft: a recipe over a minute (3:20) and under one (0:20). A drying rack: "20 minutes each".
+5. A cow after milking: "3 hours ago". Staff: a player who was on, "12 minutes ago"; a message that repeats, 0:15, 0:30, 1:00 and 2:00 to choose and "every 15 minutes" once it runs. Slow mode in chat (0:47), being kicked (1:19). Join: an account with hours played. About: the uptime.
+6. The same at 1280x800, and once in German and Russian: no word cut. A dot in the zero that makes it look like an 8 on the small screen is known and waits for the director.
