@@ -127,4 +127,4 @@ No time on ZeD's screens has a letter or "hrs" after it any more. Hours and minu
 3. An oven with the timer set and running, food in it and on a fire, an item's card while its food cooks. The microwave's own display counts minutes and seconds, as before.
 4. Craft: a recipe over a minute (3:20) and under one (0:20). A drying rack: "20 minutes each".
 5. A cow after milking: "3 hours ago". Staff: a player who was on, "12 minutes ago"; a message that repeats, 0:15, 0:30, 1:00 and 2:00 to choose and "every 15 minutes" once it runs. Slow mode in chat (0:47), being kicked (1:19). Join: an account with hours played. About: the uptime.
-6. The same at 1280x800, and once in German and Russian: no word cut. A dot in the zero that makes it look like an 8 on the small screen is known and waits for the director.
+6. The same at 1280x800, and once in German and Russian: no word cut. A zero in the small numbers has no dot in it any more and does not look like an 8 on the small screen (+0:08, 100%).
