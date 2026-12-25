@@ -1,0 +1,21 @@
+1.1.10: Crafting at a bench across the room works, and the time left on a fire or a generator is a plain time such as 1:20. Small fixes for servers, the lists and the controller.
+
+- Crafting: with a crate beside you and the bench across the room, a craft ran its whole time and made nothing. Now you take what it needs, walk there and make it.
+- Crafting: Cancel on the way stops you, and what you took out of the crate goes back. With no way to the bench, or when it is too dark or too heavy, you are told so. At a chopping block across the room Craft is no longer gray while you have all it takes.
+- Espresso machine: you can make coffee when you stand beside it. It asked for water, coffee and an empty mug, though you had them.
+- Fires, generators, grills, ovens and cooking food: the time left is a plain time such as 1:20. It was 1 h 20 m in one place and 45m in the next. 0:00 says that nothing is left. With 100 hours or more left, a generator says days, as before.
+- Other times: a recipe's time and slow mode in the chat are minutes and seconds, such as 0:45. How long you played on a server, what is left on a microwave and how long ago you milked a cow are in whole words: 3 hours ago.
+- Numbers: the 0 has no dot in it any more. On a small screen it looked like an 8, so 0:08 read as 8:08.
+- Servers: where you have to agree to the rules as you join, they lay under a dark cover and a click on I agree did nothing. It works now. In Join, with two saved servers on one address, Remove on the second took the first and its accounts. Now it takes the one you picked.
+- Main menu: saving an outfit or a Sandbox preset under a name you already used asks before the old one is replaced. Options opens faster when many mods have settings in it.
+- Documents, Mail and Host: while Delete asks, a click beside the question no longer changes what is deleted. On Host it could be another server's world.
+- Chat: Name color has its colors in the menu again, and the one you pick is still yours after you leave the game and come back.
+- World window: when you turn to another container, its list shows. Now and then it stayed on the one you faced before.
+- Character and World windows: one you made narrow in Grid view, or with a tab open beside the list, keeps that width when you open it again. It came back wider. With an item's card open, Ctrl-click on a bag or a crate opened its list and shut it at once. The list stays open now.
+- Item cards: the line over Favorite and the marks beside it is gone. So are the lines that ran into buttons in the Journal, Fishing, Cooking and other places, and the thin dark line at the right side of some tabs.
+- Right-click menu: beds, armchairs and clothing dryers show the right picture. A single bed showed a gun.
+- Animals: milk is in liters, and Last milked counts the hours right. The page lists only traits that do something in the game and that this kind of animal can have.
+- Controller, lists side by side: each list keeps its own picks. Down past the last row no longer lands on buttons you can't see, where A moved everything.
+- Controller, Sandbox options in a running game: the question that Apply asks came with nothing marked, and the next A changed your setting back. Apply is marked now.
+- Controller, main menu: windows open with something marked, and A opens the keyboard in Find on the Mods screen and on a Workshop item's title and change note. In Load game, Left on the Delete question went to a save behind it, and A played that save. The controller stays on the question now.
+- Controller: Down goes through the long list on a fire's card to its end. On the Equipment tab Down and Up go through the whole of an item's card. After B on a radio, an oven or a generator you opened on its own, the D-pad works again. A pause from the watch or the belt can be ended with the controller.
