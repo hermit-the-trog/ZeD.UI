@@ -25,6 +25,8 @@
 --   ZeD.hmLeft(minutes)        the same for time that is left: a part of a minute counts as a whole one, so "0:00"
 --                              says that nothing is left (a fire that still burns never reads 0:00).
 --   ZeD.ms(seconds)            the same as minutes:seconds, "0:45"; from an hour up "1:05:00".
+--   ZeD.msWords(seconds)       minutes and seconds in whole words, "55 seconds", "3 minutes 20 seconds": for a line
+--                              that stands beside hours:minutes, where "0:55" would read as 55 minutes.
 --   ZeD.trTestOn()             true while the hidden test language is on.
 --   ZeD.trStretch(text)        what the test language makes of a phrase (QA bridge).
 --
@@ -553,6 +555,18 @@ function ZeD.ms(seconds)
     local s = math.max(0, math.floor((seconds or 0) + 0.5))
     if s < 3600 then return ZeD.hm(s) end   -- (the same sum, a step down)
     return string.format("%d:%02d:%02d", math.floor(s / 3600), math.floor(s / 60) % 60, s % 60)
+end
+
+--- minutes and seconds in whole words ("55 seconds", "3 minutes 20 seconds"). Up to two minutes in seconds alone, as
+--- "how long ago" counts minutes up to two hours: no language needs a word for one minute here.
+function ZeD.msWords(seconds)
+    local s = math.max(0, math.ceil(seconds or 0))
+    if s == 1 then return ZeD.tr("UI_ZeD_Time_Sec1") end
+    if s < 120 then return ZeD.tr("UI_ZeD_Time_Sec", s) end
+    local m, r = math.floor(s / 60), s % 60
+    if r == 0 then return ZeD.tr("UI_ZeD_Time_Min", m) end
+    if r == 1 then return ZeD.tr("UI_ZeD_Time_MinSec1", m) end
+    return ZeD.tr("UI_ZeD_Time_MinSec", m, r)
 end
 
 -- ---------------------------------------------------------------------------

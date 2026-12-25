@@ -644,7 +644,12 @@ Action bar over the character's head: one label per game action (pixel face, cap
 | `UI_ZeD_Appliance_PowerMedHi` | `Med-hi` | Craft tab, microwave state line: power level 4 of 5 | 8 |
 | `UI_ZeD_Appliance_PowerMedLo` | `Med-lo` | Craft tab, microwave state line: power level 2 of 5 | 8 |
 | `UI_ZeD_Appliance_Raw` | `Raw` | Craft tab, oven or microwave: tag on a raw food row | 10 |
-| `UI_ZeD_Appliance_Set` | `%1 set` | Craft tab, microwave state line: time set while off (%1 is like 1:30) | 12 |
+| `UI_ZeD_Appliance_Set` | `%1 set` | Craft tab, microwave state line: time set while off (%1 is a span in words, UI_ZeD_Time_Sec to UI_ZeD_Time_MinSec, or a plain time like 1:30) | - |
+| `UI_ZeD_Time_Sec` | `%1 seconds` | A span in words, 0 to 119 seconds. Goes into UI_ZeD_Appliance_Left and UI_ZeD_Appliance_Set. One text for every number: put the number last if the word bends with it | - |
+| `UI_ZeD_Time_Sec1` | `1 second` | The same for one second | - |
+| `UI_ZeD_Time_Min` | `%1 minutes` | The same for whole minutes, 2 and more | - |
+| `UI_ZeD_Time_MinSec` | `%1 minutes %2 seconds` | The same for minutes (2 and more) and seconds (1 to 59) | - |
+| `UI_ZeD_Time_MinSec1` | `%1 minutes 1 second` | The same for minutes and one second | - |
 | `UI_ZeD_Appliance_SetHeat` | `Set %1` | Craft tab, oven state line: heat that is set while off (%1 is like 200Â°C) | 14 |
 | `UI_ZeD_Appliance_TimerMin` | `Timer %1` | Craft tab, the line under an oven: the timer set while it is off (%1 is hours:minutes, 0:24, never with a unit) | 14 |
 | `UI_ZeD_Appliance_EmptyOven` | `Nothing is in the oven.` | Craft tab, oven: line when nothing is inside | 32 |
@@ -2040,7 +2045,9 @@ The Find field in the heading of the Character window's Skills and Equipment tab
 | `UI_ZeD_Join_KvAddress` | `Address` | Join screen: caps label in the server facts (about 12 letters of room) | 12 |
 | `UI_ZeD_Join_KvWhitelist` | `Whitelist` | Join screen: caps label in the server facts | 12 |
 | `UI_ZeD_Join_LastOn` | `last on %1` | Join screen: under a saved account, after a \| separator. %1 is the date of the last logon | - |
-| `UI_ZeD_Join_MinPlayed` | `%1 played` | Join screen: under a saved account. %1 is the time played as hours:minutes, 12:40, never with a unit | - |
+| `UI_ZeD_Join_HoursPlayed` | `%1 hours played` | Join screen: under a saved account, how long it was played, 2 hours and more | - |
+| `UI_ZeD_Join_MinPlayed` | `%1 minutes played` | The same up to 119 minutes. Whole words, not cut ones | - |
+| `UI_ZeD_Join_MinPlayed1` | `1 minute played` | The same for one minute | - |
 | `UI_ZeD_Join_Modded` | `Modded` | Join screen: tick box on the Public tab (show modded servers) and a tag on a server row | - |
 | `UI_ZeD_Join_NoServers` | `No servers to show.` | Join screen: empty Public list | - |
 | `UI_ZeD_Join_NotPlayed` | `Not played yet` | Join screen: under a saved account that never joined | - |
@@ -4862,6 +4869,7 @@ Limits here are estimates from the English: the cards wrap, buttons and tags do 
 | `UI_ZeD_Adm_PowerTag` | `Every power on shows over your head as the red Admin tag, so players know.` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | - |
 | `UI_ZeD_Adm_MsgHint` | `Every player sees this in chat` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | 44 |
 | `UI_ZeD_Adm_RepeatEvery` | `Repeat every` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | 18 |
+| `UI_ZeD_Adm_RepeatMin` | `minutes` | Admin tab, staff only: once after the four choices of a repeating server message: Repeat every [15] [30] [60] [120] minutes | 9 |
 | `UI_ZeD_Adm_HelpRepeat` | `The server sends it again at this pace until someone stops it, with or without you on.` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | - |
 | `UI_ZeD_Adm_Send` | `Send` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | 14 |
 | `UI_ZeD_Adm_HelpSendMsg` | `Sends it to every player now.` | Admin tab, staff only: player list, player card (kick, ban, warning points, role, skills), roles, bans, spawn items, repeating server messages | 43 |

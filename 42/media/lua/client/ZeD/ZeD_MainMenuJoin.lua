@@ -54,6 +54,14 @@ local function mp() local m = ms(); return m and m.multiplayer end
 local function cts() local m = ms(); return m and m.connectToServer end
 
 local function s(v) if v == nil then return "" end; return tostring(v) end
+-- how long an account was played, in words as "3 hours ago" is: beside the date and time it was last on, 12:40 would read
+-- as a time of day. Minutes up to two hours, then whole hours
+local function playedLine(min)
+    if min == nil then return ZeD.tr("UI_ZeD_Join_NotPlayed") end
+    if min == 1 then return ZeD.tr("UI_ZeD_Join_MinPlayed1") end
+    if min < 120 then return ZeD.tr("UI_ZeD_Join_MinPlayed", min) end
+    return ZeD.tr("UI_ZeD_Join_HoursPlayed", math.floor(min / 60))
+end
 -- a public row's description, mods and last wipe, asked for. The game empties the words first and fills them only for the
 -- row still picked when the answer comes: moving on, each row passed lost Modded and its description. (QA's menu1-1)
 local function askDetails(m, sv)
@@ -965,7 +973,7 @@ function ZeD_MMJoin:drawRow(r, x, y, w, h, onFocus)
         local name = s(acc:getUserName())
         if acc:getPlayerFirstAndLastName() then name = name .. "  (" .. s(acc:getPlayerFirstAndLastName()) .. ")" end
         self:drawText(ZeD.Atoms.truncateText(name, f2, w - T.px(46)), nx, y + T.px(5), tc.r, tc.g, tc.b, tc.a or 1, f2)
-        local played = acc:getTimePlayed() and ZeD.tr("UI_ZeD_Join_MinPlayed", ZeD.hm(acc:getTimePlayed())) or ZeD.tr("UI_ZeD_Join_NotPlayed")
+        local played = playedLine(acc:getTimePlayed())
         local last = acc:getLastLogon() and (MM.DOT .. ZeD.tr("UI_ZeD_Join_LastOn", s(acc:getLastLogon()))) or ""
         self:drawText(ZeD.Atoms.truncateText(played .. last, f3, w - T.px(46)), nx, y + h - T.px(5) - MM.fontH(f3), d.r, d.g, d.b, d.a or 1, f3)
         -- the tree line from the server

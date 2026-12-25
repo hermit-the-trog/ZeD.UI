@@ -47,7 +47,7 @@ end
 -- ---------------------------------------------------------------------------
 ZeD = { tr = tr, textCase = function(s) return s end, upper = function(s) return s end }
 local TR = read(LUA .. "shared/ZeD/Tr.lua")
-for _, n in ipairs({ "hm", "hmLeft", "ms" }) do
+for _, n in ipairs({ "hm", "hmLeft", "ms", "msWords" }) do
     local src = n == "hmLeft" and TR:match("function ZeD%.hmLeft%(.- end\n") or TR:match("function ZeD%." .. n .. "%(.-\nend\n")
     check("Tr.lua has ZeD." .. n, src ~= nil)
     if src then assert(loadstring(src))() end
@@ -68,6 +68,11 @@ end
 for _, c in ipairs({ { 0, "0:00" }, { nil, "0:00" }, { -1, "0:00" }, { 8, "0:08" }, { 45, "0:45" }, { 59.4, "0:59" }, { 59.6, "1:00" }, { 60, "1:00" }, { 80, "1:20" },
     { 3599, "59:59" }, { 3600, "1:00:00" }, { 3900, "1:05:00" }, { 3909, "1:05:09" }, { 360000, "100:00:00" } }) do
     is("ms " .. tostring(c[1]), "ms", c[1], c[2])
+end
+-- (in words, for a line beside hours:minutes: seconds up to two minutes, a second begun is whole)
+for _, c in ipairs({ { 0, "0 seconds" }, { nil, "0 seconds" }, { -3, "0 seconds" }, { 1, "1 second" }, { 46.2, "47 seconds" }, { 55, "55 seconds" }, { 90, "90 seconds" }, { 119, "119 seconds" }, { 119.5, "2 minutes" },
+    { 120, "2 minutes" }, { 121, "2 minutes 1 second" }, { 200, "3 minutes 20 seconds" }, { 3600, "60 minutes" }, { 5999, "99 minutes 59 seconds" } }) do
+    is("msWords " .. tostring(c[1]), "msWords", c[1], c[2])
 end
 
 -- ---------------------------------------------------------------------------
@@ -192,8 +197,9 @@ do
     place("oven, on", "UI_On  |  200 C  |  1:30 left", function() return line("stove", { on = true, timer = 1, left = 5400 }) end)
     place("oven, a minute begun is whole", "UI_On  |  200 C  |  0:24 left", function() return line("stove", { on = true, timer = 1, left = 1381 }) end)
     place("oven, set and off", "UI_Off  |  set to 200 C  |  Timer 0:45", function() return (line("stove", { on = false, timer = 1, left = 2700 }):gsub("|  [^|]*200 C", "|  set to 200 C")) end)
-    place("microwave, on", "IGUI_invpanel_Cooking  |  High  |  0:47 left", function() return line("micro", { on = true, timer = 1, left = 47 }) end)
-    place("microwave, a full hour as its glass has it", "UI_Off  |  High  |  60:00 set", function() return line("micro", { on = false, timer = 1, left = 3600 }) end)
+    place("microwave, on: in words, for the food under it counts hours and minutes", "IGUI_invpanel_Cooking  |  High  |  47 seconds left", function() return line("micro", { on = true, timer = 1, left = 47 }) end)
+    place("microwave, minutes and seconds", "UI_Off  |  High  |  3 minutes 20 seconds set", function() return line("micro", { on = false, timer = 1, left = 200 }) end)
+    place("microwave, a full hour", "UI_Off  |  High  |  60 minutes set", function() return line("micro", { on = false, timer = 1, left = 3600 }) end)
 end
 
 -- a craft's time, a drying rack's
@@ -250,7 +256,8 @@ end
 local CHIPS = {}
 do
     local A = read(Z .. "ZeD_AdminCards.lua")
-    place("repeat every", "0:15 0:30 1:00 2:00", function()
+    check("the word stands once after the choices", A:find('style = "text", text = tr("UI_ZeD_Adm_RepeatMin")', 1, true) ~= nil and EN.UI_ZeD_Adm_RepeatMin == "minutes")
+    place("repeat every", "15 30 60 120", function()
         local ctls = {}
         run(cut(A, "    for _, m in ipairs(Adm.EVERY) do", "\n    end\n", true), { ctls = ctls, tr = tr, st = {}, M = {}, F = { gate = function(c) return c end }, Adm = { EVERY = { 15, 30, 60, 120 } } })
         for i, c in ipairs(ctls) do CHIPS[i] = c.text end
@@ -270,8 +277,13 @@ do
     local M = cut(read(Z .. "ZeD_MainMenu.lua"), 'rows[#rows + 1] = { "kv", ZeD.tr("UI_ZeD_MainMenu_AboutUptime")', "\n") .. "\nreturn rows[1][3]"
     place("uptime", "2:05", function() return run(M, { up = 125, rows = {}, T = T }) end)
     place("uptime under an hour", "0:07", function() return run(M, { up = 7, rows = {}, T = T }) end)
-    local J = cut(read(Z .. "ZeD_MainMenuJoin.lua"), "local played = acc:getTimePlayed()", "\n") .. "\nreturn played"
-    place("time played", "12:40 played", function() return run(J, { s = tostring, acc = { getTimePlayed = function() return 760 end } }) end)
+    -- (beside the date and time an account was last on, 12:40 would read as a time of day: in words, as "3 hours ago" is)
+    local J = fn(read(Z .. "ZeD_MainMenuJoin.lua"), "local function playedLine(min)") .. "\nreturn playedLine(...)"
+    for _, c in ipairs({ { nil, "Not played yet" }, { 0, "0 minutes played" }, { 1, "1 minute played" }, { 40, "40 minutes played" }, { 119, "119 minutes played" },
+        { 120, "2 hours played" }, { 760, "12 hours played" }, { 6000, "100 hours played" } }) do
+        place("time played " .. tostring(c[1]), c[2], function() return run(J, {}, c[1]) end)
+    end
+    check("the account's line asks playedLine", read(Z .. "ZeD_MainMenuJoin.lua"):find("local played = playedLine(acc:getTimePlayed())", 1, true) ~= nil)
     place("a weapon's swing", "1.35 seconds", function()
         return run("return " .. assert(read(Z .. "ItemFactsPanel.lua"):match('{label = ZeD%.tr%("UI_ZeD_Card_Swing"%),%s*value = (.-)},\n')), { swingTime = 1.35 })
     end)
@@ -340,7 +352,7 @@ for k, v in pairs(EN) do
 end
 
 -- texts around a plain time, and which number it is: no unit after it or before it ("minutes: 1:20"), in any language
-local SPAN = { Appliance_Left = 1, Appliance_Set = 1, Appliance_TimerMin = 1, Fire_OfFuelHolds = 1, Fire_GainEach = 1, Adm_SeeLeaving = 1, Chat_Slow = 1, Join_MinPlayed = 1,
+local SPAN = { Appliance_Left = 1, Appliance_Set = 1, Appliance_TimerMin = 1, Fire_OfFuelHolds = 1, Fire_GainEach = 1, Adm_SeeLeaving = 1, Chat_Slow = 1,
     LimberUp_Step = 3, LimberUp_Top = 1 }
 for _, l in ipairs(LANGS) do
     for k, n in pairs(SPAN) do
@@ -437,10 +449,11 @@ for _, z in ipairs({ { "small", 1, "", 26, 456 }, { "large", 1.15, "Lg", 30, 528
     -- the real layout of the staff's row, with the tick before the choices and Send after them
     local A = read(Z .. "ZeD_AdminCards.lua")
     local tm = { MeasureStringX = function(_, f, s) return measure(f, s) end, getFontHeight = function() return 13 end }
-    local function rows(texts)
-        local ctls = { { style = "tick", text = EN.UI_ZeD_Adm_RepeatEvery } }
+    local function rows(texts, l, word)
+        local ctls = { { style = "tick", text = TEXT[l or "EN"].UI_ZeD_Adm_RepeatEvery } }
         for _, s in ipairs(texts) do ctls[#ctls + 1] = { style = "chip", text = s } end
-        ctls[#ctls + 1] = { text = EN.UI_ZeD_Adm_Send, push = true }
+        if word then ctls[#ctls + 1] = { style = "text", text = TEXT[l or "EN"].UI_ZeD_Adm_RepeatMin } end
+        ctls[#ctls + 1] = { text = TEXT[l or "EN"].UI_ZeD_Adm_Send, push = true }
         local F = {}
         run(fn(A, "function F.ctlSize(c)") .. fn(A, "function F.flowLayout(win, it, w)"),
             { F = F, px = px, GAP = 6, D = { chipW = function(s) return measure(F3, s) + px(16) end, chipH = function() return 20 end },
@@ -450,7 +463,11 @@ for _, z in ipairs({ { "small", 1, "", 26, 456 }, { "large", 1.15, "Lg", 30, 528
         for _, c in ipairs(ctls) do if c.dy > y then n, y = n + 1, c.dy + c.h / 2 end end
         return n
     end
-    check(name .. ": Repeat every, its four choices and Send are one row", #CHIPS == 4 and rows(CHIPS) == 1, #CHIPS == 4 and rows(CHIPS))
+    check(name .. ": Repeat every, its four choices, their word and Send are one row", #CHIPS == 4 and rows(CHIPS, "EN", true) == 1, #CHIPS == 4 and rows(CHIPS, "EN", true))
+    for _, l in ipairs(LANGS) do
+        local now, was = rows(CHIPS, l, true), rows({ "0:15", "0:30", "1:00", "2:00" }, l)
+        check(name .. " " .. l .. ": the row of choices is no taller than with 0:15 to 2:00", now <= was, now .. " rows, " .. was)
+    end
     check(name .. ": in words they would not be", rows({ "15 minutes", "30 minutes", "60 minutes", "120 minutes" }) > 1)
     for _, l in ipairs(LANGS) do
         local half = measure(F5, "+10:00") / 2
@@ -480,6 +497,46 @@ do
                 check(z[1] .. " " .. l .. ": a weapon's swing is one line on the half card", ok and #drew == 2 and drew[1][1] == label and drew[2][1] == value
                     and math.abs(drew[1][2] - drew[2][2]) < 8, ok and label .. " " .. value or e)
             end
+        end
+    end
+end
+
+-- a microwave's line: whole on one row of the full card, and on the half card (220 units, with the scrollbar and the
+-- mark) the time under the rest, each row whole; it stays so while the time runs down
+do
+    local A = read(Z .. "StationAppliance.lua")
+    local SRC = cut(A, "-- an oven timer", "\n\n") .. "\n" .. fn(A, "local function stateLine(st, r)") .. cut(A, "local LONG_S", "\n") .. "\n" .. fn(A, "local function stateLines(st, r, room)") .. "\nreturn stateLines(...)"
+    for _, z in ipairs({ { "small", 1, "", 220, 456 }, { "large", 1.15, "Lg", 253, 524 } }) do
+        local F2 = face("body" .. z[3])
+        local less = math.floor(34 * z[2] + 0.5)
+        for _, l in ipairs(LANGS) do
+            local function ltr(key, ...)
+                local a = { ... }
+                local t = TEXT[l][key] or (key == "IGUI_invpanel_Cooking" and ({ ES = "Cocinándose", PL = "Przygotowywanie", FI = "Ruoanlaitto", DA = "Madlavning" })[l]) or EN[key] or "Cooking"
+                return (t:gsub("%%(%d)", function(i) return tostring(a[tonumber(i)]) end))
+            end
+            local tr0, tm0 = ZeD.tr, ZeD.TM
+            ZeD.tr, ZeD.TM = ltr, { MeasureStringX = function(_, _, s) return measure(F2, s) end }
+            local function at(on, left, room)
+                local ok, _, one, two = pcall(run, SRC, { ST = { DOT = "|" }, nearestIdx = function() return 1 end, MW_POWERS = {}, MW_POWER_TXT = { "UI_ZeD_Appliance_PowerMedLo" } },
+                    { kind = "micro" }, { powered = true, on = on, timer = 1, left = left, temp = 100 }, room)
+                return ok and one, two
+            end
+            local ours = true
+            for ch in (at(true, 620, 9999) or "?"):gmatch("[%z\1-\127\194-\244][\128-\191]*") do if not F2[code(ch)] then ours = false end end
+            if ours then
+                for _, on in ipairs({ true, false }) do
+                    local one, two = at(on, 620, z[5] - less)
+                    check(z[1] .. " " .. l .. ": the microwave's line is one row on the full card", one and not two, one)
+                    one, two = at(on, 620, z[4] - less)
+                    check(z[1] .. " " .. l .. ": and whole on the half card", one and two and measure(F2, one) <= z[4] - less and measure(F2, two) <= z[4] - math.floor(14 * z[2] + 0.5),
+                        tostring(one) .. " / " .. tostring(two) .. " " .. measure(F2, two or "") .. " of " .. (z[4] - less))
+                    local same = true
+                    for left = 1, 620, 7 do local _, t = at(on, left, z[4] - less); if (t ~= nil) ~= (two ~= nil) then same = false end end
+                    check(z[1] .. " " .. l .. ": the same number of rows all the time", same)
+                end
+            end
+            ZeD.tr, ZeD.TM = tr0, tm0
         end
     end
 end
