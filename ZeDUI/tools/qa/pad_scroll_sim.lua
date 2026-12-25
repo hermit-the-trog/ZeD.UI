@@ -529,6 +529,7 @@ do
     getText = function(k) return k end
     instanceof = function() return false end
     ZeD.Stations, ZeD.StationMachine, ZeD.StationGeneral, ZeD.StationAppliance = {}, {}, {}, {}
+    ZeD.Px = ZeD.Px or { baseId = function(id) return id end }
     local keepPrint = print
     print = noop
     for _, fn in ipairs({ "Stations.lua", "StationMachine.lua", "StationGeneral.lua", "StationAppliance.lua" }) do
@@ -614,6 +615,49 @@ do
         for _ = 1, 3 do frame() end
         e = w._focusRing[1].elements
         check("RACK: ... and " .. name .. " again: the select as far over the view's stops as before", e[2].y - e[1].y == apart, e[2].y - e[1].y .. ", not " .. apart)
+    end
+    -- a microwave drawn by the real view, with its face and in the simple look: the line on one row where there is room, else
+    -- the time under the rest and the body taller by that row (punch 359)
+    do
+        local SA, tr0, set0 = ZeD.StationAppliance, ZeD.tr, ZeD.Settings
+        local EN = { IGUI_invpanel_Cooking = "Cooking", UI_ZeD_Appliance_PowerMed = "Med", UI_ZeD_Appliance_Left = "%1 left" }
+        ZeD.msWords = function(n) return n >= 120 and "3 minutes 20 seconds" or n .. " seconds" end
+        ZeD.tr = function(k, a) return ((EN[k] or k):gsub("%%1", tostring(a))) end
+        local obj = { getContainer = function() return { isPowered = function() return true end, getItems = function() return { size = function() return 0 end } end } end,
+            Activated = function() return true end, getMaxTemperature = function() return 100 end, getTimer = function() return 200 end, isRunningFor = function() return 0 end }
+        local function drawn(simple, w)
+            ZeD.Settings = { devicesSimple = function() return simple end }
+            local at_ = {}
+            local pane = setmetatable({ getMouseX = function() return -1 end, getMouseY = function() return -1 end,
+                drawText = function(_, t, x, y) at_[#at_ + 1] = { t, x, y } end }, { __index = function() return noop end })
+            local sc = { scrollPos = 0, setScrollPos = noop, setBarSize = noop, draw = noop }
+            local ok, h = pcall(SA.render, pane, { _playerObj = { getPlayerNum = function() return 0 end } }, 0, 0, w, 900, { zones = {}, scroll = sc }, { kind = "micro", key = "mw", name = "Microwave", dist = 1, obj = obj })
+            local one, time
+            for _, d in ipairs(at_) do
+                if d[1]:find("Cooking", 1, true) then one = d elseif d[1] == "3 minutes 20 seconds left" then time = time or d end
+            end
+            return ok, h, one, time
+        end
+        local trunc0, clock0, due0 = rawget(ZeD.Atoms, "truncateText"), getGameTime, ZeD.Refresh.due
+        ZeD.Refresh.due = function() return true end
+        local core0, hm0 = getCore, ZeD.hm
+        getCore = function() return setmetatable({ isCelsius = function() return true end }, { __index = function() return function() return 0 end end }) end
+        ZeD.hm = ZeD.hm or function(m) return "0:" .. m end
+        ZeD.T.line = function() return 1 end
+        ZeD.Molecules.bandH = function() return 30 end
+        ZeD.Molecules.drawBand = function() return 30, { buttons = {} } end
+        ZeD.Atoms.truncateText = function(t) return t end
+        getGameTime = function() return setmetatable({}, { __index = function() return function() return 0 end end }) end
+        for _, simple in ipairs({ false, true }) do
+            local name = simple and "simple" or "with its face"
+            local ok, h, one, time = drawn(simple, 456)
+            check("MICROWAVE " .. name .. ": one row where there is room", ok and one and one[1]:find("3 minutes 20 seconds left", 1, true) ~= nil, ok and (one and one[1]) or h)
+            local ok2, h2, one2, time2 = drawn(simple, 220)
+            check("MICROWAVE " .. name .. ": on a narrow card the time is under the rest", ok2 and one2 and time2 and not one2[1]:find("left", 1, true) and time2[3] == one2[3] + 14,
+                ok2 and tostring(one2 and one2[1]) .. " / " .. tostring(time2 and time2[1]) or h2)
+            check("MICROWAVE " .. name .. ": the body is taller by that row", ok and ok2 and h and h2 and h2 - h >= 14, tostring(h) .. " " .. tostring(h2))
+        end
+        ZeD.tr, ZeD.Settings, ZeD.msWords, ZeD.Atoms.truncateText, getGameTime, ZeD.Refresh.due, getCore, ZeD.hm = tr0, set0, nil, trunc0, clock0, due0, core0, hm0
     end
     trip("a drying rack", ZeD.StationMachine, { kind = "machine", name = "Drying Rack", dist = 1,
         _md = { cap = 10, drying = {}, waiting = { { item = {} } }, outputs = { { item = {} }, { item = {} } }, outCap = 10, bag = kinds(12), canStart = true, progress = 0 } },
