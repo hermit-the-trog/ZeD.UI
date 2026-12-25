@@ -256,8 +256,37 @@ def coverage_to_alpha(cov):
 # ---------------------------------------------------------------------------
 # Glyphs
 # ---------------------------------------------------------------------------
-def bake_glyph(font_hi, ch, base):
-    """Render one glyph at 8x and return its box metrics + field, or None if blank."""
+def outer_piece(cov):
+    """Coverage without the pieces of ink that do not touch the first one found from the top
+    (a dotted zero without its dot)."""
+    ink = cov >= 128
+    keep = np.zeros_like(ink)
+    ys, xs = np.nonzero(ink)
+    todo = [(int(ys[0]), int(xs[0]))]
+    keep[todo[0]] = True
+    while todo:
+        y, x = todo.pop()
+        for a, b in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+            if 0 <= a < ink.shape[0] and 0 <= b < ink.shape[1] and ink[a, b] and not keep[a, b]:
+                keep[a, b] = True
+                todo.append((a, b))
+    dropped = dilate8(ink & ~keep)      # its soft edge goes with it
+    return np.where(dropped, 0, cov).astype(np.uint8)
+
+
+def dilate8(m):
+    """The mask grown by one hi-res pixel all round."""
+    p = np.pad(m, 1)
+    out = np.zeros_like(m)
+    for dy in range(3):
+        for dx in range(3):
+            out |= p[dy:dy + m.shape[0], dx:dx + m.shape[1]]
+    return out
+
+
+def bake_glyph(font_hi, ch, base, plain=False):
+    """Render one glyph at 8x and return its box metrics + field, or None if blank.
+    plain: only its outer piece, in the same box."""
     bx0, by0, bx1, by1 = font_hi.getbbox(ch, anchor="ls")
     margin = (PAD + 4) * SS
     ox = SS * math.ceil((margin - min(bx0, 0)) / SS)     # origin on a multiple of SS
@@ -286,6 +315,8 @@ def bake_glyph(font_hi, ch, base):
         y1 -= min(0, y0)
         x0 = max(0, x0)
         y0 = max(0, y0)
+    if plain:
+        cov = outer_piece(cov)
     alpha = coverage_to_alpha(cov[y0:y1, x0:x1])
     return {
         "w": right - left + 2 * PAD,
@@ -347,7 +378,9 @@ def bake_role(role, ttf_name):
             continue
         adv = ttf.px(ttf.advance_units(gid))
         g = {"id": cp, "xadvance": int(math.floor(adv + 0.5)), "x": 0, "y": 0, "page": 0}
-        baked = bake_glyph(font_hi, chr(cp), base)
+        # (punch 359, Dec 24 2026) Fira Mono's zero has a dot in it, and at the sizes of 1280x800 and 1080p that zero
+        # reads as an eight: a time of 0:08 read 8:08, and 100% read 188%. The mono roles get a plain zero.
+        baked = bake_glyph(font_hi, chr(cp), base, cp == ord("0") and ttf_name.startswith("FiraMono"))
         if baked is None:   # blank (space, nbsp): vanilla writes a 0x0 box at -padding
             g.update(w=0, h=0, xoffset=-PAD, yoffset=0, alpha=None)
         else:
