@@ -1,10 +1,14 @@
 # To press for the pair after 1.1.9 and 1.2.5 (Build, Dec 23 2026)
 
-Punch 346 to 352, one run on each line when the queue is called in. What each item mended is in ZeDUI/PUNCH_LIST.md. Build has seen in the running game, on both lines and with no errors, what `look_width.lua` and `look_edges.lua` cover (bridges-12, ZeDUI/tools/qa/collections). Below is what they do not.
+QA pressed 346 to 353 on both lines on Dec 24 (`one_test.md`, on main). What changed after that and is owed one sitting, at 4K and at 1280x800 on both lines: **351** (built the other way round), **356** (its craft mend) and **358** (QA's own findings), the last three sections here. Of the older sections only what leans on 351's old sizes wants another look: the passes of fx_gaps, 351.3, .4 and .6 of fx_gaps_tabs, 351's point 6 in fm_answers, the map part of rt_media at 1280x800 and the trailer's rows of fx_more. What each item mended is in ZeDUI/PUNCH_LIST.md.
 
 ## QA's own scripts that want a change first
 
 - `vk7_listgrid.lua`, BACK 1, and `bxr_craft.lua`'s `_anchorRightEdge` line read the older widths (what was tried: e7dedfecd and 3a5f22939 on the stable line).
+- Sizes are those of 1.1.9 and 1.2.5 again (351): the foot band 36 units with its buttons 5 down, a pick row on an object card 26, the strip between two containers 32, or 24 with four or more. A check that asked for 6 clear units beside a line has nothing to measure any more.
+- `mu_mods.lua` (about line 1028) and `mu_pics.lua` (about 1150) read the Profiles line from `w._bandAsk`; on a small screen in Large text it is in `w._zedNote` now.
+- `mu_desk.lua`, DK33 looks for `UI_ZeD_Open` (changed with the word, not run). `zedqa_cov_farmcards.lua`'s hutch check stays on `IGUI_Open` and is right.
+- A script that expects the list's row after B on Rename or Delete in Documents, Load game, Notepad, Mail or In Memoriam: the mark goes back to the button that asked.
 
 ## 346, window widths and picks
 
@@ -44,18 +48,6 @@ Punch 346 to 352, one run on each line when the queue is called in. What each it
 1. 21 commands in five seconds, then the Log card: "1 command dropped so far".
 2. Two unbans, or two vehicle claims, one right after the other: "Wait 1 second, then try again".
 
-## 351, lines and buttons (rows and bands are taller, so places moved)
-
-QA's own scripts first: any that press at a place worked out from the old numbers miss now. The foot band is 40 units tall (was 36) with its buttons 7 down (was 5); the item card's marks strip is 36 (was 24 or 28); a pick row on an object card is 36 (was 26); the strip between two containers is 34 wide, 28 with four or more (was 32 and 24). Asking the game for the control's own place is safe.
-
-1. Item card, wide and at half width: the four marks, then the top bar's Equip and More. A click on the edge of each works. The same with a controller, down the whole card.
-2. An object's card with a list longer than the card (a campfire with twelve kinds of fuel): wheel and D-pad to the last row. It is whole, and its button works.
-3. Journal: open a month, Delete on its first line; the page tabs. Animals: Ranch and Butcher, Sort and ? on a zone's page, rename a zone.
-4. Three and four containers side by side: the arrows between them, by click and by dragging onto them.
-5. Maps: the mark tools open, a note typed, at half width and in full view.
-6. At 1280x800 with Large text: a long item card, a prompt with three answers, the Mods, Load and Options windows, the car radio on the plain face. Every button is on the screen.
-7. On a server, the staff's cards: Remove on a player's row, Pin on a post, Level Up on a skill.
-
 ## 352, the director's three answers
 
 1. New game, Looks: save an outfit, then save another look under the same name. The question names it. Cancel is back at the typed name, Replace writes over it and the list still holds one. With a controller: the hand lands on Cancel, B goes back to the name, Left from there reaches the name and A opens the keyboard. The Traits page's Save build: the same.
@@ -91,9 +83,36 @@ QA's own scripts for A1 to A15 and B10 to B12 first. What a script cannot see, a
 20. 1280x800, three crates side by side, open a generator's card, turn to face another crate, close the card: the three are back. The same with an item's card opened in between for five seconds.
 21. Controller, a box that asks for a name open, the game paused with the keyboard's Pause key: A on the box's field, then A, X and the D-pad on the keys, B back to the box.
 
+## 351, lines out (the director's 14 places)
+
+Look at each once, small and Large text; the pictures are in Build's message. Nothing else on these screens has moved against 1.1.9 and 1.2.5.
+
+1. Item card: no line over the four marks; a click on the edge of each works.
+2. Journal, Log: no line over the pages' tabs. An open month has no line under its head and the first entry's X is whole; folded, the line is there.
+3. Animals: Ranch and Butcher stand just under the title's line. A zone's page: the ? key is as tall as Sort, clicks and the controller find both.
+4. Foraging: one line over the finds. Fishing, with something in the log: no line runs into Trophy wall.
+5. Campfire, farm plot with a pest, trough, butcher hook, trade: rows with a button and no line between them. Cooking, a dish with something not in reach: "Use ... instead". A drying rack's Add rows. (Loot all over the rack's slots is meant to stay close.)
+6. Maps, the note tool in hand: no line over the box, and its words sit in the middle of it. At 1280x800 too.
+7. Main menu, Mods, Join and Mail: a closed tab and the line under the row are one line, the open one is open at its foot. Options, a long page, scrolled to its end: the scroll bar's foot and the help band's line are one line, the last row is whole.
+8. On a server: a player's skills, a role's card with its first part open and shut, Change under an open box, the Admin tab's first power and Server message box, an invitation under See server options.
+9. With them on: Skill Recovery Journal's Transcribe, The Coroner's side tabs, Lifestyle's playlist and workbench tabs.
+
 ## 356, its craft mend only: a craft across the room (both lines, no other mod)
 
 1. Wool in a crate beside him, a spinning wheel across the room picked by its right-click, Yarn: Craft. He takes the wool, walks and makes it. A log and an axe in the crate and a chopping block across the room: Craft is live, he makes the firewood and the axe goes back in the crate. Then with everything on him and the crate only standing there; then an amount of 3; then ingredients too heavy for one trip; then an ingredient chosen on the card.
 2. A bench behind a locked door: he walks, stops, says there is no way, the things go back. A craft across the room with the light turned off while he walks: he says it is too dark, and what he fetched goes back to its crate. Then two that must still be made: the World window shut as he sets off, and the game at speed 3 while he fetches (it goes down to 2 for the walk). Then Cancel on the card's band while he fetches: he stops, and all of it goes back.
 3. Coffee, water and a mug: Make espresso beside the machine by right-click and by controller, and from across the room.
 4. Log stairs from a pile too heavy to pick up: placed beside the pile they are built, placed several tiles away he says what is missing.
+
+## 358, QA's own findings (F1, F15 and F16 went with 351)
+
+1. F20, a server with rules to agree to: the rules are bright on top of the cover, and a click on I agree answers.
+2. F5, controller, a bag open beside the inventory: Down past the last row, then A. The mark stays on something you see and nothing moves. The second list shut: Down reaches Transfer all again, and it works.
+3. F8, a machine's face popped out from the World window, B: the D-pad moves in the World window at once and A no longer works the machine. The oven's own window with Devices on Simple the same.
+4. F7, controller, main menu: Options, Sandbox options, Server settings, Join, Mods, Host, Traits, In Memoriam with nobody in it. A control is marked as each opens, and when the controller is first touched with it open. Join with six servers saved, Public, Save this server: the hand is on the saved row, not on Streamer mode.
+5. F10, Documents, Rename open, then Delete: click another note. The name and the answer go to the first. Host without Steam, Delete player open: a real mouse click on the account name does nothing, and the controller's keyboard shuts as the question opens. Join with two saved servers on one address, Remove on the second: the first stays.
+6. F2, a campfire with many fuels: Up, Up from the foot, then Down through the whole list to the foot.
+7. F19, One list off, between two crates, turning on the spot about 20 times: the faced crate shows each time. Then a turn and at once a click on another crate: it stays. A freezer over a fridge, the freezer on show, he faces another way: take one nail from it, then a round, then open a door. The list stays on the freezer each time.
+8. F18, staff: a role changed from a player's card is in the badge and the Role box at once.
+9. F13, Join, Saved with nothing saved: the right side is empty. F14, read marks on, list view, a skill book for the next level beside an open card, in English and German. F9, right-click on a Crafted Bed. F11, a trailer with a thirsty animal in German and Spanish. F17, Player stats at 1280x800. F12, the controller's keyboard on Save build at 1280x800: the offered name is colored. F3 and F4, an animal in no pen and a lamb's page. F6 and F21, a recipe not learned and the Open button in Spanish.
+10. A watch's card, SET, -1H, then Up: SET, on the item card and on the Equip tab.
