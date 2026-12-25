@@ -156,7 +156,8 @@ end
 -- an oven timer: hours and minutes ("0:24", "2:00"), a minute begun counted whole
 local function hmm(sec) return ZeD.hm(math.ceil((sec or 0) / 60)) end
 -- a microwave timer: minutes and seconds ("0:47"), a full hour "60:00", as its own display counts (not ZeD.ms, whose
--- "1:00:00" the glass has no room for)
+-- "1:00:00" the glass has no room for). Only the glass and the simple look's large timer: a line of text says it in words
+-- (ZeD.msWords), for the food under it counts hours and minutes
 local function mss(sec)
     local s = math.ceil(sec or 0)
     return string.format("%d:%02d", math.floor(s / 60), s % 60)
@@ -455,14 +456,36 @@ local function stateLine(st, r)
     local tc = ZeD.textCase
     if not r.powered then return tc(ZeD.tr("UI_ZeD_Appliance_NoPower")), T.warning end
     local dot = "  " .. ST.DOT .. "  "
+    local head, time = nil, nil
     if st.kind == "micro" then
         local pw = tc(ZeD.tr(MW_POWER_TXT[nearestIdx(MW_POWERS, r.temp)]))
-        if r.on then return tc(ZeD.tr("IGUI_invpanel_Cooking")) .. dot .. pw .. ((r.timer > 0) and (dot .. tc(ZeD.tr("UI_ZeD_Appliance_Left", mss(r.left)))) or ""), T.positive end
-        return tc(ZeD.tr("UI_Off")) .. dot .. pw .. ((r.timer > 0) and (dot .. tc(ZeD.tr("UI_ZeD_Appliance_Set", mss(r.left)))) or ""), T.textDim
+        head = tc(ZeD.tr(r.on and "IGUI_invpanel_Cooking" or "UI_Off")) .. dot .. pw
+        if r.timer > 0 then time = tc(ZeD.tr(r.on and "UI_ZeD_Appliance_Left" or "UI_ZeD_Appliance_Set", ZeD.msWords(r.left))) end
+    else
+        local heat = (r.temp > 0) and tempText(r.temp) or tc(ZeD.tr("UI_Off"))
+        if r.on then head = tc(ZeD.tr("UI_On")) .. dot .. heat
+        else head = tc(ZeD.tr("UI_Off")) .. ((r.temp > 0) and (dot .. tc(ZeD.tr("UI_ZeD_Appliance_SetHeat", heat))) or "") end
+        if r.timer > 0 then time = tc(ZeD.tr(r.on and "UI_ZeD_Appliance_Left" or "UI_ZeD_Appliance_TimerMin", hmm(r.left))) end
     end
-    local heat = (r.temp > 0) and tempText(r.temp) or tc(ZeD.tr("UI_Off"))
-    if r.on then return tc(ZeD.tr("UI_On")) .. dot .. heat .. ((r.timer > 0) and (dot .. tc(ZeD.tr("UI_ZeD_Appliance_Left", hmm(r.left)))) or ""), T.positive end
-    return tc(ZeD.tr("UI_Off")) .. ((r.temp > 0) and (dot .. tc(ZeD.tr("UI_ZeD_Appliance_SetHeat", heat))) or "") .. ((r.timer > 0) and (dot .. tc(ZeD.tr("UI_ZeD_Appliance_TimerMin", hmm(r.left)))) or ""), T.textDim
+    return time and (head .. dot .. time) or head, r.on and T.positive or T.textDim, head, time
+end
+
+-- that line as it fits in room: its mark, the line, and the time on a second line where the two have no room on one. A
+-- long time is measured too, so the line stays as it is while the time runs down
+local LONG_S = 10 * 60 + 20
+local function stateLines(st, r, room)
+    local line, mark, head, time = stateLine(st, r)
+    if not time then return mark, line end
+    local tm, f = ZeD.TM, ZeD.T.fontF2
+    local one = tm:MeasureStringX(f, line) <= room
+    if one and st.kind == "micro" and r.left < LONG_S then
+        local left = r.left
+        r.left = LONG_S
+        one = tm:MeasureStringX(f, (stateLine(st, r))) <= room
+        r.left = left
+    end
+    if one then return mark, line end
+    return mark, head, time
 end
 
 -- ----------------------------------------------------------------------------
@@ -663,8 +686,8 @@ end
 local function mwTimeVal(x)
     local r = x.r
     if r.timer <= 0 then return DASH, nil end
-    if r.active then return ZeD.tr("UI_ZeD_Appliance_Left", mss(r.left)), r.on and ZeD.T.positive or nil end
-    return ZeD.tr("UI_ZeD_Appliance_Set", mss(r.left)), nil
+    if r.active then return ZeD.tr("UI_ZeD_Appliance_Left", ZeD.msWords(r.left)), r.on and ZeD.T.positive or nil end
+    return ZeD.tr("UI_ZeD_Appliance_Set", ZeD.msWords(r.left)), nil
 end
 local function mwPowerWord(x)
     return ZeD.textCase(ZeD.tr(MW_POWER_TXT[nearestIdx(MW_POWERS, x.r.temp)]))
@@ -811,7 +834,10 @@ local function pReadout(panel, x0, y, w, x, draw)
     local pad = T.px(10)
     local f1, f2 = T.fontF1, T.fontF2
     local h1, h2, hb = tm:getFontHeight(f1), tm:getFontHeight(f2), bigH()
-    local h = T.px(8) + h1 + T.px(2) + hb + T.px(4) + h2 + T.px(8)
+    local sq = T.px(6)
+    local room = w - 2 * pad - sq - T.px(6)
+    local mark, line, time = stateLines(x.st, x.r, room)
+    local h = T.px(8) + h1 + T.px(2) + hb + T.px(4) + h2 + (time and h2 or 0) + T.px(8)
     if not draw then return h end
     local l1, v1, live1, l2, v2, live2 = readoutOf(x)
     local colW = math.floor((w - 2 * pad - (x.iconW or 0)) / 2)
@@ -824,12 +850,10 @@ local function pReadout(panel, x0, y, w, x, draw)
     bigDraw(panel, v1, cx1, by, colW - T.px(8), live1 and tc or dc)
     bigDraw(panel, v2, cx2, by, colW, live2 and tc or dc)
     -- what it is doing, in words, after its status mark (the line the face has under it)
-    local line, mark = stateLine(x.st, x.r)
-    local sq = T.px(6)
     local ly = by + hb + T.px(4)
     A.drawStatusDot(panel, cx1, ly + math.floor((h2 - sq) / 2), mark, sq)
-    local s = A.truncateText(line, f2, w - 2 * pad - sq - T.px(6))
-    panel:drawText(s, cx1 + sq + T.px(6), ly, tc.r, tc.g, tc.b, tc.a or 1, f2)
+    panel:drawText(A.truncateText(line, f2, room), cx1 + sq + T.px(6), ly, tc.r, tc.g, tc.b, tc.a or 1, f2)
+    if time then panel:drawText(A.truncateText(time, f2, room), cx1 + sq + T.px(6), ly + h2, tc.r, tc.g, tc.b, tc.a or 1, f2) end
     return h
 end
 
@@ -1223,7 +1247,10 @@ function SA.render(panel, win, x, y, w, h, state, st, opts)
     local lineH = tm:getFontHeight(T.fontF2)
     local rowH = T.px(30)
     local secH = T.px(20)   -- the library's section head
-    local topH = simple and (cardH + T.px(10)) or (plH + T.px(6) + lineH + T.px(10))
+    -- (the line under the face, in the room beside the scrollbar whether it shows or not)
+    local mark, line, time
+    if not simple then mark, line, time = stateLines(st, r, w - T.sp.scrollbarW - T.px(6 + 6 + 8)) end
+    local topH = simple and (cardH + T.px(10)) or (plH + T.px(6) + lineH + (time and lineH or 0) + T.px(10))
     local totalH = T.px(8) + topH + secH + math.max(1, #rows) * rowH + T.px(10)
     local viewY, viewH = y + headH, h - headH
     local scroll = state.scroll
@@ -1288,13 +1315,16 @@ function SA.render(panel, win, x, y, w, h, state, st, opts)
     end
     -- the line under the plate: what it is doing, in words, after a status mark (the plain card has it in its readout)
     if not simple then
-        local line, mark = stateLine(st, r)
         local lf = T.fontF2
         local sq = T.px(6)
         local lw = sq + T.px(6) + tm:MeasureStringX(lf, line)
         local lx = x + math.floor((cw - lw) / 2)
         A.drawStatusDot(panel, lx, cyy + math.floor((lineH - sq) / 2), mark, sq)
         panel:drawText(line, lx + sq + T.px(6), cyy, T.text.r, T.text.g, T.text.b, T.text.a or 1, lf)
+        if time then
+            cyy = cyy + lineH
+            panel:drawText(time, x + math.floor((cw - tm:MeasureStringX(lf, time)) / 2), cyy, T.text.r, T.text.g, T.text.b, T.text.a or 1, lf)
+        end
         cyy = cyy + lineH + T.px(10)
     end
 

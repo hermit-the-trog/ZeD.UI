@@ -713,10 +713,11 @@ function P.message(out, win, st, t)
     local ctls = {}
     ctls[1] = F.gate({ id = "rep", style = "tick", text = tr("UI_ZeD_Adm_RepeatEvery"), on = st.msgRepeat, help = tr("UI_ZeD_Adm_HelpRepeat"),
         run = function() st.msgRepeat = not st.msgRepeat; M.bump() end }, nil, F.needPart)
-    for _, m in ipairs(Adm.EVERY) do   -- (the plain time: in words the four chips take a row more on a narrow card)
-        ctls[#ctls + 1] = F.gate({ id = "ev:" .. m, style = "chip", text = ZeD.hm(m), on = (st.msgEvery or 60) == m, help = tr("UI_ZeD_Adm_HelpRepeat"),
+    for _, m in ipairs(Adm.EVERY) do   -- (the number alone and the word once after the four: "every 15 minutes", as the list under it says)
+        ctls[#ctls + 1] = F.gate({ id = "ev:" .. m, style = "chip", text = tostring(m), on = (st.msgEvery or 60) == m, help = tr("UI_ZeD_Adm_HelpRepeat"),
             run = function() st.msgEvery = m; M.bump() end }, nil, F.needPart)
     end
+    ctls[#ctls + 1] = { style = "text", text = tr("UI_ZeD_Adm_RepeatMin"), tone = "text" }
     ctls[#ctls + 1] = F.gate({ id = "send", text = tr("UI_ZeD_Adm_Send"), primary = true, push = true, help = tr("UI_ZeD_Adm_HelpSendMsg"),
         run = function(ww)
             local text = F.text(ww, "msg")

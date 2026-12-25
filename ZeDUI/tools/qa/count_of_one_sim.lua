@@ -49,7 +49,7 @@ local ONE = {
 local NEVER = {
     Animals_MalesBadge = "a kind's name", Animals_ZoneSizeLimits = "the game's two limits", Animals_CreateZoneAsk = "a zone's two sides, 2 at the least",
     Craft_NoneWithin = "the reach, 4", Mem_Ob_Books_M = "told from two", Mem_Ob_Books_F = "told from two", Mem_Ob_Recipes_M = "told from two",
-    Mem_Ob_Recipes_F = "told from two", DescEdit_Count = "Steam's limit", DescEdit_CountOver = "Steam's limit", Card_SwingSeconds = "with its hundredths",
+    Mem_Ob_Recipes_F = "told from two", DescEdit_Count = "Steam's limit", DescEdit_CountOver = "Steam's limit", Card_SwingSeconds = "with its hundredths", Join_HoursPlayed = "from two", Time_Min = "from two",
     Hutch_Boxes = "a hutch has four", Hutch_EggsBoxes = "a hutch has four", Meta_Pages = "the game's books have 220 and more",
     Meta_PagesRead = "the game's books have 220 and more", Mods_NMods = "three and more: one and two are named", ModScan_AgoDays = "yesterday has its own word",
     Papers_CountWithPlaces = "papers with places in them", Papers_HeadStories = "from two", Power_Days = "from 100 hours",
