@@ -639,7 +639,7 @@ local function drawFuelStrip(card, x, y, w, d)
     local y0 = y
     -- big readout: time left + "of fuel | holds 8:00"
     local bigPx = 26
-    local bw = UI.big(card, ZeD.hm(d.fuel), x, y, bigPx, T.text) or 0
+    local bw = UI.big(card, ZeD.hmLeft(d.fuel), x, y, bigPx, T.text) or 0
     local bigH = math.floor(T.px(bigPx) * 1.0)
     local small = ZeD.textCase(ZeD.tr("UI_ZeD_Fire_OfFuelHolds", ZeD.hm(d.max)))
     local f1 = T.fontF1
@@ -651,7 +651,7 @@ local function drawFuelStrip(card, x, y, w, d)
     local bh = T.fillBarH
     -- (ten segments; the help line the time left, as the readout says it: "Fuel 2:30")
     if ZeD.Atoms.drawFillBar(card, x, y, w, d.fuel / math.max(1, d.max), false, fillC, bh) then
-        ZeD.Help.set(card, ZeD.tr("UI_ZeD_Bar_Help", ZeD.tr("IGUI_GlobalObject_Fuel"), ZeD.hm(d.fuel)))
+        ZeD.Help.set(card, ZeD.tr("UI_ZeD_Bar_Help", ZeD.tr("IGUI_GlobalObject_Fuel"), ZeD.hmLeft(d.fuel)))
     end
     y = y + bh + T.px(4)
     -- scale: Now ... Full with even marks between ("+2:00")
@@ -783,7 +783,7 @@ end
 local function ignite(p, tt) if not tt.obj:isLit() then liveToggle(p, tt) end end
 
 -- the gas left as hours and minutes ("12:30"; "0:00" with no tank)
-local function gasText(d) return ZeD.hm(d.tank and math.floor(d.fuel) or 0) end
+local function gasText(d) return ZeD.hmLeft(d.tank and d.fuel or 0) end
 
 ZeD.trDefaults({
     UI_ZeD_PlainCard_Burner = "Burner",
